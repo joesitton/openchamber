@@ -189,8 +189,26 @@ local function refresh_short_names()
   vim.cmd('silent noautocmd ' .. scope .. ' .')
 end
 
+local function rename_in_place(buf, to)
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  local modified = vim.bo[buf].modified
+  local stamp = stamp_of(uv.fs_stat(to))
+  local changed = loaded[buf] ~= nil and loaded[buf] ~= stamp
+  vim.cmd('noautocmd call nvim_buf_set_name(' .. buf .. ', ' .. vim.fn.string(to) .. ')')
+  local read, failure = pcall(vim.api.nvim_buf_call, buf, function() vim.cmd('silent noautocmd edit!') end)
+  if modified or not read then vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines) end
+  if not read then error(failure, 0) end
+  vim.api.nvim_buf_call(buf, function() pcall(vim.cmd, 'silent doautocmd <nomodeline> FileType') end)
+  loaded[buf] = stamp
+  if modified then conflicts[buf] = conflicts[buf] or changed or nil end
+  entered.path = file_of(0)
+end
+
 local function move_buffer(buf, to)
-  if find({ path = to }) == buf then return refresh_short_names() end
+  if find({ path = to }) == buf then
+    if file_of(buf) == uv.fs_realpath(to) then return refresh_short_names() end
+    return rename_in_place(buf, to)
+  end
   local before = vim.api.nvim_get_current_buf()
   local lines = vim.bo[buf].modified and vim.api.nvim_buf_get_lines(buf, 0, -1, false) or nil
   local changed = loaded[buf] ~= nil and loaded[buf] ~= stamp_of(uv.fs_stat(to))
@@ -293,6 +311,11 @@ vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost', 'FileChangedShellPo
     local name = file_of(event.buf)
     if name and not vim.bo[event.buf].modified then loaded[event.buf] = stamp_of(uv.fs_stat(name)) end
   end,
+})
+
+vim.api.nvim_create_autocmd('BufUnload', {
+  group = group,
+  callback = function(event) loaded[event.buf] = nil end,
 })
 
 vim.api.nvim_create_autocmd('BufWritePost', {

@@ -12,6 +12,7 @@ import { createNeovimRuntime } from './runtime.js';
 
 const found = spawnSync('nvim', ['--version'], { encoding: 'utf8' });
 const nvim = found.status === 0 ? spawnSync('which', ['nvim'], { encoding: 'utf8' }).stdout.trim() : null;
+const ignoresCase = fs.existsSync(os.tmpdir().toUpperCase());
 
 const waitFor = (read, accept, label) => vi.waitFor(async () => {
   const value = await read();
@@ -386,6 +387,54 @@ describe.skipIf(!nvim)('Neovim session', () => {
     expect((await unsaved((files) => files[0]?.path === moved, 'the new name')).unsaved).toEqual([{ path: moved, conflict: false }]);
     expect(await command({ t: 'save', path: moved })).toMatchObject({ status: 200 });
     expect(fs.readFileSync(path.join(folder, 'real', 'c.txt'), 'utf8')).toBe('mine\nthree\n');
+  });
+
+  it.skipIf(!ignoresCase).each([
+    { text: 'unsaved', plugin: '' },
+    { text: 'saved', plugin: '' },
+    { text: 'unsaved', plugin: 'BufReadPre' },
+    { text: 'unsaved', plugin: 'BufReadPost' },
+    { text: 'unsaved', plugin: 'BufFilePre' },
+  ])('keeps a rename that only changes case ($text text, plugin error: "$plugin")', async ({ text, plugin }) => {
+    const moved = path.join(folder, 'A.txt');
+    if (text === 'unsaved') {
+      await insertMine();
+      await unsaved((files) => files.length === 1, 'unsaved text');
+    }
+    if (plugin) {
+      await type(`:execute 'autocmd ${plugin} * throw "no"' | set statusline=plugin\\ ready\r`);
+      await waitFor(screen, (shown) => shown.includes('plugin ready'), 'the plugin');
+    }
+    fs.renameSync(a, moved);
+    expect(await command({ t: 'move', path: a, to: moved })).toMatchObject({ status: 200 });
+    if (text === 'saved') await insertMine();
+    expect((await unsaved((files) => files[0]?.path === moved, 'the new name')).unsaved).toEqual([{ path: moved, conflict: false }]);
+    await type(':w\r');
+    await waitFor(() => fs.readFileSync(moved, 'utf8'), (content) => content === 'mine\none\n', 'the saved file');
+    expect(fs.readdirSync(folder).filter((name) => /^a\.txt$/i.test(name))).toEqual(['A.txt']);
+  });
+
+  it.skipIf(!ignoresCase)('keeps syntax colors after a rename that only changes case', async () => {
+    const code = path.join(folder, 'code.lua');
+    const moved = path.join(folder, 'Code.lua');
+    fs.writeFileSync(code, 'local one = 1\n');
+    await open(code);
+    await waitFor(state, (current) => current.path === code, 'the opened file');
+    await type(':set statusline=%t-%{luaeval(\'vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()]~=nil\')}\r');
+    await waitFor(screen, (text) => text.includes('code.lua-v:true'), 'the colors');
+    fs.renameSync(code, moved);
+    expect(await command({ t: 'move', path: code, to: moved })).toMatchObject({ status: 200 });
+    await waitFor(screen, (text) => text.includes('Code.lua-v:true'), 'the colors after the rename');
+  });
+
+  it('reports a closed file that a plugin error kept from being read again', async () => {
+    await open(b);
+    await waitFor(state, (current) => current.path === b, 'the opened file');
+    await type(':execute \'autocmd BufReadPre * throw "no"\' | bdelete\r');
+    await waitFor(state, (current) => current.path === a, 'the closed file');
+    const opened = await open(b);
+    const settled = await waitFor(state, (current) => current.path === b || current.failedOpen !== null, 'the result');
+    expect(settled.failedOpen?.id).toBe(opened.body.openId);
   });
 
   it('reports unsaved text in a buffer that is not on screen', async () => {

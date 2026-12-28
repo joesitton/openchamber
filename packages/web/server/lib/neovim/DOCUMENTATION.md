@@ -58,6 +58,14 @@ client side lives in `packages/ui/src/lib/neovim`.
   Neovim writes through the short name it remembered, which still holds the old
   link, so the bridge re-enters the current folder to make Neovim compute it
   again. It keeps the window's or tab's own folder and fires no `DirChanged`.
+- A move that only changes case on a file system that ignores case also leads to
+  the same file, but the buffer needs the new name or the next save brings the
+  old one back. The bridge renames that buffer in place and reads the file again
+  so a plain `:w` works. Both run without autocommands, because an error from the
+  user's config would stop them halfway. `FileType` runs afterwards to bring the
+  syntax colors back.
+- The mark that a buffer was read (`loaded`) goes away when Neovim unloads it.
+  `:bdelete` keeps the buffer number, so an old mark would hide a failed read.
 - A move carries the conflict mark to the new buffer. It also marks a conflict
   when the moved file no longer matches the time and size the old buffer loaded.
 - Buffer events miss a change to a buffer that is not on screen, so the
