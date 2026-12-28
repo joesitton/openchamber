@@ -2,6 +2,8 @@ import React from 'react';
 import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SessionRowTooltipBody } from './SessionRowTooltipBody';
+import { PinnedMark } from './sessionRowMarks';
+import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
 import type { TimelineRowProject } from './SessionTimelineRowBody';
 
 import { I18nProvider } from '@/lib/i18n';
@@ -11,6 +13,7 @@ const render = (project: TimelineRowProject | null) => renderToStaticMarkup(
     sessionTitle="Vakantiemedia · regie"
     updatedLabel="One minute ago"
     compactUpdatedLabel="1m"
+    marks={<><PinnedMark /><SessionActivityIndicator state="running" tooltip /></>}
     projectLabel="Media · Automatisering"
     project={project}
     branchLabel="main"
@@ -31,6 +34,12 @@ test('the hover card uses the project glyph and color alongside the branch and m
   expect(html).not.toContain('#oc-folder');
   expect(html).toContain('#oc-git-branch');
   expect(html).toContain('Ubuntu Server');
+});
+
+test('the hover card writes out what the marks of the row mean', () => {
+  const html = render(null);
+  expect(html).toContain('>Pinned session<');
+  expect(html).toContain('>Session active<');
 });
 
 test('the hover card falls back to a folder when only the project label is available', () => {

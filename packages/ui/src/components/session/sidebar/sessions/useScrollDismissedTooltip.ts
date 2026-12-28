@@ -1,6 +1,7 @@
 
 import React from 'react';
 import type { Tooltip } from '@/components/ui/tooltip';
+import { bridgeRowToCard, cardHoldsPointer } from './rowCardBridge';
 
 type TooltipProps = React.ComponentProps<typeof Tooltip>;
 type TooltipActions = NonNullable<NonNullable<TooltipProps['actionsRef']>['current']>;
@@ -21,11 +22,13 @@ const scrolls = (target: EventTarget | null, element: Element): boolean =>
 
 type ScrollDismissedTooltip = {
     actionsRef: React.RefObject<TooltipActions | null>;
+    cardRef: React.RefObject<HTMLDivElement | null>;
     onOpenChange: TooltipOpenChange;
 };
 
 export function useScrollDismissedTooltip(): ScrollDismissedTooltip {
     const actionsRef = React.useRef<TooltipActions | null>(null);
+    const cardRef = React.useRef<HTMLDivElement | null>(null);
     const stopWatchingRef = React.useRef<(() => void) | null>(null);
 
     React.useEffect(() => {
@@ -37,6 +40,10 @@ export function useScrollDismissedTooltip(): ScrollDismissedTooltip {
     }, []);
 
     const onOpenChange = React.useCallback<TooltipOpenChange>((open, details) => {
+        if (details.reason === 'trigger-hover' && cardHoldsPointer(details.event)) {
+            details.cancel();
+            return;
+        }
         stopWatchingRef.current?.();
         stopWatchingRef.current = null;
         const trigger = details.trigger;
@@ -51,8 +58,15 @@ export function useScrollDismissedTooltip(): ScrollDismissedTooltip {
             if (scrolls(event.target, trigger)) actionsRef.current?.close();
         };
         document.addEventListener('scroll', closeOnScroll, SCROLL_LISTENER);
-        stopWatchingRef.current = () => document.removeEventListener('scroll', closeOnScroll, SCROLL_LISTENER);
+        const row = details.reason === 'trigger-hover' ? trigger.closest('[data-session-row-box]') : null;
+        const removeBridge = row ? bridgeRowToCard({
+            row, openedBy: details.event, getCard: () => cardRef.current, close: () => actionsRef.current?.close(),
+        }) : null;
+        stopWatchingRef.current = () => {
+            document.removeEventListener('scroll', closeOnScroll, SCROLL_LISTENER);
+            removeBridge?.();
+        };
     }, []);
 
-    return { actionsRef, onOpenChange };
+    return { actionsRef, cardRef, onOpenChange };
 }

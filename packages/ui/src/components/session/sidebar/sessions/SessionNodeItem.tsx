@@ -54,6 +54,7 @@ import { useSessionRowRename } from './useSessionRowRename';
 import { useSessionRowWork } from './useSessionRowWork';
 import { useLiveSessionNode } from './useLiveSessionNode';
 import { useShowsOpenHiddenSession } from './useShowsOpenHiddenSession';
+import { RowMarkLabels } from './rowMarkLabels';
 import { useRowPlaceMark } from './rowPlace';
 import { nodeIdOfLocation } from '@/lib/locations/location';
 
@@ -335,6 +336,13 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
   };
 
   const remoteOwner = operatorChildRemoteOwner(session.metadata);
+  const pinnedMarker = <>
+    {isPinnedSession && !isSessionActionPending && !hidePinnedMarker ? <PinnedMark /> : null}
+    {remoteOwner ? <HubOwnedMark hub={remoteOwner.hubLabel} /> : null}
+    {archivedBucket ? null : <FolderGoneMark directory={session.directory} />}
+  </>;
+  const directoryIndicator = !archivedBucket && sessionDirectory && renderContext !== 'project' ? <DirectoryActionIndicator directory={sessionDirectory} /> : null;
+  const doneHint = showDoneHint ? <DoneHintMark /> : null;
   const rowBody = (
     <SessionTimelineRowBody
       compact={!isTwoLineRow}
@@ -356,22 +364,18 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
       branchLabel={tooltipBranchLabel}
       placeMark={placeMark}
       statusDot={liveStateMark}
-      pinnedMarker={<>
-        {isPinnedSession && !isSessionActionPending && !hidePinnedMarker ? <PinnedMark /> : null}
-        {remoteOwner ? <HubOwnedMark hub={remoteOwner.hubLabel} /> : null}
-        {archivedBucket ? null : <FolderGoneMark directory={session.directory} />}
-      </>}
+      pinnedMarker={pinnedMarker}
       timeSlot={showActivityDuration && !waitingOnUser
         ? <SessionActivityDuration sessionId={activitySessionId} running={isStreaming} className="typography-micro" />
         : null}
-      directoryIndicator={!archivedBucket && sessionDirectory && renderContext !== 'project' ? <DirectoryActionIndicator directory={sessionDirectory} /> : null}
+      directoryIndicator={directoryIndicator}
       prBadge={timelinePrBadge}
       zombieIndicator={isTimelineRow ? streamingIndicator : null}
       goal={goalMark}
       marks={guestMarks.length > 0 ? <GuestRowMarks marks={guestMarks} onOpen={openGuestMark} /> : null}
       badges={badgesAtRowEnd ? null : rowBadges}
       endBadges={badgesAtRowEnd ? rowBadges : null}
-      doneHint={showDoneHint ? <DoneHintMark /> : null}
+      doneHint={doneHint}
       metaActionsRoomClass={actionLayout.endBadgeActionsRoomClass}
       metaPaddingClass={isTimelineRow && alwaysShowActions && !vscodeRoomBesideBadges
         ? (showQuickArchiveAction ? 'pe-13' : 'pe-7')
@@ -446,15 +450,23 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
                       : (isVSCode ? (vscodeRoomBesideBadges ? undefined : vscodeAlwaysActionPaddingClass) : alwaysActionPaddingClass),
                   )}
                 >
-                  {rowBody}
+                  <RowMarkLabels.Provider value={isVSCode ? 'tooltip' : 'silent'}>{rowBody}</RowMarkLabels.Provider>
                 </div>
               </TooltipTrigger>
               {!isVSCode ? (
-                <TooltipContent side="right" sideOffset={8} className="max-w-xs text-start">
+                <TooltipContent ref={rowTooltip.cardRef} side="right" sideOffset={8} className="max-w-xs text-start">
                   <SessionRowTooltipBody
                     sessionTitle={sessionTitle}
                     updatedLabel={sessionUpdatedLabel}
                     compactUpdatedLabel={sessionCompactUpdatedLabel}
+                    marks={<>
+                      {pinnedMarker}
+                      {isSessionActionPending ? null : liveStateMark}
+                      {goalMark}
+                      {doneHint}
+                      {directoryIndicator}
+                      {pendingBadgeCount > 0 ? <PendingRequestBadges hasPermission={hasPendingPermission} hasForm={hasPendingForm} /> : null}
+                    </>}
                     projectLabel={tooltipProjectLabel}
                     project={timelineProject}
                     branchLabel={tooltipBranchLabel}
