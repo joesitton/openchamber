@@ -18,12 +18,13 @@ type Props = {
   selected?: boolean;
   mobile?: boolean;
   trailing?: React.ReactNode;
+  className?: string;
   onOpen: () => void;
   onOpenExcerpt: () => void;
   onShowMoreMatches?: () => void;
 };
 
-export const ConversationResultRow: React.FC<Props> = ({ result, leading, age, context, selected = false, mobile = false, trailing, onOpen, onOpenExcerpt, onShowMoreMatches }) => {
+export const ConversationResultRow: React.FC<Props> = ({ result, leading, age, context, selected = false, mobile = false, trailing, className, onOpen, onOpenExcerpt, onShowMoreMatches }) => {
   const { t } = useI18n();
   const authorKey = result.excerpt?.role === 'user' ? 'search.omni.result.byYou' : 'search.omni.result.byAgent';
   const contextItems = context ? conversationContextItems(context, {
@@ -33,7 +34,7 @@ export const ConversationResultRow: React.FC<Props> = ({ result, leading, age, c
     space: t('search.omni.result.context.space'),
     machine: t('sessions.sidebar.group.machine'),
   }) : [];
-  return <div data-conversation-result={result.sessionId} className={cn('flex min-w-0 items-start gap-2 rounded-md px-2 py-1.5', selected ? 'bg-interactive-selection text-interactive-selection-foreground' : 'hover:bg-interactive-hover')}>
+  return <div data-conversation-result={result.sessionId} className={cn('flex min-w-0 items-start gap-2 rounded-md px-2 py-1.5', selected ? 'bg-interactive-selection text-interactive-selection-foreground' : 'hover:bg-interactive-hover', className)}>
     <div className="min-w-0 flex-1">
       <button data-conversation-title-action type="button" onClick={onOpen} className={cn('flex w-full min-w-0 flex-col overflow-hidden text-start', mobile && (result.excerpt ? 'min-h-9 justify-end pb-0.5' : 'min-h-11 justify-center py-1'))}>
         <span className="flex w-full min-w-0 items-center gap-1.5">

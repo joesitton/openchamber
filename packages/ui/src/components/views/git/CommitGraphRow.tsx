@@ -9,7 +9,7 @@ export function CommitGraphRow({ row, spacing, width, selected }: {
   const radius = Math.min(4, spacing * 0.38);
   const stroke = Math.min(2, spacing * 0.35);
   return (
-    <svg aria-hidden="true" width={width} className="absolute inset-s-1 -top-px h-[calc(100%+2px)] overflow-visible rtl:scale-x-[-1]">
+    <svg aria-hidden="true" width={width} className="absolute inset-s-1 -top-0.5 h-[calc(100%+3px)] overflow-visible rtl:scale-x-[-1]">
       <svg width="100%" height="100%" viewBox={`0 0 ${width} 60`} preserveAspectRatio="none" color="transparent">
         {row.segments.map(({ track, from, to, half }) => {
           const start = half === 'bottom' ? 30 : 0;

@@ -207,7 +207,7 @@ export function ThemeCatalogDialog({ pickFile, fileBusy, onClose }: { pickFile: 
       return (
         <div className="space-y-1">
           {state.results.map((extension) => (
-            <Button key={`${extension.namespace}.${extension.name}`} variant="ghost" className="h-auto w-full justify-start rounded-[var(--oc-radius-tile)] px-2 py-2 text-start text-foreground hover:bg-interactive-hover active:bg-interactive-hover" onClick={() => void load(extension)}>
+            <Button key={`${extension.namespace}.${extension.name}`} variant="ghost" className="oc-row-reach-1 h-auto w-full justify-start rounded-[var(--oc-radius-tile)] px-2 py-2 text-start text-foreground transition-none hover:bg-interactive-hover active:bg-interactive-hover" onClick={() => void load(extension)}>
               <ExtensionIcon extension={extension} />
               <span className="min-w-0">
                 <span className="block truncate" dir="auto">{extension.label}</span>

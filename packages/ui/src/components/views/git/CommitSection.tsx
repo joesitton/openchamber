@@ -96,13 +96,13 @@ export const CommitSection: React.FC<CommitSectionProps> = ({
         className="oc-control-focus group flex w-full items-center gap-2 rounded-md py-2 text-start text-muted-foreground outline-none"
         aria-expanded={false}
       >
-        <span className="min-w-0 shrink truncate typography-ui-header font-medium text-[var(--oc-text-intermediate)] transition-colors group-hover:text-foreground">{title}</span>
+        <span className="min-w-0 shrink truncate typography-ui-header font-medium text-[var(--oc-text-intermediate)] group-hover:text-foreground">{title}</span>
         <span className="min-w-0 flex-1 truncate typography-meta text-muted-foreground">
           {hasStagedFiles
             ? t('gitView.commit.stagedCountSummary', { count: stagedCount })
             : t('gitView.commit.stageFilesHint')}
         </span>
-        <Icon name="arrow-up-s" className="size-4 shrink-0 transition-colors group-hover:text-foreground" />
+        <Icon name="arrow-up-s" className="size-4 shrink-0 group-hover:text-foreground" />
       </button>
     );
   }

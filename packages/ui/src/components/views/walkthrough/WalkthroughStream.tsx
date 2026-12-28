@@ -224,7 +224,7 @@ const FileHeader = ({
             }
           }}
           className={cn(
-            'oc-control-focus group/file flex cursor-pointer items-center gap-1.5 px-4 py-1.5 transition-colors',
+            'oc-control-focus group/file flex cursor-pointer items-center gap-1.5 px-4 py-1.5',
             'hover:bg-[var(--interactive-hover)]/50',
             isReviewed ? 'text-muted-foreground' : 'text-foreground',
           )}

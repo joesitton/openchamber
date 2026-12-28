@@ -60,7 +60,7 @@ class TerminalSurfaceDouble implements TerminalSurface {
   getSelectionPosition() {
     return null;
   }
-  scrollLines() {}
+  scrollPixels() {}
   selectWordAt() {
     return false;
   }

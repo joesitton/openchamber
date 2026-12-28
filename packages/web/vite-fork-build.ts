@@ -5,7 +5,8 @@ import type { Plugin } from 'vite';
 import type { ForkBuild, ForkChange } from '../ui/src/lib/fork/forkBuild';
 import { FORK } from './server/lib/fork/identity';
 
-const COLUMNS = ['Change', 'Type', 'Where to find it'] as const;
+const COLUMNS = ['Change', 'Type', 'Where to find it', 'Added'] as const;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const isChangeType = (value: string): value is ForkChange['type'] => value === 'feat' || value === 'fix';
 const cellsOf = (line: string) => line.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
@@ -28,13 +29,14 @@ export const parseForkChanges = (markdown: string): ForkChange[] => {
     if (!/^\|.*\|$/.test(lines[index].trim())) throw fail('expected a table row. The table must run to the end of the file without gaps.');
     const cells = cellsOf(lines[index]);
     if (cells.length !== header.length) throw fail(`expected ${header.length} cells, found ${cells.length}.`);
-    const [change, type, where] = COLUMNS.map((column) => cells[header.indexOf(column)]);
+    const [change, type, where, added] = COLUMNS.map((column) => cells[header.indexOf(column)]);
     const text = /^\*\*(.+?)\*\*:\s*(.+)$/.exec(change);
     if (!text) throw fail('"Change" must read "**Name**: description".');
     if (!isChangeType(type)) throw fail(`"Type" must be feat or fix, found "${type}".`);
     const location = where.split('>').map((part) => part.trim());
     if (location.some((part) => part === '')) throw fail('"Where to find it" is empty or has an empty step.');
-    changes.push({ name: text[1], description: text[2][0].toUpperCase() + text[2].slice(1), type, where: location });
+    if (!DAY.test(added) || Number.isNaN(Date.parse(added))) throw fail(`"Added" must be a date such as 2026-12-28, found "${added}".`);
+    changes.push({ name: text[1], description: text[2][0].toUpperCase() + text[2].slice(1), type, where: location, added });
   }
   if (changes.length === 0) throw new Error('FORK.md lists no changes.');
   return changes;

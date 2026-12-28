@@ -150,9 +150,6 @@
 
 @utility oc-file-tree-row {
   min-width: max-content;
-  transition-property: color, background-color, --oc-file-tree-row-fill;
-  transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 
   &:focus-visible {
     --oc-file-tree-row-focus: var(--interactive-hover);
@@ -218,6 +215,25 @@
       animation-timeline: scroll(nearest inline);
       animation-range: calc(100% - 1rem) 100%;
     }
+  }
+}
+
+/* Hover rows with space between them. The row also answers the pointer over the
+   space above it, so the highlight never drops out between two rows. The number
+   is the list's own gap: oc-row-reach-0.5 in a gap-0.5 or space-y-0.5 list. It
+   reaches up only, because an area past the last row would lengthen the scroll.
+   It sits behind the row's content, so buttons inside the row keep their clicks.
+   A row that clips its overflow vertically cuts it off. */
+@utility oc-row-reach-* {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(--value(number) * -0.25rem * var(--padding-scale, 1)) 0;
+    z-index: -1;
   }
 }
 
@@ -1640,7 +1656,7 @@ diffs-container {
 }
 
 .pill-tabs__button {
-  transition-property: color, transform;
+  transition-property: transform;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }

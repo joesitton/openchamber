@@ -264,7 +264,7 @@ const DraftRow: React.FC<{
         const hasComment = view.comment.trim().length > 0;
         return (
             <div
-                className="oc-control-focus group/row flex h-7 min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 outline-none typography-meta hover:bg-interactive-hover pointer-coarse:h-9"
+                className="oc-control-focus oc-row-reach-0.5 group/row flex h-7 min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 outline-none typography-meta hover:bg-interactive-hover pointer-coarse:h-9"
                 role="button"
                 tabIndex={0}
                 aria-expanded={false}

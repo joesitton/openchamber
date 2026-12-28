@@ -269,7 +269,7 @@ export const NestedRepositoryChanges = React.memo<NestedRepositoryChangesProps>(
                                     type="button"
                                     aria-expanded={isOpen}
                                     onClick={() => toggleFile(nestedFile.path)}
-                                    className="oc-control-focus flex w-full items-center gap-2 px-3 py-1 text-start text-foreground/80 outline-none transition-colors hover:text-foreground"
+                                    className="oc-control-focus flex w-full items-center gap-2 px-3 py-1 text-start text-foreground/80 outline-none hover:text-foreground"
                                     title={nestedFile.path}
                                 >
                                     <Icon name={isOpen ? 'arrow-down-s' : 'arrow-right-s'} className="size-4 shrink-0 text-muted-foreground" />

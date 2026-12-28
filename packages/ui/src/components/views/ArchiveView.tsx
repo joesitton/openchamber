@@ -93,7 +93,7 @@ function ArchiveSearchResultRow({ result, query, context, mobile, onOpen, onOpen
     onOpenExcerpt(messageId);
   };
   return <div data-archive-search-result={result.sessionId}>
-    <ConversationResultRow
+    <ConversationResultRow className={mobile ? undefined : 'oc-row-reach-0.5'}
       result={result}
       context={context}
       mobile={mobile}
@@ -672,8 +672,8 @@ export function ArchiveSessionsView({ layout, onLeave }: {
                     <ContextMenuTrigger
                       render={<div
                         className={cn(
-                          'group relative flex cursor-pointer items-center gap-3 rounded-md py-1 pe-2 oc-control-focus outline-none hover:bg-interactive-hover/40',
-                          indent ? (session.parentID ? 'ps-[2.875rem]' : 'ps-[1.875rem]') : (session.parentID ? 'ps-6' : 'ps-2'),
+                          'group flex cursor-pointer items-center gap-3 rounded-md py-1 pe-2 oc-control-focus outline-none hover:bg-interactive-hover/40',
+                          indent ? ['relative', session.parentID ? 'ps-[2.875rem]' : 'ps-[1.875rem]'] : ['oc-row-reach-0.5', session.parentID ? 'ps-6' : 'ps-2'],
                         )}
                         onClick={() => openSession(session)}
                         role="button"
