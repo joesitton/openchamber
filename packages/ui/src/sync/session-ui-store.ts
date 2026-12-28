@@ -31,7 +31,6 @@ import {
 export { expandSlashCommandGoalObjective, resolveGoalObjective }
 import { resolveSlashRoute } from "./slash-route"
 import { getDeferredSafeStorage } from "@/stores/utils/safeStorage"
-import { markPendingUserSendAnimation } from "@/lib/userSendAnimation"
 import { prepareUserMessageResume } from "./user-message-resume"
 import { normalizePath } from "@/lib/pathNormalization"
 import { descendingId } from "@/lib/opencode/ids"
@@ -1820,8 +1819,6 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
         notifyMessageSent(sessionId)
         useSessionTabsStore.getState().pinTab(sessionId)
 
-        markPendingUserSendAnimation(sessionId)
-
         const files = attachments?.map(attachmentFilePart)
 
         try {
@@ -1918,10 +1915,6 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
       if (targetSessionId) {
         notifyMessageSent(targetSessionId)
         useSessionTabsStore.getState().pinTab(targetSessionId)
-      }
-
-      if (targetSessionId) {
-        markPendingUserSendAnimation(targetSessionId)
       }
 
       const files = attachments?.map(attachmentFilePart)

@@ -727,8 +727,8 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
           'p-2',
           'safe-area-bottom',
           'max-h-[calc(100dvh-1rem)] overflow-y-auto',
-          'transition-[opacity,transform] duration-200 ease-out will-change-[opacity,transform]',
-          isOpening ? 'opacity-0 translate-y-[4px]' : 'opacity-100 translate-y-0'
+          'transition-[opacity,translate] duration-200 ease-[var(--oc-ease-out)] will-change-[opacity,translate]',
+          isOpening ? 'opacity-0 motion-safe:translate-y-[4px]' : 'opacity-100 translate-y-0'
         )}
         style={{
           bottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))',
@@ -856,8 +856,8 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
             'flex items-center whitespace-nowrap',
             'oc-glass-popover oc-glass-floating rounded-full',
             'p-1',
-            'transition-[opacity,transform] duration-200 ease-out',
-            isOpening ? 'opacity-0 translate-y-[4px]' : 'opacity-100 translate-y-0'
+            'transition-[opacity,translate] duration-200 ease-[var(--oc-ease-out)]',
+            isOpening ? 'opacity-0 motion-safe:translate-y-[4px]' : 'opacity-100 translate-y-0'
           )}
         >
           <HoverTooltip label={t('chat.textSelection.title.commentOnSelection')}>

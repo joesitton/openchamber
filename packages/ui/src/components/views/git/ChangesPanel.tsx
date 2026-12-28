@@ -449,7 +449,7 @@ export const ChangesPanel: React.FC<ChangesPanelProps> = ({
             }
           >
             <span className="flex w-4 shrink-0 items-center justify-center">
-              <Icon name="arrow-right-s" className={cn('size-3.5 transition-transform', isExpanded && 'rotate-90 rtl:-rotate-90')} />
+              <Icon name="arrow-right-s" className={cn('size-3.5 oc-chevron-turn', isExpanded && 'rotate-90 rtl:-rotate-90')} />
             </span>
             <span className="min-w-0 truncate typography-ui-label" title={directory.path}>
               {label}

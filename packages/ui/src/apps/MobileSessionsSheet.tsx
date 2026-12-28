@@ -665,7 +665,7 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
 const DRAWER_ROOT_ID = 'mobile-surface-root';
 const DRAWER_ENTER_DELAY_MS = 16;
 const DRAWER_ENTER_DURATION_MS = 320;
-const DRAWER_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const DRAWER_EASING = 'var(--oc-ease-out)';
 
 const useActiveAfterSlideStarts = (open: boolean): boolean => {
   const [active, setActive] = React.useState(open);

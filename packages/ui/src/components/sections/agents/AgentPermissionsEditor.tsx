@@ -325,7 +325,7 @@ export const AgentPermissionsEditor: React.FC<AgentPermissionsEditorProps> = ({
           >
             <Icon
               name="arrow-down-s"
-              className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', !isExpanded && '-rotate-90 rtl:rotate-90', !supportsPatterns && 'opacity-0')}
+              className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground oc-chevron-turn', !isExpanded && '-rotate-90 rtl:rotate-90', !supportsPatterns && 'opacity-0')}
             />
             <span className={SETTINGS_FIELD_LABEL_CLASS}>{label}</span>
             <span className="typography-micro font-mono text-muted-foreground">{key}</span>

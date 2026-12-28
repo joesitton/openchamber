@@ -633,7 +633,7 @@ export const CustomProviderForm: React.FC<CustomProviderFormProps> = ({
       {!remote && <Collapsible open={certificateOpen} onOpenChange={setCertificateOpen}>
         <CollapsibleTrigger className="oc-control-focus focus-visible:ring-0 hover:bg-transparent [&_svg]:hover:text-foreground -mx-2 mt-8 w-auto justify-start gap-1.5">
           <span className={SETTINGS_SECTION_TITLE_CLASS}>{t('settings.providers.page.custom.tls.title')}</span>
-          <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', !certificateOpen && '-rotate-90 rtl:rotate-90')} />
+          <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground oc-chevron-turn', !certificateOpen && '-rotate-90 rtl:rotate-90')} />
         </CollapsibleTrigger>
         <CollapsibleContent className={`${SETTINGS_FIELDS_STACK_CLASS} pt-3`}>
           <p className={SETTINGS_HELPER_CLASS}>{t('settings.providers.page.custom.tls.description')}</p>

@@ -123,7 +123,7 @@ const TableRows: React.FC<{ columns: ResultColumn[]; rows: ResultRow[] }> = ({ c
                               }}
                               className="mt-0.5 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
                             >
-                              <Icon name="arrow-right-s" className={cn('size-3.5 transition-transform', expanded && 'rotate-90 rtl:-rotate-90')} />
+                              <Icon name="arrow-right-s" className={cn('size-3.5 oc-chevron-turn', expanded && 'rotate-90 rtl:-rotate-90')} />
                             </button>
                           ) : <span className="w-3.5 shrink-0" />}
                           <Cell column={column} value={row.cells[column.key] ?? null} />
@@ -175,7 +175,7 @@ const TableCards: React.FC<{ columns: ResultColumn[]; rows: ResultRow[] }> = ({ 
                   aria-label={t('workflows.panel.result.details')}
                   className="-ms-1 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
                 >
-                  <Icon name="arrow-right-s" className={cn('size-3.5 transition-transform', expanded && 'rotate-90 rtl:-rotate-90')} />
+                  <Icon name="arrow-right-s" className={cn('size-3.5 oc-chevron-turn', expanded && 'rotate-90 rtl:-rotate-90')} />
                 </button>
               ) : null}
               {lead ? <span className="min-w-0 flex-1 truncate typography-meta font-medium"><Cell column={lead} value={row.cells[lead.key] ?? null} /></span> : null}

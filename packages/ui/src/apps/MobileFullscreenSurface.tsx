@@ -158,11 +158,11 @@ export const MobileFullscreenSurface: React.FC<MobileFullscreenSurfaceProps> = (
       style={isDialog ? {
         opacity: entered ? 1 : 0,
         transform: entered ? 'none' : 'scale(0.97)',
-        transition: `opacity ${ENTER_DURATION_MS}ms ease-out, transform ${ENTER_DURATION_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`,
+        transition: `opacity ${ENTER_DURATION_MS}ms ease-out, transform ${ENTER_DURATION_MS}ms var(--oc-ease-drawer)`,
       } : {
         paddingTop: 'var(--oc-safe-area-top, 0px)',
         transform: entered ? 'none' : direction === 'rtl' ? 'translateX(-100%)' : 'translateX(100%)',
-        transition: `transform ${ENTER_DURATION_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`,
+        transition: `transform ${ENTER_DURATION_MS}ms var(--oc-ease-drawer)`,
       }}
       onTransitionEnd={(event) => {
         if (entered && event.target === event.currentTarget && event.propertyName === 'transform') {

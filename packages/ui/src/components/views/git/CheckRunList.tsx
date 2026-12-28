@@ -99,7 +99,7 @@ const CheckRunDetails: React.FC<{
                     aria-expanded={stepExpanded}
                     className="oc-control-focus typography-micro flex w-full items-center gap-2 rounded bg-[color-mix(in_srgb,var(--status-error)_8%,transparent)] px-2 py-1 text-start text-foreground outline-none"
                   >
-                    <Icon name="arrow-right-s" className={cn('size-4 shrink-0 text-muted-foreground transition-transform', stepExpanded ? 'rotate-90' : 'rtl:rotate-180')} />
+                    <Icon name="arrow-right-s" className={cn('size-4 shrink-0 text-muted-foreground oc-chevron-turn', stepExpanded ? 'rotate-90' : 'rtl:rotate-180')} />
                     <Icon name="close-circle" className="size-3.5 shrink-0 text-[var(--status-error)]" />
                     <span className="truncate">{step.name}</span>
                     {step.conclusion ? <span className="ms-auto flex-shrink-0">{step.conclusion}</span> : null}
@@ -171,7 +171,7 @@ export const CheckRunList: React.FC<{
               <span className="shrink-0 typography-micro tabular-nums text-muted-foreground">{durationLabel}</span>
             ) : null}
             {hasDetails ? (
-              <Icon name="arrow-down-s" className={cn('size-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-180')} />
+              <Icon name="arrow-down-s" className={cn('size-4 shrink-0 text-muted-foreground oc-chevron-turn', expanded && 'rotate-180')} />
             ) : null}
           </button>
           {expanded && hasDetails ? (

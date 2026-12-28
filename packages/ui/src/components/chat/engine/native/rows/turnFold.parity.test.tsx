@@ -165,7 +165,7 @@ function CaptureContext() {
 type DrawOptions = { expansion?: boolean; onToggle?: (id: string) => void; conversationOnlyRewind?: boolean | null };
 const rowEnvironment = (options: DrawOptions = {}, streamingTailKey: string | null = null): TimelineRowContextValue => ({
     turnExpansion: new Map(options.expansion === undefined ? [] : [['prompt', options.expansion]]),
-    onToggleTurnActivity: options.onToggle ?? noop, shouldAnimateUserMessage: () => false, onUserAnimationConsumed: noop,
+    onToggleTurnActivity: options.onToggle ?? noop,
     streamingTailKey, liveTail: createLiveTailStore(), sessionIsWorking: false,
     activeStreamingMessageId: null, activeStreamingPhase: null,
 });

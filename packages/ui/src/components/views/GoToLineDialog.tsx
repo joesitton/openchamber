@@ -7,14 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useI18n } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 
 type GoToLineDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   // external: https://github.com/facebook/react/issues/34840 Editor refs keep dev profiling from traversing cross-origin frames.
   viewRef: React.RefObject<EditorView | null>;
-  variant?: 'overlay' | 'inline';
 };
 
 type CursorSnapshot = {
@@ -56,7 +54,7 @@ const moveSelectionToLine = (view: EditorView, lineNumber: number, preferredChar
   });
 };
 
-export function GoToLineDialog({ open, onOpenChange, viewRef, variant = 'overlay' }: GoToLineDialogProps) {
+export function GoToLineDialog({ open, onOpenChange, viewRef }: GoToLineDialogProps) {
   const { t } = useI18n();
   const view = viewRef.current;
   const [inputValue, setInputValue] = React.useState('');
@@ -171,100 +169,50 @@ export function GoToLineDialog({ open, onOpenChange, viewRef, variant = 'overlay
       document.removeEventListener('pointerdown', handlePointerDown, true);
       document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [handleOpenChange, open, variant]);
+  }, [handleOpenChange, open]);
 
-  const helperText = React.useMemo(() => {
-    if (!view) {
-      return t('goToLineDialog.helper.editorUnavailable');
-    }
-
-    if (lineNumber === null) {
-      const snapshot = initialCursorRef.current ?? getCursorSnapshot(view, view.state.selection);
-      return t('goToLineDialog.helper.currentLineRange', {
-        current: snapshot.lineNumber,
-        max: view.state.doc.lines,
-      });
-    }
-
-    return t('goToLineDialog.helper.goToLine', { line: lineNumber });
-  }, [lineNumber, t, view]);
-
-  if (variant === 'inline') {
-    if (!open) {
-      return null;
-    }
-
-    return (
-      <div
-        ref={panelRef}
-        className="ms-1 flex h-6 items-center gap-1"
-      >
-        <Input
-          ref={inputRef}
-          type="number"
-          min={1}
-          step={1}
-          inputMode="numeric"
-          value={inputValue}
-          onChange={(event) => setInputValue(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              handleSubmit();
-            }
-          }}
-          placeholder={t('goToLineDialog.field.linePlaceholderShort')}
-          className="h-6 w-20 px-2 typography-meta"
-        />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="inline-flex">
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={handleSubmit}
-                disabled={!view || lineNumber === null}
-                className="h-6 px-2"
-              >
-                {t('goToLineDialog.actions.go')}
-              </Button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>{t('filesView.editor.goToLine')}</TooltipContent>
-        </Tooltip>
-      </div>
-    );
+  if (!open) {
+    return null;
   }
 
   return (
     <div
       ref={panelRef}
-      className={cn(
-        'absolute inset-s-3 top-3 z-40 w-[min(32rem,calc(100%-1.5rem))] oc-glass-popover oc-glass-floating rounded-[var(--oc-radius-panel)] p-2.5 transition-[opacity,transform] motion-reduce:transition-none',
-        open ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none -translate-y-1 opacity-0',
-      )}
+      className="ms-1 flex h-6 items-center gap-1"
     >
-      <div className="min-w-0">
-        <Input
-          ref={inputRef}
-          type="number"
-          min={1}
-          step={1}
-          inputMode="numeric"
-          value={inputValue}
-          onChange={(event) => setInputValue(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              handleSubmit();
-            }
-          }}
-          placeholder={t('goToLineDialog.field.linePlaceholder')}
-        />
-        <div className="mt-2 px-1 typography-meta text-muted-foreground">
-          {helperText}
-        </div>
-      </div>
+      <Input
+        ref={inputRef}
+        type="number"
+        min={1}
+        step={1}
+        inputMode="numeric"
+        value={inputValue}
+        onChange={(event) => setInputValue(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            handleSubmit();
+          }
+        }}
+        placeholder={t('goToLineDialog.field.linePlaceholderShort')}
+        className="h-6 w-20 px-2 typography-meta"
+      />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-flex">
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={handleSubmit}
+              disabled={!view || lineNumber === null}
+              className="h-6 px-2"
+            >
+              {t('goToLineDialog.actions.go')}
+            </Button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={6}>{t('filesView.editor.goToLine')}</TooltipContent>
+      </Tooltip>
     </div>
   );
 }

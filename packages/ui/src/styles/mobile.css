@@ -1002,7 +1002,7 @@
   border-end-start-radius: 0;
   border-end-end-radius: 0;
   transform-origin: bottom;
-  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 200ms var(--oc-ease-drawer);
 }
 
 /* Android draws the sheet under the navigation bar, and a three-button bar is

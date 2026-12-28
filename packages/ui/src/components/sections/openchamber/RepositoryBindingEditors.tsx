@@ -319,7 +319,7 @@ export const AuxiliaryBindingSettings: React.FC<SourceControlBindingSettingsProp
     <Collapsible open={open} onOpenChange={setOpen} className={cn('min-w-0', className)}>
       <CollapsibleTrigger className="w-auto justify-start gap-1.5">
         <SettingsGroupTitle>{t('gitView.hydration.title')}</SettingsGroupTitle>
-        <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', open && 'rotate-180')} />
+        <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground oc-chevron-turn', open && 'rotate-180')} />
       </CollapsibleTrigger>
       <CollapsibleContent>
     <SettingsControlGroup

@@ -36,7 +36,6 @@ import { lazyWithChunkRecovery } from '@/lib/chunkLoadRecovery';
 import type { TurnGroupingContext } from './lib/turns/types';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { copyAssistantText } from './message/copyAssistantText';
-import { FadeInOnReveal } from './message/FadeInOnReveal';
 import { streamPerfCount } from '@/stores/utils/streamDebug';
 import { areOptionalRenderRelevantMessagesEqual, areRenderRelevantMessagesEqual, areRelevantTurnGroupingContextsEqual } from './message/renderCompare';
 import type { ReviewTransferDirection } from '@/lib/reviewFlow';
@@ -56,7 +55,7 @@ import { MESSAGE_SELECT_UNIT_ATTRIBUTE } from './messageSelection/useMessageSele
 import { useMessageSelectionEntry } from './messageSelection/useMessageSelectionEntry';
 import { useShownSteerWait } from '@/hooks/useShownSteerWait';
 import { SteerWaitOutline } from './message/SteerWaitOutline';
-import { useConsumeUserAnimation, useExpandedTools, useHasEverStreamedMessage, useStartedStreamingHeader, useStickyDisplayValue } from '@/hooks/useChatMessagePresentation';
+import { useExpandedTools, useHasEverStreamedMessage, useStartedStreamingHeader, useStickyDisplayValue } from '@/hooks/useChatMessagePresentation';
 import { useTransientFlag } from '@/hooks/useTransientFlag';
 import { onNextFrame } from '@/lib/timing/onNextFrame';
 
@@ -78,8 +77,6 @@ interface ChatMessageProps {
     assistantHeaderMessageId?: string;
     isInActiveTurn?: boolean;
     activeStreamingPhase?: StreamPhase | null;
-    animateUserOnMount?: boolean;
-    onUserAnimationConsumed?: (messageId: string) => void;
     reviewTransferDirection?: ReviewTransferDirection | null;
 }
 
@@ -90,8 +87,6 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
     assistantHeaderMessageId,
     isInActiveTurn = false,
     activeStreamingPhase = null,
-    animateUserOnMount = false,
-    onUserAnimationConsumed,
     reviewTransferDirection = null,
 }) => {
     const { t } = useI18n();
@@ -327,7 +322,6 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
         return 'completed';
     }, [activeStreamingPhase, isInActiveTurn, isMessageCompleted]);
 
-    useConsumeUserAnimation(message.info.id, isUser && animateUserOnMount, onUserAnimationConsumed);
     const headerMessageId = assistantHeaderMessageId ?? turnGroupingContext?.headerMessageId;
     const hasStartedStreamingHeader = useStartedStreamingHeader(message.info.id, !isUser && headerMessageId === message.info.id, streamPhase);
 
@@ -504,12 +498,6 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
                 <div className="chat-message-column relative">
                     {isUser ? (
                         visibleParts.length === 0 && !promptOrigin ? null : (
-                            <FadeInOnReveal
-                                forceAnimation
-                                skipAnimation={!animateUserOnMount}
-                                ignoreContextDisabled
-                                respectReducedMotion
-                            >
                                 <div
                                     className={cn('relative flex flex-col items-end', !isMobile ? 'group/user-shell in-data-[turn-sticky-header]:pb-3' : undefined)}
                                     {...(promptUnitKey ? { [MESSAGE_SELECT_UNIT_ATTRIBUTE]: promptUnitKey } : {})}
@@ -608,7 +596,6 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
                                         extraActions={guestMessageActions}
                                     />
                                 </div>
-                            </FadeInOnReveal>
                         )
                     ) : (
                         <div className="relative">
@@ -682,8 +669,6 @@ export default React.memo(ChatMessage, (prev, next) => {
         && prev.activeStreamingPhase === next.activeStreamingPhase
         && prev.reviewTransferDirection === next.reviewTransferDirection
         && prev.assistantHeaderMessageId === next.assistantHeaderMessageId
-        && prev.animateUserOnMount === next.animateUserOnMount
-        && prev.onUserAnimationConsumed === next.onUserAnimationConsumed
         && areRelevantTurnGroupingContextsEqual(
             prev.turnGroupingContext,
             next.turnGroupingContext,

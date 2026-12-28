@@ -63,7 +63,7 @@ export const ChangesGroupHeader: React.FC<ChangesGroupHeaderProps> = ({
           <Icon
             name="arrow-down-s"
             className={cn(
-              'size-3 shrink-0 transition-transform',
+              'size-3 shrink-0 oc-chevron-turn',
               collapsed && '-rotate-90 rtl:rotate-90',
             )}
           />
@@ -107,7 +107,7 @@ export const ChangesGroupHeader: React.FC<ChangesGroupHeaderProps> = ({
         <Icon
           name="arrow-down-s"
           className={cn(
-            'size-3.5 shrink-0 text-muted-foreground transition-[rotate] group-hover:text-foreground',
+            'size-3.5 shrink-0 text-muted-foreground oc-chevron-turn group-hover:text-foreground',
             collapsed && '-rotate-90 rtl:rotate-90',
           )}
         />

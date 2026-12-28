@@ -99,7 +99,6 @@ const registerList = value => {
 };
 const rowContext = {
     sessionIsWorking: false, turnExpansion: new Map(), onToggleTurnActivity: noop,
-    shouldAnimateUserMessage: () => false, onUserAnimationConsumed: noop,
     streamingTailKey: null, liveTail: createLiveTailStore(), activeStreamingMessageId: null, activeStreamingPhase: null,
 };
 const hub = new IslandHub();

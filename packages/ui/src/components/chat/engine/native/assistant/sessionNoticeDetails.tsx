@@ -12,7 +12,7 @@ export function mountSessionNoticeDetails(host: HTMLElement, islands: IslandSink
             <div ref={ref}>
                 <div data-message-text-export-source="true">
                     {clip ? <GeneratedVideo notice={clip} directory={folder ?? ''} />
-                        : <MarkdownRenderer content={value} messageId={blockId} isAnimated={false} isStreaming={false} variant="assistant" />}
+                        : <MarkdownRenderer content={value} messageId={blockId} isStreaming={false} variant="assistant" />}
                 </div>
             </div>
         </ScrollableOverlay>

@@ -188,7 +188,7 @@ async function fixture(messageId: string, source: string, streaming: boolean) {
       react.render(<Providers>{user ? (
         <Renderer.SimpleMarkdownRenderer content={content} literalText singleTilde={false} disableLinkSafety enableFileReferences={false} />
       ) : (
-        <Renderer.MarkdownRenderer content={content} messageId={messageId} isAnimated={false}
+        <Renderer.MarkdownRenderer content={content} messageId={messageId}
           isStreaming={live} enableFileReferences={enableFileReferences} guestLinks={guestLinks} inlineWidgets={inlineWidgets} />
       )}</Providers>);
       portals.render(<Providers>

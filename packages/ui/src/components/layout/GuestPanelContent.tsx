@@ -23,7 +23,7 @@ const DockedGuestPage: React.FC<{ mode: PluginContextPanelMode; docking: GuestSu
   return (
     <div
       className={cn(
-        'shrink-0 overflow-hidden duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+        'shrink-0 overflow-hidden duration-200 ease-[var(--oc-ease-out)] motion-reduce:transition-none',
         layout.vertical ? 'max-h-[50%] transition-[height]' : 'max-w-[50%] transition-[width]',
         layout.page,
       )}

@@ -152,7 +152,7 @@ const mount = async (value: UserMessageInput, { surface = 'default', hub = new I
                         <ChatColumnSessionContext.Provider value={{ sessionId: 'session', directory: '/project' }}>
                             <div data-fixture="react">
                                 <MessageSliceContext.Provider value={next.slice ?? null}>
-                                    <ChatMessage message={next.message} animateUserOnMount={next.animateUserOnMount} />
+                                    <ChatMessage message={next.message} />
                                 </MessageSliceContext.Provider>
                             </div>
                             <ChatSurfaceContext.Provider value={surface}>

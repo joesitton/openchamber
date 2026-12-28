@@ -1223,7 +1223,7 @@ html:not(.dark) .chat-scroll {
    then keeps a composited layer per bar. */
 .oc-bar-grow {
   transform-origin: left center;
-  animation: oc-bar-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation: oc-bar-grow 300ms var(--oc-ease-out) backwards;
 }
 
 [dir="rtl"] .oc-bar-grow {
@@ -1632,33 +1632,33 @@ diffs-container {
   /* Decelerating ease with no overshoot: the indicator settles rather than
      bouncing back at the end of its travel. */
   transition:
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 280ms var(--oc-ease-out),
+    width 260ms var(--oc-ease-out),
+    height 260ms var(--oc-ease-out);
 }
 
 /* Non-composited variant (left/top-positioned indicator, see
    nonCompositedIndicator in sortable-tabs-strip): same travel curve. */
 .pill-tabs__indicator--is-animated-layout {
   transition:
-    left 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    top 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    left 280ms var(--oc-ease-out),
+    top 260ms var(--oc-ease-out),
+    width 260ms var(--oc-ease-out),
+    height 260ms var(--oc-ease-out);
 }
 
 /* Underline indicator shares the pill's travel curve so both tab styles feel
    like the same control. */
 .underline-tabs__indicator--is-animated {
   transition:
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 280ms var(--oc-ease-out),
+    width 260ms var(--oc-ease-out);
 }
 
 .pill-tabs__button {
   transition-property: transform;
   transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-timing-function: var(--oc-ease-out);
 }
 
 .pill-tabs__button:active {

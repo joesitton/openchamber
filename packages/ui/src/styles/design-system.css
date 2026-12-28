@@ -111,8 +111,11 @@
     --oc-motion-popup-duration: 251ms;
     --oc-motion-popup-easing: linear(0, 0.0186, 0.0657, 0.1307, 0.2056, 0.2848, 0.364, 0.4406, 0.5127, 0.5791, 0.6394, 0.6933, 0.741, 0.7828, 0.819, 0.8501, 0.8767, 0.8992, 0.9182, 0.9341, 0.9473, 0.9581, 0.9671, 0.9743, 0.9802, 0.9849, 0.9887, 0.9917, 0.994, 0.9958, 0.9972, 0.9982, 1);
     --oc-motion-popup-exit-duration: 110ms;
-    /* Fast at once, then settling: popups closing and buttons pressed. */
+    /* Fast at once, then settling: the app's ease-out for anything that
+       enters, leaves or answers a press. */
     --oc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    /* Sheets and full-screen surfaces on phones, like iOS drawers. */
+    --oc-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     --oc-motion-layout-duration: 294ms;
     --oc-motion-layout-easing: linear(0, 0.0344, 0.1145, 0.2151, 0.3209, 0.423, 0.5166, 0.5995, 0.6712, 0.7322, 0.7832, 0.8255, 0.8602, 0.8885, 0.9114, 0.9298, 0.9445, 0.9563, 0.9657, 0.9731, 0.9789, 0.9835, 0.9872, 0.99, 0.9922, 0.994, 0.9953, 0.9964, 0.9972, 0.9978, 0.9983, 0.9987, 1);
 
@@ -945,6 +948,35 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   .oc-status-reveal {
     transition: none;
   }
+}
+
+/* A disclosure's chevron. The caller sets the angle with a rotate-* class,
+   which writes the `rotate` property, so a transition on `transform` alone
+   would not move it. Its colour changes at once, with the heading's. */
+@layer components {
+.oc-chevron-turn {
+  transition: rotate 150ms var(--oc-ease-out);
+}
+
+/* The fill of a usage or progress bar, inside a track that clips it. It is as
+   wide as the track and slides, which costs no layout. The caller sets
+   --oc-bar-share, from 0 to 1, on the fill itself. */
+.oc-bar-slide {
+  width: 100%;
+  translate: calc((var(--oc-bar-share, 0) - 1) * 100%) 0;
+  transition: translate 200ms var(--oc-ease-out), background-color 200ms ease;
+}
+
+.oc-bar-slide:dir(rtl) {
+  translate: calc((1 - var(--oc-bar-share, 0)) * 100%) 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-chevron-turn,
+  .oc-bar-slide {
+    transition: none;
+  }
+}
 }
 
 /* A modal window (dialogs, the command palette, Settings) lifts off the

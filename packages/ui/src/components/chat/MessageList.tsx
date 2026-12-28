@@ -1,7 +1,6 @@
 import React from 'react';
 
 import { useUIStore } from '@/stores/useUIStore';
-import { FadeInDisabledProvider } from './message/FadeInOnReveal';
 import { streamPerfCount, streamPerfMark } from '@/stores/utils/streamDebug';
 import type { StreamPhase } from './message/types';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
@@ -14,7 +13,6 @@ import { useTurnExpansion } from './timeline/useTurnExpansion';
 import { useDisplayMessages } from './timeline/useDisplayMessages';
 import { useTimelineRows } from './timeline/useTimelineRows';
 import { useApprovalFooter } from './timeline/useApprovalFooter';
-import { useUserSendAnimation } from './timeline/useUserSendAnimation';
 import { useTimelineRowIndexes } from './timeline/useTimelineRowIndexes';
 import { useFoldMotion } from '@/hooks/useFoldMotion';
 import { useScrollHoverPause } from '@/hooks/useScrollHoverPause';
@@ -126,7 +124,6 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
     const [liveTail] = React.useState(createLiveTailStore);
     const listRef = React.useRef<TimelineListHandle | null>(null);
     const motionRef = React.useRef<((intent: RowsMotionIntent) => void) | null>(null);
-    const { shouldAnimateUserMessage, onUserAnimationConsumed } = useUserSendAnimation(sessionKey, messages);
 
     const indexes = useTimelineRowIndexes(rows, allEntries);
     const expandedTurnsRef = React.useRef(expandedTurns);
@@ -147,8 +144,6 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
         scrollToBottom: stableScrollToBottom,
         turnExpansion: expandedTurns,
         onToggleTurnActivity: toggleWithMotion,
-        shouldAnimateUserMessage,
-        onUserAnimationConsumed,
         reviewTransferDirection,
         streamingTailKey: trailingStreamingEntry?.key ?? null,
         liveTail,
@@ -159,10 +154,8 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
         activeStreamingMessageId,
         activeStreamingPhase,
         liveTail,
-        onUserAnimationConsumed,
         reviewTransferDirection,
         sessionIsWorking,
-        shouldAnimateUserMessage,
         stableScrollToBottom,
         toggleWithMotion,
         trailingStreamingEntry?.key,
@@ -200,7 +193,7 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
     });
 
     return (
-        <FadeInDisabledProvider disabled>
+        <>
             <RowsSnapshot rows={rows} onBeforeChange={captureSelfClosing} />
             <LiveTailSource entry={trailingStreamingEntry} directory={directory}
                 showTurnChangedFiles={showTurnChangedFiles} store={liveTail} />
@@ -216,7 +209,7 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
                 <DelegatedTooltip containerRef={tooltipRoot} />
                 <TranscriptSelectionMenu scroller={transcript.scroller} sessionKey={sessionKey} />
             </div>
-        </FadeInDisabledProvider>
+        </>
     );
 });
 
