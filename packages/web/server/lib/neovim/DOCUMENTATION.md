@@ -19,7 +19,8 @@ client side lives in `packages/ui/src/lib/neovim`.
   can read. That folder is what keeps other users off the socket, and it goes
   away with the process. The socket takes one connection.
 - The bridge needs `vim.uv`, so Neovim 0.10 is the minimum. An older version
-  reports `outdated`; Windows always reports `missing`.
+  reports `outdated`; Windows always reports `missing`. The version check may take
+  30 seconds, because a busy machine can need more than five to start Neovim.
 - A buffer without unsaved text reloads when its file changes on disk. One with
   unsaved text is marked `conflict`, and a save fails until the client asks to
   overwrite.
@@ -57,6 +58,14 @@ client side lives in `packages/ui/src/lib/neovim`.
   Neovim writes through the short name it remembered, which still holds the old
   link, so the bridge re-enters the current folder to make Neovim compute it
   again. It keeps the window's or tab's own folder and fires no `DirChanged`.
+- A move that only changes case on a file system that ignores case also leads to
+  the same file, but the buffer needs the new name or the next save brings the
+  old one back. The bridge renames that buffer in place and reads the file again
+  so a plain `:w` works. Both run without autocommands, because an error from the
+  user's config would stop them halfway. `FileType` runs afterwards to bring the
+  syntax colors back.
+- The mark that a buffer was read (`loaded`) goes away when Neovim unloads it.
+  `:bdelete` keeps the buffer number, so an old mark would hide a failed read.
 - A move carries the conflict mark to the new buffer. It also marks a conflict
   when the moved file no longer matches the time and size the old buffer loaded.
 - Buffer events miss a change to a buffer that is not on screen, so the

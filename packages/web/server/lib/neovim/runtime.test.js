@@ -12,6 +12,7 @@ import { createNeovimRuntime } from './runtime.js';
 
 const found = spawnSync('nvim', ['--version'], { encoding: 'utf8' });
 const nvim = found.status === 0 ? spawnSync('which', ['nvim'], { encoding: 'utf8' }).stdout.trim() : null;
+const ignoresCase = fs.existsSync(os.tmpdir().toUpperCase());
 
 const waitFor = (read, accept, label) => vi.waitFor(async () => {
   const value = await read();
@@ -38,10 +39,12 @@ const startServer = async (options = {}) => {
     rejectWebSocketUpgrade: (socket) => socket.destroy(),
     TERMINAL_INPUT_WS_HEARTBEAT_INTERVAL_MS: 30_000,
   });
-  events = [];
+  // A Neovim from the test before may still report its exit, so each server gets its own list.
+  const seen = [];
+  events = seen;
   createNeovimRuntime({
     app, terminal, buildAugmentedPath: () => process.env.PATH, searchPathFor: () => nvim,
-    broadcastUiEvent: (event) => events.push(event), ...options,
+    broadcastUiEvent: (event) => seen.push(event), ...options,
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -56,6 +59,31 @@ const command = (body) => post('/api/neovim/nvim-test/command', body);
 const state = async () => (await (await fetch(`${base}/api/neovim/nvim-test`)).json()).state;
 const ready = () => waitFor(() => events, (seen) => seen.length > 0, 'the bridge');
 const unsaved = (accept, label) => waitFor(state, (current) => accept(current.unsaved), label);
+const type = async (keys) => {
+  const { WebSocket } = await import('ws');
+  const { createTerminalWsControlFrame } = await import('../terminal/terminal-ws-protocol.js');
+  const socket = new WebSocket(`${base.replace('http', 'ws')}/api/terminal/ws`);
+  await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
+  socket.send(createTerminalWsControlFrame({ t: 'write', v: 3, s: 'nvim-test', d: keys }));
+  const answered = new Promise((resolve) => socket.on('message', (raw) => { if (readTerminalWsControlFrame(raw)?.t === 'pong') resolve(); }));
+  socket.send(createTerminalWsControlFrame({ t: 'ping', v: 3 }));
+  await answered;
+  socket.close();
+};
+const screen = async () => {
+  const { WebSocket } = await import('ws');
+  const { createTerminalWsControlFrame } = await import('../terminal/terminal-ws-protocol.js');
+  const socket = new WebSocket(`${base.replace('http', 'ws')}/api/terminal/ws`);
+  await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
+  const snapshot = new Promise((resolve) => socket.on('message', (raw) => {
+    const frame = readTerminalWsControlFrame(raw);
+    if (frame?.t === 'snapshot') resolve(frame.history);
+  }));
+  socket.send(createTerminalWsControlFrame({ t: 'attach', v: 3, s: 'nvim-test' }));
+  const text = await snapshot;
+  socket.close();
+  return text;
+};
 
 beforeEach(() => {
   folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'oc-nvim-test-')));
@@ -89,6 +117,41 @@ describe('Neovim availability', () => {
     expect(await open(file)).toMatchObject({ status: 200, body: { state: { running: true } } });
   });
 
+  it('finds a Neovim that answers slowly on a busy machine', async () => {
+    const slow = path.join(folder, 'slow-nvim');
+    fs.writeFileSync(slow, '#!/bin/sh\nsleep 6\necho "NVIM v0.12.5"\n', { mode: 0o755 });
+    await startServer({ searchPathFor: () => slow });
+    expect(await (await fetch(`${base}/api/neovim`)).json()).toEqual({ status: 'available', version: '0.12.5' });
+  }, 20_000);
+
+  it.skipIf(!nvim)('keeps an Escape typed before Neovim finished starting', async () => {
+    const file = path.join(folder, 'a.txt');
+    fs.writeFileSync(file, 'one\n');
+    await startServer();
+    expect(await open(file)).toMatchObject({ status: 200 });
+    await type('ggOmine\u001b');
+    await unsaved((files) => files.length === 1, 'unsaved text');
+    await type(':w\r');
+    await waitFor(() => fs.readFileSync(file, 'utf8'), (text) => text === 'mine\none\n', 'the saved file');
+  }, 20_000);
+
+  it.skipIf(!nvim)('lets the user answer the swap file prompt at startup', async () => {
+    const file = path.join(folder, 'a.txt');
+    fs.writeFileSync(file, 'one\n');
+    const swapFolder = path.join(folder, 'XDG_STATE_HOME', 'nvim', 'swap');
+    fs.mkdirSync(swapFolder, { recursive: true });
+    const left = spawnSync(nvim, ['--headless', '--clean', '-c', `set directory=${swapFolder}//`, '-c', 'call setline(1, "lost")', '-c', 'preserve', '-c', 'call v:lua.vim.uv.kill(getpid(), "sigkill")', file]);
+    expect(left.signal).toBe('SIGKILL');
+    expect(fs.readdirSync(swapFolder)).toHaveLength(1);
+    await startServer();
+    // Tall enough for the whole message, or Neovim pages it before it asks.
+    expect(await open(file, { rows: 80 })).toMatchObject({ status: 200 });
+    await waitFor(screen, (text) => text.includes('(E)dit anyway'), 'the prompt');
+    expect(events).toEqual([]);
+    await type('e');
+    await ready();
+  }, 20_000);
+
   it('refuses a path that is not absolute or could carry a command', async () => {
     await startServer();
     for (const file of ['a.txt', '/tmp/a\n!touch b']) {
@@ -113,31 +176,6 @@ describe.skipIf(!nvim)('Neovim session', () => {
     await waitFor(screen, (text) => text.includes('one'), 'the first screen');
   });
 
-  const type = async (keys) => {
-    const { WebSocket } = await import('ws');
-    const { createTerminalWsControlFrame } = await import('../terminal/terminal-ws-protocol.js');
-    const socket = new WebSocket(`${base.replace('http', 'ws')}/api/terminal/ws`);
-    await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
-    socket.send(createTerminalWsControlFrame({ t: 'write', v: 3, s: 'nvim-test', d: keys }));
-    const answered = new Promise((resolve) => socket.on('message', (raw) => { if (readTerminalWsControlFrame(raw)?.t === 'pong') resolve(); }));
-    socket.send(createTerminalWsControlFrame({ t: 'ping', v: 3 }));
-    await answered;
-    socket.close();
-  };
-  const screen = async () => {
-    const { WebSocket } = await import('ws');
-    const { createTerminalWsControlFrame } = await import('../terminal/terminal-ws-protocol.js');
-    const socket = new WebSocket(`${base.replace('http', 'ws')}/api/terminal/ws`);
-    await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
-    const snapshot = new Promise((resolve) => socket.on('message', (raw) => {
-      const frame = readTerminalWsControlFrame(raw);
-      if (frame?.t === 'snapshot') resolve(frame.history);
-    }));
-    socket.send(createTerminalWsControlFrame({ t: 'attach', v: 3, s: 'nvim-test' }));
-    const text = await snapshot;
-    socket.close();
-    return text;
-  };
   // Neovim reads a key within 50 ms of Escape as Alt plus that key. The ruler shows column 4 only once
   // Escape was handled; a missing "-- INSERT --" can also mean a screen that is still being drawn.
   const insertMine = async () => {
@@ -349,6 +387,54 @@ describe.skipIf(!nvim)('Neovim session', () => {
     expect((await unsaved((files) => files[0]?.path === moved, 'the new name')).unsaved).toEqual([{ path: moved, conflict: false }]);
     expect(await command({ t: 'save', path: moved })).toMatchObject({ status: 200 });
     expect(fs.readFileSync(path.join(folder, 'real', 'c.txt'), 'utf8')).toBe('mine\nthree\n');
+  });
+
+  it.skipIf(!ignoresCase).each([
+    { text: 'unsaved', plugin: '' },
+    { text: 'saved', plugin: '' },
+    { text: 'unsaved', plugin: 'BufReadPre' },
+    { text: 'unsaved', plugin: 'BufReadPost' },
+    { text: 'unsaved', plugin: 'BufFilePre' },
+  ])('keeps a rename that only changes case ($text text, plugin error: "$plugin")', async ({ text, plugin }) => {
+    const moved = path.join(folder, 'A.txt');
+    if (text === 'unsaved') {
+      await insertMine();
+      await unsaved((files) => files.length === 1, 'unsaved text');
+    }
+    if (plugin) {
+      await type(`:execute 'autocmd ${plugin} * throw "no"' | set statusline=plugin\\ ready\r`);
+      await waitFor(screen, (shown) => shown.includes('plugin ready'), 'the plugin');
+    }
+    fs.renameSync(a, moved);
+    expect(await command({ t: 'move', path: a, to: moved })).toMatchObject({ status: 200 });
+    if (text === 'saved') await insertMine();
+    expect((await unsaved((files) => files[0]?.path === moved, 'the new name')).unsaved).toEqual([{ path: moved, conflict: false }]);
+    await type(':w\r');
+    await waitFor(() => fs.readFileSync(moved, 'utf8'), (content) => content === 'mine\none\n', 'the saved file');
+    expect(fs.readdirSync(folder).filter((name) => /^a\.txt$/i.test(name))).toEqual(['A.txt']);
+  });
+
+  it.skipIf(!ignoresCase)('keeps syntax colors after a rename that only changes case', async () => {
+    const code = path.join(folder, 'code.lua');
+    const moved = path.join(folder, 'Code.lua');
+    fs.writeFileSync(code, 'local one = 1\n');
+    await open(code);
+    await waitFor(state, (current) => current.path === code, 'the opened file');
+    await type(':set statusline=%t-%{luaeval(\'vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()]~=nil\')}\r');
+    await waitFor(screen, (text) => text.includes('code.lua-v:true'), 'the colors');
+    fs.renameSync(code, moved);
+    expect(await command({ t: 'move', path: code, to: moved })).toMatchObject({ status: 200 });
+    await waitFor(screen, (text) => text.includes('Code.lua-v:true'), 'the colors after the rename');
+  });
+
+  it('reports a closed file that a plugin error kept from being read again', async () => {
+    await open(b);
+    await waitFor(state, (current) => current.path === b, 'the opened file');
+    await type(':execute \'autocmd BufReadPre * throw "no"\' | bdelete\r');
+    await waitFor(state, (current) => current.path === a, 'the closed file');
+    const opened = await open(b);
+    const settled = await waitFor(state, (current) => current.path === b || current.failedOpen !== null, 'the result');
+    expect(settled.failedOpen?.id).toBe(opened.body.openId);
   });
 
   it('reports unsaved text in a buffer that is not on screen', async () => {
