@@ -150,9 +150,6 @@
 
 @utility oc-file-tree-row {
   min-width: max-content;
-  transition-property: color, background-color, --oc-file-tree-row-fill;
-  transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 
   &:focus-visible {
     --oc-file-tree-row-focus: var(--interactive-hover);
@@ -1640,7 +1637,7 @@ diffs-container {
 }
 
 .pill-tabs__button {
-  transition-property: color, transform;
+  transition-property: transform;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }

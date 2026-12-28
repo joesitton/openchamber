@@ -284,7 +284,7 @@ const IdentityRow: React.FC<IdentityRowProps> = ({
               'group flex cursor-pointer items-center justify-between gap-3',
               isMobile
                 ? 'min-h-11 rounded-md px-0 py-1.5 active:bg-interactive-hover'
-                : 'px-4 py-2.5 transition-colors hover:bg-[var(--interactive-hover)]/30',
+                : 'px-4 py-2.5 hover:bg-[var(--interactive-hover)]/30',
               !isMobile && hasBorder && 'border-b border-[var(--surface-subtle)]',
             )}
             onClick={onEdit}

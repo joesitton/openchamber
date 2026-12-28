@@ -138,7 +138,7 @@ export const UsageSidebar: React.FC<UsageSidebarProps> = ({ onItemSelect }) => {
             <div
               key={provider.id}
               className={cn(
-                'group relative flex items-center rounded-md px-1.5 py-1 transition-all duration-200',
+                'group relative flex items-center rounded-md px-1.5 py-1',
                 isSelected ? 'bg-interactive-selection' : 'hover:bg-interactive-hover'
               )}
             >

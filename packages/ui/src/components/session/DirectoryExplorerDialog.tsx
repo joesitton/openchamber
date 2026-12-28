@@ -876,7 +876,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
           }
         }}
         className={cn(
-          'flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-start transition-colors focus-visible:outline-none',
+          'flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-start focus-visible:outline-none',
           isMobile ? 'min-h-11' : 'h-7.5',
           isActive && !isMobile && 'bg-interactive-selection text-interactive-selection-foreground',
         )}
@@ -1114,7 +1114,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
               aria-pressed={place.pressed}
               onClick={place.onSelect}
               className={cn(
-                'flex h-7.5 shrink-0 items-center gap-2 rounded-lg px-2 text-start typography-ui-label transition-colors',
+                'flex h-7.5 shrink-0 items-center gap-2 rounded-lg px-2 text-start typography-ui-label',
                 place.startsGroup && 'mt-3',
                 place.pressed ? 'bg-interactive-selection text-interactive-selection-foreground' : 'text-muted-foreground hover:text-foreground',
               )}

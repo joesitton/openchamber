@@ -538,7 +538,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
             <span className="shrink-0 rounded-full bg-[var(--surface-muted)] px-1.5 typography-micro text-muted-foreground">{t('integrationsCatalog.status.beta')}</span>
           ) : null}
         </div>
-        <p className="truncate text-sm text-muted-foreground transition-colors group-hover:text-foreground">{t(entry.descriptionKey)}</p>
+        <p className="truncate text-sm text-muted-foreground group-hover:text-foreground">{t(entry.descriptionKey)}</p>
       </div>
       <CatalogRowAction
         name={entry.name}
@@ -664,7 +664,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
           onClick={() => showEntry(null)}
           aria-pressed={!selectedEntry}
           className={cn(
-            'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start typography-ui-label transition-colors oc-control-focus outline-none',
+            'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start typography-ui-label oc-control-focus outline-none',
             !selectedEntry ? 'bg-interactive-selection text-interactive-selection-foreground' : 'text-muted-foreground hover:bg-interactive-hover hover:text-foreground',
           )}
         >
@@ -688,7 +688,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
               onClick={() => showEntry(entry.id)}
               aria-pressed={selected}
               className={cn(
-                'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start typography-ui-label transition-colors oc-control-focus outline-none',
+                'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start typography-ui-label oc-control-focus outline-none',
                 selected ? 'bg-interactive-selection text-interactive-selection-foreground' : 'text-foreground hover:bg-interactive-hover',
               )}
             >

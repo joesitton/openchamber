@@ -380,7 +380,7 @@ const TimelineDialogBody: React.FC<TimelineDialogBodyProps> = ({
                                         }}
                                         data-timeline-message-id={message.info.id}
                                         className={cn(
-                                            "group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 rounded-md transition-colors cursor-pointer",
+                                            "group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-1.5 rounded-md cursor-pointer",
                                             isSelected && "bg-interactive-selection text-interactive-selection-foreground"
                                         )}
                                         onClick={() => void navigateToMessage(message.info.id)}

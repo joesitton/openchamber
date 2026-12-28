@@ -267,7 +267,7 @@ button.oc-sdk-check:focus-visible { box-shadow: none; outline: none; }
 
 .oc-sdk-tabs { border-radius: ${He}; }
 .oc-sdk-tabs[data-track="true"] { background: ${C(A,4)}; box-shadow: none; }
-.oc-sdk-tab { border-radius: ${pe}; color: ${P}; transition: color 150ms ease-out; }
+.oc-sdk-tab { border-radius: ${pe}; color: ${P}; transition: none; }
 .oc-sdk-tab:hover { color: ${A}; }
 .oc-sdk-tab[aria-selected="true"] { color: ${go}; background: ${po}; border-color: transparent; }
 .oc-sdk-tabs[data-track="true"] .oc-sdk-tab[aria-selected="true"] { color: ${A}; background: var(--oc-sdk-raised-bg); border-color: var(--oc-sdk-edge); box-shadow: var(--oc-sdk-raised-lift); }
@@ -279,7 +279,7 @@ button.oc-sdk-check:focus-visible { box-shadow: none; outline: none; }
 .oc-sdk-badge { border-radius: 9999px; background: ${C(A,6)}; color: ${P}; }
 .oc-sdk-badge[data-tone] { color: var(--oc-sdk-tone-text, var(--oc-sdk-tone)); background: ${C("var(--oc-sdk-tone)",15)}; }
 
-.oc-sdk-row { border-radius: ${pe}; transition: background 120ms ease-out; }
+.oc-sdk-row { border-radius: ${pe}; transition: none; }
 .oc-sdk-row:hover, .oc-sdk-row[data-active="true"] { background: ${ss}; }
 .oc-sdk-row[aria-selected="true"] { background: ${po}; color: ${go}; }
 .oc-sdk-list { border-radius: ${pe}; }

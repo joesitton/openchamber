@@ -20,7 +20,7 @@ const CARD_CLASS = 'oc-tile flex flex-col rounded-xl p-1 *:shrink-0 [&:not(:firs
 const HEADING_CLASS = 'text-[0.8125rem] font-medium text-[var(--oc-text-intermediate)]';
 const TOUCH_HEADING_CLASS = 'typography-meta font-medium text-[var(--oc-text-intermediate)]';
 const HEADING_HOVER_CLASS = 'group-has-[>[aria-expanded]:hover]/section:text-foreground';
-const CHEVRON_CLASS = cn('shrink-0 text-muted-foreground transition-[color,transform] duration-150 motion-reduce:transition-none', HEADING_HOVER_CLASS);
+const CHEVRON_CLASS = cn('shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', HEADING_HOVER_CLASS);
 const SUMMARY_CLASS = 'min-w-0 max-w-[60%] truncate text-end tabular-nums';
 const TITLE_BESIDE_SUMMARY_CLASS = 'max-w-[60%] shrink-0';
 const SUMMARY_DESKTOP_CLASS = 'text-[0.8125rem] text-muted-foreground';
@@ -127,7 +127,7 @@ export const WorkStatusCollapsibleSection: React.FC<{
               className="oc-control-focus absolute inset-0 rounded-md"
             />
             <div className="pointer-events-none relative flex min-w-0 flex-1 items-center gap-1 px-1.5 text-start">
-              <span id={titleId} className={cn(HEADING_CLASS, 'min-w-0 truncate transition-colors', hasSummary && TITLE_BESIDE_SUMMARY_CLASS, HEADING_HOVER_CLASS)}>{title}</span>
+              <span id={titleId} className={cn(HEADING_CLASS, 'min-w-0 truncate', hasSummary && TITLE_BESIDE_SUMMARY_CLASS, HEADING_HOVER_CLASS)}>{title}</span>
               <Icon
                 name="arrow-right-s"
                 aria-hidden
@@ -171,7 +171,7 @@ export const WorkStatusCollapsibleSection: React.FC<{
                 style={iconColor ? { color: iconColor } : undefined}
               />
             ) : null)}
-            <span id={titleId} className={cn(TOUCH_HEADING_CLASS, 'min-w-0 truncate transition-colors', hasSummary && TITLE_BESIDE_SUMMARY_CLASS, HEADING_HOVER_CLASS)}>{title}</span>
+            <span id={titleId} className={cn(TOUCH_HEADING_CLASS, 'min-w-0 truncate', hasSummary && TITLE_BESIDE_SUMMARY_CLASS, HEADING_HOVER_CLASS)}>{title}</span>
             {titleAction ? (
               <span className="pointer-events-auto -ms-1.5 inline-flex shrink-0 items-center">
                 {titleAction}
@@ -246,7 +246,7 @@ export const WorkStatusRow: React.FC<RowProps> = ({
   ) : leadingNode;
   const firstLine = (
     <>
-      <span id={labelId} dir={labelDir} className={cn('min-w-0 truncate', wrapValue ? 'flex-auto' : 'flex-1', labelDir && 'oc-ui-start-align', touch ? 'typography-ui-label' : 'text-[0.8125rem]', muted && cn('text-muted-foreground transition-colors', onClick && 'group-hover/status-row:text-foreground'))}>
+      <span id={labelId} dir={labelDir} className={cn('min-w-0 truncate', wrapValue ? 'flex-auto' : 'flex-1', labelDir && 'oc-ui-start-align', touch ? 'typography-ui-label' : 'text-[0.8125rem]', muted && cn('text-muted-foreground', onClick && 'group-hover/status-row:text-foreground'))}>
         {label}
       </span>
       {value !== undefined && value !== null ? (
@@ -280,7 +280,7 @@ export const WorkStatusRow: React.FC<RowProps> = ({
   );
 
   const row = onClick ? (
-    <div className={cn(shared, 'group/status-row relative transition-colors hover:text-foreground')}>
+    <div className={cn(shared, 'group/status-row relative hover:text-foreground')}>
       <button
         type="button"
         onClick={onClick}

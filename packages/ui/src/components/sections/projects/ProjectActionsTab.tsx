@@ -79,7 +79,7 @@ const ActionsGrid: React.FC<{ setup: ProjectSetup; setupState: ProjectSetupState
           const menu = menuFor(entry);
           return (
             <ContextMenu key={`${entry.source}:${entry.action.id}`}>
-            <ContextMenuTrigger render={<li className="flex items-center gap-2 pe-2 transition-colors hover:bg-[var(--interactive-hover)]" />}>
+            <ContextMenuTrigger render={<li className="flex items-center gap-2 pe-2 hover:bg-[var(--interactive-hover)]" />}>
               <button
                 type="button"
                 onClick={() => setEditing({ target: { action: entry.action, source: entry.source }, entry })}
@@ -129,7 +129,7 @@ const ActionsGrid: React.FC<{ setup: ProjectSetup; setupState: ProjectSetupState
           <button
             type="button"
             onClick={() => setEditing({ target: { action: null, source: 'personal' }, entry: null })}
-            className="flex w-full items-center gap-3 py-2.5 ps-3 text-start typography-ui-label text-muted-foreground transition-colors hover:bg-[var(--interactive-hover)] hover:text-foreground oc-control-focus outline-none"
+            className="flex w-full items-center gap-3 py-2.5 ps-3 text-start typography-ui-label text-muted-foreground hover:bg-[var(--interactive-hover)] hover:text-foreground oc-control-focus outline-none"
           >
             <Icon name="add" className="size-4 shrink-0" />
             {t('settings.projects.actions.new')}

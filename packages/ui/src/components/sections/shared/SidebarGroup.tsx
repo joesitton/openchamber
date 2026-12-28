@@ -50,7 +50,7 @@ export const SidebarGroup: React.FC<SidebarGroupProps> = ({
         className={cn(
           'oc-control-focus flex w-full items-center gap-1 rounded-md px-2 py-1 text-start outline-none',
           'typography-meta font-medium text-muted-foreground',
-          'hover:text-foreground focus-visible:text-foreground transition-colors duration-150',
+          'hover:text-foreground focus-visible:text-foreground',
         )}
       >
         <Icon name="arrow-down-s"
