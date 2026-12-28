@@ -3,6 +3,7 @@ export type ForkChange = {
   description: string;
   type: 'feat' | 'fix';
   where: string[];
+  added: string;
 };
 
 export type ForkBuild = {
