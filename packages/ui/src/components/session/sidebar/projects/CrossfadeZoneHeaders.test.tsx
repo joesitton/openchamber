@@ -2,7 +2,22 @@ import React, { act } from 'react';
 import { expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 
-test('uses virtual row starts for zone handoffs', async () => {
+/** Whether a clip leaves the rows at height `y` visible. */
+const showsRowAt = (clip: string, y: number): boolean => {
+  const inset = /^inset\(([\d.]+)px/.exec(clip);
+  if (inset) return y > Number(inset[1]);
+  const box = 10_000;
+  const pixels = (value: string) => (value.endsWith('%') ? box * Number.parseFloat(value) / 100 : Number.parseFloat(value));
+  const points = clip.slice(clip.indexOf('(') + 1, -1).split(',').map((point) => point.trim().split(/\s+/).map(pixels));
+  let inside = false;
+  points.forEach(([x1, y1], index) => {
+    const [x2, y2] = points[(index + 1) % points.length];
+    if ((y1 > y) !== (y2 > y) && box / 2 < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) inside = !inside;
+  });
+  return inside;
+};
+
+test('uses virtual row starts for zone handoffs, and hides only the rows behind the header', async () => {
   const dom = new Window({ url: 'http://localhost' });
   Object.defineProperty(dom, 'matchMedia', {
     configurable: true,
@@ -76,6 +91,30 @@ test('uses virtual row starts for zone handoffs', async () => {
     } finally {
       delete prototype.moveBefore;
     }
+
+    // In the see-through window rows are cut out behind the header. The screen can scroll up
+    // before the scroll event arrives, so the cut may not reach the rows above the header.
+    dom.HTMLElement.prototype.getBoundingClientRect = () => new dom.DOMRect(0, 0, 200, 28);
+    await act(async () => root.render(
+      <div className="oc-glass-workspace"><div data-left-sidebar="">
+        <CrossfadeZoneHeaders scrollRef={scrollRef}>
+          <div ref={scrollRef}><div data-sidebar-virtual-ready="true">
+            <div data-sidebar-virtual-start="0"><CrossfadeZoneHeader>First</CrossfadeZoneHeader></div>
+          </div></div>
+        </CrossfadeZoneHeaders>
+      </div></div>,
+    ));
+    const glassScroller = scrollRef.current;
+    const rows = container.querySelector<HTMLElement>('[data-sidebar-virtual-ready]');
+    if (!glassScroller || !rows) throw new Error('Missing see-through list');
+    glassScroller.scrollTop = 500;
+    await act(async () => dom.happyDOM.waitUntilComplete());
+    glassScroller.dispatchEvent(new Event('scroll'));
+    const clip = rows.style.clipPath;
+    expect(clip).not.toBe('');
+    expect(showsRowAt(clip, 100)).toBe(true);
+    expect(showsRowAt(clip, 900)).toBe(true);
+    expect(showsRowAt(clip, 510)).toBe(false);
   } finally {
     await act(async () => root.unmount());
     container.remove();
