@@ -77,7 +77,7 @@ export const FileContentSearchResults: React.FC<Props> = ({ state, activeMatchKe
               onDragStart={onDragStart ? (event) => onDragStart(event, match) : undefined}
               onDragEnd={onDragEnd ? (event) => onDragEnd(event, match) : undefined}
               className={cn(
-                'flex w-full rounded-md px-2 py-1 text-start transition-colors',
+                'flex w-full rounded-md px-2 py-1 text-start',
                 fileTreeRowStateClassName(isActive)
               )}
               title={`${match.relativePath}:${match.line}`}

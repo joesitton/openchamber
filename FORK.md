@@ -14,3 +14,4 @@ Settings > About shows this table, so the build stops if a row can't be read. `T
 | **Fork About page**: describes this fork and blocks official updates | feat | Settings > About | On | 2026-12-28 | Fork only |
 | **Smooth terminal scrolling**: the text follows the trackpad by pixels and the mouse wheel glides | feat | Terminal panel | On | 2026-12-28 | No request or PR yet |
 | **Terminal scrollback**: keeps thousands of lines instead of a few hundred | fix | Terminal panel | On | 2026-12-28 | No issue or PR yet |
+| **Instant row highlight**: list rows light up the moment the pointer reaches them | fix | Lists, trees and tabs across the app | On | 2026-12-28 | Fork only |

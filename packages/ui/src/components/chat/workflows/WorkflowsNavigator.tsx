@@ -34,7 +34,7 @@ type NavigatorProps = {
 const TouchContext = React.createContext(false);
 
 const rowClass = (selected: boolean, touch: boolean) => cn(
-  'group/row flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-start transition-colors',
+  'group/row flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-start',
   touch ? 'min-h-11' : 'min-h-8',
   selected ? 'bg-interactive-selection text-interactive-selection-foreground' : 'text-foreground/80 hover:bg-interactive-hover/50 hover:text-foreground',
 );
@@ -93,7 +93,7 @@ const HistoryGroup: React.FC<{
   const touch = React.useContext(TouchContext);
   return (
     <div>
-      <button type="button" onClick={onToggle} aria-expanded={open} className={cn(touch ? 'h-11' : 'h-7', 'flex w-full min-w-0 items-center gap-1.5 rounded-md px-2 text-start text-[var(--oc-text-intermediate)] transition-colors hover:text-foreground focus-visible:text-foreground')}>
+      <button type="button" onClick={onToggle} aria-expanded={open} className={cn(touch ? 'h-11' : 'h-7', 'flex w-full min-w-0 items-center gap-1.5 rounded-md px-2 text-start text-[var(--oc-text-intermediate)] hover:text-foreground focus-visible:text-foreground')}>
         <Icon name="arrow-right-s" className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90 rtl:-rotate-90')} />
         <span className="min-w-0 truncate typography-meta" dir="auto">{group.name}</span>
         {savedNames.has(group.name) ? null : <span className="shrink-0 typography-micro text-muted-foreground">{t('workflows.panel.nav.notSaved')}</span>}

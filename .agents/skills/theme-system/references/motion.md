@@ -2,6 +2,8 @@
 
 Animate live changes with `transform` and `opacity`. Use `transform: rotate(...)`. Individual `rotate` can recalculate style continuously. Geometry also triggers layout.
 
+Rows the pointer sweeps across (lists, trees, menus, tabs, group headers inside a list) take their hover fill and text colour at once, so give them no `transition-colors`. A fade leaves the highlight trailing the pointer. Buttons and icons keep theirs.
+
 ## Springs and size changes
 
 Use `oc-popup-motion` for menus, selects and tooltips. Avoid `transition-all`. Use the layout spring for these accepted size transitions once per content change:

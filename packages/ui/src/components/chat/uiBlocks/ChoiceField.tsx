@@ -68,7 +68,7 @@ export function Choice({ props }: NodeProps) {
             <div
               key={option}
               onClick={() => toggle(option)}
-              className={cn('rounded-lg px-2.5 py-2 transition-colors duration-150 pointer-coarse:min-h-11', selected && 'bg-interactive-selection',
+              className={cn('rounded-lg px-2.5 py-2 pointer-coarse:min-h-11', selected && 'bg-interactive-selection',
                 form.disabled ? 'cursor-not-allowed opacity-60' : cn('cursor-pointer', !selected && 'hover:bg-[var(--interactive-hover)]'))}
             >
               <div className="flex items-center gap-2">

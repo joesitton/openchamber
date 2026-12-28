@@ -51,7 +51,7 @@ const QuestionForm: React.FC<{ run: WorkflowRun; question: WorkflowQuestion }> =
                 disabled={sending}
                 onClick={toggle}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded px-1.5 py-1 text-start transition-colors hover:bg-interactive-hover/30',
+                  'flex w-full items-center gap-2 rounded px-1.5 py-1 text-start hover:bg-interactive-hover/30',
                   selected && 'bg-interactive-selection/20',
                 )}
               >

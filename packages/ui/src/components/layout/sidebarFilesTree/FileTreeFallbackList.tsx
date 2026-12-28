@@ -92,7 +92,7 @@ export const FileTreeFallbackList: React.FC<{
                     }
                   }}
                   className={cn(
-                    'flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-start transition-colors',
+                    'flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-start',
                     fileTreeRowStateClassName(isActive)
                   )}
                   title={node.path}

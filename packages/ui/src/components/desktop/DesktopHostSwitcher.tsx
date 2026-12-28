@@ -735,7 +735,7 @@ export function DesktopHostSwitcherDialog({
         <div className={cn('shrink-0 border-t border-[var(--interactive-border)]', embedded && 'px-1.5 py-1')}>
           <button
             type="button"
-            className={cn('w-full flex items-center gap-2 px-2 py-2 text-start text-muted-foreground hover:text-foreground transition-colors', embedded && 'rounded-md')}
+            className={cn('w-full flex items-center gap-2 px-2 py-2 text-start text-muted-foreground hover:text-foreground', embedded && 'rounded-md')}
             onClick={openRemoteInstancesSettings}
           >
             <Icon name="add" className="h-4 w-4" />

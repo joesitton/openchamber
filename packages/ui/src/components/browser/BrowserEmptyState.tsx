@@ -156,7 +156,7 @@ export const BrowserEmptyState: React.FC<{
                         <button
                           type="button"
                           className={cn(
-                            'flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-start transition-colors focus-visible:outline-none',
+                            'flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-start focus-visible:outline-none',
                             isMobileSurfaceRuntime() && 'min-h-11',
                             unreachable ? 'cursor-default opacity-60 oc-title-rest' : 'oc-title-rest hover:text-foreground focus-visible:text-foreground',
                           )}
