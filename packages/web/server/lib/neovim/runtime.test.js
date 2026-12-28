@@ -150,7 +150,8 @@ describe('Neovim availability', () => {
     fs.writeFileSync(file, 'one\n');
     const swapFolder = path.join(folder, 'XDG_STATE_HOME', 'nvim', 'swap');
     fs.mkdirSync(swapFolder, { recursive: true });
-    const left = spawnSync(nvim, ['--headless', '--clean', '-c', `set directory=${swapFolder}//`, '-c', 'call setline(1, "lost")', '-c', 'preserve', '-c', 'call v:lua.vim.uv.kill(getpid(), "sigkill")', file]);
+    // Without env, Neovim gets the folders of the test before on Linux: afterEach replaces process.env.
+    const left = spawnSync(nvim, ['--headless', '--clean', '-c', `set directory=${swapFolder}//`, '-c', 'call setline(1, "lost")', '-c', 'preserve', '-c', 'call v:lua.vim.uv.kill(getpid(), "sigkill")', file], { env: process.env });
     expect(left.signal).toBe('SIGKILL');
     expect(fs.readdirSync(swapFolder)).toHaveLength(1);
     await startServer();
