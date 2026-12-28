@@ -33,6 +33,7 @@ import { ProjectEditDialog } from '@/components/layout/ProjectEditDialog';
 import { UpdateDialog } from '@/components/ui/UpdateDialog';
 import { SidebarHeader } from './sidebar/shell/SidebarHeader';
 import { SidebarFooter } from './sidebar/shell/SidebarFooter';
+import { SidebarViews } from './sidebar/shell/SidebarViews';
 import { SidebarSearchEmptyState } from './sidebar/shell/SidebarSearchEmptyState';
 import { SessionProjectCollection } from './sidebar/list/SessionProjectCollection';
 import type { SessionProjectListProps } from './sidebar/projects/SessionProjectScroller';
@@ -86,6 +87,8 @@ interface SessionSidebarProps {
   hideDirectoryControls?: boolean;
   showOnlyMainWorkspace?: boolean;
   listControlsSlot?: HTMLElement | null;
+  filesView?: React.ReactNode;
+  showsFiles?: boolean;
   phone?: {
     searchQuery: string;
     searchScope: SearchScope;
@@ -105,6 +108,8 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
   hideDirectoryControls = false,
   showOnlyMainWorkspace = false,
   listControlsSlot = null,
+  filesView = null,
+  showsFiles = false,
   phone,
 }) => {
   streamPerfMark('react.session_sidebar_render');
@@ -709,6 +714,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
         mobileVariant ? '' : 'bg-transparent',
       )}
     >
+      <SidebarViews files={filesView} showsFiles={showsFiles}>
       <SidebarHeader
         hideDirectoryControls={hideDirectoryControls}
         showProjectDisplayControls={!isVSCode}
@@ -730,6 +736,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
       />
 
       {collection}
+      </SidebarViews>
 
       <SidebarFooter
         onOpenSettings={handleOpenSettings}

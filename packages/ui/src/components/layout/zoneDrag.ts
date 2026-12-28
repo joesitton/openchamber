@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { IconName } from '@/components/icon/icons';
 import type { ContextPanelMode } from '@/lib/surfaces/modes';
 import { computeCenterDropTargets, computeZoneDropFrames, computeZoneDropTargets, hitTestZoneDropTargets, type ZoneDropTargets, type ZonePoint, type ZoneRect } from '@/lib/workspace/zoneDropTargets';
+import { sidebarStandsInForFiles } from '@/lib/workspace/fileTreePlace';
 import { shownContextModes, type ContextZone } from '@/lib/workspace/zones';
 import { normalizeContextPanelDirectoryKey, useUIStore } from '@/stores/useUIStore';
 import { isRightToLeft } from '@/lib/i18n';
@@ -73,7 +74,9 @@ const finishZoneDrag = (directory: string | null | undefined): boolean => {
   const directoryKey = directory ? normalizeContextPanelDirectoryKey(directory) : '';
   if (directoryKey) {
     const after = useUIStore.getState();
-    if (!shownContextModes(after.contextPanelByDirectory[directoryKey], after.contextSurfaceZones).has(drag.mode)) {
+    const panel = after.contextPanelByDirectory[directoryKey];
+    const filesInSidebar = drag.mode === 'file' && sidebarStandsInForFiles(after, panel);
+    if (!filesInSidebar && !shownContextModes(panel, after.contextSurfaceZones).has(drag.mode)) {
       after.openContextSurface(directoryKey, drag.mode);
     }
   }

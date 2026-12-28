@@ -1637,7 +1637,10 @@ on the field, its icon included, puts the caret in the input. Because the
 field never hides, its text cannot filter the list unseen, so a search stays
 applied while the user opens results one after another; Escape or the clear
 button ends it, and that resets the scope as well. The `open_session_list`
-shortcut puts the caret in the field.
+shortcut puts the caret in the field, switching the sidebar back from files
+first when it shows them. While the list is out of sight, folded away or behind
+the files, the selection shortcuts (select all, archive or delete, Escape) do
+nothing, so they never act on rows the user cannot see.
 
 VS Code's field has the row to itself, so it also shows the match count inside
 the field. The desktop field shares its row with the header buttons and leaves

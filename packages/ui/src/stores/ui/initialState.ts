@@ -31,6 +31,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'sharedPanelsFollowedChat'
   | 'contextEditorTreeVisible'
   | 'fileTreeSide'
+  | 'sidebarView'
   | 'contextEditorVisible'
   | 'contextEditorTreeWidth'
   | 'gitSidebarWidth'
@@ -293,6 +294,7 @@ export const createInitialUIState = (): Pick<UIStore,
   sharedPanelsFollowedChat: false,
   contextEditorTreeVisible: true,
   fileTreeSide: 'right',
+  sidebarView: 'sessions',
   contextEditorVisible: true,
   contextEditorTreeWidth: DEFAULT_CONTEXT_EDITOR_TREE_WIDTH,
   gitSidebarWidth: DEFAULT_GIT_SIDEBAR_WIDTH,

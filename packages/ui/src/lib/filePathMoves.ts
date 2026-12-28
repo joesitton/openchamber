@@ -41,6 +41,10 @@ export const rebaseMovedPathKeys = <T>(record: Record<string, T>, from: string, 
   return next ?? record;
 };
 
+export const announceFilePathMove = (from: string, to: string, runtimeKey = getRuntimeKey()): void => {
+  for (const listener of listeners) listener({ runtimeKey, from, to });
+};
+
 export const beginFilePathMove = (from: string): FilePathMove => {
   const entry = { runtimeKey: getRuntimeKey(), from };
   inFlightMoves.add(entry);
@@ -53,10 +57,7 @@ export const beginFilePathMove = (from: string): FilePathMove => {
   };
   return {
     commit: (to) => {
-      if (!settle()) return;
-      for (const listener of listeners) {
-        listener({ runtimeKey: entry.runtimeKey, from, to });
-      }
+      if (settle()) announceFilePathMove(from, to, entry.runtimeKey);
     },
     abort: () => {
       settle();

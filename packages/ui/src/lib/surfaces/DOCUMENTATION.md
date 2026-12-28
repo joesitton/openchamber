@@ -72,6 +72,16 @@ Full-screen extension pages are separate from this rail registry. `contributes.p
   beside "Move panel to …" drops one. Read a zone's size through
   `storedZoneSize` or `sideZoneWidth`, never from `contextZoneSizes` alone.
   The tree-only Files width and the expanded sizes are not per surface.
+- `fileTreeSide: 'sidebar'` takes the tree out of the Files surface and makes it
+  the session sidebar's second view (`lib/workspace/fileTreePlace.ts` answers
+  where the tree is; read it there and not from the setting). The surface is
+  then the editor alone: it has no layout icons, always takes its zone's width,
+  and closes with its last file. With no file open its rail icon and shortcut
+  switch the sidebar between files and sessions; a panel shared by every chat
+  never does. The panel window and a phone-sized screen have no session
+  sidebar, so the tree stays in the surface there, on the right. A panel that
+  comes back from one of those, or from the panels remembered per folder, goes
+  through `withoutPanelsOfTreeAlone`, which drops Files tabs with no file.
 - A zone's resize follows the pointer exactly, whatever the zone shows. Once
   per frame the drag writes the size of the zone's slot and card, with their
   size transition off, and stores the size on release. It writes neither the
@@ -194,7 +204,9 @@ height). The chat is always the centre and cannot move.
   expansion until the user collapses it or restarts the app.
 - A surface moves between zones whole; its tabs never split across zones.
   Showing a reference page beside a form by dragging one `pages` tab to
-  another zone was weighed and rejected as not worth building.
+  another zone was weighed and rejected as not worth building. The file tree in
+  the session sidebar is no exception: the tree is not a tab, and every open
+  file stays in the surface's zone.
 
 ### Why the rail's edge is an entry of the placement and not a setting of its own
 

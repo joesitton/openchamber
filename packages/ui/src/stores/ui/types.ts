@@ -10,6 +10,7 @@ import type { PermissionMode } from '../utils/permissionAutoAccept';
 import type { ContextPanelMode, PluginContextPanelMode } from '@/lib/surfaces/modes';
 import type { MobileWorkspaceTab } from '@/lib/mobileWorkspaceTabs';
 import type { ContextSurfaceSizes, ContextZone, ContextZonePlacement, MovedZoneViews, RailDock } from '@/lib/workspace/zones';
+import type { FileTreeSide, SidebarView } from '@/lib/workspace/fileTreePlace';
 import type { WorkStatusPanelSectionId } from '@/components/chat/work-status/sections';
 import type { CommentLocationRequest } from '@/lib/commentLocation';
 import type { UpstreamKey } from '@/lib/locations/location';
@@ -140,7 +141,8 @@ export interface UIStore {
   sharedContextPanels: SharedContextPanels | null;
   sharedPanelsFollowedChat: boolean;
   contextEditorTreeVisible: boolean;
-  fileTreeSide: 'left' | 'right';
+  fileTreeSide: FileTreeSide;
+  sidebarView: SidebarView;
   contextEditorVisible: boolean;
   contextEditorTreeWidth: number;
   gitSidebarWidth: number;
@@ -401,6 +403,8 @@ export interface UIStore {
   setTheme: (theme: 'light' | 'dark' | 'system') => void;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
+  setSidebarView: (view: SidebarView) => void;
+  toggleSidebarFiles: () => void;
   setSidebarFoldedForExpandedZone: (folded: boolean) => void;
   setSidebarFoldedForSide: (side: 'left' | 'right' | null) => void;
   setSidebarWidth: (width: number) => void;
@@ -425,6 +429,7 @@ export interface UIStore {
   openAgentBrowserTab: (directory: string, url: string, ownerSessionId: string | null, options?: { usesUserLogins?: boolean }) => string | null;
   setContextPanelTabTargetPath: (directory: string, tabID: string, targetPath: string) => void;
   moveContextFilePaths: (directory: string, fromPath: string, toPath: string, filesRoot?: string) => void;
+  closeDeletedContextFiles: (directory: string, deletedPath: string) => void;
   setActiveContextPanelTab: (directory: string, tabID: string) => void;
   reorderContextPanelTabs: (directory: string, activeTabID: string, overTabID: string) => void;
   closeContextPanelTab: (directory: string, tabID: string) => void;
@@ -539,7 +544,7 @@ export interface UIStore {
   setLiveBrowserTabLimit: (value: number) => void;
   setAgentBrowserSharesLogins: (value: boolean) => void;
   setOpenTrackerLinksOnBoard: (value: boolean) => void;
-  setFileTreeSide: (side: 'left' | 'right') => void;
+  setFileTreeSide: (side: FileTreeSide) => void;
   setAutoDeleteAfterDays: (days: number) => void;
   setSessionRetentionAction: (value: SessionRetentionAction) => void;
   setSessionRetentionOnlyArchived: (value: boolean) => void;

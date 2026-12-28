@@ -1,5 +1,6 @@
 import { isSessionGoalAuditTimeoutSeconds, isSessionGoalMaxAutoTurns } from '@/lib/sessionGoalTurnLimit';
 import { clampLiveBrowserTabs } from '@/lib/browser/liveTabs';
+import { withoutPanelsOfTreeAlone } from './contextPanelState';
 import { normalizeLargeTextPasteBehavior, normalizeFileEditorKeymap, normalizeFileEditorProgram } from './preferences';
 import type { UIStoreSlice } from './types';
 
@@ -246,7 +247,10 @@ export const createPreferenceActions: UIStoreSlice<
   },
 
   setFileTreeSide: (side) => {
-    set({ fileTreeSide: side === 'left' ? 'left' : 'right' });
+    set((state) => ({
+      fileTreeSide: side,
+      contextPanelByDirectory: withoutPanelsOfTreeAlone(state.contextPanelByDirectory, { ...state, fileTreeSide: side }),
+    }));
   },
 
   setAutoDeleteAfterDays: (days) => {

@@ -1,6 +1,7 @@
 import { shownMobileWorkspaceTabs, storedMobileWorkspaceTabOrder } from '@/lib/mobileWorkspaceTabs';
 import { carrySurfaceToZone, CONTEXT_ZONES, getZoneView, railDockOf, resolveZoneActiveTab, resolveZoneActiveTabId, withRailDock, withZoneView, zoneOfMode, zoneSizeAxis } from '@/lib/workspace/zones';
 import { carryShownSurfaces } from '@/lib/contextWindow/layoutState';
+import { hasOpenFile, isTreeInSidebar } from '@/lib/workspace/fileTreePlace';
 import type { ContextZonePlacement } from '@/lib/workspace/zones';
 import { sanitizeWorkStatusSectionOrder } from '@/components/chat/work-status/sections';
 import { clampContextEditorTreeWidth, clampGitSidebarWidth, clampWorkflowsSidebarWidth } from './preferences';
@@ -13,6 +14,7 @@ import {
   pruneContextZoneReturnStacks,
   setContextZoneReturnStack,
   resolveContextZoneReturnTarget,
+  withoutPanelsOfTreeAlone,
 } from './contextPanelState';
 import {
   canShareContextPanel,
@@ -28,6 +30,8 @@ import {
 export const createWorkspaceActions: UIStoreSlice<
   | 'toggleSidebar'
   | 'setSidebarOpen'
+  | 'setSidebarView'
+  | 'toggleSidebarFiles'
   | 'setSidebarFoldedForExpandedZone'
   | 'setSidebarFoldedForSide'
   | 'setSidebarWidth'
@@ -72,6 +76,17 @@ export const createWorkspaceActions: UIStoreSlice<
 
   setSidebarOpen: (open) => {
     set((state) => state.isSidebarOpen === open ? state : { isSidebarOpen: open });
+  },
+
+  setSidebarView: (view) => {
+    set((state) => state.sidebarView === view ? state : { sidebarView: view });
+  },
+
+  toggleSidebarFiles: () => {
+    set((state) => ({
+      isSidebarOpen: true,
+      sidebarView: state.isSidebarOpen && state.sidebarView === 'files' ? 'sessions' : 'files',
+    }));
   },
 
   setSidebarFoldedForExpandedZone: (folded) => {
@@ -330,7 +345,7 @@ export const createWorkspaceActions: UIStoreSlice<
         return {
           sharedContextPanels: null,
           sharedPanelsFollowedChat: false,
-          contextPanelByDirectory: restoreRememberedPanels(state, shared),
+          contextPanelByDirectory: withoutPanelsOfTreeAlone(restoreRememberedPanels(state, shared), state),
           contextZoneReturnStack: {},
         };
       }
@@ -364,7 +379,8 @@ export const createWorkspaceActions: UIStoreSlice<
         continue;
       }
       if (shown === wanted || (shown && !canShareContextPanel(shown))) continue;
-      if (wanted && available.includes(wanted)) state.openContextSurface(normalizedDirectory, wanted);
+      const onlyTree = wanted === 'file' && isTreeInSidebar(state) && !hasOpenFile(panel);
+      if (wanted && available.includes(wanted) && !onlyTree) state.openContextSurface(normalizedDirectory, wanted);
       else if (shown) state.closeContextZone(normalizedDirectory, zone, { onlyHere: true });
     }
     if (!get().sharedPanelsFollowedChat) set({ sharedPanelsFollowedChat: true });

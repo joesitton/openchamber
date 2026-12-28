@@ -14,10 +14,7 @@ export const closeDeletedPath = (directories: { tabs: string; files: string }, d
   const filesStore = useFilesViewTabsStore.getState();
   const selectedPath = filesStore.byRoot[directories.files]?.selectedPath;
   const panelKey = normalizeContextPanelDirectoryKey(directories.tabs);
-  const deletedTabIds = (useUIStore.getState().contextPanelByDirectory[panelKey]?.tabs ?? [])
-    .filter((tab) => tab.mode === 'file' && tab.targetPath && isPathAtOrUnder(tab.targetPath, deletedPath))
-    .map((tab) => tab.id);
-  useUIStore.getState().closeContextPanelTabs(directories.tabs, deletedTabIds);
+  useUIStore.getState().closeDeletedContextFiles(panelKey, deletedPath);
   filesStore.removeOpenPathsByPrefix(directories.files, deletedPath);
 
   if (!selectedPath || !isPathAtOrUnder(selectedPath, deletedPath)) return;

@@ -142,6 +142,12 @@
   }
 }
 
+/* In the session sidebar the tree sits on the sidebar's colour, so the lane
+   paints that one. A translucent window overrides it (transparency.ts). */
+[data-sidebar-files] {
+  --background: var(--sidebar);
+}
+
 @utility oc-file-tree-row {
   min-width: max-content;
   transition-property: color, background-color, --oc-file-tree-row-fill;

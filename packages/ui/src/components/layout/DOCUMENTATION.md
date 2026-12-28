@@ -205,7 +205,17 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
 - File and terminal Close handlers belong to their own editors or strips. File
   closure must retain the unsaved-edits prompt and reconcile the panel's tabs.
 - A file surface always shows its tree or editor. A hidden tree forces the
-  editor back, so hiding one column cannot leave a blank panel.
+  editor back, so hiding one column cannot leave a blank panel. With the tree
+  in the session sidebar the surface closes with its last file instead.
+- With the tree in the session sidebar, `SidebarViewSwitch` takes the place of
+  the list controls in the title bar and those move beside the search field.
+  Both views stay mounted, the tree from its first showing. The hidden one
+  keeps its box (`content-visibility: hidden`), so virtual rows keep their
+  sizes and scroll its place, and it is told it is not visible, so it reads
+  nothing in the background. The Sessions icon carries the hidden list's most
+  urgent mark: waiting on the user, else finished unread. The footer stays
+  under both views. The list listens for the search shortcut only while it
+  shows, so the shortcut switches views synchronously before it sends the event.
 - Chat-tab titles read all live directories, select the most recently updated
   duplicate session and retain stored fallbacks for unloaded directories.
   Closed zones and zones showing other surfaces subscribe to no session titles.

@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { toast } from '@/components/ui';
 import { I18nProvider } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
+import { shortcutRegistry } from '@/lib/shortcuts';
 import { useSessionMultiSelectStore } from '@/stores/useSessionMultiSelectStore';
 import { installHookTestDom } from '../test-utils/testDom';
 import { SessionRowOrderProvider, type SessionRowOrderWork } from '../sessions/sessionRowOrder';
@@ -44,13 +45,14 @@ describe('bulk Mark done', () => {
   const render = async (
     markSessionsDone: (sessions: Session[]) => Promise<{ doneIds: string[]; failedIds: string[] } | null>,
     sessionWorkEnabled = true,
-    options: { works?: SessionRowOrderWork[]; finishWork?: FinishWork } = {},
+    options: { works?: SessionRowOrderWork[]; finishWork?: FinishWork; isListVisible?: boolean } = {},
   ) => {
     const dom = installHookTestDom();
     const root = createRoot(dom.container);
     let bulk: Bulk | null = null;
     const Probe = () => {
       bulk = useSidebarBulkActions({
+        isListVisible: options.isListVisible ?? true,
         isInlineEditing: false,
         showDeletionDialog: false,
         foldersMap: {},
@@ -199,6 +201,22 @@ describe('bulk Mark done', () => {
     const view = await render(async () => null);
     try {
       await act(async () => view.bulk.handleBulkMarkDone());
+      expect([...useSessionMultiSelectStore.getState().selectedIds]).toEqual(['root', 'other']);
+    } finally {
+      await view.cleanup();
+      useSessionMultiSelectStore.setState(original, true);
+    }
+  });
+
+  test('the selection keys leave the sessions alone while the list is out of sight', async () => {
+    const original = useSessionMultiSelectStore.getState();
+    select(['root', 'other']);
+    const view = await render(async () => null, true, { isListVisible: false });
+    try {
+      // SAFETY: the handlers read only the event target.
+      const press = new Event('keydown') as KeyboardEvent;
+      expect(shortcutRegistry.get('sessions_bulk_delete')?.(press)).toBe(false);
+      expect(shortcutRegistry.get('sessions_select_all')?.(press)).toBe(false);
       expect([...useSessionMultiSelectStore.getState().selectedIds]).toEqual(['root', 'other']);
     } finally {
       await view.cleanup();

@@ -30,6 +30,11 @@ with the owner's runtime; the web opens a same-origin popup with
   it would return belongs to the other window. `showSharedContextPanels`
   is not routed: the rail of the window that holds the panel calls it, and a
   detached main window has no such rail.
+- Unsaved text lives in the memory of the window that holds the editor. With
+  the file tree in the session sidebar, a rename or delete starts in the main
+  window, so the panel window announces a forwarded `moveContextFilePaths` to
+  its own `filePathMoves` listeners before the tabs move, and
+  `closeDeletedContextFiles` drops the deleted files' text there.
 - The owner queues forwarded actions until its panel window says
   `panel-hello`, and again after `panel-gone` while a panel window reloads,
   so a click during startup or a reload is not lost. A panel window that

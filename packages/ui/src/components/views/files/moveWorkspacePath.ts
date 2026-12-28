@@ -1,6 +1,7 @@
 import { isFilesystemError } from '@/lib/api/files-errors';
 import type { FilesAPI } from '@/lib/api/types';
 import { beginFilePathMove } from '@/lib/filePathMoves';
+import { useFilesViewTabsStore } from '@/stores/useFilesViewTabsStore';
 import { useUIStore } from '@/stores/useUIStore';
 
 type WorkspacePathMoveResult = 'moved' | 'conflict' | 'failed';
@@ -27,5 +28,6 @@ export const moveWorkspacePath = async (
 
   move.commit(toPath);
   useUIStore.getState().moveContextFilePaths(directories.tabs, fromPath, toPath, directories.files);
+  useFilesViewTabsStore.getState().movePaths(directories.files, fromPath, toPath);
   return 'moved';
 };

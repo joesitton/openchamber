@@ -49,6 +49,7 @@ import { SharedPageBody } from '@/components/chat/sharePages/inbox/SharedPageBod
 import { parseSharedPageTarget } from '@/components/chat/sharePages/pageRoute';
 import { EditorTreeColumn } from './EditorTreeColumn';
 import { SidebarFilesTree } from './SidebarFilesTree';
+import { isPanelTreeShown, isTreeInSidebar, panelTreeSide } from '@/lib/workspace/fileTreePlace';
 import { startZoneDragGesture } from './zoneDrag';
 import { ZoneSurfaceDragContext } from './zoneSurfaceDragContext';
 import { useZoneHostsStore } from './zoneHosts';
@@ -102,9 +103,10 @@ export const ContextSurfacePanes: React.FC = () => {
   const openContextPanelTab = useUIStore((state) => state.openContextPanelTab);
   const openAgentBrowserTab = useUIStore((state) => state.openAgentBrowserTab);
   const openContextFile = useUIStore((state) => state.openContextFile);
-  const contextEditorTreeVisible = useUIStore((state) => state.contextEditorTreeVisible);
+  const treeInSidebar = useUIStore(isTreeInSidebar);
+  const contextEditorTreeVisible = useUIStore(isPanelTreeShown);
   const contextEditorVisible = useUIStore((state) => state.contextEditorVisible);
-  const fileTreeSide = useUIStore((state) => state.fileTreeSide);
+  const fileTreeSide = useUIStore(panelTreeSide);
   const setSelectedFilePath = useFilesViewTabsStore((state) => state.setSelectedPath);
   const headerSlots = useZoneHostsStore((state) => state.headerSlot);
 
@@ -499,7 +501,7 @@ export const ContextSurfacePanes: React.FC = () => {
               );
             })}
           </div>
-          {!hasFileTabs || spacePreparing || folderGonePane ? null : (
+          {!hasFileTabs || spacePreparing || folderGonePane || treeInSidebar ? null : (
             <EditorTreeColumn visible={contextEditorTreeVisible} fill={!showsEditor} stretch={fileZone.zone === 'bottom'} side={fileTreeSide}>
               {paneReady('file') ? <SidebarFilesTree visible={contextEditorTreeVisible && fileZone.isOpen && isFileTabActive} /> : null}
             </EditorTreeColumn>

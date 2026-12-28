@@ -13,6 +13,7 @@ import {
   CONTEXT_ZONES,
 } from '@/lib/workspace/zones';
 import type { ContextZone, ContextZonePlacement, ContextZoneView } from '@/lib/workspace/zones';
+import { isTreeInSidebar, type FileTreePlace } from '@/lib/workspace/fileTreePlace';
 import type { ContextPanelMode } from '@/lib/surfaces/modes';
 import type {
   ContextPanelTab,
@@ -138,6 +139,7 @@ export const closeContextPanelTabs = (
   current: ContextPanelDirectoryState,
   tabIds: readonly string[],
   placement: ContextZonePlacement,
+  { keepFileTree }: { keepFileTree: boolean },
 ): ContextPanelDirectoryState => {
   const closed = new Set(tabIds);
   const closedTabs = current.tabs.filter((tab) => closed.has(tab.id));
@@ -158,7 +160,7 @@ export const closeContextPanelTabs = (
       ? sameModeTabs.reduce((best, tab) => (tab.touchedAt >= best.touchedAt ? tab : best))
       : null;
 
-    if (activeMode === 'file' && !nextSameModeTab && closedTabs.some((tab) => tab.mode === 'file' && tab.targetPath)) {
+    if (keepFileTree && activeMode === 'file' && !nextSameModeTab && closedTabs.some((tab) => tab.mode === 'file' && tab.targetPath)) {
       const placeholder = createContextPanelTab({ mode: 'file' });
       nextTabs = [...nextTabs, placeholder];
       views[zone] = { activeTabId: placeholder.id };
@@ -177,6 +179,23 @@ export const closeContextPanelTabs = (
   }
   return settleZones(next, placement);
 };
+
+export const withoutPanelsOfTreeAlone = (
+  byDirectory: Record<string, ContextPanelDirectoryState>,
+  state: FileTreePlace & { contextSurfaceZones: ContextZonePlacement },
+): Record<string, ContextPanelDirectoryState> => (
+  isTreeInSidebar(state)
+    ? Object.fromEntries(Object.entries(byDirectory).map(([directory, panel]) => [
+      directory,
+      closeContextPanelTabs(
+        panel,
+        panel.tabs.filter((tab) => tab.mode === 'file' && !tab.targetPath).map((tab) => tab.id),
+        state.contextSurfaceZones,
+        { keepFileTree: false },
+      ),
+    ]))
+    : byDirectory
+);
 
 export const reorderContextPanelTabs = (
   current: ContextPanelDirectoryState,

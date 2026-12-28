@@ -3,6 +3,9 @@ import { ThemeBackdrop } from './ThemeBackdrop';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { SidebarTopBar } from './SidebarTopBar';
+import { SidebarViewSwitch } from './SidebarViewSwitch';
+import { SidebarFilesPane } from './SidebarFilesPane';
+import { isSidebarOnFiles, isTreeInSidebar } from '@/lib/workspace/fileTreePlace';
 import { useSidebarPeek } from './useSidebarPeek';
 import { useLayoutAnimationMs } from '@/hooks/useLayoutAnimationMs';
 import { usePinWidthThroughLayoutAnimation } from '@/hooks/usePinWidthThroughLayoutAnimation';
@@ -88,14 +91,22 @@ const LeftSidebar = React.memo<{ isMobile: boolean }>(({ isMobile }) => {
     const sidebarEdgePeekEnabled = useUIStore((state) => state.sidebarEdgePeekEnabled);
     const peek = useSidebarPeek({ enabled: sidebarEdgePeekEnabled && !isSidebarOpen && !isMobile, layoutAnimationMs: useLayoutAnimationMs() });
     const [listControlsSlot, setListControlsSlot] = React.useState<HTMLDivElement | null>(null);
+    const holdsFiles = useUIStore(isTreeInSidebar);
+    const showsFiles = useUIStore(isSidebarOnFiles);
+    const isShown = isSidebarOpen || peek.state !== false;
     return (
         <Sidebar
             isOpen={isSidebarOpen}
             isMobile={isMobile}
-            topBar={<SidebarTopBar actionsSlotRef={setListControlsSlot} />}
+            topBar={<SidebarTopBar actionsSlotRef={setListControlsSlot}>{holdsFiles ? <SidebarViewSwitch /> : null}</SidebarTopBar>}
             peek={peek}
         >
-            <SessionSidebar isVisible={isSidebarOpen || peek.state !== false} listControlsSlot={listControlsSlot} />
+            <SessionSidebar
+                isVisible={isShown && !showsFiles}
+                listControlsSlot={holdsFiles ? null : listControlsSlot}
+                filesView={holdsFiles ? <SidebarFilesPane visible={isShown && showsFiles} /> : null}
+                showsFiles={showsFiles}
+            />
         </Sidebar>
     );
 });
