@@ -166,6 +166,11 @@ never the unread reply (its finished steps carry completion times too); an
 earlier unread one is. Mark as read ends the visit's watermark instead of
 keeping one, so a session read from the sidebar opens with nothing unread.
 
+A reply the reader saw finished is not unread on the next visit, also while the
+session's run goes on. OpenCode's view time stands still during a run, and with
+it alone a working session left at its end reopened at the first reply of the
+run on every return.
+
 Rejected: landing on every unread reply. A short one is read at the end, and a
 jump away from the end there would hide the composer's context for no gain.
 

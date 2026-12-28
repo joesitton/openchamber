@@ -123,8 +123,10 @@ height estimates.
   closes the corresponding group or reply.
 - `keepEarlierReplies` folds nothing: replaced turns stay whole, with their
   wake rows.
-- A line is unread when its answer finished after `readVisitBaseline`, the view
-  watermark from before this visit; the visit's own views do not move it.
+- A line is unread when its answer finished after `readVisitBaseline`, the
+  watermark from before this visit: OpenCode's view time or the newest reply
+  this device showed, whichever is later (`sync/DOCUMENTATION.md`, "Viewed
+  sessions and surface attention"). The visit's own views do not move it.
   A tool step's completion time never counts as an answer, even when a new
   prompt starts another turn while the agent is still working.
   The watermark outlives a remount of the list: leaving ends the visit a task
