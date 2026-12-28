@@ -84,7 +84,7 @@ export const InstanceServiceUrls: React.FC<{ label?: string }> = ({ label }) => 
             void openExternalUrl(service.url);
           }}
         >
-          <span className="max-w-64 truncate font-mono">{service.url}</span>
+          <span dir="ltr" className="max-w-64 truncate font-mono">{service.url}</span>
           <Icon name="external-link" className="size-3.5 shrink-0" />
         </button>
       ))}

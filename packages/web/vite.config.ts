@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync, realpathSync } from 'node:fs';
 import { VitePWA } from 'vite-plugin-pwa';
 import { cacheReactBabel } from './vite-react-babel-cache';
+import { forkBuildPlugin } from './vite-fork-build';
 import { SHARE_DOCUMENT_FILE, shareDocumentPlugin } from './vite-share-document';
 import { localeSlicesPlugins } from './vite-locale-slices';
 import { oneByteChunksPlugin } from './vite-one-byte-chunks';
@@ -88,6 +89,7 @@ export default defineConfig(({ command }) => ({
         ];
       },
     },
+    forkBuildPlugin(path.resolve(__dirname, '../..'), packageJson.version),
     themeJsonHmrPlugin(),
     ...localeSlicesPlugins(),
     oneByteChunksPlugin(),

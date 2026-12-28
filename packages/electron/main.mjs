@@ -11,7 +11,7 @@ import path from 'node:path';
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
-import updaterPkg from 'electron-updater';
+import { autoUpdater, showsUpdateMenuItem, upstreamLabel } from './fork.mjs';
 import { createDesktopIdleUpdate } from './idle-update-window.mjs';
 import { createKeepAwake, createWindowsStayAwake, watchLocalWork } from './keep-awake.mjs';
 import { attachSystemIdleMonitor, readSystemIdleState } from './system-idle.mjs';
@@ -302,7 +302,6 @@ const INSTALLED_APPS_CACHE_TTL_SECS = 60 * 60 * 24;
 const INSTALLED_APPS_CACHE_FILE = 'discovered-apps.json';
 const INSTALLED_APPS_CACHE_VERSION = 4;
 const LINUX_DESKTOP_ENTRIES_CACHE_TTL_MS = 30_000;
-const { autoUpdater } = updaterPkg;
 
 const state = {
   serverHandle: null,
@@ -4329,10 +4328,10 @@ const buildMacMenu = (locale = 'en') => {
       label: t('app.name'),
       submenu: [
         { label: t('about'), click: () => dispatchAction('about') },
-        {
+        ...(showsUpdateMenuItem ? [{
           label: t('checkForUpdates'),
           click: () => dispatchCheckForUpdates(),
-        },
+        }] : []),
         { type: 'separator' },
         { label: t('settings'), accelerator: 'Cmd+,', click: () => dispatchAction('settings') },
         { label: t('reloadWebview'), click: () => reloadMenuTargetWindow() },
@@ -4417,8 +4416,8 @@ const buildMacMenu = (locale = 'en') => {
         { type: 'separator' },
         { label: t('clearCache'), click: () => void handleInvoke(null, 'desktop_clear_cache') },
         { type: 'separator' },
-        { label: t('reportABug'), click: () => shell.openExternal(GITHUB_BUG_REPORT_URL) },
-        { label: t('suggestFeature'), click: () => shell.openExternal(GITHUB_FEATURE_REQUEST_URL) },
+        { label: upstreamLabel(t('reportABug')), click: () => shell.openExternal(GITHUB_BUG_REPORT_URL) },
+        { label: upstreamLabel(t('suggestFeature')), click: () => shell.openExternal(GITHUB_FEATURE_REQUEST_URL) },
         { type: 'separator' },
         { label: t('joinDiscord'), click: () => shell.openExternal(DISCORD_INVITE_URL) },
       ],
@@ -4436,10 +4435,10 @@ const buildAutoHiddenMenu = (locale = 'en') => {
       label: t('app.name'),
       submenu: [
         { label: t('about'), click: () => dispatchAction('about') },
-        {
+        ...(showsUpdateMenuItem ? [{
           label: t('checkForUpdates'),
           click: () => dispatchCheckForUpdates(),
-        },
+        }] : []),
         { type: 'separator' },
         { label: t('settings'), accelerator: 'Ctrl+,', click: () => dispatchAction('settings') },
         { label: t('reloadWebview'), click: () => reloadMenuTargetWindow() },
@@ -4534,8 +4533,8 @@ const buildAutoHiddenMenu = (locale = 'en') => {
         { type: 'separator' },
         { label: t('clearCache'), click: () => void handleInvoke(null, 'desktop_clear_cache') },
         { type: 'separator' },
-        { label: t('reportABug'), click: () => shell.openExternal(GITHUB_BUG_REPORT_URL) },
-        { label: t('suggestFeature'), click: () => shell.openExternal(GITHUB_FEATURE_REQUEST_URL) },
+        { label: upstreamLabel(t('reportABug')), click: () => shell.openExternal(GITHUB_BUG_REPORT_URL) },
+        { label: upstreamLabel(t('suggestFeature')), click: () => shell.openExternal(GITHUB_FEATURE_REQUEST_URL) },
         { type: 'separator' },
         { label: t('joinDiscord'), click: () => shell.openExternal(DISCORD_INVITE_URL) },
       ],

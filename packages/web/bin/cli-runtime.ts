@@ -39,6 +39,7 @@ import { sessionCommand } from './lib/commands-session.js';
 import { modelsCommand } from './lib/commands-models.js';
 import { projectsCommand } from './lib/commands-projects.js';
 import { createUpdateCommand } from './lib/commands-update.js';
+import { OFFICIAL_INSTALLS_BLOCKED, refuseOfficialUpdate } from '../server/lib/fork/identity.js';
 import { createConnectUrlCommand } from './lib/commands-connect-url.js';
 import { createHostCommand } from './lib/commands-host.js';
 import { showConnectUrlHelp, showHostHelp, showStartupHelp } from './lib/cli-help.js';
@@ -262,7 +263,7 @@ const commands = {
 
   startup: startupCommand,
 
-  update: updateCommand,
+  update: OFFICIAL_INSTALLS_BLOCKED ? refuseOfficialUpdate : updateCommand,
 
   tunnel: tunnelCommand,
 };
