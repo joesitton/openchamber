@@ -19,3 +19,4 @@ Settings > About shows this table, so the build stops if a row can't be read. `T
 | **Side chat for extensions**: an extension can open a session beside the main chat instead of replacing it | feat | Extensions that use it | Available | 2026-12-28 | In review, [#9760](https://github.com/openchamber/openchamber/pull/9760) |
 | **Chats reopen where you left them**: a working chat you left at the end no longer reopens at an earlier reply | fix | Chat | On | 2026-12-28 | Fork only, no issue filed |
 | **Steady scrolling up**: the text stays still while images, drawn pages and other older content load above it | fix | Chat | On | 2026-12-28 | Reported, no PR yet, [#9755](https://github.com/openchamber/openchamber/issues/9755) |
+| **One hover card per session**: hovering a session row shows a single card beside it, which stays open while you move into it | fix | Session sidebar | On | 2026-12-28 | Fork only |
