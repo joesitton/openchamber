@@ -28,7 +28,6 @@ import {
   sessionSidebarRowVirtualKey,
 } from './sessionSidebarVirtualization';
 
-/** Beyond each edge of the view. A fast scroll moves the list a screen before React can add rows, and it shows blank past these. */
 const ROWS_DRAWN_AHEAD = 24;
 
 type GhostRow = { row: SessionSidebarRow; nextRow: SessionSidebarRow | undefined; start: number; end: number };
@@ -57,7 +56,6 @@ type Props = {
   projectDivider?: boolean;
   getStickyHeaderHeight?: (scrollElement: HTMLElement) => number;
   heldRowRef?: React.RefObject<SessionSidebarHeldRow | null>;
-  /** A list at its top shows rows that arrive above, instead of scrolling to keep its first row in place. */
   keepsTop?: boolean;
 };
 

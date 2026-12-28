@@ -32,8 +32,8 @@ import { useProjectRepoStatus } from './sidebar/projects/useProjectRepoStatus';
 import { ProjectEditDialog } from '@/components/layout/ProjectEditDialog';
 import { UpdateDialog } from '@/components/ui/UpdateDialog';
 import { SidebarHeader } from './sidebar/shell/SidebarHeader';
-import { SidebarFooter, SidebarStripFooter } from './sidebar/shell/SidebarFooter';
-import { ProjectSwitcherRow, ProjectSwitcherStrip, SwitcherFocusRows, SwitcherGlobalPages } from './sidebar/switcher/ProjectSwitcher';
+import { SwitcherLayout } from './sidebar/switcher/SwitcherLayout';
+import { ProjectSwitcherRow, SwitcherGlobalPages } from './sidebar/switcher/ProjectSwitcher';
 import { useProjectSwitcher } from './sidebar/switcher/projectSwitcherState';
 import { SidebarViews } from './sidebar/shell/SidebarViews';
 import { SidebarSearchEmptyState } from './sidebar/shell/SidebarSearchEmptyState';
@@ -469,7 +469,6 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
 
   const showArchivedSessions = useSessionDisplayStore((state) => state.showArchivedSessions);
   const switcher = useProjectSwitcher(!isVSCode && !mobileVariant);
-  const [sharedListHost, setSharedListHost] = React.useState<HTMLElement | null>(null);
   const projectSortOrder = useSessionDisplayStore(resolveProjectSortOrder);
   const manualProjectOrder = useProjectsStore((state) => state.manualProjectOrder);
 
@@ -682,7 +681,6 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
         onSearchMatchCountChange: setSearchMatchCount,
         onSearchStatusChange: phone?.onSearchStatusChange ?? setSearchStatus,
       renderList: phone?.renderList,
-        sharedListHost,
       }}
       actions={{
         rowActions: {
@@ -718,25 +716,13 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
         mobileVariant ? '' : 'bg-transparent',
       )}
     >
-      <div className="flex min-h-0 flex-1">
-      {switcher === 'strip' ? (
-        <ProjectSwitcherStrip footer={<SidebarStripFooter onOpenSettings={handleOpenSettings} showUpdateButton={showSidebarUpdateButton} />} />
-      ) : null}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      {/* Files covers the list with its project row, so the row stands above the tree there. */}
-      {switcher === 'row' && filesView && showsFiles ? <div className="shrink-0 pt-1"><ProjectSwitcherRow /></div> : null}
+      <SwitcherLayout
+        switcher={switcher}
+        showsFiles={Boolean(filesView) && showsFiles}
+        footer={{ onOpenSettings: handleOpenSettings, onOpenUpdate: handleOpenUpdateDialog, showRuntimeButtons: !isVSCode, showUpdateButton: showSidebarUpdateButton }}
+      >
       <SidebarViews files={filesView} showsFiles={showsFiles}>
-      <div className={switcher === 'off' ? 'contents' : 'oc-sidebar-areas flex min-h-0 flex-1 flex-col'}>
-      {switcher === 'off' ? null : (
-        <div className="flex max-h-[52%] shrink-0 flex-col">
-          <div className="shrink-0 px-2.5 pb-1 pt-1">
-            {switcher === 'row' ? <SwitcherGlobalPages /> : null}
-            <SwitcherFocusRows />
-          </div>
-          <div ref={setSharedListHost} className="flex min-h-0 flex-col" />
-        </div>
-      )}
-      <div className={switcher === 'off' ? 'contents' : cn('oc-sidebar-project-panel mx-1 mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg', switcher === 'strip' && 'mb-2')}>
+      {switcher === 'row' ? <SwitcherGlobalPages /> : null}
       <SidebarHeader
         projectSwitcher={switcher !== 'off'}
         hideDirectoryControls={hideDirectoryControls}
@@ -760,21 +746,8 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
       {switcher === 'row' && !(filesView && showsFiles) ? <ProjectSwitcherRow /> : null}
 
       {collection}
-      </div>
-      </div>
       </SidebarViews>
-      </div>
-      </div>
-
-      {switcher === 'strip' ? null : (
-        <SidebarFooter
-          onOpenSettings={handleOpenSettings}
-          onOpenUpdate={handleOpenUpdateDialog}
-          showRuntimeButtons={!isVSCode}
-          showUpdateButton={showSidebarUpdateButton}
-          namesRemoteOnly={switcher === 'row'}
-        />
-      )}
+      </SwitcherLayout>
 
       <UpdateDialog
         open={updateDialogOpen}

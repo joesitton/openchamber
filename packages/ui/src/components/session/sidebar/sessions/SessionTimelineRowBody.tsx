@@ -35,7 +35,6 @@ type Props = {
   placeMark?: RowPlaceMark | null;
   metaLineLead?: React.ReactNode;
   leadToggle?: React.ReactNode;
-  /** Stands right after the title, for rows whose start holds the project's icon. */
   titleToggle?: React.ReactNode;
   leadIconClassName?: string;
   leadIcon?: React.ReactNode;
@@ -185,7 +184,6 @@ export const SessionTimelineRowBody: React.FC<Props> = ({
       {endBadges ? <span className={cn('flex flex-shrink-0 items-center gap-1', metaPaddingClass)}>{endBadges}</span> : null}
     </div>;
   }
-  // A chevron alone would take a whole line, so without other facts it hangs before the title.
   const secondLine = Boolean(leadIcon || branchLine || goal || zombieIndicator || prBadge || badges);
   return <div className="flex w-full min-w-0 flex-col gap-px">
     <div className={cn('@container relative flex h-5 w-full min-w-0 items-center gap-1', actionsReserveClass)}>

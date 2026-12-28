@@ -10,28 +10,27 @@ import type { SidebarLiveFacts } from '../sections/workFacts';
 
 export type ProjectMark = 'needs' | 'failed' | 'running' | 'unread';
 
-export type SwitcherStatus = {
+type SwitcherStatus = {
   marks: ReadonlyMap<string, ProjectMark>;
+  pinned: ProjectMark | null;
+  chats: ProjectMark | null;
   quietProjectIds: ReadonlySet<string>;
-  /** Top-level sessions waiting for the user, in list order. */
   needs: readonly string[];
   running: number;
-  /** Top-level sessions a folded project still lists: waiting, running or unread. */
   liveRootIds: ReadonlySet<string>;
 };
 
-export const EMPTY_SWITCHER_STATUS: SwitcherStatus = { marks: new Map(), quietProjectIds: new Set(), needs: [], running: 0, liveRootIds: new Set() };
+export const EMPTY_SWITCHER_STATUS: SwitcherStatus = { marks: new Map(), pinned: null, chats: null, quietProjectIds: new Set(), needs: [], running: 0, liveRootIds: new Set() };
 
 type SwitcherState = {
   status: SwitcherStatus;
-  /** The project whose folder the Files view shows in place of the open session's, until another session opens. */
   filesProjectId: string | null;
 };
 
 export const useProjectSwitcherStore = create<SwitcherState>(() => ({ status: EMPTY_SWITCHER_STATUS, filesProjectId: null }));
 
-const statusKey = ({ marks, quietProjectIds, needs, running }: SwitcherStatus): string => (
-  JSON.stringify([[...marks].sort(), [...quietProjectIds].sort(), needs, running])
+const statusKey = ({ marks, pinned, chats, quietProjectIds, needs, running }: SwitcherStatus): string => (
+  JSON.stringify([[...marks].sort(), pinned, chats, [...quietProjectIds].sort(), needs, running])
 );
 
 export const publishSwitcherStatus = (status: SwitcherStatus): void => {
@@ -51,7 +50,6 @@ useSessionUIStore.subscribe((state, previous) => {
   if (state.currentSessionId !== previous.currentSessionId) showFilesOfProject(null);
 });
 
-// Off takes the Needs you and Running buttons away, so a filter they set must not stay behind.
 useSessionDisplayStore.subscribe((state, previous) => {
   if (state.projectSwitcher !== previous.projectSwitcher && resolveProjectSwitcher(state) === 'off' && resolveProjectSwitcher(previous) !== 'off') clearSidebarFocus();
 });
@@ -63,17 +61,21 @@ export const useProjectSwitcher = (available: boolean): ProjectSwitcher => (
 const MARK_ORDER: readonly ProjectMark[] = ['needs', 'failed', 'running', 'unread'];
 const QUIET_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
-export const resolveSwitcherStatus = ({ sessions, nestedSessionIds, rootOf, live, projectOf, projects, sessionsByProject, sessionsLoaded, openProjectId, now }: {
+const strongerMark = (current: ProjectMark | null | undefined, mark: ProjectMark): ProjectMark => (
+  current && MARK_ORDER.indexOf(current) <= MARK_ORDER.indexOf(mark) ? current : mark
+);
+
+export const resolveSwitcherStatus = ({ sessions, nestedSessionIds, rootOf, live, projectOf, isChat, isPinned, projects, sessionsByProject, sessionsLoaded, openProjectId, now }: {
   sessions: readonly Session[];
   nestedSessionIds: ReadonlySet<string>;
   rootOf: ReadonlyMap<string, string>;
   live: SidebarLiveFacts;
   projectOf: (sessionId: string) => string | null;
+  isChat: (session: Session) => boolean;
+  isPinned: (session: Session) => boolean;
   projects: readonly { id: string; addedAt?: number | null }[];
   sessionsByProject: ReadonlyMap<string, readonly { time: { updated: number } }[]>;
-  /** Before the session list has loaded, last use is unknown and no project is quiet. */
   sessionsLoaded: boolean;
-  /** The project of the open session, which is never quiet. */
   openProjectId: string | null;
   now: number;
 }): SwitcherStatus => {
@@ -82,6 +84,8 @@ export const resolveSwitcherStatus = ({ sessions, nestedSessionIds, rootOf, live
   const liveRootIds = new Set<string>();
   const needs: string[] = [];
   let running = 0;
+  let pinned: ProjectMark | null = null;
+  let chats: ProjectMark | null = null;
   for (const session of sessions) {
     if (session.time.archived || nestedSessionIds.has(session.id)) continue;
     const isRunning = live.activeIds.has(session.id);
@@ -95,36 +99,36 @@ export const resolveSwitcherStatus = ({ sessions, nestedSessionIds, rootOf, live
     else if (unread) mark = live.failedIds.has(session.id) ? 'failed' : 'unread';
     if (!mark) continue;
     liveRootIds.add(session.id);
+    if (isPinned(session)) pinned = strongerMark(pinned, mark);
+    if (isChat(session)) chats = strongerMark(chats, mark);
     const projectId = projectOf(session.id);
-    if (projectId === null) continue;
-    const current = marks.get(projectId);
-    if (!current || MARK_ORDER.indexOf(mark) < MARK_ORDER.indexOf(current)) marks.set(projectId, mark);
+    if (projectId !== null) marks.set(projectId, strongerMark(marks.get(projectId), mark));
   }
   const quietProjectIds = new Set(projects.flatMap((project) => {
     if (!sessionsLoaded || project.id === openProjectId || marks.has(project.id)) return [];
     const lastUsed = (sessionsByProject.get(project.id) ?? []).reduce((latest, session) => Math.max(latest, session.time.updated), project.addedAt ?? 0);
     return lastUsed < now - QUIET_AFTER_MS ? [project.id] : [];
   }));
-  return { marks, quietProjectIds, needs, running, liveRootIds };
+  return { marks, pinned, chats, quietProjectIds, needs, running, liveRootIds };
 };
 
-/** The next waiting session after the open one, starting over at the end. */
 export const nextWaitingSession = (needs: readonly string[], currentSessionId: string | null): string | null => {
   const next = needs[(needs.indexOf(currentSessionId ?? '') + 1) % needs.length];
   return next && next !== currentSessionId ? next : null;
 };
 
-// The row's buttons are 28px (`size-7`) with a 2px gap.
 const BUTTON_GAP_PX = 2;
 const BUTTON_STEP_PX = 28 + BUTTON_GAP_PX;
 
-/** The projects that fit beside All and More. The quiet ones wait under More. */
+const VIEWS_GAP_PX = 6;
+
 export const splitSwitcherRow = <T extends { project: { id: string } }>(
   entries: readonly T[],
   quietProjectIds: ReadonlySet<string>,
   width: number,
-): { shown: T[]; rest: T[] } => {
-  const slots = Math.floor((width + BUTTON_GAP_PX) / BUTTON_STEP_PX) - 1;
+  viewIcons: number,
+) => {
+  const slots = Math.floor((width - VIEWS_GAP_PX + BUTTON_GAP_PX) / BUTTON_STEP_PX) - viewIcons;
   if (quietProjectIds.size === 0 && entries.length <= slots) return { shown: [...entries], rest: [] };
   const shown = entries.filter((entry) => !quietProjectIds.has(entry.project.id)).slice(0, Math.max(0, slots - 1));
   return { shown, rest: entries.filter((entry) => !shown.includes(entry)) };
@@ -134,10 +138,6 @@ const TILE_HUES = [285, 20, 180, 55, 320, 130, 245, 95] as const;
 
 const hashOf = (text: string): number => [...text].reduce((hash, char) => Math.imul(hash ^ (char.codePointAt(0) ?? 0), 16777619) >>> 0, 2166136261);
 
-/**
- * A tile color per project without one of its own. Colors differ until all are taken, and the oldest project
- * chooses first, so adding or reordering projects never recolors the others.
- */
 export const projectTileColors = (projects: readonly { id: string; addedAt?: number | null }[]): ReadonlyMap<string, string> => {
   const colors = new Map<string, string>();
   const taken = new Set<number>();
@@ -158,7 +158,6 @@ const lettersOf = (name: string): string => {
   return letters.charAt(0).toUpperCase() + letters.slice(1);
 };
 
-/** Two letters for a project with no icon. A name that starts with another project's name is told apart by what follows it. */
 export const projectLetters = (label: string, labels: readonly string[]): string => {
   const shared = labels
     .filter((other) => other !== '' && label.startsWith(other) && /^[-_\s./]/.test(label.slice(other.length)))

@@ -3,11 +3,13 @@ import { revealMachineCheckout } from '@/hooks/useMachineCheckoutNavigation';
 import { isSplitByComputer, resolveProjectSortOrder, resolveSidebarGrouping, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { clearSidebarFocus, focusSidebarSection, useSidebarSectionsUiStore } from '../sections/sectionActions';
 import type { Session } from '@/lib/opencode/model';
-import { ATTENTION_FOCUS_SECTION_ID, EMPTY_SIDEBAR_SECTION_FILTER, type CustomSidebarSection } from '@/lib/sidebarSections';
-import { collectEmptiedWorktrees } from '../list/sectionPlacement';
+import {
+  ACTIVE_NEEDS_SECTION_ID, ACTIVE_RUNNING_SECTION_ID, activeFocusSections, EMPTY_SIDEBAR_SECTION_FILTER, matchesSidebarSectionFilter,
+  type CustomSidebarSection, type SidebarWorkFacts,
+} from '@/lib/sidebarSections';
 import { resolveVisibleSidebarSections } from '../sections/sectionMembership';
 import { EMPTY_SIDEBAR_LIVE_FACTS } from '../sections/workFacts';
-import { arrangeForOneProject, arrangeProjectsByUse, splitSharedBlocks, type SessionSidebarBlock } from '../sessionSidebarBlocks';
+import { arrangeProjectsByUse, type SessionSidebarBlock } from '../sessionSidebarBlocks';
 import { nextWaitingSession, projectLetters, projectTileColors, resolveSwitcherStatus, splitSwitcherRow } from './projectSwitcherState';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -24,8 +26,9 @@ const custom = (id: string, overrides: Partial<CustomSidebarSection> = {}): Cust
   kind: 'custom', id, name: id, grouping: 'time', filter: EMPTY_SIDEBAR_SECTION_FILTER, claims: false, hideWhenEmpty: true, ...overrides,
 });
 
-describe('one place per session', () => {
+describe('what each switcher view lists', () => {
   const sections = [
+    { kind: 'builtin', id: 'chats' } as const,
     { kind: 'builtin', id: 'pinned' } as const,
     custom('recent', { filter: { ...EMPTY_SIDEBAR_SECTION_FILTER, activity: 'today' } }),
     custom('release', { filter: { ...EMPTY_SIDEBAR_SECTION_FILTER, pins: ['release'] } }),
@@ -33,32 +36,33 @@ describe('one place per session', () => {
     { kind: 'builtin', id: 'work' } as const,
     { kind: 'builtin', id: 'projects' } as const,
   ];
-  const visible = (oneHome: boolean, focus: CustomSidebarSection | null = null) => resolveVisibleSidebarSections({
+  const visible = (panel?: 'projects' | 'pinned' | 'chats', focus: readonly CustomSidebarSection[] | null = null) => resolveVisibleSidebarSections({
     focus, sections, hiddenSections: [], draft: null, draftIsNew: false, show: { chats: true, pinned: true, work: true },
-    keepWorkInPlace: true, keepPinnedInPlace: true, customSections: true, pages: false, oneHome,
+    keepWorkInPlace: true, keepPinnedInPlace: false, customSections: true, pages: false, panel,
   }).map((entry) => (entry.kind === 'custom' ? `${entry.section.id}:${entry.section.claims}` : 'claims' in entry ? `${entry.kind}:${entry.claims}` : entry.kind));
 
-  test('pins leave their project and sections that repeat sessions step aside', () => {
-    expect(visible(true)).toEqual(['pinned:true', 'release:true', 'clients:true', 'projects']);
-    expect(visible(false)).toEqual(['pinned:false', 'recent:false', 'release:false', 'clients:true', 'work:false', 'projects']);
+  test('projects, pins and chats list apart, and no pin leaves its project', () => {
+    expect(visible('projects')).toEqual(['clients:true', 'projects']);
+    expect(visible('pinned')).toEqual(['pinned:false', 'release:false']);
+    expect(visible('chats')).toEqual(['chats']);
+    expect(visible()).toEqual(['chats', 'pinned:true', 'recent:false', 'release:false', 'clients:true', 'work:false', 'projects']);
   });
 
-  test('Needs you leaves the pins above it as they are', () => {
-    expect(visible(true, custom('needs'))).toEqual(['pinned:true', 'release:true', 'needs:false']);
-    expect(visible(false, custom('needs'))).toEqual(['needs:false']);
+  test('Active lists a running session with a question once, under Needs you', () => {
+    const active = activeFocusSections({ needs: 'Needs you', running: 'Running' });
+    expect(visible('projects', active)).toEqual([`${ACTIVE_NEEDS_SECTION_ID}:false`, `${ACTIVE_RUNNING_SECTION_ID}:false`]);
+    const live = new Map<string, Partial<SidebarWorkFacts>>([
+      ['asking', { running: true, needsAnswer: true }], ['waiting', { waitingOnYou: true }], ['busy', { running: true }], ['idle', {}],
+    ]);
+    const facts = (id: string): SidebarWorkFacts => ({
+      running: false, needsAnswer: false, waitingOnYou: false, unread: false, failed: false, looksDone: false, inWork: false, done: false,
+      pins: [], kind: 'session', hasPr: false, hasIssue: false, hasTrackerItem: false, hasPlan: false, planKnown: true,
+      inWorktree: false, lead: false, scheduled: false, hasGoal: false,
+      projectId: 'p', folderId: null, texts: [], lastActivityAt: NOW, ...live.get(id),
+    });
+    const listed = active.map((section) => [...live.keys()].filter((id) => matchesSidebarSectionFilter(section.filter, facts(id), NOW)));
+    expect(listed).toEqual([['asking', 'waiting'], ['busy']]);
   });
-});
-
-test('a worktree leaves its project once all its sessions moved, unless it holds a draft', () => {
-  const work = (id: string, sessionIds: string[]) => ({
-    kind: 'group' as const, key: `p:${id}`, projectId: 'p',
-    group: {
-      id, label: id, branch: id, description: null, isMain: false, directory: `/${id}`, worktree: null,
-      sessions: sessionIds.map((sessionId) => ({ session: session(sessionId), children: [], worktree: null })),
-    },
-  });
-  const works = [work('all', ['a', 'b']), work('some', ['a', 'c']), work('empty', []), work('draft', ['b'])];
-  expect(collectEmptiedWorktrees(works, new Set(['a', 'b']), new Map([['p:draft', []]]))).toEqual(['p:all']);
 });
 
 describe('resolveSwitcherStatus', () => {
@@ -69,7 +73,9 @@ describe('resolveSwitcherStatus', () => {
     nestedSessionIds: new Set(['a-child']),
     rootOf: new Map([['a', 'a'], ['a-child', 'a'], ['b', 'b'], ['c', 'c']]),
     live: { ...EMPTY_SIDEBAR_LIVE_FACTS, ...live },
-    projectOf: (id) => ({ a: 'one', b: 'one', c: 'two', old: 'three' } as Record<string, string>)[id] ?? null,
+    projectOf: (id) => new Map([['a', 'one'], ['b', 'one'], ['c', 'two'], ['old', 'three']]).get(id) ?? null,
+    isChat: ({ id }) => id === 'chat',
+    isPinned: ({ id }) => id === 'b' || id === 'c',
     projects: [{ id: 'one' }, { id: 'two' }, { id: 'three' }, { id: 'new', addedAt: NOW - DAY }, { id: 'never' }],
     sessionsByProject: new Map([
       ['one', [session('a')]], ['two', [session('c')]], ['three', [session('old', { time: { created: 1, updated: NOW - 8 * DAY } })]],
@@ -90,6 +96,12 @@ describe('resolveSwitcherStatus', () => {
     const status = resolve({ blockingIds: new Set(['chat']) });
     expect(status.needs).toEqual(['chat']);
     expect(status.marks.size).toBe(0);
+    expect([status.chats, status.pinned]).toEqual(['needs', null]);
+  });
+
+  test('Pinned shows the strongest state among the pins alone', () => {
+    const status = resolve({ blockingIds: new Set(['a']), activeIds: new Set(['b']), unreadIds: new Set(['c']) });
+    expect([status.pinned, status.chats]).toEqual(['running', null]);
   });
 
   test('a project is quiet after a week, unless it is new or something in it is live', () => {
@@ -110,11 +122,11 @@ describe('the switcher setting', () => {
     clearSidebarFocus();
   });
 
-  test('turning it off ends the Needs you filter, moving between row and strip does not', () => {
+  test('turning it off closes the open view, moving between row and strip does not', () => {
     const { setProjectSwitcher } = useSessionDisplayStore.getState();
-    focusSidebarSection('needs');
+    focusSidebarSection('active');
     setProjectSwitcher('strip');
-    expect(useSidebarSectionsUiStore.getState().focus).toEqual({ filter: 'needs' });
+    expect(useSidebarSectionsUiStore.getState().focus).toEqual({ filter: 'active' });
     setProjectSwitcher('off');
     expect(useSidebarSectionsUiStore.getState().focus).toBeNull();
   });
@@ -164,10 +176,10 @@ describe('splitSwitcherRow', () => {
   const ids = (list: readonly { project: { id: string } }[]) => list.map((entry) => entry.project.id).join('');
 
   test('shows every project when they fit, and keeps quiet ones and the overflow under More', () => {
-    expect(ids(splitSwitcherRow(entries, new Set(), 30 * 6).shown)).toBe('abcde');
-    const narrow = splitSwitcherRow(entries, new Set(), 30 * 5);
+    expect(ids(splitSwitcherRow(entries, new Set(), 30 * 9 + 6, 4).shown)).toBe('abcde');
+    const narrow = splitSwitcherRow(entries, new Set(), 30 * 8 + 6, 4);
     expect([ids(narrow.shown), ids(narrow.rest)]).toEqual(['abc', 'de']);
-    const quiet = splitSwitcherRow(entries, new Set(['b']), 300);
+    const quiet = splitSwitcherRow(entries, new Set(['b']), 400, 4);
     expect([ids(quiet.shown), ids(quiet.rest)]).toEqual(['acde', 'b']);
   });
 });
@@ -184,23 +196,5 @@ describe('project order', () => {
     const arranged = arrangeProjectsByUse(blocks, ['b', 'q', 'a'], { name: 'Quiet', projectIds: new Set(['q']) });
     expect(arranged.map((block) => block.kind)).toEqual(['pinned', 'project-group', 'projects', 'quiet-projects', 'chats']);
     expect(arranged[1]).toMatchObject({ projectIds: ['b', 'a'] });
-  });
-
-  const kinds = (list: readonly SessionSidebarBlock[]) => list.map((block) => block.kind);
-  const list = (id: string): SessionSidebarBlock => ({ kind: 'custom', id, name: id, entries: [], hideWhenEmpty: false, preview: false });
-
-  test('Chats and pins list above the project panel, and the panel shows the picked project alone', () => {
-    const { shared, panel } = splitSharedBlocks([...blocks, list('release')]);
-    expect(kinds(shared)).toEqual(['pinned', 'chats', 'custom']);
-    expect(kinds(panel)).toEqual(['project-group', 'projects']);
-    expect(kinds(arrangeForOneProject(panel))).toEqual(['projects']);
-  });
-
-  test('another computer keeps its own Chats and pins, and Needs you fills the panel', () => {
-    const { shared, panel } = splitSharedBlocks([{ kind: 'computer', nodeId: null, name: 'desk' }, ...blocks, { kind: 'computer', nodeId: 'n', name: 'studio' }, { kind: 'chats' }]);
-    expect(kinds(shared)).toEqual(['pinned', 'chats']);
-    expect(kinds(panel)).toEqual(['computer', 'project-group', 'projects', 'computer', 'chats']);
-    const focus = splitSharedBlocks([{ kind: 'computer', nodeId: null, name: 'desk' }, { kind: 'pinned' }, list(ATTENTION_FOCUS_SECTION_ID), { kind: 'computer', nodeId: 'n', name: 'studio' }, { kind: 'chats' }]);
-    expect([kinds(focus.shared), kinds(arrangeForOneProject(focus.panel))]).toEqual([['pinned'], ['custom']]);
   });
 });

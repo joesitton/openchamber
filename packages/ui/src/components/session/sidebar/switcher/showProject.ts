@@ -3,10 +3,16 @@ import { resolveProjectForSessionDirectory } from '@/lib/projectResolution';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import { clearSidebarFocus } from '../sections/sectionActions';
+import type { SwitcherView } from '@/lib/sidebarSections';
+import { showSessionList } from '@/lib/workspace/showSessionList';
+import { clearSidebarFocus, focusSidebarSection } from '../sections/sectionActions';
 import { showFilesOfProject } from './projectSwitcherState';
 
-/** Filters the sidebar to one project, or to all with null. The Files view moves to that project's folder with it. */
+export const showSwitcherView = (view: SwitcherView): void => {
+  focusSidebarSection(view);
+  showSessionList();
+};
+
 export const showProject = (projectId: string | null): void => {
   clearSidebarFocus();
   useSessionDisplayStore.getState().setSwitcherProjectId(projectId);
@@ -15,6 +21,5 @@ export const showProject = (projectId: string | null): void => {
     useSessionUIStore.getState().availableWorktreesByProject,
     resolveEffectiveDirectory() ?? null,
   );
-  // The open session's own project keeps the session's folder, which may be a worktree.
   showFilesOfProject(projectId === openProject?.id ? null : projectId);
 };

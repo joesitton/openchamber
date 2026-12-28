@@ -18,7 +18,7 @@ for (const [key, value] of Object.entries({
   Object.defineProperty(globalThis, key, { value, configurable: true });
 }
 // happy-dom lays nothing out; the row needs a width to show icons.
-Object.defineProperty(browser.HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 300 });
+Object.defineProperty(browser.HTMLElement.prototype, 'getBoundingClientRect', { configurable: true, value: () => new browser.DOMRect(0, 0, 300, 28) });
 const originalFetch = globalThis.fetch;
 const fakeFetch = async (input: RequestInfo | URL): Promise<Response> => {
   const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');

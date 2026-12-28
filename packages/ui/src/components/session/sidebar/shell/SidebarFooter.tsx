@@ -19,7 +19,6 @@ type Props = {
   onOpenUpdate: () => void;
   showRuntimeButtons?: boolean;
   showUpdateButton?: boolean;
-  /** Names the computer only while it is not this one, and shows just its icon otherwise. */
   namesRemoteOnly?: boolean;
 };
 
@@ -74,7 +73,6 @@ function UpdateIndicator({ label, open }: { label: string; open: () => void }) {
   </>;
 }
 
-/** The footer's controls at the foot of the project strip. An update is a dot on Settings, which then opens at About. */
 export function SidebarStripFooter({ onOpenSettings, showUpdateButton }: Pick<Props, 'onOpenSettings'> & { showUpdateButton: boolean }): React.ReactNode {
   const { t } = useI18n();
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);

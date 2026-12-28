@@ -34,7 +34,7 @@ import { loadWorktreeArchives, useWorktreeArchivesByProject } from '@/lib/worktr
 import { ArchiveDirectoryItem } from './archive/ArchiveDirectoryItem';
 import { ArchivedWorktreeRow } from './archive/ArchivedWorktreeRow';
 import { useWorktreeArchiveActions } from './archive/useWorktreeArchiveActions';
-import { createArchiveBucketCounter } from './archive/bucketCounts';
+import { createArchiveBucketCounter, type ArchiveBucket } from './archive/bucketCounts';
 import { isSessionDirectoryAdmitted } from '@/sync/session-admission-rule';
 import { openSessionLink } from '@/lib/router/openSessionFromRoute';
 import { useArchiveConversationSearch, type ConversationResult } from './archive/useArchiveConversationSearch';
@@ -50,14 +50,6 @@ import { searchScopeQuery, type OmniAuthor, type SearchScope } from '@/lib/searc
 import { MatchHighlight } from '@/components/ui/MatchHighlight';
 import { leadWithMatch, splitSnippet } from '@/lib/messageSearch';
 
-type ArchiveBucket = {
-  key: string;
-  kind: 'project' | 'space' | 'other';
-  label: string;
-  directory: string;
-  projectId?: string;
-  sessions: Session[];
-};
 
 const OTHER_BUCKET_KEY = '\u0000other';
 
@@ -299,7 +291,6 @@ export function ArchiveSessionsView({ layout, onLeave }: {
       bucketFor(OTHER_BUCKET_KEY, () => ({ key: OTHER_BUCKET_KEY, kind: 'other', label: t('sessions.archivePage.other'), directory: '' })).sessions.push(session);
     }
     for (const [root, entry] of archivesByProject) if (entry.archives.length > 0) projectBucket(root);
-    // The project the page opened for is listed with nothing archived too, so the page never falls back to all projects.
     if (openedForRoot) projectBucket(openedForRoot);
     const order = { project: 0, space: 1, other: 2 } as const;
     return [...byKey.values()].sort((a, b) => order[a.kind] - order[b.kind] || a.label.localeCompare(b.label));

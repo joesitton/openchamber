@@ -21,10 +21,6 @@ function getLayoutTop(element: HTMLElement): number {
   return top + (Number.isFinite(virtualStart) ? virtualStart : 0);
 }
 
-/**
- * Cuts the band behind the header out of the rows and leaves the ones above it. The list scrolls before
- * this script hears of it, so a cut that took everything above blanked the rows a fast scroll up reveals.
- */
 const clipBehindHeader = (top: number, height: number): string => {
   const bottom = top + height;
   return `polygon(0px 0px, 100% 0px, 100% ${top}px, 0px ${top}px, 0px ${bottom}px, 100% ${bottom}px, 100% 100%, 0px 100%)`;

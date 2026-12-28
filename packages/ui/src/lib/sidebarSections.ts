@@ -310,21 +310,30 @@ export const createSidebarSectionFromTemplate = (template: SidebarSectionTemplat
   }
 };
 
+export type SwitcherView = 'active' | 'pinned' | 'chats';
+
 export const ATTENTION_FOCUS_SECTION_ID = 'focus-attention';
 
-const FOCUS_STATES = {
-  attention: ['needs-answer', 'unread'],
-  needs: ['needs-answer', 'waiting-on-you'],
-  running: ['running'],
-} as const satisfies Record<string, readonly SidebarSectionState[]>;
-export type SidebarFocusFilter = keyof typeof FOCUS_STATES;
+export const ACTIVE_NEEDS_SECTION_ID = 'focus-needs';
+export const ACTIVE_RUNNING_SECTION_ID = 'focus-running';
 
-export const attentionFocusSection = (name: string, focus: SidebarFocusFilter = 'attention'): CustomSidebarSection => ({
+const NEEDS_STATES: readonly SidebarSectionState[] = ['needs-answer', 'waiting-on-you'];
+
+const focusSection = (id: string, name: string, filter: Partial<SidebarSectionFilter>): CustomSidebarSection => ({
   ...createSidebarSectionFromTemplate('blank', name),
-  id: ATTENTION_FOCUS_SECTION_ID,
+  id,
   hideWhenEmpty: false,
-  filter: { ...EMPTY_SIDEBAR_SECTION_FILTER, states: FOCUS_STATES[focus] },
+  filter: { ...EMPTY_SIDEBAR_SECTION_FILTER, ...filter },
 });
+
+export const attentionFocusSection = (name: string): CustomSidebarSection => (
+  focusSection(ATTENTION_FOCUS_SECTION_ID, name, { states: ['needs-answer', 'unread'] })
+);
+
+export const activeFocusSections = (names: { needs: string; running: string }): readonly CustomSidebarSection[] => [
+  focusSection(ACTIVE_NEEDS_SECTION_ID, names.needs, { states: NEEDS_STATES }),
+  focusSection(ACTIVE_RUNNING_SECTION_ID, names.running, { states: ['running'], exclude: { ...EMPTY_SIDEBAR_SECTION_FILTER, states: NEEDS_STATES } }),
+];
 
 export type SidebarSectionFilterValues = Omit<SidebarSectionFilter, 'exclude'>;
 

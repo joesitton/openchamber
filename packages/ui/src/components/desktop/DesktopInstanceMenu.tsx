@@ -28,7 +28,6 @@ import { checkConnectedServerForUpdates } from '@/stores/useUpdateStore';
 
 type Props = {
   className?: string;
-  /** When the machine's name shows beside its icon. The tooltip always names it. */
   name?: 'always' | 'remote' | 'never';
 };
 

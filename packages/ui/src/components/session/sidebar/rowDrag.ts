@@ -53,20 +53,12 @@ export const useRowDragSensors = ({ keyboard = false }: { keyboard?: boolean } =
   return useSensors(mouse, touch, keyboard ? keys : null);
 };
 
-const keepRowWithin = ({ transform, active }: Parameters<Modifier>[0], area: { top: number; bottom: number } | undefined): ReturnType<Modifier> => {
+export const keepRowInList: Modifier = ({ transform, active, scrollableAncestorRects }) => {
+  const list = scrollableAncestorRects[0];
   const picked = active?.rect.current.initial;
-  if (!picked || !area) return { ...transform, x: 0 };
-  const y = Math.min(Math.max(transform.y, area.top - picked.top), area.bottom - picked.bottom);
+  if (!picked || !list) return { ...transform, x: 0 };
+  const y = Math.min(Math.max(transform.y, list.top - picked.top), list.bottom - picked.bottom);
   return { ...transform, x: 0, y };
-};
-
-export const keepRowInList: Modifier = (args) => keepRowWithin(args, args.scrollableAncestorRects[0]);
-
-/** A session may leave its own list for a folder in the other one; projects and sections stay in theirs. */
-export const keepRowInLists = (lists: () => readonly (HTMLElement | null)[]): Modifier => (args) => {
-  const rects = lists().flatMap((list) => (list ? [list.getBoundingClientRect()] : []));
-  if (args.active?.data.current?.type !== 'session' || rects.length < 2) return keepRowInList(args);
-  return keepRowWithin(args, { top: Math.min(...rects.map((rect) => rect.top)), bottom: Math.max(...rects.map((rect) => rect.bottom)) });
 };
 
 export const ROW_DRAG_AUTO_SCROLL: AutoScrollOptions = { threshold: { x: 0, y: 0.08 }, acceleration: 8 };

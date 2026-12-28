@@ -3,19 +3,20 @@ import { removeSidebarSectionCondition } from './sectionExclusionActions';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { updateDesktopSettings } from '@/lib/persistence';
-import { useI18n, type I18nKey } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
 import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import {
+  activeFocusSections,
   attentionFocusSection,
   createSidebarSectionId,
   EMPTY_SIDEBAR_SECTION_FILTER,
   SIDEBAR_PIN_LISTS_MAX,
   SIDEBAR_SECTIONS_MAX,
   type CustomSidebarSection,
-  type SidebarFocusFilter,
   type SidebarPinList,
   type SidebarSectionEntry,
+  type SwitcherView,
 } from '@/lib/sidebarSections';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { nextSidebarPageOrder } from '../pages/sidebarPageOrder';
@@ -45,18 +46,26 @@ export const useSidebarSectionsUiStore = create<SidebarSectionsUiState>(() => ({
   focus: null,
 }));
 
-const FOCUS_TITLE_KEY = {
-  attention: 'sessions.sidebar.sections.template.waiting',
-  needs: 'sessions.sidebar.switcher.needsYou',
-  running: 'sessions.sidebar.sections.template.running',
-} as const satisfies Record<SidebarFocusFilter, I18nKey>;
+export type SidebarFocusFilter = 'attention' | SwitcherView;
 
 export const useSidebarSectionsView = () => {
   const { t } = useI18n();
   const { draft, draftIsNew, focus } = useSidebarSectionsUiStore(useShallow((state) => ({ draft: state.draft, draftIsNew: state.draftIsNew, focus: state.focus })));
   const focusPending = useGlobalSessionsStore((state): 'loading' | 'failed' | undefined => (state.hasLoaded ? undefined : state.status === 'error' ? 'failed' : 'loading'));
-  const focusSection = React.useMemo(() => (focus ? attentionFocusSection(t(FOCUS_TITLE_KEY[focus.filter]), focus.filter) : null), [focus, t]);
-  return { draft, draftIsNew, focus: focusSection, focusPending };
+  const focusSections = React.useMemo((): readonly CustomSidebarSection[] | null => {
+    if (focus?.filter === 'attention') return [attentionFocusSection(t('sessions.sidebar.sections.template.waiting'))];
+    if (focus?.filter === 'active') return activeFocusSections({ needs: t('sessions.sidebar.switcher.needsYou'), running: t('sessions.sidebar.sections.template.running') });
+    return null;
+  }, [focus, t]);
+  return { draft, draftIsNew, focus: focusSections, focusPending };
+};
+
+export const useSwitcherView = (): SwitcherView | null => {
+  const filter = useSidebarSectionsUiStore((state) => state.focus?.filter ?? null);
+  const showChats = useSessionDisplayStore((state) => state.showChatsSection);
+  const showPinned = useSessionDisplayStore((state) => state.showPinnedSection);
+  if (filter === 'active' || (filter === 'chats' && showChats) || (filter === 'pinned' && showPinned)) return filter;
+  return null;
 };
 
 export const openSectionsManager = (): void => useSidebarSectionsUiStore.setState({ managerOpen: true });

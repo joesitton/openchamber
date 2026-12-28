@@ -2,7 +2,6 @@ import type React from 'react';
 
 const ROW_CONTROL_SELECTOR = 'button, a, input, textarea, [role="button"], [role="menuitem"], [role="menu"]';
 
-/** A row renames on double-click, which two quick clicks on its toggle are not. */
 export const stopDoubleClick = (event: React.MouseEvent): void => event.stopPropagation();
 
 export const isRowBoxClick = (event: React.MouseEvent<HTMLElement>): boolean => {

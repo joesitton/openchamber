@@ -277,7 +277,7 @@ describe('the attention focus', () => {
     hiddenSections: [],
     draft: null,
     draftIsNew: false,
-    focus,
+    focus: focus && [focus],
     show: { chats: true, pinned: true, work: true },
     keepWorkInPlace: false,
     keepPinnedInPlace: false,

@@ -185,7 +185,6 @@ export interface UIStore {
   isArchivePageOpen: boolean;
   isIntegrationsCatalogOpen: boolean;
   archivePageOpenCount: number;
-  /** The project the Scheduled tasks, Archive or Stats page is set to. `opened` counts openings, so a page starts over on each. */
   pageProject: { id: string | null; opened: number };
   isUsageStatsPageOpen: boolean;
   isSourceBoardOpen: boolean;
@@ -491,7 +490,6 @@ export interface UIStore {
   setSessionCreateDialogOpen: (open: boolean) => void;
   setScheduledTasksDialogOpen: (open: boolean, projectId?: string) => void;
   setArchivePageOpen: (open: boolean, projectId?: string) => void;
-  /** Follows a project picked inside an open page. */
   setPageProject: (projectId: string | null) => void;
   setIntegrationsCatalogOpen: (open: boolean) => void;
   setUsageStatsPageOpen: (open: boolean, projectId?: string) => void;

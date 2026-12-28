@@ -38,7 +38,6 @@ type Props = {
   showProjectDisplayControls: boolean;
   showSectionControls: boolean;
   showPagesSection: boolean;
-  /** The project switcher decides how projects are listed, so the menu leaves out grouping, sorting and display. */
   projectSwitcher?: boolean;
   headerActionIconClass: string;
   headerActionButtonClass: string;
@@ -341,6 +340,7 @@ export function SidebarHeader(props: Props): React.ReactNode {
               label={t('sessions.sidebar.header.actions.searchSessions')}
               clearLabel={t('sessions.sidebar.header.search.clear')}
               quiet
+              inset={projectSwitcher}
               trailing={searchTrailing}
             />
           </div>

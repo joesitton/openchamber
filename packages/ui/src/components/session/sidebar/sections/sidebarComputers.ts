@@ -10,6 +10,7 @@ type SidebarComputer = {
   nodeId: string;
   name: string;
   projectIds: ReadonlySet<string>;
+  listsProjects: boolean;
   sections: readonly VisibleSidebarSection[];
 };
 
@@ -21,9 +22,10 @@ export const resolveSidebarComputer = (machine: MachineSidebar, options: {
   work: boolean;
   keepWorkInPlace: boolean;
   keepPinnedInPlace: boolean;
-  oneHome?: boolean;
+  panel?: 'projects' | 'pinned' | 'chats';
 }): SidebarComputer => ({
   nodeId: machine.nodeId,
+  listsProjects: !options.panel || options.panel === 'projects',
   name: machine.name,
   projectIds: machine.projectIds,
   sections: resolveVisibleSidebarSections({
@@ -36,7 +38,7 @@ export const resolveSidebarComputer = (machine: MachineSidebar, options: {
     keepPinnedInPlace: options.keepPinnedInPlace,
     customSections: true,
     pages: false,
-    oneHome: options.oneHome,
+    panel: options.panel,
   }).map((section) => (
     section.kind === 'custom' ? { ...section, section: { ...section.section, id: idOn(machine, section.section.id) } } : section
   )),
@@ -84,9 +86,6 @@ export const resolveComputersMembership = ({ sections, computers, projectIds, ca
     custom.set(idOn(computer, 'work'), own.work);
     projectGroups.set(idOn(computer, 'projects'), [...computer.projectIds].filter((id) => !own.claimedProjectIds.has(id)));
   }
-  // Needs you and Running count every computer.
-  const focused = sections.filter((section) => section.kind === 'custom' && section.focus);
-  resolve(focused, projectIds, () => true).custom.forEach((refs, id) => custom.set(id, refs));
   return { ...hub, custom, projectGroups, claimedKeys, claimedProjectIds: new Set([...hub.claimedProjectIds, ...machineProjectIds]) };
 };
 
@@ -148,7 +147,7 @@ export const buildSidebarBlocks = ({ sections, computers, membership, chatGroups
         default: return [];
       }
     });
-    return computer.projectIds.size > 0 || blocks.some(listsAnything)
+    return (computer.listsProjects && computer.projectIds.size > 0) || blocks.some(listsAnything)
       ? [{ kind: 'computer', nodeId: computer.nodeId, name: computer.name || names.machine }, ...blocks]
       : [];
   });

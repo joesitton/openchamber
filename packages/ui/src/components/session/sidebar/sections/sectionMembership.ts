@@ -29,29 +29,21 @@ export const resolveVisibleSidebarSections = ({
   keepPinnedInPlace,
   customSections,
   pages,
-  oneHome = false,
+  panel,
 }: {
   sections: readonly SidebarSectionEntry[];
   hiddenSections: readonly string[];
   draft: CustomSidebarSection | null;
   draftIsNew: boolean;
-  focus?: CustomSidebarSection | null;
+  focus?: readonly CustomSidebarSection[] | null;
   show: Readonly<Record<Exclude<BuiltinSidebarSectionId, 'projects' | 'pages'>, boolean>>;
   keepWorkInPlace: boolean;
   keepPinnedInPlace: boolean;
   customSections: boolean;
   pages: boolean;
-  /** Every session shows in one place: a pin section or its project. Sections that only repeat sessions step aside. */
-  oneHome?: boolean;
+  panel?: 'projects' | 'pinned' | 'chats';
 }): VisibleSidebarSection[] => {
-  if (customSections && focus) {
-    const focused: VisibleSidebarSection = { kind: 'custom', section: focus, preview: false, focus: true };
-    if (!oneHome) return [focused];
-    // Chats and pins stay above the panel, exactly as they are without a focus.
-    const shared = resolveVisibleSidebarSections({ sections, hiddenSections, draft, draftIsNew, show, keepWorkInPlace, keepPinnedInPlace, customSections, pages: false, oneHome })
-      .filter((entry) => entry.kind === 'chats' || entry.kind === 'pinned' || (entry.kind === 'custom' && entry.section.grouping === 'time'));
-    return [...shared, focused];
-  }
+  if (customSections && focus) return focus.map((section) => ({ kind: 'custom', section, preview: false, focus: true }));
   const entries: SidebarSectionEntry[] = [...sections];
   if (customSections && draft && draftIsNew) {
     const pinnedIndex = entries.findIndex((entry) => entry.kind === 'builtin' && entry.id === 'pinned');
@@ -62,22 +54,21 @@ export const resolveVisibleSidebarSections = ({
     if (entry.kind === 'builtin') {
       switch (entry.id) {
         case 'pages': return pages && !hidden.has('pages') ? [{ kind: 'pages' }] : [];
-        case 'chats': return show.chats ? [{ kind: 'chats' }] : [];
-        case 'pinned': return show.pinned ? [{ kind: 'pinned', claims: oneHome || !keepPinnedInPlace }] : [];
-        case 'work': return show.work && !oneHome ? [{ kind: 'work', claims: !keepWorkInPlace }] : [];
-        case 'projects': return [{ kind: 'projects' }];
+        case 'chats': return show.chats && (!panel || panel === 'chats') ? [{ kind: 'chats' }] : [];
+        case 'pinned': return show.pinned && (!panel || panel === 'pinned') ? [{ kind: 'pinned', claims: !panel && !keepPinnedInPlace }] : [];
+        case 'work': return show.work && !panel ? [{ kind: 'work', claims: !keepWorkInPlace }] : [];
+        case 'projects': return !panel || panel === 'projects' ? [{ kind: 'projects' }] : [];
       }
     }
     if (!customSections) return [];
     if (draft && draft.id === entry.id) return [{ kind: 'custom', section: draft, preview: true }];
     if (hidden.has(entry.id)) return [];
-    if (!oneHome || entry.grouping === 'project') return [{ kind: 'custom', section: entry, preview: false }];
-    return isPinListSection(entry) ? [{ kind: 'custom', section: { ...entry, claims: true }, preview: false }] : [];
+    if (!panel || (panel === 'projects' && entry.grouping === 'project')) return [{ kind: 'custom', section: entry, preview: false }];
+    return panel === 'pinned' && isPinListSection(entry) ? [{ kind: 'custom', section: { ...entry, claims: false }, preview: false }] : [];
   });
 };
 
-/** A section of its own pin list, which holds sessions the default Pinned section does not. */
-export const isPinListSection = ({ filter }: CustomSidebarSection): boolean => filter.pins.length > 0 && !filter.pins.includes(DEFAULT_PIN_LIST);
+export const isPinListSection = ({ filter, grouping }: CustomSidebarSection): boolean => grouping === 'time' && filter.pins.length > 0 && !filter.pins.includes(DEFAULT_PIN_LIST);
 
 type SidebarSectionMembership = {
   pinned: readonly SidebarWorkRef[];

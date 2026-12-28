@@ -45,15 +45,6 @@ export const collectZoneWorks = (
   return { pinned, pinnedWorktrees, work: membership.work };
 };
 
-/** Worktrees with nothing left to list once their sessions moved to another section. One with a draft stays. */
-export const collectEmptiedWorktrees = (
-  groupWorks: readonly Extract<SidebarWorkRef, { kind: 'group' }>[],
-  movedSessionIds: ReadonlySet<string>,
-  draftsByGroupKey: ReadonlyMap<string, readonly SessionDraft[]>,
-): string[] => groupWorks.flatMap(({ key, group }) => (
-  group.sessions.length > 0 && !draftsByGroupKey.has(key) && group.sessions.every((node) => movedSessionIds.has(node.session.id)) ? [key] : []
-));
-
 export const collectMovedRows = (
   candidates: Record<'pinned' | 'work' | 'all', readonly SidebarWorkRef[]>,
   claimedKeys: ReadonlySet<string>,

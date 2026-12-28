@@ -41,7 +41,6 @@ export function SessionTreeChevron({ expanded, onToggle, label }: SessionRowChev
   );
 }
 
-/** A title with its toggle right after it. The room at the end keeps the toggle clear of the row's hover actions. */
 export function TitleWithToggle({ titleClassName, title, toggle }: { titleClassName: string; title: React.ReactNode; toggle: React.ReactNode }): React.ReactNode {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-1 pe-[calc(var(--oc-actions-reserve,0px)*var(--padding-scale,1))]">

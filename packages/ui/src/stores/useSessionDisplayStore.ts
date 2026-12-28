@@ -123,7 +123,6 @@ export const migrateSessionDisplayState = (
   return state;
 };
 
-/** The switcher is for the desktop layout: VS Code and the phone keep their own lists. */
 export const resolveProjectSwitcher = ({ projectSwitcher }: Pick<SessionDisplayStore, 'projectSwitcher'>): ProjectSwitcher => {
   const surface = getSettingsSurface();
   return surface === 'desktop' || surface === 'web' ? projectSwitcher : 'off';
@@ -131,7 +130,6 @@ export const resolveProjectSwitcher = ({ projectSwitcher }: Pick<SessionDisplayS
 
 const isSwitcherOn = (state: Pick<SessionDisplayStore, 'projectSwitcher'>): boolean => resolveProjectSwitcher(state) !== 'off';
 
-// The switcher groups by project, shows them all and sorts by last use, whatever the settings it hides say.
 export const resolveSidebarGrouping = (
   state: Pick<SessionDisplayStore, 'projectSwitcher' | 'sidebarGrouping' | 'sidebarViewMode' | 'listSessionGrouping'>,
 ): ListSessionGrouping => {

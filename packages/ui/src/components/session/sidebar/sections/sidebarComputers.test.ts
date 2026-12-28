@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { parseNodeMarks } from '@/lib/locations/nodes-store';
 import { createProjectIdFromPath } from '@/lib/projectId';
-import { ATTENTION_FOCUS_SECTION_ID, EMPTY_SIDEBAR_SECTION_FILTER, type CustomSidebarSection, type SidebarWorkFacts } from '@/lib/sidebarSections';
+import { EMPTY_SIDEBAR_SECTION_FILTER, type SidebarWorkFacts } from '@/lib/sidebarSections';
 import { machineSidebarsOf } from '../list/machineProjects';
 import type { SidebarWorkRef } from '../works/sidebarWorks';
 import { buildSidebarBlocks, resolveComputersMembership, resolveSidebarComputer } from './sidebarComputers';
@@ -52,29 +52,6 @@ test("each machine's projects and pinned sessions are listed under its own headi
     { kind: 'pinned', machine: { id: `${ID}/pinned`, nodeId: ID, name: 'Pinned', entries: [] } },
     { kind: 'project-group', id: `${ID}/projects`, name: 'Projects', projectIds: [here('/srv/app')], hideWhenEmpty: true, preview: false },
   ]);
-});
-
-test('a focus lists the sessions of every computer, and Pinned keeps only its own', () => {
-  const marks = parseNodeMarks([{
-    id: ID, name: 'island', state: 'complete', reach: 'online',
-    sidebar: { sections: [{ kind: 'builtin', id: 'pinned' }, { kind: 'builtin', id: 'projects' }], hiddenSections: [] },
-    projects: [{ projectId: 'there-app', directory: `/nodes/${ID}/srv/app`, path: '/srv/app' }],
-  }]) ?? [];
-  const computers = machineSidebarsOf(new Map(marks.map((mark) => [mark.id, mark])))
-    .map((machine) => resolveSidebarComputer(machine, { work: false, keepWorkInPlace: true, keepPinnedInPlace: true, oneHome: true }));
-  const local = ref('local', 'app');
-  const remote = ref('remote', here('/srv/app'));
-  const running: CustomSidebarSection = {
-    kind: 'custom', id: ATTENTION_FOCUS_SECTION_ID, name: 'Running', grouping: 'time', filter: { ...EMPTY_SIDEBAR_SECTION_FILTER, states: ['running'] }, claims: false, hideWhenEmpty: false,
-  };
-  const membership = resolveComputersMembership({
-    sections: [{ kind: 'pinned', claims: true }, { kind: 'custom', section: running, preview: false, focus: true }],
-    computers, projectIds: new Set(['app', here('/srv/app')]),
-    candidates: { pinned: [local, remote], work: [], all: [local, remote] }, isPinned: () => true,
-    computerOf: (work) => (work === remote ? ID : null), factsOf, now: 0,
-  });
-  expect(membership.custom.get(ATTENTION_FOCUS_SECTION_ID)).toEqual([local, remote]);
-  expect(membership.pinned).toEqual([local]);
 });
 
 test('machine section excludes projects by machine-local ID and follows live turns', () => {

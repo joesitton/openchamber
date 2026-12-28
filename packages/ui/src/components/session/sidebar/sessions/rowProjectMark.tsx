@@ -4,17 +4,10 @@ import { cn } from '@/lib/utils';
 import { ProjectMarkById } from '../switcher/ProjectSwitcher';
 import { RowMarkTooltip } from './RowMarkTooltip';
 
-/** On in the list above the project panel, where a row shows its project as an icon before the title. */
 export const LeadingProjectContext = React.createContext(false);
 
-/** The row's text starts where the text of the rows in Chats does. */
 const LEADING_PROJECT_PADDING = '26px';
 
-/**
- * The project's icon before the title of a top-level row that names its project, with the padding that
- * makes room for it. A chat has no project and gets a chat icon. `null` where rows name the project
- * the usual way.
- */
 export const useLeadingProject = ({ applies, detailed, projectId, label }: {
   applies: boolean;
   detailed: boolean;

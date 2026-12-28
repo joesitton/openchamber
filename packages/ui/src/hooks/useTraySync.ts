@@ -301,11 +301,10 @@ const buildSnapshot = (instanceName: string, includeTray: boolean): TraySnapshot
 
   const pinnedIds = useSessionPinnedStore.getState().ids;
   const display = useSessionDisplayStore.getState();
-  const oneHome = resolveProjectSwitcher(display) !== 'off';
   const shownSections: Sections = {
     chats: display.showChatsSection,
     pinned: display.showPinnedSection,
-    work: useUIStore.getState().sessionWorkEnabled && display.showWorkSection && !oneHome,
+    work: useUIStore.getState().sessionWorkEnabled && display.showWorkSection && resolveProjectSwitcher(display) === 'off',
   };
   const visibleSections = resolveVisibleSidebarSections({
     sections: display.sections,
@@ -317,7 +316,6 @@ const buildSnapshot = (instanceName: string, includeTray: boolean): TraySnapshot
     keepPinnedInPlace: display.keepPinnedInPlace,
     customSections: true,
     pages: false,
-    oneHome,
   });
 
   const openTurnIds = collectOpenTurnSessionIds(useGlobalSessionStatusStore.getState().activeSessionIds, [

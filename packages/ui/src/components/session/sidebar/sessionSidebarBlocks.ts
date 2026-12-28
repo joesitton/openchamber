@@ -1,5 +1,5 @@
 import { nodeIdOfLocation } from '@/lib/locations/location';
-import { ATTENTION_FOCUS_SECTION_ID } from '@/lib/sidebarSections';
+import type { SwitcherView } from '@/lib/sidebarSections';
 import type { SessionGroup, SessionNode } from './types';
 import { collectGroupActivityNodes, collectWorkEntryActivityNodes } from './sessions/collapsedActivityState';
 import type { SessionSidebarRow, SessionSidebarRowModelArgs, SessionSidebarWorkEntry } from './sessionSidebarRowModel';
@@ -7,8 +7,8 @@ import type { SessionSidebarRow, SessionSidebarRowModelArgs, SessionSidebarWorkE
 export type SessionSidebarBlock =
   | SessionSidebarComputer
   | { kind: 'pages'; pages: readonly { id: string; open: boolean }[] }
-  | { kind: 'chats'; machine?: { id: string; nodeId: string; name: string; group: SessionGroup } }
-  | { kind: 'pinned'; machine?: { id: string; nodeId: string; name: string; entries: readonly SessionSidebarWorkEntry[] } }
+  | { kind: 'chats'; showsEmpty?: boolean; machine?: { id: string; nodeId: string; name: string; group: SessionGroup } }
+  | { kind: 'pinned'; showsEmpty?: boolean; machine?: { id: string; nodeId: string; name: string; entries: readonly SessionSidebarWorkEntry[] } }
   | { kind: 'work' }
   | { kind: 'custom'; id: string; name: string; entries: readonly SessionSidebarWorkEntry[]; hideWhenEmpty: boolean; preview: boolean; pending?: 'loading' | 'failed' }
   | SessionSidebarProjectGroup
@@ -19,7 +19,6 @@ export type SessionSidebarProjectGroup = { kind: 'project-group'; id: string; na
 
 type SessionSidebarComputer = { kind: 'computer'; nodeId: string | null; name: string };
 
-/** Lists projects by last use inside every group, with the quiet ones under a caption of their own at the end. */
 export const arrangeProjectsByUse = (
   blocks: readonly SessionSidebarBlock[],
   orderedProjectIds: readonly string[],
@@ -43,31 +42,25 @@ export const arrangeProjectsByUse = (
   return arranged;
 };
 
-/** Needs you, Running or Waiting on me: a list of sessions that keep their places elsewhere. */
-export const isFocusBlock = (block: SessionSidebarBlock): boolean => block.kind === 'custom' && block.id === ATTENTION_FOCUS_SECTION_ID;
+const ONE_PROJECT_BLOCKS: readonly SessionSidebarBlock[] = [{ kind: 'projects' }];
 
-/**
- * Chats and pins belong to no project, so with the switcher on they list above the project panel.
- * Those of another computer stay under its heading in the panel. A focus takes the whole panel.
- */
-export const splitSharedBlocks = (blocks: readonly SessionSidebarBlock[]): { shared: readonly SessionSidebarBlock[]; panel: readonly SessionSidebarBlock[] } => {
-  const machines = blocks.findIndex((block) => block.kind === 'computer' && block.nodeId !== null);
-  const isShared = (block: SessionSidebarBlock, index: number): boolean => (machines < 0 || index < machines)
-    && (block.kind === 'chats' || block.kind === 'pinned' || (block.kind === 'custom' && !isFocusBlock(block)));
-  const focus = blocks.filter(isFocusBlock);
-  return { shared: blocks.filter(isShared), panel: focus.length > 0 ? focus : blocks.filter((block, index) => !isShared(block, index)) };
+export const arrangeForSwitcher = (blocks: readonly SessionSidebarBlock[], { view, oneProject, orderedProjectIds, quiet }: {
+  view: SwitcherView | null;
+  oneProject: boolean;
+  orderedProjectIds: readonly string[];
+  quiet: { name: string; projectIds: ReadonlySet<string> };
+}): readonly SessionSidebarBlock[] => {
+  if (oneProject) return ONE_PROJECT_BLOCKS;
+  if (view === 'pinned' || view === 'chats') {
+    return blocks.map((block) => ((block.kind === 'pinned' || block.kind === 'chats') && !block.machine ? { ...block, showsEmpty: true } : block));
+  }
+  return arrangeProjectsByUse(blocks, orderedProjectIds, quiet);
 };
-
-/** The panel's blocks while the switcher shows one project: that project in the place of all of them. */
-export const arrangeForOneProject = (blocks: readonly SessionSidebarBlock[]): readonly SessionSidebarBlock[] => (
-  blocks.some((block) => block.kind === 'projects') ? [{ kind: 'projects' }] : blocks
-);
 
 export const sidebarComputerKey = (nodeId: string | null): `computer:${string}` => `computer:${nodeId ?? 'hub'}`;
 
-export const headedMachineOf = ({ blocks, separateMachineIds, machineNodes }: Pick<SessionSidebarRowModelArgs, 'blocks' | 'separateMachineIds' | 'machineNodes'>, serverId: string | null): string | undefined => {
+export const headedMachineOf = ({ blocks, machineNodes }: Pick<SessionSidebarRowModelArgs, 'blocks' | 'machineNodes'>, serverId: string | null): string | undefined => {
   if (!serverId) return undefined;
-  if (separateMachineIds) return separateMachineIds.find((nodeId) => machineNodes?.get(nodeId)?.serverId === serverId);
   return blocks?.flatMap((block) => (block.kind === 'computer' && block.nodeId ? [block.nodeId] : [])).find((nodeId) => machineNodes?.get(nodeId)?.serverId === serverId);
 };
 
@@ -75,7 +68,7 @@ export const machineChatGroupsOf = (blocks: readonly SessionSidebarBlock[] | und
   blocks?.flatMap((block) => (block.kind === 'chats' && block.machine && (nodeId === undefined || block.machine.nodeId === nodeId) ? [block.machine.group] : [])) ?? []
 );
 
-type ComputerHeadingArgs = Pick<SessionSidebarRowModelArgs, 'collapsedActivities' | 'sections' | 'chatGroup' | 'blocks' | 'sharedBlocks' | 'pinnedItems' | 'pinnedWorktrees' | 'workEntries'>;
+type ComputerHeadingArgs = Pick<SessionSidebarRowModelArgs, 'collapsedActivities' | 'sections' | 'chatGroup' | 'blocks' | 'pinnedItems' | 'pinnedWorktrees' | 'workEntries'>;
 
 const pinnedEntriesOf = (
   block: Extract<SessionSidebarBlock, { kind: 'pinned' }>,
@@ -125,7 +118,7 @@ export const computerHeadingRow = (
   const collapsed = args.collapsedActivities.has(caption);
   const blocks = args.blocks ?? [];
   const groups = !collapsed ? [] : [
-    ...(nodeId === null && args.chatGroup && !args.sharedBlocks ? [args.chatGroup] : []),
+    ...(nodeId === null && args.chatGroup ? [args.chatGroup] : []),
     ...machineChatGroupsOf(blocks, nodeId),
     ...args.sections.flatMap((section) => (nodeIdOfLocation(section.project.normalizedPath) === nodeId ? section.groups : [])),
   ];

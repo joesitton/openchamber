@@ -56,6 +56,18 @@ const sessionRow = (model: ReturnType<typeof build>, id: string) => {
 };
 
 describe('sidebar folder ownership', () => {
+  test('the project the switcher shows heads its folders once, and one without folders has no heading', () => {
+    const one: Partial<SessionSidebarRowModelArgs> = { singleProjectMode: true, singleProjectId: 'p', projectPages: [], blocks: [{ kind: 'projects' }] };
+    const headings = (overrides: Partial<SessionSidebarRowModelArgs>) => build(overrides).rows.filter((row) => row.kind === 'folders-heading');
+    const twoFolders = { '/repo': [{ id: 'f', name: 'Folder', createdAt: 1, sessionIds: ['root'] }, { id: 'g', name: 'Other', createdAt: 2, sessionIds: [] }] };
+    expect(headings({ ...one, foldersMap: twoFolders })).toMatchObject([{ projectDirectory: '/repo' }]);
+    expect(headings({ ...one, foldersMap: {} })).toEqual([]);
+    expect(headings({ foldersMap: twoFolders })).toEqual([]);
+    const inWorktree = { '/wt': [{ id: 'w', name: 'In worktree', createdAt: 1, sessionIds: ['wt'] }] };
+    expect(build({ ...one, foldersMap: inWorktree }).rows.some((row) => row.kind === 'folder-header')).toBe(true);
+    expect(headings({ ...one, foldersMap: inWorktree })).toEqual([]);
+  });
+
   test('a worktree session owns only its worktree folders, and selects with its project', () => {
     const model = build({});
     expect(sessionRow(model, 'root').ownerKey).toBe('p');
@@ -192,16 +204,6 @@ describe('sessions that live on another machine', () => {
 
     expect(rowsFor('server-laptop')).toEqual([`section:${machineId}/pinned`, 'remote:pinned-away:0']);
     expect(rowsFor('different-server')).toEqual(['pinned', 'remote:pinned-away:0']);
-  });
-
-  test('a separate machine’s pin stays out of the list above the panel while the panel leaves its heading out', () => {
-    const machineId = '123456789abc';
-    const rowsFor = (separateMachineIds: string[]) => summary(build({
-      remoteSessions, foldersMap: {}, sharedBlocks: [{ kind: 'pinned' }], blocks: [], separateMachineIds,
-      machineNodes: new Map([[machineId, { reach: 'unreachable', serverId: 'server-laptop' }]]),
-    }));
-    expect(rowsFor([machineId])).toEqual([]);
-    expect(rowsFor([])).toEqual(['pinned', 'remote:pinned-away:0']);
   });
 
   test('a machine’s long Pinned folds its extra rows under its own heading, which names them pinned', () => {

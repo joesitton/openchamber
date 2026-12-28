@@ -7,22 +7,25 @@ import { GuestIcon } from '@/components/layout/GuestRailIcon';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useThemeSystem } from '@/contexts/useThemeSystem';
+import { useElementSize } from '@/hooks/useElementSize';
 import type { ProjectEntry } from '@/lib/api/types';
 import { useI18n, type I18nKey } from '@/lib/i18n';
 import { PROJECT_ICON_MAP, ProjectIconImage, resolveProjectColor } from '@/lib/projectMeta';
+import type { SwitcherView } from '@/lib/sidebarSections';
 import { cn, formatDirectoryName } from '@/lib/utils';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { sortProjectsByOrder } from '../list/projectSort';
 import { SidebarPageRow } from '../pages/SidebarPageRow';
 import { useSwitcherPages } from '../pages/useSidebarPages';
 import { keepRowInList, ROW_SORT_TRANSITION, useRowDragSensors } from '../rowDrag';
-import { sessionTreeRowPaddingLeft } from '../sessions/sessionTreeGeometry';
-import { clearSidebarFocus, focusSidebarSection, useSidebarSectionsUiStore } from '../sections/sectionActions';
+import { clearSidebarFocus, useSwitcherView } from '../sections/sectionActions';
+import { SidebarInsetLine } from '../shell/SidebarInsetLine';
 import { formatProjectLabel } from '../utils';
 import { projectLetters, projectTileColors, splitSwitcherRow, useProjectSwitcherStore, type ProjectMark } from './projectSwitcherState';
-import { showProject } from './showProject';
+import { showProject, showSwitcherView } from './showProject';
 
 const MARK_KEY = {
   needs: 'sessions.sidebar.switcher.needsYou',
@@ -95,7 +98,6 @@ const ProjectGlyph: React.FC<{ entry: ProjectFace }> = ({ entry: { project, lett
   );
 };
 
-/** The switcher's icon of a project, for rows elsewhere. A project it does not list gets a folder. */
 export const ProjectMarkById: React.FC<{ projectId: string }> = ({ projectId }) => {
   const entry = useProjectFaces().find(({ project }) => project.id === projectId);
   return entry ? <ProjectGlyph entry={entry} /> : <Icon name="folder" className="size-4 text-muted-foreground" />;
@@ -166,6 +168,50 @@ const AllProjectsButton: React.FC<{ pressed: boolean; side: 'bottom' | 'right' }
   );
 };
 
+const ViewButtons: React.FC<{ side: 'bottom' | 'right' }> = ({ side }) => {
+  const { t } = useI18n();
+  const view = useSwitcherView();
+  const listsSessions = useUIStore((state) => state.sidebarView !== 'files');
+  const showPinned = useSessionDisplayStore((state) => state.showPinnedSection);
+  const showChats = useSessionDisplayStore((state) => state.showChatsSection);
+  const needs = useProjectSwitcherStore((state) => state.status.needs.length);
+  const running = useProjectSwitcherStore((state) => state.status.running);
+  const pinnedMark = useProjectSwitcherStore((state) => state.status.pinned);
+  const chatsMark = useProjectSwitcherStore((state) => state.status.chats);
+  const activeLabel = [
+    t('sessions.sidebar.switcher.active'),
+    ...(needs > 0 ? [`${t('sessions.sidebar.switcher.needsYou')} ${needs}`] : []),
+    ...(running > 0 ? [`${t('sessions.sidebar.sections.state.running')} ${running}`] : []),
+  ].join(' · ');
+  const propsOf = (id: SwitcherView) => {
+    const pressed = view === id && listsSessions;
+    return { pressed, side, onClick: () => (pressed ? clearSidebarFocus() : showSwitcherView(id)) };
+  };
+  return (
+    <>
+      <SwitcherButton label={activeLabel} {...propsOf('active')}>
+        <Icon name="pulse" className="size-4" />
+        {needs > 0 ? (
+          <span aria-hidden="true" className="absolute inset-e-0 top-0 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[var(--status-warning)] px-0.5 text-[9px] font-bold leading-none tabular-nums text-background">
+            {needs > 99 ? '99+' : needs}
+          </span>
+        ) : null}
+        {needs === 0 && running > 0 ? <MarkDot mark="running" className={CORNER_CLASS} /> : null}
+      </SwitcherButton>
+      {showPinned ? (
+        <SwitcherButton label={t('sessions.sidebar.activity.pinnedTitle')} mark={pinnedMark ?? undefined} {...propsOf('pinned')}>
+          <Icon name="pushpin" className="size-4" />
+        </SwitcherButton>
+      ) : null}
+      {showChats ? (
+        <SwitcherButton label={t('sessions.sidebar.activity.chatsTitle')} mark={chatsMark ?? undefined} {...propsOf('chats')}>
+          <Icon name="chat-1" className="size-4" />
+        </SwitcherButton>
+      ) : null}
+    </>
+  );
+};
+
 const moveProject = ({ active, over }: DragEndEvent): void => {
   if (!over || active.id === over.id) return;
   const { projects, reorderProjects } = useProjectsStore.getState();
@@ -220,24 +266,17 @@ export const ProjectSwitcherRow: React.FC = () => {
   const entries = useSwitcherProjects();
   const quietProjectIds = useProjectSwitcherStore((state) => state.status.quietProjectIds);
   const shownProjectId = useShownProjectId(entries);
-  const focused = useSidebarSectionsUiStore((state) => state.focus !== null);
+  const focused = useSwitcherView() !== null;
+  const viewIcons = useSessionDisplayStore((state) => 2 + Number(state.showPinnedSection) + Number(state.showChatsSection));
   const sensors = useRowDragSensors();
-  const rowRef = React.useRef<HTMLDivElement | null>(null);
-  const [width, setWidth] = React.useState(0);
-  React.useLayoutEffect(() => {
-    const row = rowRef.current;
-    if (!row) return;
-    const measure = (): void => setWidth(row.clientWidth);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(row);
-    return () => observer.disconnect();
-  }, []);
-  const { shown, rest } = splitSwitcherRow(entries, quietProjectIds, width);
+  const [rowRef, rowSize] = useElementSize<HTMLDivElement>();
+  const { shown, rest } = splitSwitcherRow(entries, quietProjectIds, rowSize?.width ?? 0, viewIcons);
   return (
-    <div className="shrink-0 px-2.5 pb-1">
+    <div className="shrink-0 px-2.5 pb-1 pt-[3px]">
       <div ref={rowRef} role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="flex h-7 gap-0.5 overflow-hidden">
         <AllProjectsButton pressed={shownProjectId === null && !focused} side="bottom" />
+        <ViewButtons side="bottom" />
+        <span aria-hidden="true" className="w-1 shrink-0" />
         <DndContext sensors={sensors} modifiers={ROW_MODIFIERS} onDragEnd={moveProject}>
           <SortableContext items={shown.map((entry) => entry.project.id)} strategy={rectSortingStrategy}>
             {shown.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === shownProjectId && !focused} side="bottom" />)}
@@ -253,7 +292,7 @@ export const ProjectSwitcherStrip: React.FC<{ footer: React.ReactNode }> = ({ fo
   const { t } = useI18n();
   const entries = useSwitcherProjects();
   const shownProjectId = useShownProjectId(entries);
-  const focused = useSidebarSectionsUiStore((state) => state.focus !== null);
+  const focused = useSwitcherView() !== null;
   const sensors = useRowDragSensors();
   const pages = useSwitcherPages(true).global;
   return (
@@ -269,6 +308,8 @@ export const ProjectSwitcherStrip: React.FC<{ footer: React.ReactNode }> = ({ fo
       ) : null}
       <div role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto py-0.5 [scrollbar-width:none]">
         <AllProjectsButton pressed={shownProjectId === null && !focused} side="right" />
+        <ViewButtons side="right" />
+        <span aria-hidden="true" className="h-1.5 shrink-0" />
         <DndContext sensors={sensors} modifiers={STRIP_MODIFIERS} onDragEnd={moveProject}>
           <SortableContext items={entries.map((entry) => entry.project.id)} strategy={verticalListSortingStrategy}>
             {entries.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === shownProjectId && !focused} side="right" />)}
@@ -280,40 +321,13 @@ export const ProjectSwitcherStrip: React.FC<{ footer: React.ReactNode }> = ({ fo
   );
 };
 
-/** Pages that belong to no project, at the top of the sidebar in the row layout. */
-export const SwitcherGlobalPages: React.FC = () => (
-  <>{useSwitcherPages(true).global.map((page) => <SidebarPageRow key={page.id} page={page} />)}</>
-);
-
-/** Needs you and Running, which count every project and so stand above the project panel. */
-export const SwitcherFocusRows: React.FC = () => {
-  const { t } = useI18n();
-  const focus = useSidebarSectionsUiStore((state) => state.focus?.filter ?? null);
-  const needs = useProjectSwitcherStore((state) => state.status.needs.length);
-  const running = useProjectSwitcherStore((state) => state.status.running);
-  const button = (filter: 'needs' | 'running', label: string, count: number) => (
-    <button
-      type="button"
-      aria-pressed={focus === filter}
-      onClick={() => (focus === filter ? clearSidebarFocus() : focusSidebarSection(filter))}
-      style={{ paddingInlineStart: sessionTreeRowPaddingLeft(0) }}
-      className={cn(
-        'oc-row-reach-0.75 my-px flex w-full items-center gap-1.5 rounded-md py-[5px] pe-2.5 text-start typography-ui-label oc-control-focus outline-none',
-        focus === filter ? 'oc-selected text-interactive-selection-foreground' : 'hover:bg-interactive-hover/60',
-      )}
-    >
-      <Icon
-        name={filter === 'needs' ? 'question' : 'record-circle'}
-        className={cn('size-3.5 shrink-0', count === 0 ? 'text-muted-foreground' : filter === 'needs' ? 'text-[var(--status-warning)]' : 'text-[var(--status-info)]')}
-      />
-      <span className={cn('min-w-0 flex-1 truncate', focus === filter ? 'font-medium' : 'oc-title-rest')}>{label}</span>
-      <span className={cn('shrink-0 tabular-nums', focus !== filter && 'text-muted-foreground')}>{count}</span>
-    </button>
-  );
+export const SwitcherGlobalPages: React.FC = () => {
+  const pages = useSwitcherPages(true).global;
+  if (pages.length === 0) return null;
   return (
-    <>
-      {button('needs', t('sessions.sidebar.switcher.needsYou'), needs)}
-      {button('running', t('sessions.sidebar.sections.state.running'), running)}
-    </>
+    <div className="shrink-0 px-2.5 pt-1">
+      {pages.map((page) => <SidebarPageRow key={page.id} page={page} />)}
+      <SidebarInsetLine className="mt-2.5 mb-1.5" />
+    </div>
   );
 };

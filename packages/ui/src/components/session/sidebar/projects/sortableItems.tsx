@@ -38,7 +38,6 @@ type ProjectIdentityProps = {
   projectIconImage?: { mime: string; updatedAt: number; source: 'custom' | 'auto' };
   projectIconBackground?: string;
   projectDirectory?: string;
-  /** Shows a project without an icon as the project switcher does, instead of as a folder. */
   switcherIcon?: boolean;
 };
 
@@ -160,16 +159,15 @@ interface SortableProjectItemProps extends ProjectIdentityProps {
   setOpenSidebarMenuKey: (key: string | null) => void;
   projectPickerOptions?: ProjectPickerOption[];
   onProjectSelect?: (projectId: string) => void;
-  /** Pages the heading opens set to this project, shown with its other actions. */
   pages?: readonly SidebarProjectPage[];
 }
 
-const PAGE_ACTIONS_RESERVE = {
-  1: '[--oc-actions-reserve:2.375rem]',
-  2: '[--oc-actions-reserve:4.125rem]',
-  3: '[--oc-actions-reserve:5.875rem]',
-  4: '[--oc-actions-reserve:7.625rem]',
-} as const;
+const PAGE_ACTIONS_RESERVE = [
+  '[--oc-actions-reserve:2.375rem]',
+  '[--oc-actions-reserve:4.125rem]',
+  '[--oc-actions-reserve:5.875rem]',
+  '[--oc-actions-reserve:7.625rem]',
+] as const;
 
 const NO_PAGES: readonly SidebarProjectPage[] = [];
 
@@ -373,7 +371,7 @@ export const SortableProjectItem: React.FC<SortableProjectItemProps> = ({
   const showWorktreeAction = showCreateButtons && isRepo && !hideDirectoryControls && Boolean(onNewWorktreeSession);
   const showMenuButton = !hideDirectoryControls && alwaysShowActions;
   const groupedHeaderActionCount = (showWorktreeAction ? 1 : 0) + (showMenuButton ? 1 : 0);
-  const pagesReserveClass = PAGE_ACTIONS_RESERVE[(Math.min(4, pages.length + groupedHeaderActionCount) || 1) as keyof typeof PAGE_ACTIONS_RESERVE];
+  const pagesReserveClass = PAGE_ACTIONS_RESERVE[Math.max(1, Math.min(PAGE_ACTIONS_RESERVE.length, pages.length + groupedHeaderActionCount)) - 1];
   const headerActionsReserveClass = pages.length > 0 ? pagesReserveClass : groupedHeaderActionCount === 2
     ? '[--oc-actions-reserve:4.125rem]'
     : groupedHeaderActionCount === 1 && showCreateButtons

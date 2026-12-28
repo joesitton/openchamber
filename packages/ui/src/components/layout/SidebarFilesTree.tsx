@@ -40,7 +40,6 @@ import { useFileReveal } from '@/hooks/useFileReveal';
 import { useInitializeOpenInApps } from '@/components/views/files/useFileOpenInApps';
 
 
-/** `shownDirectory` lists another folder than the open session's; its files still open in the open session's panel. */
 export const SidebarFilesTree: React.FC<{ visible?: boolean; namesFolder?: boolean; shownDirectory?: string }> = ({ visible = true, namesFolder = false, shownDirectory }) => {
   const runtimeKey = useGitStore((state) => state.runtimeKey);
   const panelDirectory = useEffectiveDirectory() ?? '';

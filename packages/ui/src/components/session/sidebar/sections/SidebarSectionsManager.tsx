@@ -189,7 +189,6 @@ export const SidebarSectionsManager: React.FC<{
   );
 };
 
-/** With the project switcher on, sections by time and In work step aside and a pin always leaves its project. */
 const useSwitcherOn = (): boolean => useSessionDisplayStore((state) => resolveProjectSwitcher(state) !== 'off');
 
 const SECTION_PRESETS = ['recent', 'waiting', 'running', 'prs', 'stalled', 'today'] as const satisfies readonly SidebarSectionTemplate[];

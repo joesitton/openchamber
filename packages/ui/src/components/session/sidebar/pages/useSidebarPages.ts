@@ -3,6 +3,7 @@ import type { IconName } from '@/components/icon/icons';
 import { useGuestPages } from '@/hooks/useGuestSurfaces';
 import { useI18n } from '@/lib/i18n';
 import { guestPackageIconSrc, resolveGuestIconName } from '@/lib/guests/icon';
+import { traitsOf } from '@/lib/locations/traits';
 import { getRuntimeUrlResolver } from '@/lib/runtime-url';
 import type { ShortcutActionId } from '@/lib/shortcuts';
 import { useEnterpriseMode } from '@/stores/useEnterprisePolicyStore';
@@ -64,7 +65,6 @@ export type SidebarProjectPage = Pick<SidebarPage, 'id' | 'label' | 'icon'> & {
   toggleFor: (projectId: string) => void;
 };
 
-/** With the project switcher on, the pages of one project open set to it and the rest stand above the projects. */
 export const useSwitcherPages = (enabled: boolean): { global: readonly SidebarPage[]; project: readonly SidebarProjectPage[] } => {
   const hidden = useSessionDisplayStore((state) => state.hiddenSections.includes('pages'));
   const pages = useSidebarPages(enabled && !hidden);
@@ -80,6 +80,14 @@ export const useSwitcherPages = (enabled: boolean): { global: readonly SidebarPa
       };
     }),
   }), [boardProjectId, pageProjectId, pages]);
+};
+
+export const useShownProjectPages = (project: { id: string; normalizedPath: string } | undefined): readonly { id: string; open: boolean }[] | undefined => {
+  const shownId = project && !traitsOf(project.normalizedPath).foreignDisk ? project.id : null;
+  const { project: pages } = useSwitcherPages(shownId !== null);
+  return React.useMemo(() => (
+    shownId === null ? undefined : pages.map((page) => ({ id: page.id, open: page.isOpenFor(shownId) }))
+  ), [pages, shownId]);
 };
 
 export const useArrangedSidebarPages = (enabled: boolean): readonly SidebarPage[] => {

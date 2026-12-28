@@ -1074,32 +1074,27 @@ the same Mark all as read.
 
 `projectSwitcher` (`useSessionDisplayStore`, `row` by default, `strip` or
 `off`) puts the projects' icons under the search field or in a strip beside the
-list (`switcher/ProjectSwitcher.tsx`). What belongs to no project stands above a
-panel a tone step lighter that holds the search field, the icons in a row and
-the projects. No lines divide the two. It is for the desktop layout only: VS
+list (`switcher/ProjectSwitcher.tsx`). It is for the desktop layout only: VS
 Code and the phone read it as `off` (`resolveProjectSwitcher`). `off` is the
-list the rest of this file describes, and turning it off ends a Needs you or
-Running filter. With it on:
+list the rest of this file describes, and turning it off closes an open view.
+With it on:
 
-- Each session has one place. Pinned and the sections with a Pins condition
-  take their works out of the projects, whatever "Also in projects" says, and
-  In work and the user's other sections by time are left out (`oneHome` in
-  `resolveVisibleSidebarSections`). A worktree whose sessions all moved to
-  another section leaves its project too, unless it holds a draft
-  (`collectEmptiedWorktrees`).
-- Chats and the pin sections list above the panel (`splitSharedBlocks`), up to
-  about half the height, and scroll on their own. They stay whatever project,
-  focus or search the panel shows. One row model holds both lists, so selection
-  and dragging a pin into a project's folder work across them; the rows from
-  `sharedBlocks` come first (`sharedRowCount`, `splitSidebarAreas`) and
-  `SessionProjectScroller` draws them into `sharedListHost`. While a session is
-  dragged by pointer each list is a drop target of its own that takes nothing
-  (`sessionFolderCollision`): the list under the pointer is the one that
-  scrolls, and a folder scrolled out of its list is no target. A computer listed
-  separately keeps its own Chats and pins under its heading in the panel.
-- A top-level row above the panel starts with its project's icon instead of
+- The icons start with All, Active, Pinned and Chats, then the projects. The
+  list shows one of them at a time (`useSwitcherView`, `panel` in
+  `resolveVisibleSidebarSections`). Pinned holds the sections with a Pins
+  condition too. Hiding Pinned or Chats in Customize sections takes its icon
+  away. Pressing an open icon goes back to the project shown before.
+- Active lists Needs you, then Running, across all projects and chats
+  (`activeFocusSections`). A running session with a question is listed once,
+  under Needs you. The icon carries the number that need you, or a dot while
+  something only runs. `next_waiting_session` goes round the first list.
+- A pinned session also stays in its project, with a pin. In work and the
+  user's other sections by time are left out.
+- A top-level row in those views starts with its project's icon instead of
   naming the project on its second line, and its chevron follows the title
   (`sessions/rowProjectMark.tsx`). A pinned chat gets a chat icon.
+- In the row layout an inset line (`shell/SidebarInsetLine.tsx`) sets off the
+  pages at the top and the footer.
 - Projects list by last use inside every group, and those with no activity for
   a week and nothing live fold under Quiet projects (`arrangeProjectsByUse`).
   The open session's project is never quiet, no project is before the session
@@ -1114,17 +1109,15 @@ Running filter. With it on:
 - A project without an icon gets two letters on a tinted tile, in its own color
   or one kept per project (`projectLetters`, `projectTileColors`).
 - An icon filters the projects to its own, with its pages first, then its
-  folders, then its sessions under a Recent heading (`sessions-heading` row).
-  Pressing it again, or All, shows everything. The choice is kept in
-  `switcherProjectId`; opening a session of another project does not change it.
-  Another project, All or a focus opens at its top (`switcherView` in
-  `SessionProjectScroller`).
+  folders under a Folders heading with a button for a new one
+  (`folders-heading` row, left out without folders), then its sessions under a
+  Recent heading (`sessions-heading` row). Pressing it again, or All, shows
+  everything. The choice is kept in `switcherProjectId`; opening a session of
+  another project does not change it. Another project or view opens at its top
+  (`shownInPanel` in `SessionProjectScroller`).
 - Issues and PRs, Scheduled tasks, Archive and Stats belong to a project and
   open set to it (`useSwitcherPages`, `pageProject` in `useUIStore`). The other
   pages stand at the top of the sidebar, or at the top of the strip.
-- Needs you and Running stand above Chats, count top-level sessions across all
-  projects and list only those in the panel when pressed. A pinned session shows
-  in both then. `next_waiting_session` goes round the first set.
 - In the Files view the row stands above the tree, and an icon moves the tree
   to that project's folder (`filesProjectId`) until another session opens.
 - The strip carries Settings and the instance switcher at its foot, and an
@@ -1841,7 +1834,7 @@ rest it is as quiet as the button was.
 - A worktree's PR badge reads the read contexts the sidebar registered for its directory. When the shown directories change (a sibling worktree deleted or created, a branch renamed), a directory still shown keeps its registration until the fresh read replaces it; only directories that left the shown set, or were registered under another runtime, are released (`list/registeredContextDirectories.ts`), and unmount releases all. Releasing every directory on each change blanked every other badge and branch tint until the binding reads came back (issue 5160).
 - The sidebar does not subscribe its whole tree to the cross-directory live-session aggregate. Global create/structural/lifecycle snapshots drive rendered session metadata; the cached sync index only fills sessions not yet present globally and provides refresh fallback data. Row activity continues to come from the session-keyed live status index.
 - Session selection does not invalidate the sidebar orchestration component. Each mounted row selects only whether its own session ID is active, while parent expansion, project selection memory, and neighbor prefetch run in small effect-only subscribers.
-- Parent expansion is exclusively manual. Selecting or navigating to a subsession never expands its parent automatically. Project/worktree and `recent` trees use independent persisted context keys and receive separate stable projections, so expansion changes in one context neither invalidate nor change the other. The persisted storage key remains `v3`; older state mixed contexts and is not migrated into this contract.
+- A parent unfolds, with every parent above it, when one of its sessions opens and when a new related session starts under it (`hooks/useRevealNestedSessions.ts`). Otherwise the session would seem to vanish. Subagents and workflow agents unfold it only when opened, because an agent can start many. Each opening or start unfolds once, so a parent the user folds again stays folded. Project/worktree and `recent` trees use independent persisted context keys and receive separate stable projections, so expansion changes in one context neither invalidate nor change the other. The persisted storage key remains `v3`; older state mixed contexts and is not migrated into this contract.
 - `SessionTreeItem` is memoized with a comparator over the props it actually
   reads: the row list re-renders on every virtualizer frame while scrolling and
   on every model rebuild, spreading a shared props bag and a fresh
