@@ -599,8 +599,8 @@ export function DesktopHostSwitcherDialog({
                   <div
                     key={host.id}
                     className={cn(
-                      'group flex items-center gap-2 px-2.5 py-2 rounded-md overflow-hidden',
-                      embedded && 'gap-1 rounded-lg ps-0 pe-1 py-0',
+                      'group flex items-center gap-2 px-2.5 py-2 rounded-md overflow-x-clip',
+                      embedded ? 'gap-1 rounded-lg ps-0 pe-1 py-0' : 'oc-row-reach-1',
                       embedded && isActive
                         ? 'bg-interactive-hover'
                         : 'hover:bg-interactive-hover'

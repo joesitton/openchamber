@@ -795,7 +795,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
                           }}
                           onClick={() => openSearchResult(result)}
                           className={cn(
-                            'oc-control-focus flex w-full flex-col rounded-md px-2 text-start outline-none',
+                            'oc-control-focus oc-row-reach-0.5 flex w-full flex-col rounded-md px-2 text-start outline-none',
                             hasDescription ? 'min-h-11 py-1.5' : 'py-2',
                             active ? 'bg-interactive-selection' : 'hover:bg-interactive-hover'
                           )}
@@ -845,7 +845,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
                             onClick={() => openPage(page.slug)}
                             aria-current={selected ? 'page' : undefined}
                             className={cn(
-                              'oc-control-focus flex h-11 w-full items-center gap-2.5 rounded-md px-3 overflow-hidden outline-none sm:h-8 sm:gap-2 sm:px-2',
+                              'oc-control-focus oc-row-reach-0.5 flex h-11 w-full items-center gap-2.5 rounded-md px-3 overflow-x-clip outline-none sm:h-8 sm:gap-2 sm:px-2',
                               selected
                                 ? 'oc-selected text-foreground'
                                 : 'text-foreground hover:bg-interactive-hover'

@@ -356,6 +356,7 @@ export const AgentsSidebar: React.FC<AgentsSidebarProps> = ({ onItemSelect }) =>
                   >
                     {groupAgents.map((agent) => (
                       <AgentListItem
+                        grouped
                         key={agent.name}
                         agent={agent}
                         isSelected={selectedAgentName === agent.name}
@@ -494,6 +495,7 @@ export const AgentsSidebar: React.FC<AgentsSidebarProps> = ({ onItemSelect }) =>
 
 interface AgentListItemProps {
   agent: Agent;
+  grouped?: boolean;
   isSelected: boolean;
   onSelect: () => void;
   onDelete?: () => void;
@@ -506,6 +508,7 @@ interface AgentListItemProps {
 
 const AgentListItem: React.FC<AgentListItemProps> = ({
   agent,
+  grouped = false,
   isSelected,
   onSelect,
   onDelete,
@@ -548,7 +551,7 @@ const AgentListItem: React.FC<AgentListItemProps> = ({
   
   return (
     <ContextMenu open={isContextMenuOpen} onOpenChange={setIsContextMenuOpen}>
-      <ContextMenuTrigger render={<div className={cn('group relative flex items-center rounded-md px-1.5 py-1 select-none', isSelected ? 'bg-interactive-selection' : 'hover:bg-interactive-hover')} onContextMenu={!isMobile ? (e) => { e.preventDefault(); setIsContextMenuOpen(true); } : undefined} />}>
+      <ContextMenuTrigger render={<div className={cn('group flex items-center rounded-md px-1.5 py-1 select-none', grouped ? 'oc-row-reach-0.5' : 'oc-row-reach-1', isSelected ? 'bg-interactive-selection' : 'hover:bg-interactive-hover')} onContextMenu={!isMobile ? (e) => { e.preventDefault(); setIsContextMenuOpen(true); } : undefined} />}>
       <div className="flex min-w-0 flex-1 items-center">
         <button
           onClick={onSelect}

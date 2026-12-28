@@ -152,7 +152,7 @@ export const ReferencePickerRow = React.memo(function ReferencePickerRow({
             role="option"
             aria-selected={highlighted}
             className={cn(
-                'group flex cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2.5',
+                'group oc-row-reach-1 flex cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2.5',
                 highlighted ? 'bg-interactive-selection/70 text-interactive-selection-foreground' : 'hover:bg-interactive-hover/60',
             )}
             onClick={onHighlight}
