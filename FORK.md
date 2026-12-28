@@ -16,4 +16,4 @@ Settings > About shows this table, so the build stops if a row can't be read. `T
 | **Terminal scrollback**: keeps thousands of lines instead of a few hundred | fix | Terminal panel | On | 2026-12-28 | No issue or PR yet |
 | **Instant row highlight**: list rows light up the moment the pointer reaches them and stay lit across the gaps between rows | fix | Lists, trees and tabs across the app | On | 2026-12-28 | Fork only |
 | **Full-height drawn pages**: app-style mockups show in full instead of as a thin strip | fix | Pages an agent draws in the chat | On | 2026-12-28 | Reported, no PR yet, [#9756](https://github.com/openchamber/openchamber/issues/9756) |
-| **Side chat for extensions**: an extension can open a session beside the main chat instead of replacing it | feat | Extensions that use it | Available | 2026-12-28 | Requested, no PR yet, [#9684](https://github.com/openchamber/openchamber/issues/9684) |
+| **Side chat for extensions**: an extension can open a session beside the main chat instead of replacing it | feat | Extensions that use it | Available | 2026-12-28 | In review, [#9760](https://github.com/openchamber/openchamber/pull/9760) |
