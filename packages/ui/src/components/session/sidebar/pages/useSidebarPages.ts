@@ -7,6 +7,7 @@ import { getRuntimeUrlResolver } from '@/lib/runtime-url';
 import type { ShortcutActionId } from '@/lib/shortcuts';
 import { useEnterpriseMode } from '@/stores/useEnterprisePolicyStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { useSourceBoardChoice, useSourceBoardStore } from '@/stores/useSourceBoardStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { orderSidebarPages } from './sidebarPageOrder';
 
@@ -41,6 +42,44 @@ export const useSidebarPages = (enabled: boolean): readonly SidebarPage[] => {
     const hidden = new Set(hiddenPages);
     return pages.filter((page) => !hidden.has(page.id));
   }, [hiddenPages, pages]);
+};
+
+const PROJECT_PAGE_IDS: ReadonlySet<string> = new Set<BuiltinPageId>(['source-board', 'scheduled', 'archive', 'stats']);
+
+const openPageOfProject = (pageId: string, projectId: string): void => {
+  const ui = useUIStore.getState();
+  switch (pageId) {
+    case 'source-board':
+      useSourceBoardStore.getState().update({ projectId, tab: 'repository' });
+      ui.setSourceBoardOpen(true);
+      break;
+    case 'scheduled': ui.setScheduledTasksDialogOpen(true, projectId); break;
+    case 'archive': ui.setArchivePageOpen(true, projectId); break;
+    case 'stats': ui.setUsageStatsPageOpen(true, projectId); break;
+  }
+};
+
+export type SidebarProjectPage = Pick<SidebarPage, 'id' | 'label' | 'icon'> & {
+  isOpenFor: (projectId: string) => boolean;
+  toggleFor: (projectId: string) => void;
+};
+
+/** With the project switcher on, the pages of one project open set to it and the rest stand above the projects. */
+export const useSwitcherPages = (enabled: boolean): { global: readonly SidebarPage[]; project: readonly SidebarProjectPage[] } => {
+  const hidden = useSessionDisplayStore((state) => state.hiddenSections.includes('pages'));
+  const pages = useSidebarPages(enabled && !hidden);
+  const boardProjectId = useSourceBoardChoice().projectId;
+  const pageProjectId = useUIStore((state) => state.pageProject.id);
+  return React.useMemo(() => ({
+    global: pages.filter((page) => !PROJECT_PAGE_IDS.has(page.id)),
+    project: pages.filter((page) => PROJECT_PAGE_IDS.has(page.id)).map((page): SidebarProjectPage => {
+      const isOpenFor = (projectId: string) => page.open && projectId === (page.id === 'source-board' ? boardProjectId : pageProjectId);
+      return {
+        id: page.id, label: page.label, icon: page.icon, isOpenFor,
+        toggleFor: (projectId) => { if (isOpenFor(projectId)) page.toggle(); else openPageOfProject(page.id, projectId); },
+      };
+    }),
+  }), [boardProjectId, pageProjectId, pages]);
 };
 
 export const useArrangedSidebarPages = (enabled: boolean): readonly SidebarPage[] => {

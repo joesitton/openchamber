@@ -55,7 +55,7 @@ import { nodeIdOfLocation } from '@/lib/locations/location';
 import { nodeMarkOf, useNodesStore } from '@/lib/locations/nodes-store';
 import { normalizePath } from '@/lib/pathNormalization';
 import { useProjectsStore } from '@/stores/useProjectsStore';
-import { isSplitByComputer, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { isSplitByComputer, resolveProjectSwitcher, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useSessionFoldersStore } from '@/stores/useSessionFoldersStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { useProjectsInSidebarOrder } from '../list/useProjectsInSidebarOrder';
@@ -64,6 +64,7 @@ import { keepRowInList, ROW_DRAG_AUTO_SCROLL, ROW_SORT_TRANSITION, useRowDragSen
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { GuestIcon } from '@/components/layout/GuestRailIcon';
 import { useArrangedSidebarPages, type SidebarPage } from '../pages/useSidebarPages';
+import { isPinListSection } from './sectionMembership';
 import {
   canAddSidebarSection,
   closeSectionsManager,
@@ -188,12 +189,20 @@ export const SidebarSectionsManager: React.FC<{
   );
 };
 
+/** With the project switcher on, sections by time and In work step aside and a pin always leaves its project. */
+const useSwitcherOn = (): boolean => useSessionDisplayStore((state) => resolveProjectSwitcher(state) !== 'off');
+
 const SECTION_PRESETS = ['recent', 'waiting', 'running', 'prs', 'stalled', 'today'] as const satisfies readonly SidebarSectionTemplate[];
 
 const SectionList: React.FC<{ pages: boolean }> = ({ pages }) => {
   const { t } = useI18n();
   const sections = useSessionDisplayStore((state) => state.sections);
   const pinLists = useSessionDisplayStore((state) => state.pinLists);
+  const switcherOn = useSwitcherOn();
+  const isListed = (entry: SidebarSectionEntry): boolean => {
+    if (entry.kind === 'custom') return !switcherOn || entry.grouping === 'project' || isPinListSection(entry);
+    return entry.id === 'pages' ? pages : entry.id !== 'work' || !switcherOn;
+  };
   const sensors = useRowDragSensors();
   const onDragEnd = (event: DragEndEvent): void => {
     const { active, over } = event;
@@ -216,28 +225,31 @@ const SectionList: React.FC<{ pages: boolean }> = ({ pages }) => {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-[180px]">
-            {SECTION_PRESETS.map((preset) => (
-              <DropdownMenuItem key={preset} onClick={() => editSection(createSidebarSectionFromTemplate(preset, t(TEMPLATE_KEY[preset])), true)}>
-                {t(TEMPLATE_KEY[preset])}
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
+            {switcherOn ? null : <>
+              {SECTION_PRESETS.map((preset) => (
+                <DropdownMenuItem key={preset} onClick={() => editSection(createSidebarSectionFromTemplate(preset, t(TEMPLATE_KEY[preset])), true)}>
+                  {t(TEMPLATE_KEY[preset])}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+            </>}
             <DropdownMenuItem onClick={() => editSection(createSidebarSectionFromTemplate('projects', t(TEMPLATE_KEY.projects)), true)}>
               {t(TEMPLATE_KEY.projects)}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => editSection(createSidebarSectionFromTemplate('blank', t('sessions.sidebar.sections.customName')), true)}>
+            {switcherOn ? null : <DropdownMenuItem onClick={() => editSection(createSidebarSectionFromTemplate('blank', t('sessions.sidebar.sections.customName')), true)}>
               {t(TEMPLATE_KEY.blank)}
-            </DropdownMenuItem>
+            </DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={SECTION_LIST_MODIFIERS} autoScroll={ROW_DRAG_AUTO_SCROLL} onDragEnd={onDragEnd}>
         <SortableContext items={sections.map((entry) => entry.id)} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-0.5">
-            {sections.map((entry) => (entry.kind === 'builtin' && entry.id === 'pages' && !pages ? null : <SectionRow key={entry.id} entry={entry} />))}
+            {sections.map((entry) => (isListed(entry) ? <SectionRow key={entry.id} entry={entry} /> : null))}
           </div>
         </SortableContext>
       </DndContext>
+      {switcherOn ? <p className="typography-micro text-muted-foreground">{t('sessions.sidebar.sections.switcherNote')}</p> : null}
       <p className="typography-micro text-muted-foreground">{t('sessions.sidebar.sections.orderHint')}</p>
       <SessionBatchSizeRow />
       {pinLists.length > 0 ? (
@@ -314,6 +326,7 @@ const SectionRow: React.FC<{ entry: SidebarSectionEntry }> = ({ entry }) => {
   const keepPinnedInPlace = useSessionDisplayStore((state) => state.keepPinnedInPlace);
   const pinnedInWork = useSessionDisplayStore((state) => state.pinnedInWork);
   const sessionWorkEnabled = useUIStore((state) => state.sessionWorkEnabled);
+  const switcherOn = useSwitcherOn();
   const name = entry.kind === 'builtin' ? t(BUILTIN_TITLE_KEY[entry.id]) : entry.name;
   let visibility: { shown: boolean; set: (shown: boolean) => void } | null = null;
   if (entry.kind === 'custom' || entry.id === 'pages') {
@@ -327,12 +340,13 @@ const SectionRow: React.FC<{ entry: SidebarSectionEntry }> = ({ entry }) => {
   }
   if (entry.kind === 'builtin' && entry.id === 'work' && !sessionWorkEnabled) return null;
   let inPlace: { keep: boolean; set: (keep: boolean) => void } | null = null;
-  if (entry.kind === 'builtin' && entry.id === 'work' && showWork) {
+  if (switcherOn) inPlace = null;
+  else if (entry.kind === 'builtin' && entry.id === 'work' && showWork) {
     inPlace = { keep: keepWorkInPlace, set: (keep) => { useSessionDisplayStore.getState().setKeepWorkInPlace(keep); void updateDesktopSettings({ sidebarKeepWorkInPlace: keep }); } };
   } else if (entry.kind === 'builtin' && entry.id === 'pinned' && showPinned) {
     inPlace = { keep: keepPinnedInPlace, set: (keep) => { useSessionDisplayStore.getState().setKeepPinnedInPlace(keep); void updateDesktopSettings({ sidebarKeepPinnedInPlace: keep }); } };
   }
-  const inWork = entry.kind === 'builtin' && entry.id === 'pinned' && sessionWorkEnabled
+  const inWork = entry.kind === 'builtin' && entry.id === 'pinned' && sessionWorkEnabled && !switcherOn
     ? { keep: pinnedInWork, set: (keep: boolean) => { void setPinnedInWork(keep); } }
     : null;
   return (
@@ -482,6 +496,7 @@ const clearCondition = (filter: SidebarSectionFilter, category: ConditionCategor
 const SectionEditor: React.FC<{ draft: CustomSidebarSection }> = ({ draft }) => {
   const { t } = useI18n();
   const isNew = useSidebarSectionsUiStore((state) => state.draftIsNew);
+  const switcherOn = useSwitcherOn();
   const matchCount = useSidebarSectionsUiStore((state) => state.draftMatchCount);
   const pinLists = useSessionDisplayStore((state) => state.pinLists);
   const registeredProjects = useProjectsInSidebarOrder(useProjectsStore((state) => state.projects));
@@ -590,7 +605,7 @@ const SectionEditor: React.FC<{ draft: CustomSidebarSection }> = ({ draft }) => 
           onChange={(event) => updateSectionDraft({ ...draft, name: event.target.value })}
           dir="auto"
         />
-        <SettingsChipGroup
+        {switcherOn ? null : <SettingsChipGroup
           className="self-start"
           aria-label={t('sessions.sidebar.sections.lists')}
           value={draft.grouping}
@@ -599,7 +614,7 @@ const SectionEditor: React.FC<{ draft: CustomSidebarSection }> = ({ draft }) => 
             { value: 'project', label: t('sessions.sidebar.sections.grouping.project') },
           ]}
           onChange={(grouping) => updateSectionDraft({ ...draft, grouping })}
-        />
+        />}
         <p className="-mt-1 typography-micro text-muted-foreground">
           {byProjects ? t('sessions.sidebar.sections.grouping.projectHint') : t('sessions.sidebar.sections.grouping.timeHint')}
         </p>

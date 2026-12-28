@@ -23,7 +23,7 @@ test('mobile picker lists every project in the sidebar order and changes only th
   const initialDisplay = useSessionDisplayStore.getState();
   const initialTarget = settingsTarget('opencode');
   // The sidebar sorts A to Z, so the reversed stored order must come out ascending.
-  useSessionDisplayStore.setState({ sidebarViewMode: 'projects', projectSortOrder: 'a-z' });
+  useSessionDisplayStore.setState({ projectSwitcher: 'off', sidebarViewMode: 'projects', projectSortOrder: 'a-z' });
   useProjectsStore.setState({ projects: [...projects].reverse(), activeProjectId: projects[0].id });
   useUIStore.setState({ isMobile: true, settingsProjectPath: null });
   const container = document.createElement('div');

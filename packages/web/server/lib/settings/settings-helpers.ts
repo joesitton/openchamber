@@ -140,7 +140,7 @@ type StringSettingsKey =
   | 'pwaAppName' | 'pwaOrientation' | 'mobileKeyboardMode' | 'browserProvider' | 'agentMemoryDreamingModel'
   | 'agentMemoryDreamingVariant' | 'agentImageModel' | 'isolatedSpacesSshHost' | 'openCodeUpdateToastDismissedVersion'
   | 'terminalShell' | 'openInAppId' | 'globalBehaviorPrompt' | 'responseStylePreset' | 'responseStyleCustomInstructions'
-  | 'sttServerUrl' | 'sttModel' | 'sttOpencodeModel' | 'sttEndpointPath' | 'sttKeyProvider' | 'sttLocalModel' | 'sttLanguage' | 'sttPrompt' | 'sidebarProjectDisplayMode'
+  | 'sttServerUrl' | 'sttModel' | 'sttOpencodeModel' | 'sttEndpointPath' | 'sttKeyProvider' | 'sttLocalModel' | 'sttLanguage' | 'sttPrompt' | 'sidebarProjectDisplayMode' | 'sidebarProjectSwitcher'
   | 'sidebarViewMode' | 'sidebarListSessionGrouping' | 'sidebarGrouping' | 'sidebarProjectSortOrder'
   | 'selectionApprovalText' | 'nodeProjectsRoot' | 'machinePreviewDomain' | 'nodeIcon';
 
@@ -263,6 +263,7 @@ export const createSettingsHelpers = (dependencies: SettingsHelpersDependencies)
   const UI_FONT_WEIGHT_VALUES = new Set(['regular', 'balanced', 'strong']);
   const TERMINAL_SHELL_VALUES = new Set(['auto', 'bash', 'zsh', 'sh', 'fish', 'pwsh', 'powershell', 'cmd', 'dash', 'ksh', 'nu']);
   const SIDEBAR_PROJECT_DISPLAY_MODE_VALUES = new Set(['all', 'single']);
+  const SIDEBAR_PROJECT_SWITCHER_VALUES = new Set(['row', 'strip', 'off']);
   const SIDEBAR_VIEW_MODE_VALUES = new Set(['projects', 'timeline']);
   const SIDEBAR_LIST_SESSION_GROUPING_VALUES = new Set(['project', 'time']);
   const UI_LOCALE_VALUES = new Set(['en', 'de', 'fr', 'nl', 'zh-CN', 'zh-TW', 'uk', 'es', 'pt-BR', 'ko', 'pl', 'ja', 'tr', 'ar', 'he', 'it', 'gl']);
@@ -538,6 +539,9 @@ export const createSettingsHelpers = (dependencies: SettingsHelpersDependencies)
     }
     if (isSetMember(SIDEBAR_PROJECT_DISPLAY_MODE_VALUES, candidate.sidebarProjectDisplayMode)) {
       result.sidebarProjectDisplayMode = candidate.sidebarProjectDisplayMode;
+    }
+    if (isSetMember(SIDEBAR_PROJECT_SWITCHER_VALUES, candidate.sidebarProjectSwitcher)) {
+      result.sidebarProjectSwitcher = candidate.sidebarProjectSwitcher;
     }
     if (isSetMember(SIDEBAR_VIEW_MODE_VALUES, candidate.sidebarViewMode)) {
       result.sidebarViewMode = candidate.sidebarViewMode;

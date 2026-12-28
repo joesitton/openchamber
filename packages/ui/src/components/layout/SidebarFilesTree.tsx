@@ -40,12 +40,13 @@ import { useFileReveal } from '@/hooks/useFileReveal';
 import { useInitializeOpenInApps } from '@/components/views/files/useFileOpenInApps';
 
 
-export const SidebarFilesTree: React.FC<{ visible?: boolean; namesFolder?: boolean }> = ({ visible = true, namesFolder = false }) => {
+/** `shownDirectory` lists another folder than the open session's; its files still open in the open session's panel. */
+export const SidebarFilesTree: React.FC<{ visible?: boolean; namesFolder?: boolean; shownDirectory?: string }> = ({ visible = true, namesFolder = false, shownDirectory }) => {
   const runtimeKey = useGitStore((state) => state.runtimeKey);
   const panelDirectory = useEffectiveDirectory() ?? '';
   const draftSpace = useDraftRemoteTarget();
-  const directory = panelContentDirectory(draftSpace, panelDirectory) ?? '';
-  if (draftSpace?.kind === 'preparing') return <SpacePreparing />;
+  const directory = shownDirectory ?? panelContentDirectory(draftSpace, panelDirectory) ?? '';
+  if (draftSpace?.kind === 'preparing' && !shownDirectory) return <SpacePreparing />;
   return <SidebarFilesTreeContent key={JSON.stringify([runtimeKey, directory])} visible={visible} namesFolder={namesFolder} currentDirectory={directory} panelDirectory={panelDirectory} />;
 };
 

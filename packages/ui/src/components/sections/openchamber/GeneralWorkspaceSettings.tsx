@@ -37,6 +37,7 @@ import { formatShortcutForDisplay } from '@/lib/shortcuts';
 import { isTerminalShell } from '@/lib/terminalShell';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { useEnterpriseMode, useEnterprisePolicyStore } from '@/stores/useEnterprisePolicyStore';
+import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
 import { railDockOf } from '@/lib/workspace/zones';
@@ -368,6 +369,8 @@ const PanelsAndLinksSection: React.FC = () => {
   const setSurfaceSizesRemembered = useUIStore((state) => state.setContextSurfaceSizesRemembered);
   const layoutAnimations = useUIStore((state) => state.layoutAnimations);
   const setLayoutAnimations = useUIStore((state) => state.setLayoutAnimations);
+  const projectSwitcher = useSessionDisplayStore((state) => state.projectSwitcher);
+  const setProjectSwitcher = useSessionDisplayStore((state) => state.setProjectSwitcher);
   const sidebarEdgePeekEnabled = useUIStore((state) => state.sidebarEdgePeekEnabled);
   const setSidebarEdgePeekEnabled = useUIStore((state) => state.setSidebarEdgePeekEnabled);
   const openLinksInBrowserPanel = useUIStore((state) => state.openLinksInBrowserPanel);
@@ -428,6 +431,27 @@ const PanelsAndLinksSection: React.FC = () => {
           info={t('settings.openchamber.visual.field.layoutAnimationsInfo')}
           settingsItem="appearance.layout-animations"
         />
+      ) : null}
+      {!isMobile ? (
+        <SettingsFieldRow
+          label={t('settings.openchamber.visual.field.projectSwitcher')}
+          info={t('settings.openchamber.visual.field.projectSwitcherInfo')}
+          settingsItem="appearance.project-switcher"
+        >
+          <SettingsChipGroup
+            value={projectSwitcher}
+            onChange={(next) => {
+              setProjectSwitcher(next);
+              void updateDesktopSettings({ sidebarProjectSwitcher: next });
+            }}
+            aria-label={t('settings.openchamber.visual.field.projectSwitcher')}
+            options={[
+              { value: 'row', label: t('settings.openchamber.visual.option.projectSwitcher.row') },
+              { value: 'strip', label: t('settings.openchamber.visual.option.projectSwitcher.strip') },
+              { value: 'off', label: t('settings.openchamber.visual.option.projectSwitcher.off') },
+            ]}
+          />
+        </SettingsFieldRow>
       ) : null}
       {!isMobile ? (
         <SettingsCheckboxRow

@@ -154,7 +154,11 @@ export function ArchiveSessionsView({ layout, onLeave }: {
   const activeSessions = useGlobalSessionsStore(useShallow(selectActiveArchiveSessions));
   const parentTitlePairs = useGlobalSessionsStore(useShallow(selectArchiveParentTitles));
   const sessionsStatus = useGlobalSessionsStore((state) => state.status);
-  const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
+  const [openedForRoot] = React.useState(() => {
+    const projectId = useUIStore.getState().pageProject.id;
+    return normalizePath(projects.find((project) => project.id === projectId)?.path ?? null);
+  });
+  const [selectedKey, setSelectedKey] = React.useState<string | null>(openedForRoot);
   const [visibleCount, setVisibleCount] = React.useState(PAGE_SIZE);
   const spaceArchives = useSpaceArchivesStore((state) => state.byDirectory);
   const [text, setText] = React.useState('');
@@ -295,9 +299,11 @@ export function ArchiveSessionsView({ layout, onLeave }: {
       bucketFor(OTHER_BUCKET_KEY, () => ({ key: OTHER_BUCKET_KEY, kind: 'other', label: t('sessions.archivePage.other'), directory: '' })).sessions.push(session);
     }
     for (const [root, entry] of archivesByProject) if (entry.archives.length > 0) projectBucket(root);
+    // The project the page opened for is listed with nothing archived too, so the page never falls back to all projects.
+    if (openedForRoot) projectBucket(openedForRoot);
     const order = { project: 0, space: 1, other: 2 } as const;
     return [...byKey.values()].sort((a, b) => order[a.kind] - order[b.kind] || a.label.localeCompare(b.label));
-  }, [archivesByProject, labelOf, ownership, projects, sortedSessions, spaceArchives, t]);
+  }, [archivesByProject, labelOf, openedForRoot, ownership, projects, sortedSessions, spaceArchives, t]);
 
   const projectLabelFor = React.useCallback((session: Session, directory: string | null): string | null => {
     if (directory && spaceArchives?.has(directory)) return labelOf(directory);
@@ -430,7 +436,8 @@ export function ArchiveSessionsView({ layout, onLeave }: {
   const selectBucket = React.useCallback((key: string | null) => {
     setSelectedKey(key);
     setVisibleCount(PAGE_SIZE);
-  }, []);
+    useUIStore.getState().setPageProject(projects.find((project) => normalizePath(project.path) === key)?.id ?? null);
+  }, [projects]);
 
   const search = (next: string) => {
     setText(next);

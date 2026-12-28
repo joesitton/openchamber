@@ -3,7 +3,7 @@ import { removeSidebarSectionCondition } from './sectionExclusionActions';
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { updateDesktopSettings } from '@/lib/persistence';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, type I18nKey } from '@/lib/i18n';
 import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import {
@@ -13,6 +13,7 @@ import {
   SIDEBAR_PIN_LISTS_MAX,
   SIDEBAR_SECTIONS_MAX,
   type CustomSidebarSection,
+  type SidebarFocusFilter,
   type SidebarPinList,
   type SidebarSectionEntry,
 } from '@/lib/sidebarSections';
@@ -30,7 +31,7 @@ type SidebarSectionsUiState = {
   draftMatchCount: number | null;
   pinListRequest: PinListRequest | null;
   pinToRequest: PinToRequest | null;
-  focus: { filter: 'attention' } | null;
+  focus: { filter: SidebarFocusFilter } | null;
 };
 
 export const useSidebarSectionsUiStore = create<SidebarSectionsUiState>(() => ({
@@ -44,11 +45,17 @@ export const useSidebarSectionsUiStore = create<SidebarSectionsUiState>(() => ({
   focus: null,
 }));
 
+const FOCUS_TITLE_KEY = {
+  attention: 'sessions.sidebar.sections.template.waiting',
+  needs: 'sessions.sidebar.switcher.needsYou',
+  running: 'sessions.sidebar.sections.template.running',
+} as const satisfies Record<SidebarFocusFilter, I18nKey>;
+
 export const useSidebarSectionsView = () => {
   const { t } = useI18n();
   const { draft, draftIsNew, focus } = useSidebarSectionsUiStore(useShallow((state) => ({ draft: state.draft, draftIsNew: state.draftIsNew, focus: state.focus })));
   const focusPending = useGlobalSessionsStore((state): 'loading' | 'failed' | undefined => (state.hasLoaded ? undefined : state.status === 'error' ? 'failed' : 'loading'));
-  const focusSection = React.useMemo(() => (focus ? attentionFocusSection(t('sessions.sidebar.sections.template.waiting')) : null), [focus, t]);
+  const focusSection = React.useMemo(() => (focus ? attentionFocusSection(t(FOCUS_TITLE_KEY[focus.filter]), focus.filter) : null), [focus, t]);
   return { draft, draftIsNew, focus: focusSection, focusPending };
 };
 
@@ -58,7 +65,7 @@ export const openSidebarPagesList = (): void => useSidebarSectionsUiStore.setSta
 export const closeSidebarPagesList = (): void => useSidebarSectionsUiStore.setState({ pagesListOpen: false });
 export const editSection = (section: CustomSidebarSection, isNew: boolean): void => useSidebarSectionsUiStore.setState({ managerOpen: true, pagesListOpen: false, draft: section, draftIsNew: isNew });
 export const updateSectionDraft = (draft: CustomSidebarSection): void => useSidebarSectionsUiStore.setState({ draft });
-export const focusSidebarSection = (filter: 'attention'): void => useSidebarSectionsUiStore.setState({ focus: { filter } });
+export const focusSidebarSection = (filter: SidebarFocusFilter): void => useSidebarSectionsUiStore.setState({ focus: { filter } });
 export const clearSidebarFocus = (): void => {
   if (useSidebarSectionsUiStore.getState().focus) useSidebarSectionsUiStore.setState({ focus: null });
 };

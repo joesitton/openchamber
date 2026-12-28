@@ -21,6 +21,7 @@ export const resolveSidebarComputer = (machine: MachineSidebar, options: {
   work: boolean;
   keepWorkInPlace: boolean;
   keepPinnedInPlace: boolean;
+  oneHome?: boolean;
 }): SidebarComputer => ({
   nodeId: machine.nodeId,
   name: machine.name,
@@ -35,6 +36,7 @@ export const resolveSidebarComputer = (machine: MachineSidebar, options: {
     keepPinnedInPlace: options.keepPinnedInPlace,
     customSections: true,
     pages: false,
+    oneHome: options.oneHome,
   }).map((section) => (
     section.kind === 'custom' ? { ...section, section: { ...section.section, id: idOn(machine, section.section.id) } } : section
   )),

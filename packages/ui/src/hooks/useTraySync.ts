@@ -35,7 +35,7 @@ import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useGitStore } from '@/stores/useGitStore';
 import { useUIStore } from '@/stores/useUIStore';
-import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { resolveProjectSwitcher, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { resolveProjectForSessionDirectory, normalizeProjectPath } from '@/lib/projectResolution';
 import { isSessionDirectoryAdmitted } from '@/sync/session-admission-rule';
 import { CHAT_DRAFT_PROJECT_ID, isChatDirectoryPath } from '@/lib/chatDirectories';
@@ -301,10 +301,11 @@ const buildSnapshot = (instanceName: string, includeTray: boolean): TraySnapshot
 
   const pinnedIds = useSessionPinnedStore.getState().ids;
   const display = useSessionDisplayStore.getState();
+  const oneHome = resolveProjectSwitcher(display) !== 'off';
   const shownSections: Sections = {
     chats: display.showChatsSection,
     pinned: display.showPinnedSection,
-    work: useUIStore.getState().sessionWorkEnabled && display.showWorkSection,
+    work: useUIStore.getState().sessionWorkEnabled && display.showWorkSection && !oneHome,
   };
   const visibleSections = resolveVisibleSidebarSections({
     sections: display.sections,
@@ -316,6 +317,7 @@ const buildSnapshot = (instanceName: string, includeTray: boolean): TraySnapshot
     keepPinnedInPlace: display.keepPinnedInPlace,
     customSections: true,
     pages: false,
+    oneHome,
   });
 
   const openTurnIds = collectOpenTurnSessionIds(useGlobalSessionStatusStore.getState().activeSessionIds, [
@@ -559,6 +561,7 @@ export const useTraySync = (): void => {
       if (state.showChatsSection !== previous.showChatsSection
         || state.showPinnedSection !== previous.showPinnedSection
         || state.showWorkSection !== previous.showWorkSection
+        || state.projectSwitcher !== previous.projectSwitcher
         || state.sections !== previous.sections
         || state.hiddenSections !== previous.hiddenSections) {
         scheduleFlush();

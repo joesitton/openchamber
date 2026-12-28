@@ -29,6 +29,7 @@ export const resolveVisibleSidebarSections = ({
   keepPinnedInPlace,
   customSections,
   pages,
+  oneHome = false,
 }: {
   sections: readonly SidebarSectionEntry[];
   hiddenSections: readonly string[];
@@ -40,6 +41,8 @@ export const resolveVisibleSidebarSections = ({
   keepPinnedInPlace: boolean;
   customSections: boolean;
   pages: boolean;
+  /** Every session shows in one place: a pin section or its project. Sections that only repeat sessions step aside. */
+  oneHome?: boolean;
 }): VisibleSidebarSection[] => {
   if (customSections && focus) return [{ kind: 'custom', section: focus, preview: false, focus: true }];
   const entries: SidebarSectionEntry[] = [...sections];
@@ -53,16 +56,21 @@ export const resolveVisibleSidebarSections = ({
       switch (entry.id) {
         case 'pages': return pages && !hidden.has('pages') ? [{ kind: 'pages' }] : [];
         case 'chats': return show.chats ? [{ kind: 'chats' }] : [];
-        case 'pinned': return show.pinned ? [{ kind: 'pinned', claims: !keepPinnedInPlace }] : [];
-        case 'work': return show.work ? [{ kind: 'work', claims: !keepWorkInPlace }] : [];
+        case 'pinned': return show.pinned ? [{ kind: 'pinned', claims: oneHome || !keepPinnedInPlace }] : [];
+        case 'work': return show.work && !oneHome ? [{ kind: 'work', claims: !keepWorkInPlace }] : [];
         case 'projects': return [{ kind: 'projects' }];
       }
     }
     if (!customSections) return [];
     if (draft && draft.id === entry.id) return [{ kind: 'custom', section: draft, preview: true }];
-    return hidden.has(entry.id) ? [] : [{ kind: 'custom', section: entry, preview: false }];
+    if (hidden.has(entry.id)) return [];
+    if (!oneHome || entry.grouping === 'project') return [{ kind: 'custom', section: entry, preview: false }];
+    return isPinListSection(entry) ? [{ kind: 'custom', section: { ...entry, claims: true }, preview: false }] : [];
   });
 };
+
+/** A section of its own pin list, which holds sessions the default Pinned section does not. */
+export const isPinListSection = ({ filter }: CustomSidebarSection): boolean => filter.pins.length > 0 && !filter.pins.includes(DEFAULT_PIN_LIST);
 
 type SidebarSectionMembership = {
   pinned: readonly SidebarWorkRef[];

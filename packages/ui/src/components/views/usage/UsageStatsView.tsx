@@ -116,7 +116,11 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
   const lastCustom = useUsageRangeStore((store) => store.lastCustom);
   const choosePreset = useUsageRangeStore((store) => store.choosePreset);
   const applyCustom = useUsageRangeStore((store) => store.applyCustom);
-  const [projectChoice, setProjectChoice] = React.useState<string>(ALL_PROJECTS);
+  const [projectChoice, setProjectChoice] = React.useState<string>(() => useUIStore.getState().pageProject.id ?? ALL_PROJECTS);
+  const chooseProject = (next: string) => {
+    setProjectChoice(next);
+    useUIStore.getState().setPageProject(next === ALL_PROJECTS ? null : next);
+  };
   const selectedProject = projects.find((project) => project.id === projectChoice) ?? null;
   const { entry, refresh, tools } = useUsageStats(range, selectedProject?.path ?? null);
   const timeFormatPreference = useUIStore((store) => store.timeFormatPreference);
@@ -177,7 +181,7 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
               onApply={applyCustom}
             />
           </SettingsChipGroup>
-          <Select value={selectedProject ? selectedProject.id : ALL_PROJECTS} onValueChange={setProjectChoice}>
+          <Select value={selectedProject ? selectedProject.id : ALL_PROJECTS} onValueChange={chooseProject}>
             <SelectTrigger className="w-fit min-w-[140px] max-w-64" aria-label={t('usageStats.scope.label')}>
               <SelectValue>
                 {() => (selectedProject ? projectDisplayName(selectedProject) : t('usageStats.scope.all'))}

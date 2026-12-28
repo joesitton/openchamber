@@ -98,7 +98,10 @@ test('separating by machine lists the repositories both computers have on the ma
   expect([listed, icons]).toEqual([[`/nodes/${ID}/srv/app`, `/nodes/${ID}/srv/notes`], ['rocket', undefined]]);
   expect(remoteWorks.machineSidebars.map((sidebar) => sidebar.nodeId)).toEqual([ID]);
 
+  // Grouping by time ends the separation, once the project switcher no longer overrides it.
   await act(async () => useSessionDisplayStore.getState().setSidebarGrouping('time'));
+  expect(listed).toHaveLength(2);
+  await act(async () => useSessionDisplayStore.getState().setProjectSwitcher('off'));
   expect([listed, icons]).toEqual([[`/nodes/${ID}/srv/notes`], ['machine']]);
   expect(remoteWorks.machineWorks.worksByProject.size).toBe(1);
 

@@ -27,6 +27,7 @@ import { useHasPairedMachines } from '@/hooks/useMachines';
 import { traitsOf } from '@/lib/locations/traits';
 import { machinePathOf } from '@/lib/locations/location';
 import { ProjectMachineMark } from '../works/MachineStatus';
+import type { SidebarProjectPage } from '../pages/useSidebarPages';
 
 type ProjectIdentityProps = {
   id: string;
@@ -153,7 +154,18 @@ interface SortableProjectItemProps extends ProjectIdentityProps {
   setOpenSidebarMenuKey: (key: string | null) => void;
   projectPickerOptions?: ProjectPickerOption[];
   onProjectSelect?: (projectId: string) => void;
+  /** Pages the heading opens set to this project, shown with its other actions. */
+  pages?: readonly SidebarProjectPage[];
 }
+
+const PAGE_ACTIONS_RESERVE = {
+  1: '[--oc-actions-reserve:2.375rem]',
+  2: '[--oc-actions-reserve:4.125rem]',
+  3: '[--oc-actions-reserve:5.875rem]',
+  4: '[--oc-actions-reserve:7.625rem]',
+} as const;
+
+const NO_PAGES: readonly SidebarProjectPage[] = [];
 
 const NewSessionMenu: React.FC<{ onNewSession: () => void; onNewLead: (() => void) | undefined; children: React.ReactNode }> = ({ onNewSession, onNewLead, children }) => {
   const { t } = useI18n();
@@ -213,6 +225,7 @@ export const SortableProjectItem: React.FC<SortableProjectItemProps> = ({
   setOpenSidebarMenuKey,
   projectPickerOptions,
   onProjectSelect,
+  pages = NO_PAGES,
 }) => {
   const { t } = useI18n();
   const folderMissing = useProjectFolderMissing(projectDirectory);
@@ -353,7 +366,8 @@ export const SortableProjectItem: React.FC<SortableProjectItemProps> = ({
   const showWorktreeAction = showCreateButtons && isRepo && !hideDirectoryControls && Boolean(onNewWorktreeSession);
   const showMenuButton = !hideDirectoryControls && alwaysShowActions;
   const groupedHeaderActionCount = (showWorktreeAction ? 1 : 0) + (showMenuButton ? 1 : 0);
-  const headerActionsReserveClass = groupedHeaderActionCount === 2
+  const pagesReserveClass = PAGE_ACTIONS_RESERVE[(Math.min(4, pages.length + groupedHeaderActionCount) || 1) as keyof typeof PAGE_ACTIONS_RESERVE];
+  const headerActionsReserveClass = pages.length > 0 ? pagesReserveClass : groupedHeaderActionCount === 2
     ? '[--oc-actions-reserve:4.125rem]'
     : groupedHeaderActionCount === 1 && showCreateButtons
       ? '[--oc-actions-reserve:2.375rem]'
@@ -484,6 +498,21 @@ export const SortableProjectItem: React.FC<SortableProjectItemProps> = ({
                 'absolute top-1/2 z-10 flex -translate-y-1/2 items-center gap-1',
                 showCreateButtons ? 'inset-e-7' : 'inset-e-0.5',
               )}>
+                {pages.map((page) => (
+                  <DeferredTooltip key={page.id} label={page.label} side="bottom" sideOffset={4}>
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        page.toggleFor(id);
+                      }}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground opacity-0 pointer-events-none hover:text-foreground oc-control-focus outline-none group-hover/project:opacity-100 group-hover/project:pointer-events-auto group-has-[:focus-visible]/project:opacity-100 group-has-[:focus-visible]/project:pointer-events-auto"
+                      aria-label={`${page.label} · ${projectLabel}`}
+                    >
+                      <Icon name={page.icon} className="h-3.5 w-3.5" />
+                    </button>
+                  </DeferredTooltip>
+                ))}
                 {showCreateButtons && isRepo && !hideDirectoryControls && onNewWorktreeSession ? (
                   <DeferredTooltip label={t('sessions.sidebar.project.actions.newWorktreeEllipsis')} side="bottom" sideOffset={4}>
                     <button

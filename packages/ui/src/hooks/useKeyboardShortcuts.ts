@@ -51,6 +51,8 @@ import { useGuestsStore } from '@/lib/guests/store';
 import { getVisibleContextRailSurfaces, type ContextSurfaceId } from '@/lib/surfaces/registry';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
+import { resolveGlobalSessionDirectory, useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
+import { nextWaitingSession, useProjectSwitcherStore } from '@/components/session/sidebar/switcher/projectSwitcherState';
 import { hasConnectedSourceControlAccount, useSourceControlAuthStore } from '@/stores/useSourceControlAuthStore';
 import { isSubagentsSurfaceShown } from '@/components/chat/subagents/panel';
 import { isWorkflowsSurfaceShown } from '@/lib/workflows/panel';
@@ -325,6 +327,13 @@ export const useKeyboardShortcuts = () => {
       const state = useUIStore.getState();
       if (isVSCodeRuntime() || !isTreeInSidebar(state)) return false;
       state.toggleSidebarFiles();
+    },
+    next_waiting_session: () => {
+      const sessions = useSessionUIStore.getState();
+      const next = nextWaitingSession(useProjectSwitcherStore.getState().status.needs, sessions.currentSessionId);
+      if (!next) return false;
+      const session = useGlobalSessionsStore.getState().entityById.get(next);
+      void sessions.setCurrentSession(next, session ? resolveGlobalSessionDirectory(session) : null);
     },
     focus_input: () => {
       focusChatInput();

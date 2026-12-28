@@ -9,7 +9,7 @@ import { useProjectsStore } from '@/stores/useProjectsStore';
 import { getDeferredSafeStorage } from '@/stores/utils/safeStorage';
 import { z } from 'zod';
 import { machineSidebarsOf } from '../list/machineProjects';
-import { PROJECTS_CAPTION_COLLAPSE_KEY, SIDEBAR_ACTIVITY_KEYS, sidebarSectionActivityKey } from '../sessionSidebarRowModel';
+import { PROJECTS_CAPTION_COLLAPSE_KEY, QUIET_PROJECTS_KEY, SIDEBAR_ACTIVITY_KEYS, sidebarSectionActivityKey } from '../sessionSidebarRowModel';
 import { isSplitByComputer, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useSidebarSectionsUiStore } from '../sections/sectionActions';
 
@@ -215,7 +215,7 @@ export const useSessionProjectViewState = ({
       sections.flatMap((entry) => ((entry.kind === 'custom' ? entry.grouping === 'time' : entry.id === 'chats' || entry.id === 'pinned' || entry.id === 'work')
         ? [sidebarSectionActivityKey(`${nodeId}/${entry.id}`)] : []))
     ));
-    setCollapsedActivities((current) => new Set([...current, ...SIDEBAR_ACTIVITY_KEYS, ...customZoneKeys, ...machineZoneKeys]));
+    setCollapsedActivities((current) => new Set([...[...current].filter((key) => key !== QUIET_PROJECTS_KEY), ...SIDEBAR_ACTIVITY_KEYS, ...customZoneKeys, ...machineZoneKeys]));
     rememberChoiceWhileAwaiting(() => ({ bulk: true, byProject: new Map() }));
     commitCollapsedProjects(new Set(projects.map((project) => project.id)));
   }, [commitCollapsedProjects, projects, rememberChoiceWhileAwaiting]);

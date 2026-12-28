@@ -45,6 +45,9 @@ export type SidebarSectionEntry = { kind: 'builtin'; id: BuiltinSidebarSectionId
 
 export type SidebarPinList = { id: string; name: string };
 
+export const PROJECT_SWITCHERS = ['row', 'strip', 'off'] as const;
+export type ProjectSwitcher = (typeof PROJECT_SWITCHERS)[number];
+
 export const SIDEBAR_SECTION_NAME_MAX = 60;
 export const SIDEBAR_SECTIONS_MAX = 24;
 export const SIDEBAR_PIN_LISTS_MAX = 24;
@@ -309,8 +312,18 @@ export const createSidebarSectionFromTemplate = (template: SidebarSectionTemplat
 
 export const ATTENTION_FOCUS_SECTION_ID = 'focus-attention';
 
-export const attentionFocusSection = (name: string): CustomSidebarSection => ({
-  ...createSidebarSectionFromTemplate('waiting', name), id: ATTENTION_FOCUS_SECTION_ID, hideWhenEmpty: false,
+const FOCUS_STATES = {
+  attention: ['needs-answer', 'unread'],
+  needs: ['needs-answer', 'waiting-on-you'],
+  running: ['running'],
+} as const satisfies Record<string, readonly SidebarSectionState[]>;
+export type SidebarFocusFilter = keyof typeof FOCUS_STATES;
+
+export const attentionFocusSection = (name: string, focus: SidebarFocusFilter = 'attention'): CustomSidebarSection => ({
+  ...createSidebarSectionFromTemplate('blank', name),
+  id: ATTENTION_FOCUS_SECTION_ID,
+  hideWhenEmpty: false,
+  filter: { ...EMPTY_SIDEBAR_SECTION_FILTER, states: FOCUS_STATES[focus] },
 });
 
 export type SidebarSectionFilterValues = Omit<SidebarSectionFilter, 'exclude'>;

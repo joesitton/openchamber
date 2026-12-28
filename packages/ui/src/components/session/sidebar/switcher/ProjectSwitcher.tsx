@@ -1,0 +1,309 @@
+import React from 'react';
+import { DndContext, type DragEndEvent, type Modifier } from '@dnd-kit/core';
+import { rectSortingStrategy, SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { Icon } from '@/components/icon/Icon';
+import { GuestIcon } from '@/components/layout/GuestRailIcon';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useThemeSystem } from '@/contexts/useThemeSystem';
+import type { ProjectEntry } from '@/lib/api/types';
+import { useI18n, type I18nKey } from '@/lib/i18n';
+import { PROJECT_ICON_MAP, ProjectIconImage, resolveProjectColor } from '@/lib/projectMeta';
+import { cn, formatDirectoryName } from '@/lib/utils';
+import { useDirectoryStore } from '@/stores/useDirectoryStore';
+import { useProjectsStore } from '@/stores/useProjectsStore';
+import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { sortProjectsByOrder } from '../list/projectSort';
+import { SidebarPageRow } from '../pages/SidebarPageRow';
+import { useSwitcherPages } from '../pages/useSidebarPages';
+import { keepRowInList, ROW_SORT_TRANSITION, useRowDragSensors } from '../rowDrag';
+import { clearSidebarFocus, focusSidebarSection, useSidebarSectionsUiStore } from '../sections/sectionActions';
+import { formatProjectLabel } from '../utils';
+import { projectLetters, projectTileColors, splitSwitcherRow, useProjectSwitcherStore, type ProjectMark } from './projectSwitcherState';
+import { showProject } from './showProject';
+
+const MARK_KEY = {
+  needs: 'sessions.sidebar.switcher.needsYou',
+  failed: 'sessions.sidebar.sections.state.failed',
+  running: 'sessions.sidebar.sections.state.running',
+  unread: 'sessions.sidebar.sections.state.unread',
+} as const satisfies Record<ProjectMark, I18nKey>;
+
+const MARK_CLASS = {
+  needs: 'bg-[var(--status-warning)]',
+  failed: 'bg-[var(--status-error)]',
+  running: 'bg-[var(--status-info)]',
+  unread: 'bg-[var(--status-success)]',
+} as const satisfies Record<ProjectMark, string>;
+
+const BUTTON_CLASS = 'relative inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-interactive-hover/60 hover:text-foreground oc-control-focus outline-none';
+const PRESSED_CLASS = 'oc-selected text-interactive-selection-foreground hover:text-interactive-selection-foreground';
+
+type SwitcherProject = { project: ProjectEntry; label: string; letters: string; tileColor: string | undefined; mark: ProjectMark | undefined };
+
+const useSwitcherProjects = (): SwitcherProject[] => {
+  const projects = useProjectsStore((state) => state.projects);
+  const manualOrder = useProjectsStore((state) => state.manualProjectOrder);
+  const homeDirectory = useDirectoryStore((state) => state.homeDirectory);
+  const marks = useProjectSwitcherStore((state) => state.status.marks);
+  return React.useMemo(() => {
+    const labelled = sortProjectsByOrder(projects, 'manual', manualOrder).map((project) => ({
+      project,
+      label: formatProjectLabel(project.label?.trim() || formatDirectoryName(project.path, homeDirectory) || project.path),
+    }));
+    const labels = labelled.map((entry) => entry.label);
+    const tileColors = projectTileColors(projects);
+    return labelled.map((entry) => ({ ...entry, letters: projectLetters(entry.label, labels), tileColor: tileColors.get(entry.project.id), mark: marks.get(entry.project.id) }));
+  }, [homeDirectory, manualOrder, marks, projects]);
+};
+
+const ProjectGlyph: React.FC<{ entry: SwitcherProject }> = ({ entry: { project, letters, tileColor } }) => {
+  const { currentTheme } = useThemeSystem();
+  const iconName = project.icon ? PROJECT_ICON_MAP[project.icon] : null;
+  const color = resolveProjectColor(project.color);
+  const tile = color ?? tileColor;
+  const glyph = iconName
+    ? <Icon name={iconName} className="size-4" style={color ? { color } : undefined} />
+    : (
+      <span
+        aria-hidden="true"
+        className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] text-[9px] font-bold leading-none"
+        style={{ backgroundColor: `color-mix(in srgb, ${tile} 24%, transparent)`, color: `color-mix(in oklab, ${tile} 62%, var(--foreground))` }}
+      >
+        {letters}
+      </span>
+    );
+  if (!project.iconImage) return glyph;
+  return (
+    <span className="inline-flex size-4 items-center justify-center overflow-hidden rounded-[3px]" style={project.iconBackground ? { backgroundColor: project.iconBackground } : undefined}>
+      <ProjectIconImage
+        project={{ id: project.id, iconImage: project.iconImage }}
+        options={{ themeVariant: currentTheme.metadata.variant, iconColor: currentTheme.colors.surface.foreground }}
+        className="h-full w-full object-contain"
+        fallback={glyph}
+      />
+    </span>
+  );
+};
+
+const MarkDot: React.FC<{ mark: ProjectMark; className?: string }> = ({ mark, className }) => (
+  <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', MARK_CLASS[mark], className)} />
+);
+
+const CORNER_CLASS = 'absolute inset-e-0.5 top-0.5 ring-2 ring-sidebar';
+
+type SwitcherButtonProps = Omit<React.ComponentPropsWithRef<'button'>, 'children'> & {
+  label: string;
+  pressed?: boolean;
+  mark?: ProjectMark;
+  side: 'bottom' | 'right';
+  children: React.ReactNode;
+};
+
+const SwitcherButton: React.FC<SwitcherButtonProps> = ({ label, pressed, mark, side, children, className, ...button }) => {
+  const { t } = useI18n();
+  const name = mark ? `${label} · ${t(MARK_KEY[mark])}` : label;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" {...button} aria-label={name} aria-pressed={pressed} className={cn(BUTTON_CLASS, pressed && PRESSED_CLASS, className)}>
+          {children}
+          {mark ? <MarkDot mark={mark} className={CORNER_CLASS} /> : null}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side={side} sideOffset={4}>{name}</TooltipContent>
+    </Tooltip>
+  );
+};
+
+const useShownProjectId = (entries: readonly SwitcherProject[]): string | null => {
+  const chosen = useSessionDisplayStore((state) => state.switcherProjectId);
+  return entries.some((entry) => entry.project.id === chosen) ? chosen : null;
+};
+
+const ProjectButton: React.FC<{ entry: SwitcherProject; pressed: boolean; side: 'bottom' | 'right' }> = ({ entry, pressed, side }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.project.id, transition: ROW_SORT_TRANSITION });
+  return (
+    <SwitcherButton
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      role={undefined}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={isDragging ? 'z-10 cursor-grabbing' : undefined}
+      label={entry.label}
+      pressed={pressed}
+      mark={entry.mark}
+      side={side}
+      onClick={() => showProject(pressed ? null : entry.project.id)}
+    >
+      <ProjectGlyph entry={entry} />
+    </SwitcherButton>
+  );
+};
+
+const AllProjectsButton: React.FC<{ pressed: boolean; side: 'bottom' | 'right' }> = ({ pressed, side }) => {
+  const { t } = useI18n();
+  return (
+    <SwitcherButton label={t('sessions.sidebar.header.projectDisplay.all')} pressed={pressed} side={side} onClick={() => showProject(null)}>
+      <Icon name="apps" className="size-4" />
+    </SwitcherButton>
+  );
+};
+
+const moveProject = ({ active, over }: DragEndEvent): void => {
+  if (!over || active.id === over.id) return;
+  const { projects, reorderProjects } = useProjectsStore.getState();
+  const from = projects.findIndex((project) => project.id === active.id);
+  const to = projects.findIndex((project) => project.id === over.id);
+  if (from >= 0 && to >= 0) reorderProjects(from, to);
+};
+
+const keepInRow: Modifier = ({ transform }) => ({ ...transform, y: 0 });
+const ROW_MODIFIERS = [keepInRow];
+const STRIP_MODIFIERS = [keepRowInList];
+
+const strongestMark = (entries: readonly SwitcherProject[]): ProjectMark | undefined => (
+  (['needs', 'failed', 'running', 'unread'] as const).find((mark) => entries.some((entry) => entry.mark === mark))
+);
+
+const MoreProjects: React.FC<{ entries: readonly SwitcherProject[]; shownProjectId: string | null }> = ({ entries, shownProjectId }) => {
+  const { t } = useI18n();
+  const current = entries.find((entry) => entry.project.id === shownProjectId);
+  const mark = strongestMark(entries);
+  const label = current?.label ?? t('sessions.sidebar.switcher.more');
+  const name = mark ? `${label} · ${t(MARK_KEY[mark])}` : label;
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label={name} className={cn(BUTTON_CLASS, current && PRESSED_CLASS)}>
+              {current ? <ProjectGlyph entry={current} /> : <Icon name="more" className="size-4" />}
+              {mark ? <MarkDot mark={mark} className={CORNER_CLASS} /> : null}
+            </button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={4}>{name}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" className="max-h-[min(360px,var(--available-height))] w-60 overflow-y-auto">
+        {entries.map((entry) => (
+          <DropdownMenuItem key={entry.project.id} onClick={() => showProject(entry.project.id)} className="flex items-center gap-2">
+            <span className="inline-flex size-[18px] shrink-0 items-center justify-center"><ProjectGlyph entry={entry} /></span>
+            <span className="min-w-0 flex-1 truncate" dir="auto">{entry.label}</span>
+            {entry.mark ? <><MarkDot mark={entry.mark} /><span className="sr-only">{t(MARK_KEY[entry.mark])}</span></> : null}
+            {entry.project.id === shownProjectId ? <Icon name="check" className="size-4 shrink-0" /> : null}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
+export const ProjectSwitcherRow: React.FC = () => {
+  const { t } = useI18n();
+  const entries = useSwitcherProjects();
+  const quietProjectIds = useProjectSwitcherStore((state) => state.status.quietProjectIds);
+  const shownProjectId = useShownProjectId(entries);
+  const focused = useSidebarSectionsUiStore((state) => state.focus !== null);
+  const sensors = useRowDragSensors();
+  const rowRef = React.useRef<HTMLDivElement | null>(null);
+  const [width, setWidth] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const measure = (): void => setWidth(row.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+  const { shown, rest } = splitSwitcherRow(entries, quietProjectIds, width);
+  return (
+    <div className="shrink-0 px-2.5 pb-1">
+      <div ref={rowRef} role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="flex h-7 gap-0.5 overflow-hidden">
+        <AllProjectsButton pressed={shownProjectId === null && !focused} side="bottom" />
+        <DndContext sensors={sensors} modifiers={ROW_MODIFIERS} onDragEnd={moveProject}>
+          <SortableContext items={shown.map((entry) => entry.project.id)} strategy={rectSortingStrategy}>
+            {shown.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === shownProjectId && !focused} side="bottom" />)}
+          </SortableContext>
+        </DndContext>
+        {rest.length > 0 ? <MoreProjects entries={rest} shownProjectId={focused ? null : shownProjectId} /> : null}
+      </div>
+    </div>
+  );
+};
+
+export const ProjectSwitcherStrip: React.FC<{ footer: React.ReactNode }> = ({ footer }) => {
+  const { t } = useI18n();
+  const entries = useSwitcherProjects();
+  const shownProjectId = useShownProjectId(entries);
+  const focused = useSidebarSectionsUiStore((state) => state.focus !== null);
+  const sensors = useRowDragSensors();
+  const pages = useSwitcherPages(true).global;
+  return (
+    <div className="flex w-11 shrink-0 flex-col items-center gap-3 bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] py-2">
+      {pages.length > 0 ? (
+        <div className="flex shrink-0 flex-col gap-0.5">
+          {pages.map((page) => (
+            <SwitcherButton key={page.id} label={page.label} pressed={page.open} side="right" onClick={page.toggle}>
+              <GuestIcon icon={page.icon} iconSrc={page.iconSrc ?? undefined} className="size-4" />
+            </SwitcherButton>
+          ))}
+        </div>
+      ) : null}
+      <div role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto py-0.5 [scrollbar-width:none]">
+        <AllProjectsButton pressed={shownProjectId === null && !focused} side="right" />
+        <DndContext sensors={sensors} modifiers={STRIP_MODIFIERS} onDragEnd={moveProject}>
+          <SortableContext items={entries.map((entry) => entry.project.id)} strategy={verticalListSortingStrategy}>
+            {entries.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === shownProjectId && !focused} side="right" />)}
+          </SortableContext>
+        </DndContext>
+      </div>
+      <div className="flex shrink-0 flex-col items-center gap-0.5">{footer}</div>
+    </div>
+  );
+};
+
+/** Pages that belong to no project, over the search field in the row layout. */
+export const SwitcherGlobalPages: React.FC = () => {
+  const pages = useSwitcherPages(true).global;
+  if (pages.length === 0) return null;
+  return (
+    <div className="mb-1 shrink-0 border-b border-border/60 px-2.5 pb-1.5">
+      {pages.map((page) => <SidebarPageRow key={page.id} page={page} />)}
+    </div>
+  );
+};
+
+export const SwitcherFocusButtons: React.FC = () => {
+  const { t } = useI18n();
+  const focus = useSidebarSectionsUiStore((state) => state.focus?.filter ?? null);
+  const needs = useProjectSwitcherStore((state) => state.status.needs.length);
+  const running = useProjectSwitcherStore((state) => state.status.running);
+  const button = (filter: 'needs' | 'running', label: string, count: number) => (
+    <button
+      type="button"
+      aria-pressed={focus === filter}
+      onClick={() => (focus === filter ? clearSidebarFocus() : focusSidebarSection(filter))}
+      className={cn(
+        'inline-flex h-6 min-w-0 items-center gap-1.5 rounded-md px-1.5 typography-meta text-muted-foreground hover:text-foreground oc-control-focus outline-none',
+        focus === filter && PRESSED_CLASS,
+      )}
+    >
+      <Icon
+        name={filter === 'needs' ? 'question' : 'record-circle'}
+        className={cn('size-3.5 shrink-0', count > 0 && (filter === 'needs' ? 'text-[var(--status-warning)]' : 'text-[var(--status-info)]'))}
+      />
+      <span className="truncate">{label}</span>
+      <span className="tabular-nums">{count}</span>
+    </button>
+  );
+  return (
+    <div className="flex shrink-0 gap-0.5 px-2.5 pb-1">
+      {button('needs', t('sessions.sidebar.switcher.needsYou'), needs)}
+      {button('running', t('sessions.sidebar.sections.state.running'), running)}
+    </div>
+  );
+};

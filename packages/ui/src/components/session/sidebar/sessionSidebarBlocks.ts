@@ -11,11 +11,43 @@ export type SessionSidebarBlock =
   | { kind: 'work' }
   | { kind: 'custom'; id: string; name: string; entries: readonly SessionSidebarWorkEntry[]; hideWhenEmpty: boolean; preview: boolean; pending?: 'loading' | 'failed' }
   | SessionSidebarProjectGroup
-  | { kind: 'projects'; excludedProjectIds?: ReadonlySet<string> };
+  | { kind: 'projects'; excludedProjectIds?: ReadonlySet<string> }
+  | { kind: 'quiet-projects'; name: string; projectIds: ReadonlySet<string> };
 
 export type SessionSidebarProjectGroup = { kind: 'project-group'; id: string; name: string; projectIds: readonly string[]; hideWhenEmpty: boolean; preview: boolean };
 
 type SessionSidebarComputer = { kind: 'computer'; nodeId: string | null; name: string };
+
+/** Lists projects by last use inside every group, with the quiet ones under a caption of their own at the end. */
+export const arrangeProjectsByUse = (
+  blocks: readonly SessionSidebarBlock[],
+  orderedProjectIds: readonly string[],
+  quiet: { name: string; projectIds: ReadonlySet<string> },
+): readonly SessionSidebarBlock[] => {
+  if (!blocks.some((block) => block.kind === 'projects')) return blocks;
+  const arranged = blocks.map((block): SessionSidebarBlock => {
+    if (block.kind === 'project-group') {
+      const members = new Set(block.projectIds);
+      const projectIds = orderedProjectIds.filter((id) => members.has(id) && !quiet.projectIds.has(id));
+      return { ...block, projectIds, hideWhenEmpty: block.hideWhenEmpty || members.size > 0 };
+    }
+    return block.kind === 'projects'
+      ? { ...block, excludedProjectIds: new Set([...(block.excludedProjectIds ?? []), ...quiet.projectIds]) }
+      : block;
+  });
+  const machines = arranged.findIndex((block) => block.kind === 'computer' && block.nodeId !== null);
+  const own = machines < 0 ? arranged : arranged.slice(0, machines);
+  const afterProjects = own.reduce((after, block, index) => (block.kind === 'project-group' || block.kind === 'projects' ? index + 1 : after), 0);
+  arranged.splice(afterProjects, 0, { kind: 'quiet-projects', ...quiet });
+  return arranged;
+};
+
+/** The one project the switcher shows, with the pins of every project after it. */
+export const arrangeForOneProject = (blocks: readonly SessionSidebarBlock[]): readonly SessionSidebarBlock[] => {
+  const projects = blocks.filter((block) => block.kind === 'projects');
+  if (projects.length === 0) return blocks;
+  return [...projects, ...blocks.filter((block) => block.kind === 'pinned' || block.kind === 'custom')];
+};
 
 export const sidebarComputerKey = (nodeId: string | null): `computer:${string}` => `computer:${nodeId ?? 'hub'}`;
 

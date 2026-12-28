@@ -11,6 +11,7 @@ import {
   sidebarPageIdsSchema,
   sidebarPinListsSchema,
   sidebarSectionsSchema,
+  type ProjectSwitcher,
   type SidebarPinList,
   type SidebarSectionEntry,
 } from '@/lib/sidebarSections';
@@ -22,6 +23,10 @@ type ListSessionGrouping = 'project' | 'time';
 type ProjectDisplayMode = 'all' | 'single';
 
 type SessionDisplayStore = {
+  projectSwitcher: ProjectSwitcher;
+  setProjectSwitcher: (switcher: ProjectSwitcher) => void;
+  switcherProjectId: string | null;
+  setSwitcherProjectId: (projectId: string | null) => void;
   projectDisplayMode: ProjectDisplayMode;
   singleProjectId: string | null;
   setProjectDisplayMode: (mode: ProjectDisplayMode) => void;
@@ -118,20 +123,39 @@ export const migrateSessionDisplayState = (
   return state;
 };
 
+/** The switcher is for the desktop layout: VS Code and the phone keep their own lists. */
+export const resolveProjectSwitcher = ({ projectSwitcher }: Pick<SessionDisplayStore, 'projectSwitcher'>): ProjectSwitcher => {
+  const surface = getSettingsSurface();
+  return surface === 'desktop' || surface === 'web' ? projectSwitcher : 'off';
+};
+
+const isSwitcherOn = (state: Pick<SessionDisplayStore, 'projectSwitcher'>): boolean => resolveProjectSwitcher(state) !== 'off';
+
+// The switcher groups by project, shows them all and sorts by last use, whatever the settings it hides say.
 export const resolveSidebarGrouping = (
-  state: Pick<SessionDisplayStore, 'sidebarGrouping' | 'sidebarViewMode' | 'listSessionGrouping'>,
-): ListSessionGrouping => state.sidebarGrouping
-  ?? (state.sidebarViewMode === 'timeline' && state.listSessionGrouping === 'time' ? 'time' : 'project');
+  state: Pick<SessionDisplayStore, 'projectSwitcher' | 'sidebarGrouping' | 'sidebarViewMode' | 'listSessionGrouping'>,
+): ListSessionGrouping => {
+  if (isSwitcherOn(state)) return 'project';
+  return state.sidebarGrouping ?? (state.sidebarViewMode === 'timeline' && state.listSessionGrouping === 'time' ? 'time' : 'project');
+};
+
+export const resolveProjectSortOrder = (state: Pick<SessionDisplayStore, 'projectSwitcher' | 'projectSortOrder'>): ProjectSortOrder => (
+  isSwitcherOn(state) ? 'recent' : state.projectSortOrder
+);
 
 export const isSplitByComputer = (
-  state: Pick<SessionDisplayStore, 'splitByComputer' | 'projectDisplayMode' | 'sidebarGrouping' | 'sidebarViewMode' | 'listSessionGrouping'>,
-): boolean => state.splitByComputer && (state.projectDisplayMode === 'all' || isCapacitorApp()) && resolveSidebarGrouping(state) === 'project';
+  state: Pick<SessionDisplayStore, 'projectSwitcher' | 'splitByComputer' | 'projectDisplayMode' | 'sidebarGrouping' | 'sidebarViewMode' | 'listSessionGrouping'>,
+): boolean => state.splitByComputer && (state.projectDisplayMode === 'all' || isSwitcherOn(state) || isCapacitorApp()) && resolveSidebarGrouping(state) === 'project';
 
 export const useSessionDisplayStore = create<SessionDisplayStore>()(
   persist(
     (set) => ({
       animatedActivityIndicators: false,
       setAnimatedActivityIndicators: (enabled) => set({ animatedActivityIndicators: enabled }),
+      projectSwitcher: 'row',
+      setProjectSwitcher: (switcher) => set({ projectSwitcher: switcher }),
+      switcherProjectId: null,
+      setSwitcherProjectId: (projectId) => set({ switcherProjectId: projectId }),
       projectDisplayMode: 'all',
       singleProjectId: null,
       setProjectDisplayMode: (mode) => set({ projectDisplayMode: mode }),

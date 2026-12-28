@@ -48,9 +48,10 @@ import { sessionDetailedRowPaddingLeft, sessionTreeTextInset } from '../sessions
 import { FolderFailureText } from '../list/FolderFailureText';
 import { SessionSidebarActivityHeader, SessionSidebarCaption, SessionSidebarComputerHeading, SessionSidebarDateHeading } from '../sessionSidebarHeaderPresentation';
 import { ACTIVITY_TITLE_KEY, isBuiltinActivityKey } from '../sessionSidebarActivityLabels';
-import { useSidebarPages } from '../pages/useSidebarPages';
+import { useSidebarPages, useSwitcherPages } from '../pages/useSidebarPages';
 import { SidebarPageRow } from '../pages/SidebarPageRow';
-import { isPinnedZoneRowKey, resolveSessionSidebarStickyHeader, type SessionSidebarRow, type SessionSidebarRowModel } from '../sessionSidebarRowModel';
+import { ATTENTION_FOCUS_SECTION_ID } from '@/lib/sidebarSections';
+import { isPinnedZoneRowKey, resolveSessionSidebarStickyHeader, sidebarSectionActivityKey, type SessionSidebarRow, type SessionSidebarRowModel } from '../sessionSidebarRowModel';
 import { SortableProjectItem } from './sortableItems';
 import { WorktreeWorkRow } from '../works/WorktreeWorkRow';
 import { RemoteSessionRow } from '../sessions/RemoteSessionRow';
@@ -125,6 +126,8 @@ export type SessionProjectScrollerView = {
   alwaysShowActions: boolean;
   isVSCode: boolean;
   projectSortOrder: ProjectSortOrder;
+  /** The project switcher is on: projects list by last use in every group, so none can be dragged. */
+  projectsByUse?: boolean;
 };
 
 export type SessionProjectScrollerActions = {
@@ -147,6 +150,7 @@ export type SessionProjectListProps = { model: SessionProjectScrollerModel; view
 const FLAT_TEXT_INSET_PX = 10;
 
 const PROJECTS_SORT_GROUP = 'projects';
+const FOCUS_ACTIVITY_KEY = sidebarSectionActivityKey(ATTENTION_FOCUS_SECTION_ID);
 const ROW_DRAG_MODIFIERS = [keepRowInList];
 const ROW_DRAG_MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
 
@@ -198,6 +202,21 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     scrollContainerRef.current = element;
     setScrollElement(element);
   }, []);
+
+  const switcherView = React.useMemo(() => {
+    if (!view.projectsByUse) return null;
+    const { rows } = model.rowModel;
+    if (rows.some((row) => row.kind === 'activity-header' && row.activityKey === FOCUS_ACTIVITY_KEY)) return 'focus';
+    const shown = model.singleProjectMode ? rows.find((row) => row.kind === 'project-header') : undefined;
+    return shown?.kind === 'project-header' ? `project:${shown.section.project.id}` : 'all';
+  }, [model.rowModel, model.singleProjectMode, view.projectsByUse]);
+  const shownSwitcherViewRef = React.useRef(switcherView);
+  // Runs after the rows kept their own scroll anchor, so another project or All opens at its top.
+  React.useLayoutEffect(() => {
+    if (shownSwitcherViewRef.current === switcherView) return;
+    shownSwitcherViewRef.current = switcherView;
+    if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0;
+  }, [switcherView]);
 
   const projectPickerProjects = React.useMemo(() => model.projectSections.map((section) => section.project), [model.projectSections]);
   const orderedPickerProjects = useProjectsInSidebarOrder(projectPickerProjects, model.singleProjectMode);
@@ -350,12 +369,20 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     </div>;
   }, [childStores, resumeFolder, t]);
 
-  const listsPages = React.useMemo(() => model.rowModel.rows.some((row) => row.kind === 'page'), [model.rowModel.rows]);
+  const { project: projectPages } = useSwitcherPages(view.projectsByUse === true);
+  const listsPages = React.useMemo(() => model.rowModel.rows.some((row) => row.kind === 'page' && row.projectId === undefined), [model.rowModel.rows]);
   const sidebarPages = useSidebarPages(listsPages);
   const pageById = React.useMemo(() => new Map(sidebarPages.map((page) => [page.id, page])), [sidebarPages]);
 
   const renderRow = React.useCallback((row: SessionSidebarRow): React.ReactNode => {
     if (row.kind === 'page') {
+      const { projectId } = row;
+      if (projectId !== undefined) {
+        const projectPage = projectPages.find((entry) => entry.id === row.pageId);
+        return projectPage
+          ? <SidebarPageRow page={{ ...projectPage, iconSrc: null, open: row.open, toggle: () => projectPage.toggleFor(projectId), shortcut: null }} />
+          : null;
+      }
       const page = pageById.get(row.pageId);
       return page ? <SidebarPageRow page={page} /> : null;
     }
@@ -393,7 +420,8 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       return <SortableProjectItem
         id={project.id}
         sortGroup={sortGroup}
-        disabled={model.singleProjectMode || model.state.editingId !== null || row.underMachine
+        pages={registered && !model.singleProjectMode && !view.alwaysShowActions ? projectPages.filter((page) => page.id !== 'stats') : undefined}
+        disabled={model.singleProjectMode || view.projectsByUse || model.state.editingId !== null || row.underMachine
           || (sortGroup === PROJECTS_SORT_GROUP && (!registered || view.projectSortOrder !== 'manual'))}
         projectLabel={label}
         projectDescription={formatPathForDisplay(machinePathOf(project.normalizedPath), view.homeDirectory)}
@@ -616,7 +644,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     return <div className="py-1 text-start typography-micro text-muted-foreground" style={{ paddingInlineStart: rowTextInset }}>
       {row.emptyKind === 'section' ? t('sessions.sidebar.sections.empty') : row.emptyKind === 'section-loading' ? t('sessions.sidebar.group.empty.loadingSessions') : row.emptyKind === 'section-failed' ? t('sessions.sidebar.group.empty.loadFailed') : t('sessions.sidebar.group.empty.noArchivedSessions')}
     </div>;
-  }, [actions, deleteFolder, fileManager, files, model, openProjectFolder, openProjectOnBoard, pageById, projectPickerOptions, projectSortGroupById, renameFolder, renderStatus, requestArchiveAll, showDeletionDialog, sortableSection, spacesPageAvailable, t, toggleFolderCollapse, view]);
+  }, [actions, deleteFolder, fileManager, files, model, openProjectFolder, openProjectOnBoard, pageById, projectPages, projectPickerOptions, projectSortGroupById, renameFolder, renderStatus, requestArchiveAll, showDeletionDialog, sortableSection, spacesPageAvailable, t, toggleFolderCollapse, view]);
 
   const sortableIds = React.useMemo(() => {
     const projects: string[] = [];

@@ -95,6 +95,38 @@ const args = (sections: ProjectSection[]): SessionSidebarRowModelArgs => ({
 });
 
 describe('buildSessionSidebarRowModel', () => {
+  test('a folded project keeps its live sessions in view, except those shown in Pinned', () => {
+    const input = args([project([group([node('live'), node('settled'), node('pinned')])])]);
+    input.collapsedProjects = new Set(['project-a']);
+    input.liveRootIds = new Set(['live', 'pinned']);
+    input.movedSessionIds = new Set(['pinned']);
+    const shown = () => buildSessionSidebarRowModel(input).rows.flatMap((row) => (row.kind === 'session' ? [row.node.session.id] : []));
+    expect(shown()).toEqual(['live']);
+    input.liveRootIds = undefined;
+    expect(shown()).toEqual([]);
+  });
+
+  test('quiet projects start folded and open from their caption', () => {
+    const input = args([project([group([node('old')])])]);
+    const quiet = { kind: 'quiet-projects' as const, name: 'Quiet', projectIds: new Set(['project-a']) };
+    input.blocks = [{ kind: 'projects', excludedProjectIds: quiet.projectIds }, quiet];
+    const kinds = () => buildSessionSidebarRowModel(input).rows.map((row) => row.kind);
+    expect(kinds()).toEqual(['caption']);
+    input.collapsedActivities = new Set(['quiet-projects']);
+    expect(kinds()).toEqual(['caption', 'project-header', 'session']);
+  });
+
+  test('the one shown project lists its pages over its sessions', () => {
+    const input = args([project([group([node('a')])])]);
+    input.singleProjectMode = true;
+    input.singleProjectId = 'project-a';
+    input.projectPages = [{ id: 'archive', open: true }];
+    input.blocks = [{ kind: 'projects' }];
+    const rows = buildSessionSidebarRowModel(input).rows;
+    expect(rows.map((row) => row.kind)).toEqual(['project-header', 'page', 'session']);
+    expect(rows[1]).toMatchObject({ pageId: 'archive', projectId: 'project-a', open: true });
+  });
+
   test('Sessions keeps space and machine worktree rows grouped, including machine pins', () => {
     const space = group([node('space-root')], {
       id: 'space:one', isMain: false, directory: '/spaces/one',

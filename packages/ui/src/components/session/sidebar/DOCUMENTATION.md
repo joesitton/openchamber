@@ -1070,6 +1070,50 @@ the same Mark all as read.
   project's list while it is made or runs, and closes it otherwise (see
   Spaces). Search leaves it out.
 
+### Project switcher
+
+`projectSwitcher` (`useSessionDisplayStore`, `row` by default, `strip` or
+`off`) puts the projects' icons under the search field or in a strip beside the
+list (`switcher/ProjectSwitcher.tsx`). It is for the desktop layout only: VS
+Code and the phone read it as `off` (`resolveProjectSwitcher`). `off` is the
+list the rest of this file describes, and turning it off ends a Needs you or
+Running filter. With it on:
+
+- Each session has one place. Pinned and the sections with a Pins condition
+  take their works out of the projects, whatever "Also in projects" says, and
+  In work and the user's other sections by time are left out (`oneHome` in
+  `resolveVisibleSidebarSections`). A worktree whose sessions all moved to
+  another section leaves its project too, unless it holds a draft
+  (`collectEmptiedWorktrees`).
+- Projects list by last use inside every group, and those with no activity for
+  a week and nothing live fold under Quiet projects (`arrangeProjectsByUse`).
+  The open session's project is never quiet, no project is before the session
+  list has loaded, and the quiet set holds while the pointer is on the list.
+  A folded project still lists its waiting, running and unread sessions, and
+  the open one.
+  Grouping, sorting and project display leave the display menu, and their
+  shortcuts do nothing. Their stored values wait for `off`: read them through
+  `resolveSidebarGrouping`, `resolveProjectSortOrder` and `isSplitByComputer`.
+- Customize sections leaves out what has no effect: sections by time, In work
+  and the "Also in" chips, with a line that says they return.
+- A project without an icon gets two letters on a tinted tile, in its own color
+  or one kept per project (`projectLetters`, `projectTileColors`).
+- An icon filters the list to its project, with that project's pages over its
+  sessions and the pins of every project after them (`arrangeForOneProject`).
+  Pressing it again, or All, shows everything. The choice is kept in
+  `switcherProjectId`; opening a session of another project does not change it.
+  Another project, All or a focus opens at its top (`switcherView` in
+  `SessionProjectScroller`).
+- Issues and PRs, Scheduled tasks, Archive and Stats belong to a project and
+  open set to it (`useSwitcherPages`, `pageProject` in `useUIStore`). The other
+  pages stand above the search field, or at the top of the strip.
+- Needs you and Running count top-level sessions across all projects and list
+  only those when pressed. `next_waiting_session` goes round the first set.
+- In the Files view the row stands above the tree, and an icon moves the tree
+  to that project's folder (`filesProjectId`) until another session opens.
+- The strip carries Settings and the instance switcher at its foot, and an
+  available update is a dot on Settings.
+
 ### Day headings in the list by time
 
 The `timeline` zone heads each day it lists with a `date-header` row: Today,
@@ -1522,7 +1566,8 @@ activity zone between Chats and In work. It lists pinned top-level, unarchived s
 A pinned work stays in its project or folder, and a pinned Chat stays in Chats,
 in the list by time too, unless the user turns "Also in projects" off on
 Pinned (`keepPinnedInPlace`, on by default); then it is listed in Pinned only
-and leaves its project or Chats (`movedSessionIds`, `movedGroupKeys`). Turned off,
+and leaves its project or Chats (`movedSessionIds`, `movedGroupKeys`), as it
+always does with the project switcher on (see "Project switcher"). Turned off,
 the zone leaves pinned sessions in their projects.
 
 Unless "Also in work" on Pinned is on (`pinnedInWork`,

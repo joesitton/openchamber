@@ -55,6 +55,8 @@ const DEFAULT_BLOCKS: readonly SessionSidebarBlock[] = [{ kind: 'chats' }, { kin
 export const SIDEBAR_ACTIVITY_KEYS: readonly SessionSidebarActivityKey[] = ['pages', 'chats', 'pinned', 'work', 'timeline'];
 export const isPinnedZoneRowKey = (rowKey: string): boolean => /^activity:(?:section:[^/:]+\/)?pinned:/.test(rowKey);
 export const PROJECTS_CAPTION_COLLAPSE_KEY = 'projects';
+/** Quiet projects start folded, so this key in the collapsed set means the user opened them. */
+export const QUIET_PROJECTS_KEY = 'quiet-projects';
 
 export type SessionSidebarRenderContext = 'project' | 'timeline-mixed' | 'mixed-compact' | 'tree-chat';
 
@@ -90,7 +92,7 @@ type RowBase = { key: string; estimateSize: number; underMachine?: true; treeGui
 export type SessionSidebarRow =
   | (RowBase & { kind: 'activity-header'; activityKey: SessionSidebarActivityKey; collapsed: boolean; label?: string; preview?: boolean; loading?: boolean; collapsedNodes?: readonly SessionNode[] })
   | (RowBase & { kind: 'project-header'; section: ProjectSection; collapsed: boolean; collapsedNodes?: readonly SessionNode[] })
-  | (RowBase & { kind: 'caption'; caption: 'projects' | `section:${string}` | `computer:${string}`; collapsed: boolean; label?: string; preview?: boolean; computer?: { nodeId: string | null }; collapsedNodes?: readonly SessionNode[] })
+  | (RowBase & { kind: 'caption'; caption: 'projects' | typeof QUIET_PROJECTS_KEY | `section:${string}` | `computer:${string}`; collapsed: boolean; label?: string; preview?: boolean; computer?: { nodeId: string | null }; collapsedNodes?: readonly SessionNode[] })
   | (RowBase & { kind: 'date-header'; day: TimelineDay | null; detailed: boolean })
   | (RowBase & { kind: 'group-header'; group: SessionGroup; groupKey: string; projectId: string | null; collapsed: boolean; empty: boolean; allSessions: readonly Session[]; depth: number; mixed: boolean; detailed: boolean })
   | (RowBase & { kind: 'folder-header'; depth: number; group: SessionGroup; folder: SessionFolder; displayName: string; scopeKey: string; scopeDirectory: string | null; ownerKey: string | null; nodes: readonly SessionNode[]; activityNodes: readonly SessionNode[]; projectId: string | null; archived: boolean; collapsed: boolean; empty: boolean; deleteSessions: readonly Session[]; subFolderCount: number; memberCount: number; dropEnabled: boolean; mixed: boolean })
@@ -101,7 +103,7 @@ export type SessionSidebarRow =
   | (RowBase & { kind: 'empty'; emptyKind: 'sidebar' | 'search' | 'archived' | 'section' | 'section-loading' | 'section-failed'; depth?: number })
   | (RowBase & { kind: 'status'; status: SessionSidebarGroupStatus; group: SessionGroup; groupKey: string; depth?: number; flat?: boolean; detailed?: boolean })
   | (RowBase & { kind: 'show-control'; more: boolean; fewer: boolean; hiddenNodes: SessionNode[]; containerKey: string; currentCount: number; requestedCount: number; increment: number; depth?: number; flat?: boolean; detailed?: boolean })
-  | (RowBase & { kind: 'page'; pageId: string; open: boolean })
+  | (RowBase & { kind: 'page'; pageId: string; open: boolean; projectId?: string })
   | (RowBase & { kind: 'search-result'; result: ConversationResult; context: ConversationResultContext })
   | (RowBase & { kind: 'search-archived-caption' })
   | (RowBase & { kind: 'search-show-more'; section: SearchResultSection; hidden: number })
@@ -186,6 +188,10 @@ export type SessionSidebarRowModelArgs = {
   openNestedSessionId?: string | null;
   runIndex?: MultiRunIndex;
   blocks?: readonly SessionSidebarBlock[];
+  /** Top-level sessions a folded project still lists. */
+  liveRootIds?: ReadonlySet<string>;
+  /** Pages listed under the one project the sidebar shows. */
+  projectPages?: readonly { id: string; open: boolean }[];
 };
 
 export const sessionExpansionKey = (renderContext: SessionSidebarRenderContext, archived: boolean, sessionId: string): string => (
@@ -951,46 +957,94 @@ export const buildSessionSidebarRowModel = (args: SessionSidebarRowModelArgs): S
     return worktreesByMemberId;
   };
 
+  const appendLiveSessions = (section: ProjectSection, liveRootIds: ReadonlySet<string>): void => {
+    const projectId = section.project.id;
+    for (const group of section.groups) {
+      const groupKey = `${projectId}:${group.id}`;
+      if (group.isArchivedBucket || movedGroupKeys.has(groupKey)) continue;
+      const nodes = group.sessions.filter((node) => liveRootIds.has(node.session.id) && !isMovedToZone(node.session.id));
+      if (nodes.length === 0) continue;
+      const indexed = indexNodes(nodes);
+      const selectionPoolOffset = selectionDescendantIds.length;
+      selectionDescendantIds.push(...indexed.preorderIds);
+      const detailedWorks = args.detailedZoneRows === true;
+      appendSessions({
+        nodes, containerKey: groupKey, projectId, groupDirectory: group.directory, selectionScopeKey: getGroupFolderOwnerKey(projectId, group),
+        archived: false, renderContext: 'project', indexedNodes: indexed, selectionPoolOffset, detailedRoots: detailedWorks,
+        ...resolveGroupSecondaryMetaOptions({ group, detailedWorks, sessionById, sessionOwnerById: args.sessionOwnerById, machineNodes: args.machineNodes }),
+      });
+    }
+  };
+
   const appendProjectSections = (
     projectSections: readonly ProjectSection[],
     caption: { key: 'projects' | `section:${string}`; label?: string; preview?: boolean; always: boolean },
   ): void => {
+    if (appendProjectsCaption(projectSections, caption)) return;
+    for (const section of projectSections) appendProjectSection(section);
+  };
+
+  /** Adds the caption over a list of projects and says whether the list under it is folded or empty. */
+  const appendProjectsCaption = (
+    projectSections: readonly ProjectSection[],
+    caption: { key: 'projects' | `section:${string}`; label?: string; preview?: boolean; always: boolean },
+  ): boolean => {
     const captionHidden = !caption.always && (!args.projectsCaption || args.singleProjectMode || args.showOnlyMainWorkspace || (rows.length === 0 && !args.projectsCaptionAtTop && projectSections.length > 0));
     if (caption.always && projectSections.length === 0) {
       push({ kind: 'caption', key: `caption:${caption.key}`, estimateSize: SECTION_HEADER_ESTIMATE, caption: caption.key, collapsed: false, label: caption.label, preview: caption.preview });
       push({ kind: 'empty', key: `caption:${caption.key}:empty`, estimateSize: STATUS_ESTIMATE, emptyKind: 'section' });
-      return;
+      return true;
     }
     if (!captionHidden && sections.length > 0) {
       const collapseKey = caption.key === 'projects' ? PROJECTS_CAPTION_COLLAPSE_KEY : caption.key;
       const captionCollapsed = args.collapsedActivities.has(collapseKey);
       push({ kind: 'caption', key: `caption:${caption.key}`, estimateSize: SECTION_HEADER_ESTIMATE, caption: caption.key, collapsed: captionCollapsed, label: caption.label, preview: caption.preview, collapsedNodes: captionCollapsed ? projectSections.flatMap((section) => collectGroupActivityNodes(section.groups, { projectId: section.project.id, movedSessionIds, movedGroupKeys })) : undefined });
-      if (captionCollapsed) return;
+      if (captionCollapsed) return true;
     }
-    for (const section of projectSections) {
-      const descriptors = buildGroupRenderDescriptors(section, { mainWorkspaceOnly: args.showOnlyMainWorkspace });
-      const projectCollapsed = !args.singleProjectMode && !args.showOnlyMainWorkspace && args.collapsedProjects.has(section.project.id);
-      if (!args.showOnlyMainWorkspace) {
-        const rowIndex = rows.length;
-        push({ kind: 'project-header', key: `project:${section.project.id}:header`, estimateSize: SECTION_HEADER_ESTIMATE, section, collapsed: projectCollapsed, collapsedNodes: projectCollapsed ? collectGroupActivityNodes(section.groups, { projectId: section.project.id, movedSessionIds, movedGroupKeys }) : undefined });
-        stickyHeaders.push(Object.freeze({ rowIndex, kind: 'project', id: section.project.id }));
-      }
-      if (projectCollapsed) continue;
-      const worktreesByMemberId = collectFiledWorktrees(descriptors);
-      const filedGroupKeys = new Set([...worktreesByMemberId.values()].map((entry) => entry.groupKey));
-      const hasRootGroup = descriptors.some((descriptor) => descriptor.group.isMain);
-      const listedWorktrees = hasRootGroup ? descriptors
-        .filter((descriptor) => isGroupWork(descriptor.group)
-          && !movedGroupKeys.has(descriptor.groupKey) && !filedGroupKeys.has(descriptor.groupKey))
-        .map((descriptor): WorktreeInFolder => ({ group: descriptor.group, groupKey: descriptor.groupKey })) : [];
-      const listedGroupKeys = new Set(listedWorktrees.map((entry) => entry.groupKey));
-      const worktreeLists = splitSessionWorktrees(listedWorktrees, args.sessionRows);
-      for (const descriptor of descriptors) {
-        if (movedGroupKeys.has(descriptor.groupKey) || filedGroupKeys.has(descriptor.groupKey) || listedGroupKeys.has(descriptor.groupKey)) continue;
-        appendGroup(descriptor.group, descriptor.groupKey, descriptor.projectId, descriptor.hideGroupLabel, undefined, PROJECT_PLACEMENT,
-          descriptor.group.isMain ? worktreesByMemberId : undefined, descriptor.group.isMain ? worktreeLists.grouped : undefined, descriptor.group.isMain ? worktreeLists.ungrouped : undefined);
+    return false;
+  };
+
+  const appendProjectSection = (section: ProjectSection): void => {
+    const projectId = section.project.id;
+    const descriptors = buildGroupRenderDescriptors(section, { mainWorkspaceOnly: args.showOnlyMainWorkspace });
+    const projectCollapsed = !args.singleProjectMode && !args.showOnlyMainWorkspace && args.collapsedProjects.has(projectId);
+    if (!args.showOnlyMainWorkspace) {
+      const rowIndex = rows.length;
+      push({ kind: 'project-header', key: `project:${projectId}:header`, estimateSize: SECTION_HEADER_ESTIMATE, section, collapsed: projectCollapsed, collapsedNodes: projectCollapsed && !args.liveRootIds ? collectGroupActivityNodes(section.groups, { projectId, movedSessionIds, movedGroupKeys }) : undefined });
+      stickyHeaders.push(Object.freeze({ rowIndex, kind: 'project', id: projectId }));
+    }
+    if (projectCollapsed) {
+      if (args.liveRootIds) appendLiveSessions(section, args.liveRootIds);
+      return;
+    }
+    if (args.singleProjectMode) {
+      for (const page of args.projectPages ?? []) {
+        push({ kind: 'page', key: `page:${projectId}:${page.id}`, estimateSize: SESSION_ESTIMATE, pageId: page.id, open: page.open, projectId });
       }
     }
+    const worktreesByMemberId = collectFiledWorktrees(descriptors);
+    const filedGroupKeys = new Set([...worktreesByMemberId.values()].map((entry) => entry.groupKey));
+    const hasRootGroup = descriptors.some((descriptor) => descriptor.group.isMain);
+    const listedWorktrees = hasRootGroup ? descriptors
+      .filter((descriptor) => isGroupWork(descriptor.group)
+        && !movedGroupKeys.has(descriptor.groupKey) && !filedGroupKeys.has(descriptor.groupKey))
+      .map((descriptor): WorktreeInFolder => ({ group: descriptor.group, groupKey: descriptor.groupKey })) : [];
+    const listedGroupKeys = new Set(listedWorktrees.map((entry) => entry.groupKey));
+    const worktreeLists = splitSessionWorktrees(listedWorktrees, args.sessionRows);
+    for (const descriptor of descriptors) {
+      if (movedGroupKeys.has(descriptor.groupKey) || filedGroupKeys.has(descriptor.groupKey) || listedGroupKeys.has(descriptor.groupKey)) continue;
+      appendGroup(descriptor.group, descriptor.groupKey, descriptor.projectId, descriptor.hideGroupLabel, undefined, PROJECT_PLACEMENT,
+        descriptor.group.isMain ? worktreesByMemberId : undefined, descriptor.group.isMain ? worktreeLists.grouped : undefined, descriptor.group.isMain ? worktreeLists.ungrouped : undefined);
+    }
+  };
+
+  const appendQuietProjects = (block: Extract<SessionSidebarBlock, { kind: 'quiet-projects' }>): void => {
+    if (args.singleProjectMode || args.showOnlyMainWorkspace) return;
+    const quiet = args.sections.filter((section) => block.projectIds.has(section.project.id));
+    if (quiet.length === 0) return;
+    const collapsed = !args.collapsedActivities.has(QUIET_PROJECTS_KEY);
+    push({ kind: 'caption', key: `caption:${QUIET_PROJECTS_KEY}`, estimateSize: SECTION_HEADER_ESTIMATE, caption: QUIET_PROJECTS_KEY, collapsed, label: block.name });
+    if (!collapsed) for (const section of quiet) appendProjectSection(section);
   };
 
   const appendProjectGroup = (block: SessionSidebarProjectGroup): void => {
@@ -1092,6 +1146,7 @@ export const buildSessionSidebarRowModel = (args: SessionSidebarRowModelArgs): S
       case 'custom': appendCustom(block); break;
       case 'project-group': appendProjectGroup(block); break;
       case 'projects': appendProjects(block); break;
+      case 'quiet-projects': appendQuietProjects(block); break;
     }
   }
 
