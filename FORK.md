@@ -2,7 +2,7 @@
 
 Changes on this fork's `main` that [openchamber/openchamber](https://github.com/openchamber/openchamber) doesn't have. A row comes off the list once upstream ships the same thing.
 
-Settings > About shows this table, so the build stops if a row can't be read. `Type` is the commit type, `feat` or `fix`.
+Settings > About shows this table, so the build stops if a row can't be read. `Type` is the commit type, `feat` or `fix`. `Added` sets the order and must be a date such as 2026-12-28.
 
 | Change | Type | Where to find it | Default | Added | Upstream |
 |---|---|---|---|---|---|
