@@ -21,6 +21,9 @@ client side lives in `packages/ui/src/lib/neovim`.
 - The bridge needs `vim.uv`, so Neovim 0.10 is the minimum. An older version
   reports `outdated`; Windows always reports `missing`. The version check may take
   30 seconds, because a busy machine can need more than five to start Neovim.
+- The bridge sets `vim.g.openchamber = true` before the user's config loads, so
+  the config can leave out what the app already shows, such as a file tree:
+  `cond = not vim.g.openchamber` in a lazy.nvim plugin spec.
 - A buffer without unsaved text reloads when its file changes on disk. One with
   unsaved text is marked `conflict`, and a save fails until the client asks to
   overwrite.

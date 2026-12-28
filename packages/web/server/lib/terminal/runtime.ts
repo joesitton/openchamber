@@ -16,7 +16,7 @@ import { buildTerminalShellLaunch, createTerminalShellResolver, normalizeTermina
 import { stripAppImageArgv0Leak, stripAppImageLauncherEnv, resolvePosixPtyLaunch } from '../inherited-env.js';
 import { shutdownTerminalProcesses } from './shutdown.js';
 import { TERMINAL_PURPOSE, isPurposeActionMatch, normalizeTerminalPurpose, type TerminalPurpose } from './purpose.js';
-import type { TerminalProgram } from './program.js';
+import { declineSizeReports, type TerminalProgram } from './program.js';
 import { createStartupInput } from './startup-input.js';
 import { isString as isText } from '../shared/object-guards.js';
 import type { Server } from 'node:http';
@@ -694,7 +694,7 @@ export function createTerminalRuntime({
       if (message.t === 'write') {
         if (!isText(message.d) || !message.d || message.d.length > MAX_INPUT_CHARS) { send(socket, { t: 'error', v: 3, s: id, code: 'BAD_INPUT', message: 'Invalid terminal input', fatal: false }); return; }
         if (session.status !== 'running' || !session.process) { send(socket, { t: 'error', v: 3, s: id, code: 'NOT_RUNNING', message: 'Terminal is not running', fatal: false }); return; }
-        try { if (!session.startupInput?.hold(message.d)) session.process.write(message.d); session.lastActivity = Date.now(); } catch { send(socket, { t: 'error', v: 3, s: id, code: 'WRITE_FAILED', message: 'Failed to write to terminal', fatal: false }); }
+        try { const input = session.program ? declineSizeReports(message.d) : message.d; if (!session.startupInput?.hold(input)) session.process.write(input); session.lastActivity = Date.now(); } catch { send(socket, { t: 'error', v: 3, s: id, code: 'WRITE_FAILED', message: 'Failed to write to terminal', fatal: false }); }
       }
     });
     const cleanup = () => { clearInterval(heartbeat); connection.attachments.clear(); connections.delete(connection); };
