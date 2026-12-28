@@ -2,6 +2,7 @@ import { afterAll, expect, test } from 'bun:test';
 import React, { act } from 'react';
 import { Window } from 'happy-dom';
 import { OpenCode } from '@opencode/client';
+import { z } from 'zod';
 
 import type { ToolPart } from '@/lib/opencode/model';
 import type { ChatSurfaceMode } from '@/components/chat/chatSurfaceContextValue';
@@ -48,8 +49,9 @@ const { SessionMessageLoader } = await import('@/sync/session-message-loader');
 const { getRuntimeKey } = await import('@/lib/runtime-switch');
 const { opencodeClient } = await import('@/lib/opencode/client');
 const { ChatSurfaceProvider } = await import('@/components/chat/ChatSurfaceContext');
-const { createMeasuredHeights } = await import('@/lib/measuredHeights');
-createMeasuredHeights('openchamber.page-heights.v1').set('part-canvas', 321);
+const { holdLayoutAnimation, whenLayoutSettled } = await import('@/lib/layoutAnimation');
+const { createMeasured } = await import('@/lib/measuredHeights');
+createMeasured('openchamber.page-heights.v2', z.array(z.object({ width: z.number(), height: z.number() }))).set('part-canvas', [{ width: 700, height: 321 }]);
 browser.dispatchEvent(new browser.Event('pagehide'));
 const { ShownPage } = await import('./HtmlRenderFrame');
 
@@ -79,7 +81,7 @@ const part: ToolPart = {
   },
 };
 
-const withFrame = async (mode: ChatSurfaceMode, background: string, check: (frame: HTMLIFrameElement) => void) => {
+const withFrame = async (mode: ChatSurfaceMode, background: string, check: (frame: HTMLIFrameElement) => void | Promise<void>) => {
   const theme = getDefaultTheme(true);
   // SAFETY: Theme consumers in ShownPage read only `currentTheme`.
   const themeSystem = {
@@ -102,7 +104,7 @@ const withFrame = async (mode: ChatSurfaceMode, background: string, check: (fram
     ));
     const frame = container.querySelector('iframe');
     if (!frame) throw new Error('Expected iframe');
-    check(frame);
+    await check(frame);
   } finally {
     await act(async () => root.unmount());
     container.remove();
@@ -152,5 +154,68 @@ test('the chat keeps a page\'s height while the page tries a taller frame', asyn
 test('a page measured before a window reload takes its height at once', async () => {
   await withFrame('default', '#101418', (frame) => {
     expect(frame.closest<HTMLElement>('[data-html-render]')?.style.height).toBe('321px');
+  });
+});
+
+const shownHeight = (frame: HTMLIFrameElement) => frame.closest<HTMLElement>('[data-html-render]')?.style.height;
+
+const report = async (frame: HTMLIFrameElement, height: number) => {
+  await act(async () => {
+    browser.dispatchEvent(new browser.MessageEvent('message', {
+      // SAFETY: happy-dom types the source as its own window; the frame's window is one.
+      source: frame.contentWindow as never,
+      data: { type: 'openchamber:html-render:size', height },
+    }));
+  });
+};
+
+const withChatWidth = async (check: (setWidth: (width: number) => void) => Promise<void>) => {
+  const own = Object.getOwnPropertyDescriptor(browser.HTMLElement.prototype, 'clientWidth');
+  let chatWidth = 0;
+  Object.defineProperty(browser.HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => chatWidth });
+  try {
+    await check((width) => { chatWidth = width; });
+  } finally {
+    if (own) Object.defineProperty(browser.HTMLElement.prototype, 'clientWidth', own);
+    else Reflect.deleteProperty(browser.HTMLElement.prototype, 'clientWidth');
+  }
+};
+
+test('a page takes the height it had at the current chat width', async () => {
+  await withChatWidth(async (setWidth) => {
+    setWidth(860);
+    await withFrame('default', '#101418', (frame) => report(frame, 392));
+    setWidth(430);
+    await withFrame('default', '#101418', async (frame) => {
+      expect(shownHeight(frame)).toBe('392px');
+      await report(frame, 434);
+      expect(shownHeight(frame)).toBe('434px');
+    });
+    setWidth(860);
+    await withFrame('default', '#101418', (frame) => expect(shownHeight(frame)).toBe('392px'));
+  });
+});
+
+test('dragging a panel saves only the width it ends at', async () => {
+  await withChatWidth(async (setWidth) => {
+    setWidth(900);
+    await withFrame('default', '#101418', async (frame) => {
+      await report(frame, 300);
+      const release = holdLayoutAnimation();
+      for (const [width, height] of [[850, 310], [800, 320], [750, 330], [700, 340], [650, 350]]) {
+        setWidth(width);
+        await report(frame, height);
+        expect(shownHeight(frame)).toBe(`${height}px`);
+      }
+      release();
+      await act(async () => { await whenLayoutSettled(); });
+    });
+    setWidth(900);
+    await withFrame('default', '#101418', async (frame) => {
+      expect(shownHeight(frame)).toBe('300px');
+      await report(frame, 301);
+    });
+    setWidth(650);
+    await withFrame('default', '#101418', (frame) => expect(shownHeight(frame)).toBe('350px'));
   });
 });
