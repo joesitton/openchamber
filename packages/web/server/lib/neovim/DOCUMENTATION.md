@@ -19,7 +19,8 @@ client side lives in `packages/ui/src/lib/neovim`.
   can read. That folder is what keeps other users off the socket, and it goes
   away with the process. The socket takes one connection.
 - The bridge needs `vim.uv`, so Neovim 0.10 is the minimum. An older version
-  reports `outdated`; Windows always reports `missing`.
+  reports `outdated`; Windows always reports `missing`. The version check may take
+  30 seconds, because a busy machine can need more than five to start Neovim.
 - A buffer without unsaved text reloads when its file changes on disk. One with
   unsaved text is marked `conflict`, and a save fails until the client asks to
   overwrite.

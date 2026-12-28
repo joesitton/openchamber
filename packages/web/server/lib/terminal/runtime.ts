@@ -10,12 +10,14 @@ import {
 import { createTerminalSocketUpgradeHandler } from './socket-upgrade.js';
 import { sanitizeTerminalHistoryChunk } from './history.js';
 import { terminalPlainText } from './plain-text.js';
-import { consumeTerminalThemeQueries, terminalThemeModeReport } from './theme-response.js';
+import { answerTerminalQueries } from './query-replies.js';
+import { terminalThemeModeReport } from './theme-response.js';
 import { buildTerminalShellLaunch, createTerminalShellResolver, normalizeTerminalShell, terminalShellLaunches } from './shells.js';
 import { stripAppImageArgv0Leak, stripAppImageLauncherEnv, resolvePosixPtyLaunch } from '../inherited-env.js';
 import { shutdownTerminalProcesses } from './shutdown.js';
 import { TERMINAL_PURPOSE, isPurposeActionMatch, normalizeTerminalPurpose, type TerminalPurpose } from './purpose.js';
 import type { TerminalProgram } from './program.js';
+import { createStartupInput } from './startup-input.js';
 import { isString as isText } from '../shared/object-guards.js';
 import type { Server } from 'node:http';
 import type { Duplex } from 'node:stream';
@@ -160,6 +162,7 @@ interface TerminalSession extends TerminalSessionSeed {
   terminalBackground: unknown;
   terminalForeground: unknown;
   program: TerminalProgram | undefined;
+  startupInput: ReturnType<typeof createStartupInput> | undefined;
   lastActivity: number;
 }
 
@@ -508,15 +511,7 @@ export function createTerminalRuntime({
         if (!event) throw new TypeError("Cannot read properties of undefined (reading 'process')");
         if (session.retired || event.process !== session.process) continue;
         if (event.type === 'output') {
-          const theme = consumeTerminalThemeQueries(session.pendingThemeControlSequence, event.data, {
-            themeMode: session.themeMode,
-            background: session.terminalBackground,
-            foreground: session.terminalForeground,
-            modeEnabled: session.themeModeEnabled,
-          }, { respondToPrimaryDeviceAttributes: true });
-          session.pendingThemeControlSequence = theme.pending;
-          session.themeModeEnabled = theme.modeEnabled;
-          for (const response of theme.responses) session.process?.write(response);
+          answerTerminalQueries(session, event.data);
           const sanitized = sanitizeTerminalHistoryChunk(session.pendingHistoryControlSequence, event.data);
           session.pendingHistoryControlSequence = sanitized.pending;
           if (session.program) session.program.observe(sanitized.visible);
@@ -581,7 +576,7 @@ export function createTerminalRuntime({
       backend: spawned.backend, shell: spawned.shell, loginShell: spawned.loginShell, status: 'running', exitCode: null, signal: null,
       shellExecutable: spawned.shellExecutable,
       mode, command: mode === COMMAND_TERMINAL_MODE ? command : null, purpose,
-      themeMode: themeMode === 'light' ? 'light' : 'dark', terminalBackground, terminalForeground, program,
+      themeMode: themeMode === 'light' ? 'light' : 'dark', terminalBackground, terminalForeground, program, startupInput: program && createStartupInput((data) => spawned.process.write(data)),
     };
     const session: TerminalSession = Object.assign(seed, initialized, { lastActivity: Date.now() });
     session.eventQueue.length = 0;
@@ -699,7 +694,7 @@ export function createTerminalRuntime({
       if (message.t === 'write') {
         if (!isText(message.d) || !message.d || message.d.length > MAX_INPUT_CHARS) { send(socket, { t: 'error', v: 3, s: id, code: 'BAD_INPUT', message: 'Invalid terminal input', fatal: false }); return; }
         if (session.status !== 'running' || !session.process) { send(socket, { t: 'error', v: 3, s: id, code: 'NOT_RUNNING', message: 'Terminal is not running', fatal: false }); return; }
-        try { session.process.write(message.d); session.lastActivity = Date.now(); } catch { send(socket, { t: 'error', v: 3, s: id, code: 'WRITE_FAILED', message: 'Failed to write to terminal', fatal: false }); }
+        try { if (!session.startupInput?.hold(message.d)) session.process.write(message.d); session.lastActivity = Date.now(); } catch { send(socket, { t: 'error', v: 3, s: id, code: 'WRITE_FAILED', message: 'Failed to write to terminal', fatal: false }); }
       }
     });
     const cleanup = () => { clearInterval(heartbeat); connection.attachments.clear(); connections.delete(connection); };

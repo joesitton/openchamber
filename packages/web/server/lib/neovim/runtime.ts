@@ -12,6 +12,7 @@ import { NEOVIM_BRIDGE_SCRIPT } from './bridge-script.js';
 import { createScreenReplay } from './screen-replay.js';
 
 const execFileAsync = promisify(execFile);
+const VERSION_CHECK_LIMIT_MS = 30_000;
 const REPLY_TIMEOUT_MS = 5000;
 const COMMAND_START_LIMIT_MS = 4000;
 const WINDOW_CLAIM_MS = 30_000;
@@ -135,7 +136,7 @@ export function createNeovimRuntime({ app, terminal, buildAugmentedPath, searchP
   const detect = async () => {
     const executable = platform === 'win32' ? null : searchPathFor('nvim', buildAugmentedPath());
     if (!executable) return { status: 'missing' as const, version: null, executable: null };
-    const version = await execFileAsync(executable, ['--version'], { timeout: 5000, env: { ...process.env, PATH: buildAugmentedPath() } })
+    const version = await execFileAsync(executable, ['--version'], { timeout: VERSION_CHECK_LIMIT_MS, env: { ...process.env, PATH: buildAugmentedPath() } })
       .then(({ stdout }) => parseVersion(stdout), () => null);
     if (!version) return { status: 'missing' as const, version: null, executable: null };
     return { status: version.supported ? 'available' as const : 'outdated' as const, version: version.text, executable };
