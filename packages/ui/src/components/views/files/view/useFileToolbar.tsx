@@ -134,7 +134,6 @@ export function useFileToolbar({ fileNeovim, fileAssets, draft, fileKinds, canva
             open={isGoToLineOpen}
             onOpenChange={setIsGoToLineOpen}
             viewRef={editorViewRef}
-            variant="inline"
           />
         ) : null}
         groups={[

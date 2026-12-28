@@ -20,8 +20,6 @@ export type TurnItemInput = {
     turn: Turn;
     gapBelow: boolean;
     sessionPrompt: boolean;
-    animateUserOnMount: (message: ChatMessageEntry) => boolean;
-    onUserAnimationConsumed: (messageId: string) => void;
 };
 
 const isHiddenRecord = (message: ChatMessageEntry): boolean => isSkippedTimelineMessage(message.info) && !readShellCompletion(message.info);
@@ -48,7 +46,7 @@ export class TurnItemView {
         const headerSticks = context.settings?.stickyUserHeader === true && !sessionPrompt && turnHeaderCanStick(turn.userMessage);
         const origin = sessionPrompt ? readPromptOrigin(turn.userMessage.info) : undefined;
         const opensWithNotice = origin !== undefined || turn.userMessage.info.role !== 'user';
-        const drawn = [context, turn.turnId, turn.userMessage, turn.waitingNotices, gapBelow, sessionPrompt, headerSticks, isMobile, input.animateUserOnMount, input.onUserAnimationConsumed];
+        const drawn = [context, turn.turnId, turn.userMessage, turn.waitingNotices, gapBelow, sessionPrompt, headerSticks, isMobile];
         if (drawn.length === this.drawn.length && drawn.every((value, index) => value === this.drawn[index])) return;
         this.drawn = drawn;
         const hasNotices = Boolean(turn.waitingNotices?.length);
@@ -135,11 +133,7 @@ export class TurnItemView {
             keep(null);
             return null;
         }
-        const userInput: UserMessageInput = {
-            message,
-            animateUserOnMount: input.animateUserOnMount(message),
-            onUserAnimationConsumed: input.onUserAnimationConsumed,
-        };
+        const userInput: UserMessageInput = { message };
         if (current?.kind === 'user') {
             current.view.update(userInput, this.context);
             return current.view.hidden ? null : current.view.element;

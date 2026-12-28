@@ -1,4 +1,3 @@
-import type { ChatMessageEntry } from '../lib/turns/types';
 import type { ReviewTransferDirection } from '@/lib/reviewFlow';
 import type { StreamPhase } from '../message/types';
 import type { LiveTailStore } from './liveTailStore';
@@ -8,8 +7,6 @@ export type TimelineRowContextValue = {
     scrollToBottom?: () => void;
     turnExpansion: Map<string, boolean>;
     onToggleTurnActivity: ToggleTurnActivity;
-    shouldAnimateUserMessage: (message: ChatMessageEntry) => boolean;
-    onUserAnimationConsumed: (messageId: string) => void;
     reviewTransferDirection?: ReviewTransferDirection | null;
     streamingTailKey: string | null;
     liveTail: LiveTailStore;

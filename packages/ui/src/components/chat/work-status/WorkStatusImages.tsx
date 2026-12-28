@@ -92,7 +92,7 @@ export function WorkStatusImages({ gallery, sessionId, directory }: {
   return (
     <>
       <WorkStatusRow
-        leading={<Icon name="arrow-right-s" className={cn('size-[0.8125rem] shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', expanded && 'rotate-90 rtl:-rotate-90')} />}
+        leading={<Icon name="arrow-right-s" className={cn('size-[0.8125rem] shrink-0 text-muted-foreground oc-chevron-turn', expanded && 'rotate-90 rtl:-rotate-90')} />}
         expanded={expanded} onClick={gallery.toggle}
         label={`${t('chat.video.media')} · ${gallery.count}`} />
       {expanded && gallery.failed && <WorkStatusRow label={t('common.image.retry')} onClick={gallery.refresh} />}

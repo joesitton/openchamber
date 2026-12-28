@@ -1389,7 +1389,7 @@ export const TunnelSettings: React.FC = () => {
                             className="group flex-1 justify-start gap-2 rounded-md px-0 py-1 pe-1 text-start"
                             disabled={state === 'starting' || state === 'stopping' || isSavingMode}
                           >
-                            <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', !isOpen && '-rotate-90 rtl:rotate-90')} />
+                            <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground oc-chevron-turn', !isOpen && '-rotate-90 rtl:rotate-90')} />
                             <span className="typography-ui-label min-w-0 flex-1 truncate text-foreground">{preset.name}</span>
                           </CollapsibleTrigger>
 

@@ -33,9 +33,9 @@ Unmounted rows start at estimated offsets, and mounted targets can move when nei
 
 `scrollHeight` is integer-rounded while the true maximum can be fractional. Overshooting lets the browser clamp to the exact end.
 
-### Why send animation is detected during render and not in an effect
+### Why a sent message has no entrance of its own
 
-A new user message needs its animation flag on its first render so it starts at zero opacity. An effect sets the flag after a visible frame and causes a flash.
+The row already grows open on the list's spring (`engine/rowMotion.ts`). A fade and rise inside it moved the same words twice and hid them for the first frames after Enter. The first message of an empty session has no row above it to grow under, so it appears at once.
 
 ### Why the variant comes from an early assistant step and not the prompt
 

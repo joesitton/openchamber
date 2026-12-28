@@ -460,7 +460,7 @@ export const UnifiedWorkingChangesBody: React.FC<UnifiedWorkingChangesBodyProps>
           <span className="typography-micro tabular-nums text-muted-foreground">{paths.length}</span>
           <Icon
             name="arrow-down-s"
-            className={cn('size-3.5 shrink-0 text-muted-foreground transition-[rotate] group-hover:text-foreground', isCollapsed && '-rotate-90 rtl:rotate-90')}
+            className={cn('size-3.5 shrink-0 text-muted-foreground oc-chevron-turn group-hover:text-foreground', isCollapsed && '-rotate-90 rtl:rotate-90')}
           />
         </button>
       </div>

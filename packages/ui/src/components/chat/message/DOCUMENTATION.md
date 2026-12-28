@@ -405,12 +405,6 @@ still points at the diff and the selected text is quoted as is.
 Anchoring reads the full message text. Capturing when the user commits to a
 comment avoids repeating that work while they adjust the selection.
 
-### Why animation choice is latched and not updated mid-transition
-
-Virtualized history suppresses entrance animations while new content can animate.
-The mount-time choice stays fixed because removing the wrapper mid-transition
-cuts its translation short and makes the content jump.
-
 ### Why touch actions use sheets and not an always-visible row
 
 Touch has no hover, and several minimum-size buttons push footer metadata onto

@@ -1,12 +1,16 @@
 # Motion
 
-Animate live changes with `transform` and `opacity`. Use `transform: rotate(...)`. Individual `rotate` can recalculate style continuously. Geometry also triggers layout.
+Animate live changes with `transform` and `opacity`. In an animation that repeats, use `transform: rotate(...)`: individual `rotate` can recalculate style for as long as it runs. A single short turn, such as a chevron's, may use `rotate`. Geometry also triggers layout.
 
 Rows the pointer sweeps across (lists, trees, menus, tabs, group headers inside a list) take their hover fill and text colour at once, so give them no `transition-colors`. A fade leaves the highlight trailing the pointer. Buttons and icons keep theirs. When the list puts space between its rows, give each row `oc-row-reach-<gap>` with the list's own gap, such as `oc-row-reach-0.5` under `gap-0.5`. Without it the highlight drops out while the pointer crosses the space.
 
 Windows and lists opened from the keyboard many times a day appear at once: pass `instant` to `DialogContent`, as the command palette does. The composer's autocomplete lists have no motion either.
 
 `Button` shrinks to 0.97 while pressed and keeps its resting box clickable (`oc-control-press` in `control-states.css`). The `link` variant does not. Add `oc-control-still` to a `Button` drawn as a full-width row or a picture. `Button` already fades its colours and opacity, so leave out a `transition-*` class of your own: it replaces the list and the press jumps. Close with `--oc-ease-out`, never `ease-in`, which holds the popup on screen for a moment after it is dismissed.
+
+Tailwind's `translate-*`, `scale-*` and `rotate-*` write the properties of those names. Name them in the transition: `transition-[opacity,translate]` moves, `transition-[opacity,transform]` only fades. `transition-transform` covers all of them.
+
+Shared pieces, each with its reduced motion handling: `oc-chevron-turn` turns a disclosure's chevron, and `oc-bar-slide` with `barSlideStyle(share)` fills a usage or progress bar without layout. Use `--oc-ease-out` for entrances, exits and presses and `--oc-ease-drawer` for phone sheets, instead of typing a curve.
 
 ## Springs and size changes
 

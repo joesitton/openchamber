@@ -268,10 +268,6 @@ mock.module("@/lib/runtime-switch", () => ({
   switchRuntimeEndpoint: () => undefined,
 }))
 
-mock.module("@/lib/userSendAnimation", () => ({
-  markPendingUserSendAnimation: () => undefined,
-}))
-
 mock.module("../sync-context", () => ({
   setActiveSession: () => undefined,
 }))

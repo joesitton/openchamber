@@ -56,7 +56,7 @@ const GuestPanelContent = lazyWithChunkRecovery(() => import('@/components/layou
 const DRAWER_ROOT_ID = 'mobile-surface-root';
 const ENTER_DELAY_MS = 16;
 const ENTER_DURATION_MS = 320;
-const DRAWER_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const DRAWER_EASING = 'var(--oc-ease-out)';
 
 export const MobileWorkspaceDrawer: React.FC<{
   open: boolean;

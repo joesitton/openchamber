@@ -119,7 +119,7 @@ export const MobileHeader: React.FC<{
               <Icon
                 name="arrow-down-s"
                 className={cn(
-                  'size-4 shrink-0 text-muted-foreground transition-[rotate,color] duration-150 group-hover/title:text-foreground group-active/title:text-foreground motion-reduce:transition-none',
+                  'size-4 shrink-0 text-muted-foreground oc-chevron-turn group-hover/title:text-foreground group-active/title:text-foreground',
                   switcherOpen && 'rotate-180 text-foreground',
                 )}
               />

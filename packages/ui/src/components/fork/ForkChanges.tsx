@@ -22,7 +22,7 @@ const ChangeRow: React.FC<{ change: ForkChange }> = ({ change }) => {
         className="oc-control-focus flex w-full items-start gap-1.5 rounded-[var(--oc-radius-tile)] px-2 py-1.5 text-start outline-none"
       >
         <span className="flex h-[1lh] shrink-0 items-center typography-ui-label text-muted-foreground">
-          <Icon name="arrow-right-s" className={cn('size-3.5 transition-transform motion-reduce:transition-none', open && 'rotate-90 rtl:-rotate-90')} />
+          <Icon name="arrow-right-s" className={cn('size-3.5 oc-chevron-turn', open && 'rotate-90 rtl:-rotate-90')} />
         </span>
         <span className={cn('min-w-0 flex-1 typography-ui-label', !open && '@xl:truncate')}>
           <span dir="auto" className="block font-medium text-foreground @xl:inline">{change.name}</span>

@@ -103,8 +103,6 @@ describe('native fold lines match the React lines', () => {
         const env: TimelineRowContextValue = {
             turnExpansion: new Map(),
             onToggleTurnActivity: (key, options) => { if (options?.open === false) calls.push(key); },
-            shouldAnimateUserMessage: () => false,
-            onUserAnimationConsumed: () => {},
             streamingTailKey: null,
             liveTail: createLiveTailStore(),
             sessionIsWorking: false,

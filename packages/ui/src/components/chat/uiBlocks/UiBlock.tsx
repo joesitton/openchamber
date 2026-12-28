@@ -1009,7 +1009,7 @@ function Details({ props }: NodeProps) {
         onClick={() => setOpen((current) => !current)}
         className="group/details flex w-fit items-center gap-1 text-start font-medium text-foreground/80 transition-colors hover:text-foreground"
       >
-        <Icon name="arrow-right-s" className={cn('size-4 shrink-0 text-muted-foreground transition-[color,transform] duration-150 group-hover/details:text-foreground motion-reduce:transition-none', open && 'rotate-90 rtl:-rotate-90')} />
+        <Icon name="arrow-right-s" className={cn('size-4 shrink-0 text-muted-foreground oc-chevron-turn group-hover/details:text-foreground', open && 'rotate-90 rtl:-rotate-90')} />
         <Markdown source={value.title} className="oc-ui-block-title" />
       </button>
       <div id={panelId} hidden={!open} className="flex flex-col gap-3 ps-5">

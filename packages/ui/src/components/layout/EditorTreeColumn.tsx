@@ -92,7 +92,7 @@ export const EditorTreeColumn: React.FC<{
         overflowX: 'clip',
         transitionProperty: isResizing || stretch ? 'none' : 'width',
         transitionDuration: '200ms',
-        transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        transitionTimingFunction: 'var(--oc-ease-out)',
       }}
       aria-hidden={!visible}
     >
@@ -116,7 +116,7 @@ export const EditorTreeColumn: React.FC<{
       )}
       <div
         className={cn(
-          'relative z-10 h-full shrink-0 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+          'relative z-10 h-full shrink-0 transition-opacity duration-200 ease-[var(--oc-ease-out)] motion-reduce:transition-none',
           isResizing && 'pointer-events-none',
           !visible && 'pointer-events-none select-none opacity-0'
         )}

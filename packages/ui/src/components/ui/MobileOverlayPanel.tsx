@@ -187,7 +187,7 @@ export const MobileOverlayPanel: React.FC<MobileOverlayPanelProps> = ({
           )}
           style={{
             transform: entered ? 'none' : 'translateY(100%)',
-            transition: `transform ${ENTER_DURATION_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`,
+            transition: `transform ${ENTER_DURATION_MS}ms var(--oc-ease-drawer)`,
           }}
           onClick={(event) => event.stopPropagation()}
         >

@@ -42,8 +42,8 @@ export const SelectionCommentInput = ({ value, onChange, fieldKey, onSubmit, onC
         <div
             className={cn(
                 'relative w-80 max-w-[calc(100vw-1rem)]',
-                'transition-[opacity,transform] duration-200 ease-out',
-                opening ? 'opacity-0 translate-y-[4px]' : 'opacity-100 translate-y-0'
+                'transition-[opacity,translate] duration-200 ease-[var(--oc-ease-out)]',
+                opening ? 'opacity-0 motion-safe:translate-y-[4px]' : 'opacity-100 translate-y-0'
             )}
         >
             <HoverTooltip label={t('inlineComment.actions.cancel')}>
@@ -59,8 +59,8 @@ export const SelectionCommentInput = ({ value, onChange, fieldKey, onSubmit, onC
                     tabIndex={hasText ? 0 : -1}
                     aria-hidden={!hasText}
                     className={cn(
-                        'oc-glass-popover oc-glass-floating absolute -start-1 -top-1 z-10 flex size-5 items-center justify-center rounded-full text-muted-foreground transition-[opacity,transform,color] duration-150 hover:text-foreground',
-                        hasText ? 'scale-100 opacity-100' : 'pointer-events-none scale-75 opacity-0',
+                        'oc-glass-popover oc-glass-floating absolute -start-1 -top-1 z-10 flex size-5 items-center justify-center rounded-full text-muted-foreground transition-[opacity,scale,color] duration-150 ease-[var(--oc-ease-out)] hover:text-foreground',
+                        hasText ? 'scale-100 opacity-100' : 'pointer-events-none motion-safe:scale-75 opacity-0',
                     )}
                     aria-label={t('inlineComment.actions.cancel')}
                 >

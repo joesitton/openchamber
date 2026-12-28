@@ -17,7 +17,6 @@ import { isVSCodeRuntime } from '@/lib/desktop';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { useUIStore } from '@/stores/useUIStore';
 import { getRuntimeKey, subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
-import { FadeInOnReveal } from './message/FadeInOnReveal';
 import type { ToolPopupContent } from './message/types';
 import { getMarkdownCjk, getMarkdownProcessingOptions, markdownMath, remarkLiteralText } from './markdown/streamdownPlugins';
 import { parseMarkdownBlocksWithMath } from './markdown/mathBlocks';
@@ -56,8 +55,6 @@ export interface MarkdownRendererProps {
   content: string;
   part?: Part;
   messageId: string;
-  isAnimated?: boolean;
-  skipFadeIn?: boolean;
   className?: string;
   isStreaming?: boolean;
   variant?: MarkdownVariant;
@@ -314,8 +311,6 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({
   content,
   part,
   messageId,
-  isAnimated = true,
-  skipFadeIn = false,
   className,
   isStreaming = false,
   variant = 'assistant',
@@ -336,7 +331,7 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({
     setRenderMode({ identity, mode: initialMode });
   }
   useProgramCheck(variant === 'assistant' ? content : '');
-  const body = (
+  return (
     <MarkdownContent
       key={identity}
       content={variant === 'assistant' ? fenceReplyUiBlocks(content) : content}
@@ -358,13 +353,6 @@ export const MarkdownRenderer = React.memo(function MarkdownRenderer({
       guestLinks={guestLinks}
       inlineWidgets={inlineWidgets}
     />
-  );
-
-  if (!isAnimated) return body;
-  return (
-    <FadeInOnReveal key={part?.id ?? messageId} skipAnimation={skipFadeIn}>
-      {body}
-    </FadeInOnReveal>
   );
 });
 

@@ -11,6 +11,7 @@ import { useSessionUIStore } from '@/sync/session-ui-store';
 import { computeCacheHitRate, findLatestContextFill } from '@/stores/utils/tokenUtils';
 import { useSession, useSessionMessageRecords } from '@/sync/sync-context';
 import { cancelWhenLayoutSettled, isLayoutAnimating, runWhenLayoutSettled } from '@/lib/layoutAnimation';
+import { barSlideStyle } from '@/lib/motion/barSlide';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { getCurrentIntlLocale, useI18n } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
@@ -683,11 +684,10 @@ export const ContextPanelContent: React.FC<{ visible: boolean }> = ({ visible })
           <div className="mt-2.5 flex h-1 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
             {viewModel.usagePercent !== null && viewModel.usagePercent > 0 && (
               <div
-                className="rounded-full transition-all duration-300"
-                style={{
-                  width: `${Math.max(0.5, viewModel.usagePercent)}%`,
+                className="oc-bar-slide shrink-0 rounded-full"
+                style={barSlideStyle(Math.max(0.5, viewModel.usagePercent) / 100, {
                   backgroundColor: viewModel.usagePercent > 80 ? 'var(--status-warning)' : 'var(--primary-base)',
-                }}
+                })}
               />
             )}
           </div>

@@ -9,6 +9,7 @@ import {
     withdrawComposerInsets,
 } from '@/components/chat/composer/state/composerInsetReaders';
 import { useComposerWorkingReserve } from '@/hooks/useComposerWorkingReserve';
+import { readMotionVariable } from '@/lib/motion/useSizeMorph';
 
 const DRAFT_EXIT_DURATION_MS = 120;
 const COMPOSER_MOVE_DURATION_MS = 180;
@@ -127,7 +128,7 @@ export const useComposerPresentation = ({
                     { transform: `translate(${deltaX}px, ${deltaY}px)` },
                     { transform: 'translate(0, 0)' },
                 ],
-                { duration: COMPOSER_MOVE_DURATION_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+                { duration: COMPOSER_MOVE_DURATION_MS, easing: readMotionVariable('--oc-ease-out') || 'ease-out' },
             );
         }
         previousComposerRectRef.current = currentRect;

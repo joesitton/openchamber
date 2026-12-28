@@ -108,7 +108,6 @@ const AssistantTextPart: React.FC<AssistantTextPartProps> = ({
                 content={displayTextContent}
                 part={part}
                 messageId={messageId}
-                isAnimated={false}
                 isStreaming={isStreaming}
                 variant={part.type === 'reasoning' ? 'reasoning' : 'assistant'}
                 enableFileReferences={isFinalized}

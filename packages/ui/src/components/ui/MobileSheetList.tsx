@@ -57,7 +57,7 @@ export const MobileSheetRow: React.FC<MobileSheetRowProps> = ({
       aria-current={selected ? 'true' : undefined}
       {...buttonProps}
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-2.5 self-stretch rounded-md px-2 text-start typography-meta font-medium touch-manipulation transition-colors disabled:opacity-50',
+        'flex min-w-0 flex-1 items-center gap-2.5 self-stretch rounded-md px-2 text-start typography-meta font-medium touch-manipulation disabled:opacity-50',
         destructive !== 'confirm' && 'enabled:active:bg-interactive-hover',
         destructive !== 'confirm' && !selected && 'enabled:hover:bg-interactive-hover',
       )}

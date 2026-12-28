@@ -5,7 +5,6 @@ import type { TurnGroupingContext } from '../../lib/turns/types';
 import ToolPart from '../parts/ToolPart';
 import AssistantTextPart from '../parts/AssistantTextPart';
 import ReasoningPart from '../parts/ReasoningPart';
-import { FadeInOnReveal } from '../FadeInOnReveal';
 import { SessionNoticeBlock, SessionReportBlock } from '../SessionNoticeBlock';
 import { readSessionNoticePart, readSessionReportPart } from '@/lib/opencode/session-notices';
 import { StaticToolRow } from '../parts/ProgressiveGroup';
@@ -148,22 +147,14 @@ export const useAssistantRenderedParts = ({
 
                 const notice = readSessionNoticePart(toolPart);
                 if (notice) {
-                    rendered.push(
-                        <FadeInOnReveal key={`notice-${toolPart.id}`}>
-                            <SessionNoticeBlock notice={notice} blockId={toolPart.id} />
-                        </FadeInOnReveal>
-                    );
+                    rendered.push(<SessionNoticeBlock key={`notice-${toolPart.id}`} notice={notice} blockId={toolPart.id} />);
                     i++;
                     continue;
                 }
 
                 const report = readSessionReportPart(toolPart);
                 if (report) {
-                    rendered.push(
-                        <FadeInOnReveal key={`report-${toolPart.id}`}>
-                            <SessionReportBlock report={report} blockId={toolPart.id} />
-                        </FadeInOnReveal>
-                    );
+                    rendered.push(<SessionReportBlock key={`report-${toolPart.id}`} report={report} blockId={toolPart.id} />);
                     i++;
                     continue;
                 }
@@ -188,17 +179,16 @@ export const useAssistantRenderedParts = ({
                 }
                 if (isExpandableTool(toolName)) {
                     rendered.push(
-                        <FadeInOnReveal key={`tool-${toolPart.id}`}>
-                            <ToolPart
-                                part={toolPart}
-                                isExpanded={expandedTools.has(toolPart.id)}
-                                onToggle={onToggleTool}
-                                isMobile={isMobile}
-                                alwaysShowActions={alwaysShowMessageActions}
-                                onShowPopup={onShowPopup}
-                                animateTailText={false}
-                            />
-                        </FadeInOnReveal>
+                        <ToolPart
+                            key={`tool-${toolPart.id}`}
+                            part={toolPart}
+                            isExpanded={expandedTools.has(toolPart.id)}
+                            onToggle={onToggleTool}
+                            isMobile={isMobile}
+                            alwaysShowActions={alwaysShowMessageActions}
+                            onShowPopup={onShowPopup}
+                            animateTailText={false}
+                        />
                     );
                     if (hasMcpAppViews(toolPart)) rendered.push(<McpAppViews key={`mcp-app-${toolPart.id}`} part={toolPart} />);
                     rendered.push(...shown);
@@ -207,22 +197,21 @@ export const useAssistantRenderedParts = ({
                 }
 
                 rendered.push(
-                    <FadeInOnReveal key={`static-tools-${toolPart.id}`}>
-                        <StaticToolRow
-                            toolName={toolName}
-                            activities={[
-                                {
-                                    id: toolPart.id,
-                                    turnId: '',
-                                    messageId,
-                                    partIndex: 0,
-                                    part: toolPart,
-                                    kind: 'tool' as const,
-                                },
-                            ]}
-                            animateTailText={false}
-                        />
-                    </FadeInOnReveal>
+                    <StaticToolRow
+                        key={`static-tools-${toolPart.id}`}
+                        toolName={toolName}
+                        activities={[
+                            {
+                                id: toolPart.id,
+                                turnId: '',
+                                messageId,
+                                partIndex: 0,
+                                part: toolPart,
+                                kind: 'tool' as const,
+                            },
+                        ]}
+                        animateTailText={false}
+                    />
                 );
                 if (hasMcpAppViews(toolPart)) rendered.push(<McpAppViews key={`mcp-app-${toolPart.id}`} part={toolPart} />);
                 rendered.push(...shown);

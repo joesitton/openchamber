@@ -5,7 +5,7 @@ type ShellColumns = {
   workspace: { open: boolean; asPanel: boolean; isResizing: boolean; inPlace: boolean };
 };
 
-const SLIDE_CLASS = 'transition-[translate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none';
+const SLIDE_CLASS = 'transition-[translate] duration-200 ease-[var(--oc-ease-out)] motion-reduce:transition-none';
 
 export const shellColumnClasses = ({ sidebar, workspace }: ShellColumns) => ({
   sidebar: cn(
