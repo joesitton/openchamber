@@ -12,3 +12,5 @@ Settings > About shows this table, so the build stops if a row can't be read. `T
 | **Neovim editor**: open files in your own Neovim | feat | Settings > General > File editor | Off | 2026-12-27 | Requested, no PR, [#9716](https://github.com/openchamber/openchamber/issues/9716) |
 | **Files in the session sidebar**: the file tree shares the left sidebar with sessions | feat | Settings > General > File tree | Off | 2026-12-28 | Similar request closed as stale, [#2842](https://github.com/openchamber/openchamber/issues/2842) |
 | **Fork About page**: describes this fork and blocks official updates | feat | Settings > About | On | 2026-12-28 | Fork only |
+| **Smooth terminal scrolling**: the text follows the trackpad by pixels and the mouse wheel glides | feat | Terminal panel | On | 2026-12-28 | No request or PR yet |
+| **Terminal scrollback**: keeps thousands of lines instead of a few hundred | fix | Terminal panel | On | 2026-12-28 | No issue or PR yet |

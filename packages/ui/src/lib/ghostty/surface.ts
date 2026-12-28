@@ -18,6 +18,7 @@ import {
   type GhosttyCellRange,
   type GhosttyCellMetrics,
 } from './renderer';
+import { isNotchedWheel, TerminalScrollMotion } from './scrollMotion';
 
 const symbolsFontUrl = new URL('./fonts/SymbolsNerdFontMono-Regular.woff2', import.meta.url).href;
 
@@ -443,20 +444,24 @@ export function resolveTerminalMouseData(
   };
 }
 
+function terminalWheelPixels(
+  event: Pick<WheelEvent, 'deltaY' | 'deltaMode'>,
+  cellHeight: number,
+  viewportRows: number,
+): number {
+  // external: https://developer.mozilla.org/en-US/docs/Web/API/WheelEvent/deltaMode 0 is pixels, 1 lines, 2 pages.
+  if (event.deltaMode === 1) return event.deltaY * cellHeight;
+  if (event.deltaMode === 2) return event.deltaY * viewportRows * cellHeight;
+  return event.deltaY;
+}
+
 export function terminalWheelDeltaRows(
   event: Pick<WheelEvent, 'deltaY' | 'deltaMode'>,
   cellHeight: number,
   viewportRows: number,
   remainder: number,
 ): TerminalWheelRows {
-  // external: https://developer.mozilla.org/en-US/docs/Web/API/WheelEvent/deltaMode 0 is pixels, 1 lines, 2 pages.
-  const pixels =
-    event.deltaMode === 1
-      ? event.deltaY * cellHeight
-      : event.deltaMode === 2
-        ? event.deltaY * viewportRows * cellHeight
-        : event.deltaY;
-  const total = remainder + pixels / cellHeight;
+  const total = remainder + terminalWheelPixels(event, cellHeight, viewportRows) / cellHeight;
   const rows = Math.trunc(total);
   return { rows, remainder: total - rows };
 }
@@ -618,6 +623,9 @@ export class GhosttyTerminalSurface {
   private primedCopySelection = '';
   private readonly restingInputValue = terminalRestingInputValue(navigator.userAgent);
   private wheelRemainder = 0;
+  private readonly scrollMotion = new TerminalScrollMotion();
+  /** The scroll shift on screen, in whole device pixels so glyphs stay sharp. */
+  private paintedShift = 0;
   private lastMouseMotionData = '';
   private mouseAnyEventTracking = false;
   private dprMedia: MediaQueryList | null = null;
@@ -743,6 +751,7 @@ export class GhosttyTerminalSurface {
     this.scrollbarDirty = true;
     if (!visible) {
       this.cancelRender();
+      this.scrollMotion.stop();
       this.setSelectionAutoscroll(0);
       this.viewportObserver.recheck();
       return;
@@ -752,7 +761,7 @@ export class GhosttyTerminalSurface {
 
   write(data: string): void {
     if (this.disposed) return;
-    this.core.write(data);
+    this.keepFollowing(() => this.core.write(data));
     this.synchronizeMouseTrackingState();
     this.cursorOn = true;
     this.scrollbarDirty = true;
@@ -806,7 +815,7 @@ export class GhosttyTerminalSurface {
 
   private applyFontMetrics(): void {
     this.metrics = measureGhosttyCell(this.context, this.fontSize, this.fontFamily);
-    this.core.resize(this.cols, this.rows, this.metrics.width, this.metrics.height);
+    this.keepFollowing(() => this.core.resize(this.cols, this.rows, this.metrics.width, this.metrics.height));
     this.stylePreedit();
     this.inputLeft = -1;
     this.inputTop = -1;
@@ -875,7 +884,7 @@ export class GhosttyTerminalSurface {
     if (grid.cols !== this.cols || grid.rows !== this.rows || !this.resizeNotified) {
       this.cols = grid.cols;
       this.rows = grid.rows;
-      this.core.resize(grid.cols, grid.rows, this.metrics.width, this.metrics.height);
+      this.keepFollowing(() => this.core.resize(grid.cols, grid.rows, this.metrics.width, this.metrics.height));
       this.notifyResize();
       this.forceFullRender = true;
       this.scrollbarDirty = true;
@@ -953,9 +962,10 @@ export class GhosttyTerminalSurface {
     this.requestRender();
   }
 
-  scrollLines(deltaRows: number): void {
+  scrollPixels(pixels: number, animate = false): void {
     if (this.disposed) return;
-    this.scrollViewport(deltaRows);
+    this.scrollMotion.push(pixels, animate);
+    this.requestRender();
   }
 
   selectWordAt(clientX: number, clientY: number): boolean {
@@ -1537,8 +1547,16 @@ export class GhosttyTerminalSurface {
   };
 
   private readonly onWheel = (event: WheelEvent) => {
+    const notched = isNotchedWheel(event);
     if (event.deltaY === 0) return;
     event.preventDefault();
+    const reportsMouse = shouldReportTerminalMouse(this.core.isMouseTracking(), event);
+    if (!reportsMouse && !this.core.isAlternateScreen()) {
+      this.wheelRemainder = 0;
+      const animate = notched && !(this.reducedMotionMedia?.matches ?? false);
+      this.scrollPixels(terminalWheelPixels(event, this.metrics.height, this.rows), animate);
+      return;
+    }
     const delta = terminalWheelDeltaRows(
       event,
       this.metrics.height,
@@ -1547,16 +1565,12 @@ export class GhosttyTerminalSurface {
     );
     this.wheelRemainder = delta.remainder;
     if (delta.rows === 0) return;
-    if (shouldReportTerminalMouse(this.core.isMouseTracking(), event)) {
+    if (reportsMouse) {
       const button = delta.rows < 0 ? 4 : 5;
       this.sendMouse('press', button, event, Math.abs(delta.rows));
       return;
     }
-    if (this.core.isAlternateScreen()) {
-      this.options.onData(terminalWheelArrowData(delta.rows, this.core.isApplicationCursorKeys()));
-      return;
-    }
-    this.scrollViewport(delta.rows);
+    this.options.onData(terminalWheelArrowData(delta.rows, this.core.isApplicationCursorKeys()));
   };
 
   private readonly onMouseDown = (event: MouseEvent) => {
@@ -1578,7 +1592,7 @@ export class GhosttyTerminalSurface {
     const state = this.readScrollbarState();
     if (state === null) return;
     const bounds = this.scrollbar.getBoundingClientRect();
-    const geometry = terminalScrollbarGeometry(state, bounds.height);
+    const geometry = terminalScrollbarGeometry(this.shiftedScrollbar(state), bounds.height);
     if (geometry === null) return;
     event.preventDefault();
     event.stopPropagation();
@@ -1689,8 +1703,10 @@ export class GhosttyTerminalSurface {
     this.scrollbar.removeEventListener('keydown', this.onScrollbarKeyDown);
   }
 
+  /** Jumps by whole rows, leaving any position between two rows. */
   private scrollViewport(deltaRows: number): void {
     let delta = Math.trunc(deltaRows);
+    this.scrollMotion.reset();
     const state = this.readScrollbarState();
     if (state !== null) {
       const maxOffset = Math.max(0, state.total - state.len);
@@ -1698,11 +1714,37 @@ export class GhosttyTerminalSurface {
       delta = offset - state.offset;
       this.scrollbarState = { ...state, offset };
     }
-    if (delta === 0) return;
-    this.core.scroll(delta);
+    if (delta === 0 && this.paintedShift === 0) return;
+    this.paintedShift = 0;
+    if (delta !== 0) this.core.scroll(delta);
     this.forceFullRender = true;
     this.scrollbarDirty = true;
     this.requestRender();
+  }
+
+  /** Less than one row from the end still follows output, at the same distance. */
+  private keepFollowing(change: () => void): void {
+    const state = this.scrollMotion.shift > 0 ? this.core.scrollbarState() : null;
+    if (state !== null && state.total - state.len - state.offset === 1) this.core.followFromRowAbove(change);
+    else change();
+  }
+
+  /** Applies the scroll distance due this frame and returns the shift to paint. */
+  private advanceScroll(): number {
+    const rows = this.scrollMotion.advance(performance.now(), this.metrics.height, this.core.scrollbarState());
+    if (rows !== 0) this.core.scroll(rows);
+    const ratio = window.devicePixelRatio || 1;
+    const shift = Math.round(this.scrollMotion.shift * ratio) / ratio;
+    if (rows !== 0 || shift !== this.paintedShift) {
+      this.forceFullRender = true;
+      this.scrollbarDirty = true;
+    }
+    return shift;
+  }
+
+  /** The scrollbar state with the offset between two rows included. */
+  private shiftedScrollbar(state: GhosttyScrollbar): GhosttyScrollbar {
+    return { ...state, offset: state.offset + this.scrollMotion.shift / this.metrics.height };
   }
 
   private scrollbarToPointer(clientY: number, bounds: DOMRect): void {
@@ -1723,7 +1765,7 @@ export class GhosttyTerminalSurface {
       state === null
         ? null
         : terminalScrollbarGeometry(
-            state,
+            this.shiftedScrollbar(state),
             Math.max(0, this.mount.clientHeight - CONTENT_PADDING * 2),
           );
     this.scrollbar.hidden = geometry === null;
@@ -1775,7 +1817,8 @@ export class GhosttyTerminalSurface {
       this.cancelRender();
       return;
     }
-    this.snapshot = this.core.snapshot();
+    this.paintedShift = this.advanceScroll();
+    this.snapshot = this.paintedShift > 0 ? this.core.snapshotWithRowBelow() : this.core.snapshot();
     if (!this.blinkEnabled()) this.cursorOn = true;
     const scrollState = this.readScrollbarState();
     const anchorBottom = scrollState !== null && scrollState.total > scrollState.len;
@@ -1799,6 +1842,7 @@ export class GhosttyTerminalSurface {
       fontFamily: this.fontFamily,
       padding: CONTENT_PADDING,
       originY: this.originY,
+      shift: this.paintedShift,
       forceFull: this.forceFullRender,
       cursorOn: this.cursorOn,
       previousCursorY: this.renderedCursorY,
@@ -1818,6 +1862,7 @@ export class GhosttyTerminalSurface {
     }
     this.forceFullRender = false;
     this.scheduleCursorBlink();
+    if (this.scrollMotion.moving) this.requestRender();
   }
 
   private scheduleCursorBlink(): void {
@@ -1848,7 +1893,10 @@ export class GhosttyTerminalSurface {
       return;
     }
     const left = CONTENT_PADDING + snapshot.cursorX * this.metrics.width;
-    const top = this.originY + snapshot.cursorY * this.metrics.height;
+    // Kept on whole visible rows: the browser scrolls the container to reach a field past its edge.
+    const lastTop = this.originY + (this.rows - 1) * this.metrics.height;
+    const cursorTop = this.originY - this.paintedShift + snapshot.cursorY * this.metrics.height;
+    const top = Math.max(this.originY, Math.min(cursorTop, lastTop));
     if (left === this.inputLeft && top === this.inputTop) return;
     this.inputLeft = left;
     this.inputTop = top;
@@ -1883,8 +1931,13 @@ export class GhosttyTerminalSurface {
     const maxLeft = this.mount.clientWidth - CONTENT_PADDING - this.preedit.offsetWidth;
     const left = Math.max(CONTENT_PADDING, Math.min(cursorLeft, maxLeft));
     this.preedit.style.left = `${Math.floor(left)}px`;
-    this.preedit.style.top = `${this.originY + cursorY * this.metrics.height}px`;
+    this.preedit.style.top = `${this.originY - this.paintedShift + cursorY * this.metrics.height}px`;
     this.preedit.scrollLeft = this.preedit.scrollWidth;
+  }
+
+  /** Rows a pointer can reach: between two rows, the one entering below counts too. */
+  private pointableRows(): number {
+    return this.rows + (this.paintedShift > 0 && this.core.hasRowBelow() ? 1 : 0);
   }
 
   private cellAt(clientX: number, clientY: number): GhosttyGridPoint {
@@ -1900,8 +1953,8 @@ export class GhosttyTerminalSurface {
       y: Math.max(
         0,
         Math.min(
-          this.rows - 1,
-          Math.floor((clientY - bounds.top - this.originY) / this.metrics.height),
+          this.pointableRows() - 1,
+          Math.floor((clientY - bounds.top - this.originY + this.paintedShift) / this.metrics.height),
         ),
       ),
     };
@@ -1909,15 +1962,16 @@ export class GhosttyTerminalSurface {
 
   linkAt(clientX: number, clientY: number): TerminalLinkWithRange | null {
     if (!this.snapshot) return null;
+    const rows = this.pointableRows();
     const cell = terminalGridCellAt({
       bounds: this.canvas.getBoundingClientRect(),
       clientX,
       clientY,
       cols: this.cols,
-      rows: this.rows,
+      rows,
       metrics: this.metrics,
       padding: CONTENT_PADDING,
-      originY: this.originY,
+      originY: this.originY - this.paintedShift,
     });
     if (!cell) return null;
     const explicitHyperlink = this.core.hyperlinkAt(cell.x, cell.y);
@@ -1939,7 +1993,7 @@ export class GhosttyTerminalSurface {
         const next =
           end.x + 1 < this.cols
             ? { x: end.x + 1, y: end.y }
-            : end.y + 1 < this.rows && this.snapshot.rowData[end.y]?.wrapsToNext
+            : end.y + 1 < rows && this.snapshot.rowData[end.y]?.wrapsToNext
               ? { x: 0, y: end.y + 1 }
               : null;
         if (!next || this.core.hyperlinkAt(next.x, next.y) !== explicitHyperlink) break;
@@ -1956,6 +2010,7 @@ export class GhosttyTerminalSurface {
 
   private sendMouse(action: TerminalMouseAction, button: number | null, event: MouseEvent, repeats = 1): void {
     const bounds = this.canvas.getBoundingClientRect();
+    const pointerY = event.clientY - bounds.top;
     const data = this.core.encodeMouse({
       action,
       button,
@@ -1965,7 +2020,8 @@ export class GhosttyTerminalSurface {
         (event.altKey ? 1 << 2 : 0) |
         (event.metaKey ? 1 << 3 : 0),
       x: Math.max(0, event.clientX - bounds.left),
-      y: Math.max(0, event.clientY - bounds.top),
+      // The encoder drops a position past the screen, so the shift may not push one there.
+      y: Math.max(0, pointerY, Math.min(pointerY + this.paintedShift, bounds.height)),
       screenWidth: bounds.width,
       screenHeight: bounds.height,
       cellWidth: this.metrics.width,
