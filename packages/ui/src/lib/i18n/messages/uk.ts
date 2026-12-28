@@ -1634,6 +1634,8 @@ export const dict: Record<I18nKey, string> = {
   "contextPanel.tab.menu.closeAll": "Закрити всі вкладки",
   "contextPanel.zone.moveLeft": "Перемістити панель ліворуч",
   "contextPanel.zone.moveBottom": "Перемістити панель униз",
+  "contextPanel.zone.resetWidth": "Скинути ширину",
+  "contextPanel.zone.resetHeight": "Скинути висоту",
   "contextPanel.zone.moveRight": "Перемістити панель праворуч",
   "contextPanel.zone.dropLeft": "Ліворуч",
   "contextPanel.zone.dropBottom": "Знизу",

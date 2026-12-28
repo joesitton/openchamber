@@ -1635,6 +1635,8 @@ export const dict: LocaleDictionary = {
   "contextPanel.tab.menu.closeAll": "Pechar todas as lapelas",
   "contextPanel.zone.moveLeft": "Mover o panel á esquerda",
   "contextPanel.zone.moveBottom": "Mover o panel abaixo",
+  "contextPanel.zone.resetWidth": "Restablecer a largura",
+  "contextPanel.zone.resetHeight": "Restablecer a altura",
   "contextPanel.zone.moveRight": "Mover o panel á dereita",
   "contextPanel.zone.dropLeft": "Esquerda",
   "contextPanel.zone.dropBottom": "Abaixo",

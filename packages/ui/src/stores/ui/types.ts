@@ -9,7 +9,7 @@ import type { TerminalShell } from '@/lib/api/types';
 import type { PermissionMode } from '../utils/permissionAutoAccept';
 import type { ContextPanelMode, PluginContextPanelMode } from '@/lib/surfaces/modes';
 import type { MobileWorkspaceTab } from '@/lib/mobileWorkspaceTabs';
-import type { ContextZone, ContextZonePlacement, MovedZoneViews, RailDock } from '@/lib/workspace/zones';
+import type { ContextSurfaceSizes, ContextZone, ContextZonePlacement, MovedZoneViews, RailDock } from '@/lib/workspace/zones';
 import type { WorkStatusPanelSectionId } from '@/components/chat/work-status/sections';
 import type { CommentLocationRequest } from '@/lib/commentLocation';
 import type { UpstreamKey } from '@/lib/locations/location';
@@ -144,6 +144,8 @@ export interface UIStore {
   gitSidebarWidth: number;
   workflowsSidebarWidth: number;
   contextZoneSizes: Partial<Record<ContextZone, number>>;
+  contextSurfaceSizesRemembered: boolean;
+  contextSurfaceSizes: ContextSurfaceSizes;
   expandedContextZone: ContextZone | null;
   contextZoneExpandedChatSizes: Partial<Record<ContextZone, number>>;
   workStatusExpandedSections: Record<string, boolean>;
@@ -433,7 +435,9 @@ export interface UIStore {
     options?: { returnToPrevious?: boolean; eligibleTabIds?: ReadonlySet<string>; onlyHere?: boolean },
   ) => void;
   toggleContextPanelExpanded: (directory: string, zone?: ContextZone) => void;
-  setContextZoneSize: (zone: ContextZone, size: number) => void;
+  setContextZoneSize: (zone: ContextZone, size: number, mode?: ContextPanelMode) => void;
+  setContextSurfaceSizesRemembered: (remembered: boolean) => void;
+  resetContextSurfaceSize: (mode: ContextPanelMode) => void;
   setContextZoneExpandedChatSize: (zone: ContextZone, size: number) => void;
   moveContextSurfaceToZone: (mode: ContextPanelMode, zone: ContextZone) => void;
   setPanelsRememberedPerFolder: (directory: string, remembered: boolean) => void;

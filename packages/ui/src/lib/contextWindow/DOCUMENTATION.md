@@ -83,7 +83,7 @@ with the owner's runtime; the web opens a same-origin popup with
   the newer ones in shared storage. Once started it gets longer, because an image it attaches is read by the owner
   first.
 - The panel window's zone layout is its own. It persists placement, zone
-  sizes and its tabs in `openchamber.context-window.v1` (`storage.ts`), never
+  sizes, the sizes remembered for each panel and its tabs in `openchamber.context-window.v1` (`storage.ts`), never
   in `ui-store`, so `followZonePlacementOfOtherWindows` never carries its
   moves to a main window, and it does not run that follower itself. Shared
   preferences it changes are merged into the stored `ui-store` field by

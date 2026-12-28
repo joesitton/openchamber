@@ -1392,6 +1392,8 @@ export const dict = {
   'contextPanel.tab.menu.closeAll': 'Alle Tabs schließen',
   'contextPanel.zone.moveLeft': 'Panel nach links verschieben',
   'contextPanel.zone.moveBottom': 'Panel nach unten verschieben',
+  'contextPanel.zone.resetWidth': 'Breite zurücksetzen',
+  'contextPanel.zone.resetHeight': 'Höhe zurücksetzen',
   'contextPanel.zone.moveRight': 'Panel nach rechts verschieben',
   'contextPanel.zone.dropLeft': 'Links',
   'contextPanel.zone.dropBottom': 'Unten',

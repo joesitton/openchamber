@@ -1662,6 +1662,8 @@ export const dict: Record<I18nKey, string> = {
   'contextPanel.tab.menu.closeAll': '關閉所有分頁',
   'contextPanel.zone.moveLeft': '將面板移到左側',
   'contextPanel.zone.moveBottom': '將面板移到底部',
+  'contextPanel.zone.resetWidth': '重設寬度',
+  'contextPanel.zone.resetHeight': '重設高度',
   'contextPanel.zone.moveRight': '將面板移到右側',
   'contextPanel.zone.dropLeft': '左側',
   'contextPanel.zone.dropBottom': '底部',

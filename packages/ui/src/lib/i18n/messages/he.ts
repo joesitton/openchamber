@@ -3778,6 +3778,8 @@ export const dict = {
   'chat.chatInput.waitingForOpenCodeHint': 'ההודעה תישלח מיד כש-OpenCode יופעל',
   'contextPanel.zone.moveLeft': 'העברת החלונית לימין',
   'contextPanel.zone.moveBottom': 'העברת החלונית למטה',
+  'contextPanel.zone.resetWidth': 'איפוס הרוחב',
+  'contextPanel.zone.resetHeight': 'איפוס הגובה',
   'contextPanel.zone.moveRight': 'העברת החלונית לשמאל',
   'contextPanel.zone.dropLeft': 'ימין',
   'contextPanel.zone.dropBottom': 'למטה',

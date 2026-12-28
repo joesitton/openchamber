@@ -175,7 +175,8 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   the animation, so detachment and interactivity settle in the same commit.
 - A toolbar receives a header slot only while its pane is visible. Other hosts
   render it inline, and an empty or loading toolbar leaves the zone label visible.
-- Docked sizes stay fixed across folders and surfaces. Expanded zones preserve
+- Docked sizes stay fixed across folders, and across surfaces unless the user
+  has each panel remember its own (`lib/surfaces/DOCUMENTATION.md`). Expanded zones preserve
   the chat's size as the window changes. Both leave a usable chat column or row;
   side tree-only zones shrink to the tree while the bottom zone keeps its width.
 - Fit calculations use the workspace row, the other zone's stored size and the

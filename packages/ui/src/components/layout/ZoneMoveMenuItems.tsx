@@ -5,7 +5,7 @@ import { ContextMenuItem } from '@/components/ui/context-menu';
 import { useI18n } from '@/lib/i18n';
 import { isContextWindow } from '@/lib/contextWindow/role';
 import type { ContextPanelMode } from '@/lib/surfaces/modes';
-import { zoneOfMode, type ContextZone } from '@/lib/workspace/zones';
+import { ownSurfaceSize, zoneOfMode, type ContextZone } from '@/lib/workspace/zones';
 import { useUIStore } from '@/stores/useUIStore';
 
 const ZONE_MOVES = [
@@ -20,6 +20,8 @@ export const ZoneMoveMenuItems: React.FC<{ mode: ContextPanelMode }> = ({ mode }
   const { t } = useI18n();
   const current = useUIStore((state) => zoneOfMode(state.contextSurfaceZones, mode));
   const moveContextSurfaceToZone = useUIStore((state) => state.moveContextSurfaceToZone);
+  const hasOwnSize = useUIStore((state) => ownSurfaceSize(state, zoneOfMode(state.contextSurfaceZones, mode), mode) !== undefined);
+  const resetContextSurfaceSize = useUIStore((state) => state.resetContextSurfaceSize);
   const moves = isContextWindow() ? ZONE_MOVES.map((move) => (move.zone === 'bottom' ? CENTER_MOVE : move)) : ZONE_MOVES;
   return (
     <>
@@ -29,6 +31,12 @@ export const ZoneMoveMenuItems: React.FC<{ mode: ContextPanelMode }> = ({ mode }
           {t(move.labelKey)}
         </ContextMenuItem>
       ))}
+      {hasOwnSize ? (
+        <ContextMenuItem onClick={() => resetContextSurfaceSize(mode)}>
+          <Icon name="arrow-go-back" className="me-2 size-4" />
+          {t(current === 'bottom' ? 'contextPanel.zone.resetHeight' : 'contextPanel.zone.resetWidth')}
+        </ContextMenuItem>
+      ) : null}
     </>
   );
 };

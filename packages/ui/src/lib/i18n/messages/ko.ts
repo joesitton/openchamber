@@ -1648,6 +1648,8 @@ export const dict: Record<I18nKey, string> = {
   'contextPanel.tab.menu.closeAll': '모든 탭 닫기',
   'contextPanel.zone.moveLeft': '패널을 왼쪽으로 이동',
   'contextPanel.zone.moveBottom': '패널을 아래로 이동',
+  'contextPanel.zone.resetWidth': '너비 초기화',
+  'contextPanel.zone.resetHeight': '높이 초기화',
   'contextPanel.zone.moveRight': '패널을 오른쪽으로 이동',
   'contextPanel.zone.dropLeft': '왼쪽',
   'contextPanel.zone.dropBottom': '아래',

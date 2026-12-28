@@ -8,6 +8,7 @@ import {
   settleZones,
   withZoneView,
   zoneOfMode,
+  type ContextSurfaceSizes,
   type ContextZone,
   type ContextZonePlacement,
 } from '@/lib/workspace/zones';
@@ -33,10 +34,11 @@ export type ContextWindowPanelEntry = {
 export type ContextWindowRecord = {
   placement: ContextWindowPlacement;
   sizes: ContextWindowSizes;
+  surfaceSizes: ContextSurfaceSizes;
   panels: Record<string, ContextWindowPanelEntry>;
 };
 
-export const EMPTY_CONTEXT_WINDOW_RECORD: ContextWindowRecord = { placement: {}, sizes: {}, panels: {} };
+export const EMPTY_CONTEXT_WINDOW_RECORD: ContextWindowRecord = { placement: {}, sizes: {}, surfaceSizes: { width: {}, height: {} }, panels: {} };
 
 const zoneSchema = z.enum(['left', 'right', 'bottom']);
 
@@ -61,6 +63,17 @@ export const sizesSchema = entriesSchema.transform((entries) => {
   return sizes;
 });
 
+const modeSizesSchema = entriesSchema.transform((entries) => {
+  const sizes: ContextSurfaceSizes['width'] = {};
+  for (const [mode, pixels] of Object.entries(entries)) {
+    const parsed = z.number().finite().positive().safeParse(pixels);
+    if (isContextPanelMode(mode) && parsed.success) sizes[mode] = parsed.data;
+  }
+  return sizes;
+});
+
+export const surfaceSizesSchema = z.object({ width: modeSizesSchema, height: modeSizesSchema }).catch({ width: {}, height: {} });
+
 export const contextPanelsSchema = z.unknown().transform((value) => sanitizeContextPanelByDirectory(value));
 
 const panelEntrySchema = z.object({
@@ -81,6 +94,7 @@ const panelsSchema = entriesSchema.transform((entries) => {
 export const contextWindowRecordSchema = z.object({
   placement: placementSchema,
   sizes: sizesSchema,
+  surfaceSizes: surfaceSizesSchema,
   panels: panelsSchema,
 }).catch(EMPTY_CONTEXT_WINDOW_RECORD);
 

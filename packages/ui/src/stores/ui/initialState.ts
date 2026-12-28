@@ -36,6 +36,8 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'gitSidebarWidth'
   | 'workflowsSidebarWidth'
   | 'contextZoneSizes'
+  | 'contextSurfaceSizesRemembered'
+  | 'contextSurfaceSizes'
   | 'expandedContextZone'
   | 'contextZoneExpandedChatSizes'
   | 'workStatusExpandedSections'
@@ -295,6 +297,8 @@ export const createInitialUIState = (): Pick<UIStore,
   gitSidebarWidth: DEFAULT_GIT_SIDEBAR_WIDTH,
   workflowsSidebarWidth: DEFAULT_WORKFLOWS_SIDEBAR_WIDTH,
   contextZoneSizes: {},
+  contextSurfaceSizesRemembered: false,
+  contextSurfaceSizes: { width: {}, height: {} },
   expandedContextZone: null,
   contextZoneExpandedChatSizes: {},
   workStatusExpandedSections: {},

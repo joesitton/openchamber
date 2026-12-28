@@ -1638,6 +1638,8 @@ export const dict: LocaleDictionary = {
   'contextPanel.tab.menu.closeAll': 'Alle tabbladen sluiten',
   'contextPanel.zone.moveLeft': 'Paneel naar links verplaatsen',
   'contextPanel.zone.moveBottom': 'Paneel naar beneden verplaatsen',
+  'contextPanel.zone.resetWidth': 'Breedte herstellen',
+  'contextPanel.zone.resetHeight': 'Hoogte herstellen',
   'contextPanel.zone.moveRight': 'Paneel naar rechts verplaatsen',
   'contextPanel.zone.dropLeft': 'Links',
   'contextPanel.zone.dropBottom': 'Onder',

@@ -48,6 +48,7 @@ const QUIET_ACTIONS = new Set<RoutedContextAction>([
   'closeContextPanel',
   'closeContextZone',
   'setPanelsRememberedPerFolder',
+  'setContextSurfaceSizesRemembered',
   'setPendingDiffFile',
   'setPendingTurnDiffFile',
   'setPendingFileNavigation',

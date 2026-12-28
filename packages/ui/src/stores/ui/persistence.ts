@@ -340,6 +340,8 @@ const uiStorePersistOptions = {
     gitSidebarWidth: state.gitSidebarWidth,
     workflowsSidebarWidth: state.workflowsSidebarWidth,
     contextZoneSizes: state.contextZoneSizes,
+    contextSurfaceSizesRemembered: state.contextSurfaceSizesRemembered,
+    contextSurfaceSizes: state.contextSurfaceSizes,
     contextZoneExpandedChatSizes: state.contextZoneExpandedChatSizes,
     workStatusExpandedSections: state.workStatusExpandedSections,
     messageQueueExpanded: state.messageQueueExpanded,
