@@ -13,7 +13,8 @@ import { type useFileTabs } from './useFileTabs';
 import { type useFileViewModes } from './useFilePreviewModes';
 import { useUIStore } from '@/stores/useUIStore';
 
-export function useFileNavigation({ closeState, draft, editor, fileDocument, fileKinds, fileOpening, navigationRequests, scope, tabs, viewModes }: {
+export function useFileNavigation({ ownedByNeovim, closeState, draft, editor, fileDocument, fileKinds, fileOpening, navigationRequests, scope, tabs, viewModes }: {
+  ownedByNeovim: boolean;
   closeState: Pick<ReturnType<typeof useFileCloseState>, 'confirmDiscardOpen'>;
   draft: Pick<ReturnType<typeof useFileDraft>, 'draftContent'>;
   editor: Pick<ReturnType<typeof useFileEditor>, 'editorViewReadyNonce' | 'editorViewRef' | 'setEditorViewReadyNonce'>;
@@ -123,7 +124,7 @@ export function useFileNavigation({ closeState, draft, editor, fileDocument, fil
       return;
     }
 
-    if (!zoneInteractive) {
+    if (!zoneInteractive || ownedByNeovim) {
       return;
     }
 
@@ -188,6 +189,7 @@ export function useFileNavigation({ closeState, draft, editor, fileDocument, fil
     isUnsupportedBinary,
     loadedFilePath,
     handleSelectFile,
+    ownedByNeovim,
     pendingFileNavigation,
     root,
     selectedFile?.path,
@@ -198,7 +200,7 @@ export function useFileNavigation({ closeState, draft, editor, fileDocument, fil
   ]);
 
   React.useEffect(() => {
-    if (!pendingFileFocusPath || !root || !zoneInteractive) {
+    if (!pendingFileFocusPath || !root || !zoneInteractive || ownedByNeovim) {
       return;
     }
 
@@ -230,6 +232,7 @@ export function useFileNavigation({ closeState, draft, editor, fileDocument, fil
     isSelectedPdf,
     isUnsupportedBinary,
     loadedFilePath,
+    ownedByNeovim,
     pendingFileFocusPath,
     root,
     selectedFile?.path,

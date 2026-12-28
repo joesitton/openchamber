@@ -5,7 +5,7 @@ import { isContextWindow } from '@/lib/contextWindow/role';
 import { useFilesViewTabsStore } from '../useFilesViewTabsStore';
 import { isSourceControlKnownDisconnected, useSourceControlAuthStore } from '../useSourceControlAuthStore';
 import { isVSCodeRuntime } from '@/lib/desktop';
-import { discardFileDrafts, readFileDraft } from '@/lib/fileDrafts';
+import { discardFileDrafts, hasUnsavedText } from '@/lib/fileDrafts';
 import { commentComparisonScope } from '@/lib/commentLocation';
 import { forgetBrowserTabOpenedWithAddress, noteBrowserTabOpenedWithAddress, requestBrowserTabLoad } from '@/lib/browser/devServerWait';
 import { CONTEXT_ZONES, getZoneView, resolveZoneActiveTab, resolveZoneActiveTabId, shownContextModes, withZoneView, zoneOfMode } from '@/lib/workspace/zones';
@@ -55,10 +55,10 @@ const noteBrowserTabAddressRequested = (
 const openFileTab = (state: UIStore, directory: string, filePath: string, preview: boolean) => {
   const tabs = state.contextPanelByDirectory[directory]?.tabs ?? [];
   const previewTab = preview ? tabs.find((tab) => tab.preview && tab.targetPath !== filePath) : undefined;
-  if (previewTab?.targetPath && readFileDraft(previewTab.targetPath)) {
+  if (previewTab?.targetPath && hasUnsavedText(previewTab.targetPath)) {
     state.pinContextPanelTab(directory, previewTab.id);
   }
-  const replacedPreviewPath = previewTab?.targetPath && !readFileDraft(previewTab.targetPath) ? previewTab.targetPath : null;
+  const replacedPreviewPath = previewTab?.targetPath && !hasUnsavedText(previewTab.targetPath) ? previewTab.targetPath : null;
   const alreadyOpen = tabs.some((tab) => tab.mode === 'file' && tab.targetPath === filePath);
   state.openContextPanelTab(directory, { mode: 'file', targetPath: filePath, preview });
   if (replacedPreviewPath && !alreadyOpen) {

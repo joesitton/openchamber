@@ -37,7 +37,7 @@ export function useFileOpening({ canvasState, closeState, diagram, draft, fileDi
   scope: Pick<ReturnType<typeof useFileScope>, 'fileScopeRef' | 'root' | 'treeActive'>;
   search: Pick<ReturnType<typeof useFileSearch>, 'searchQuery' | 'setSearchQuery'>;
   tabs: Pick<ReturnType<typeof useFileTabs>, 'expandPaths' | 'selectedFile' | 'setSelectedPath'>;
-  viewModes: Pick<ReturnType<typeof useFileViewModes>, 'canvasViewModeByPathRef' | 'drawioViewModeByPathRef' | 'htmlViewModeByPathRef' | 'mdViewModeByPathRef' | 'mermaidViewModeByPathRef' | 'setTextViewMode' | 'svgViewModeByPathRef' | 'tableViewModeByPathRef' | 'textViewModeByPathRef'>;
+  viewModes: Pick<ReturnType<typeof useFileViewModes>, 'canvasViewModeByPathRef' | 'drawioViewModeByPathRef' | 'htmlViewModeByPathRef' | 'jsonViewModeByPathRef' | 'mdViewModeByPathRef' | 'mermaidViewModeByPathRef' | 'setTextViewMode' | 'svgViewModeByPathRef' | 'tableViewModeByPathRef' | 'textViewModeByPathRef'>;
   isMobile: boolean;
   runtime: ReturnType<typeof useRuntimeAPIs>['runtime'];
   t: ReturnType<typeof useI18n>['t'];
@@ -54,7 +54,7 @@ export function useFileOpening({ canvasState, closeState, diagram, draft, fileDi
   const { fileScopeRef, root, treeActive } = scope;
   const { searchQuery, setSearchQuery } = search;
   const { expandPaths, selectedFile, setSelectedPath } = tabs;
-  const { canvasViewModeByPathRef, drawioViewModeByPathRef, htmlViewModeByPathRef, mdViewModeByPathRef, mermaidViewModeByPathRef, setTextViewMode, svgViewModeByPathRef, tableViewModeByPathRef, textViewModeByPathRef } = viewModes;
+  const { canvasViewModeByPathRef, drawioViewModeByPathRef, htmlViewModeByPathRef, jsonViewModeByPathRef, mdViewModeByPathRef, mermaidViewModeByPathRef, setTextViewMode, svgViewModeByPathRef, tableViewModeByPathRef, textViewModeByPathRef } = viewModes;
 
   const loadSelectedFile = React.useCallback(async (node: FileNode) => {
     const loadId = activeFileLoadIdRef.current + 1;
@@ -291,6 +291,7 @@ export function useFileOpening({ canvasState, closeState, diagram, draft, fileDi
     textViewModeByPathRef.current = rebaseMovedPathKeys(textViewModeByPathRef.current, from, to);
     mdViewModeByPathRef.current = rebaseMovedPathKeys(mdViewModeByPathRef.current, from, to);
     htmlViewModeByPathRef.current = rebaseMovedPathKeys(htmlViewModeByPathRef.current, from, to);
+    jsonViewModeByPathRef.current = rebaseMovedPathKeys(jsonViewModeByPathRef.current, from, to);
     svgViewModeByPathRef.current = rebaseMovedPathKeys(svgViewModeByPathRef.current, from, to);
     mermaidViewModeByPathRef.current = rebaseMovedPathKeys(mermaidViewModeByPathRef.current, from, to);
     tableViewModeByPathRef.current = rebaseMovedPathKeys(tableViewModeByPathRef.current, from, to);

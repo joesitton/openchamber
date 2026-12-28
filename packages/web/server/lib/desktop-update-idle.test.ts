@@ -112,6 +112,7 @@ describe('collectDesktopUpdateIdle', () => {
       expect(await state({ terminalRuntime: { listTerminals: () => [{ status: 'running', mode }] } })).toBe(mode === 'other' ? 'unknown' : 'busy');
     }
     expect(await state({ terminalRuntime: { listTerminals: () => [{ status: 'exited' }] } })).toBe('idle');
+    expect(await state({ terminalRuntime: { listTerminals: () => [], hasProgramWork: () => true } })).toBe('busy');
   });
 
   it('counts queued and running tasks and each live work catalog', async () => {

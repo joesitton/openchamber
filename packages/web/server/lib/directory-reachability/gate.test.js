@@ -14,10 +14,12 @@ it('creates a folder elsewhere while the workspace is offline, and refuses one o
   app.use('/api', express.json(), directoryGate);
   app.post('/api/fs/mkdir', (_req, res) => res.json({ success: true }));
   app.get('/api/fs/read', (_req, res) => res.json({ success: true }));
+  app.post('/api/neovim/open', (_req, res) => res.json({ success: true }));
   const mkdir = (path) => request(app).post('/api/fs/mkdir').set('x-opencode-directory', '/offline/project').send({ path });
 
   await mkdir(os.tmpdir()).expect(200);
   await mkdir('/offline/project/new').expect(503);
   await mkdir('new').expect(503);
   await request(app).get('/api/fs/read').set('x-opencode-directory', '/offline/project').query({ path: 'a.txt' }).expect(503);
+  await request(app).post('/api/neovim/open').send({ cwd: '/offline/project', path: '/offline/project/a.txt' }).expect(503);
 });

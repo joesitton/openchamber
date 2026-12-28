@@ -16,6 +16,7 @@ import { imageViewerI18n } from './image-viewer.i18n';
 import { fileContentSearchI18n } from './file-content-search.i18n';
 import { fileDownloadsI18n } from './file-downloads.i18n';
 import { fileEditorAidsI18n } from './file-editor-aids.i18n';
+import { neovimI18n } from './neovim.i18n';
 import { htmlRenderI18n } from './html-render.i18n';
 import { mcpAppsI18n } from './mcp-apps.i18n';
 import { browserAuthI18n } from './browser-auth.i18n';
@@ -274,6 +275,7 @@ export const dict: Record<I18nKey, string> = {
   ...fileContentSearchI18n.es,
   ...fileDownloadsI18n.es,
   ...fileEditorAidsI18n.es,
+  ...neovimI18n.es,
   ...htmlRenderI18n.es,
   ...mcpAppsI18n.es,
   ...browserAuthI18n.es,

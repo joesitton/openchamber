@@ -1,6 +1,6 @@
 import { isSessionGoalAuditTimeoutSeconds, isSessionGoalMaxAutoTurns } from '@/lib/sessionGoalTurnLimit';
 import { clampLiveBrowserTabs } from '@/lib/browser/liveTabs';
-import { normalizeLargeTextPasteBehavior, normalizeFileEditorKeymap } from './preferences';
+import { normalizeLargeTextPasteBehavior, normalizeFileEditorKeymap, normalizeFileEditorProgram } from './preferences';
 import type { UIStoreSlice } from './types';
 
 export const createPreferenceActions: UIStoreSlice<
@@ -103,6 +103,7 @@ export const createPreferenceActions: UIStoreSlice<
   | 'setShortcutOverride'
   | 'clearShortcutOverride'
   | 'resetAllShortcutOverrides'
+  | 'setFileEditorProgram'
   | 'setFileEditorKeymap'
   | 'setFileEditorVimMappings'
 > = (set) => ({
@@ -521,6 +522,10 @@ export const createPreferenceActions: UIStoreSlice<
 
   resetAllShortcutOverrides: () => {
     set({ shortcutOverrides: {} });
+  },
+
+  setFileEditorProgram: (value) => {
+    set({ fileEditorProgram: normalizeFileEditorProgram(value) });
   },
 
   setFileEditorKeymap: (value) => {

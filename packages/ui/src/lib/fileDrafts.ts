@@ -12,6 +12,15 @@ export type FileDraft = {
   encoding?: FileTextEncoding;
 };
 
+export type HeldFileTextResult = 'done' | 'conflict' | 'busy' | 'failed';
+
+export type HeldFileText = {
+  runtimeKey: string;
+  path: string;
+  save: () => Promise<HeldFileTextResult>;
+  discard: () => Promise<HeldFileTextResult>;
+};
+
 type PendingDraftClose = {
   paths: string[];
   close: () => void;
@@ -19,12 +28,13 @@ type PendingDraftClose = {
 
 type FileDraftsState = {
   drafts: Record<string, FileDraft>;
+  held: Record<string, HeldFileText>;
   pendingClose: PendingDraftClose | null;
 };
 
 type FileDraftSaver = (path: string) => Promise<boolean>;
 
-export const useFileDraftsStore = create<FileDraftsState>()(() => ({ drafts: {}, pendingClose: null }));
+export const useFileDraftsStore = create<FileDraftsState>()(() => ({ drafts: {}, held: {}, pendingClose: null }));
 
 let autoSaver: FileDraftSaver | null = null;
 const fileWrites = new Map<string, Promise<unknown>>();
@@ -50,6 +60,14 @@ export const queueFileWrite = <T>(path: string, write: () => Promise<T>): Promis
 };
 
 export const readFileDraft = (path: string): FileDraft | null => useFileDraftsStore.getState().drafts[fileDraftKey(path)] ?? null;
+
+export const readHeldFileText = (path: string): HeldFileText | null => useFileDraftsStore.getState().held[fileDraftKey(path)] ?? null;
+
+export const setHeldFileTexts = (texts: readonly HeldFileText[]): void => {
+  useFileDraftsStore.setState({ held: Object.fromEntries(texts.map((text) => [draftKey(text.runtimeKey, text.path), text])) });
+};
+
+export const hasUnsavedText = (path: string): boolean => readFileDraft(path) !== null || readHeldFileText(path) !== null;
 
 export const listFileDrafts = (): FileDraft[] => {
   const runtimeKey = getRuntimeKey();
@@ -77,11 +95,15 @@ export const discardFileDrafts = (paths: readonly string[], onlyIf?: FileDraft):
 
 export const discardFileDraftsUnder = (path: string): void => {
   const root = comparablePath(path);
-  const gone = listFileDrafts().filter((entry) => {
+  const isUnder = (entry: { path: string }) => {
     const candidate = comparablePath(entry.path);
     return candidate === root || candidate.startsWith(`${root}/`);
-  });
+  };
+  const gone = listFileDrafts().filter(isUnder);
   if (gone.length > 0) discardFileDrafts(gone.map((entry) => entry.path));
+  for (const text of Object.values(useFileDraftsStore.getState().held)) {
+    if (text.runtimeKey === getRuntimeKey() && isUnder(text)) void text.discard();
+  }
 };
 
 subscribeToFilePathMoves(({ runtimeKey, from, to }) => {
@@ -113,18 +135,19 @@ const askBeforeClosing = (paths: string[], close: () => void): void => {
 };
 
 export const closeFilesKeepingDrafts = (paths: readonly string[], close: () => void): void => {
-  const unsaved = paths.filter((path) => readFileDraft(path));
+  const unsaved = paths.filter(hasUnsavedText);
   if (unsaved.length === 0) {
     close();
     return;
   }
   const saver = autoSaver;
-  if (!saver) {
+  const autoSaved = unsaved.filter((path) => readFileDraft(path));
+  if (!saver || autoSaved.length === 0) {
     askBeforeClosing(unsaved, close);
     return;
   }
-  void Promise.all(unsaved.map(saver)).then(() => {
-    const stillUnsaved = unsaved.filter((path) => readFileDraft(path));
+  void Promise.all(autoSaved.map(saver)).then(() => {
+    const stillUnsaved = unsaved.filter(hasUnsavedText);
     if (stillUnsaved.length === 0) close();
     else askBeforeClosing(stillUnsaved, close);
   });

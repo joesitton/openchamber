@@ -23,10 +23,12 @@ import { type useFileMarkdownPreview } from './useFileMarkdownPreview';
 import { type useFileTabs } from './useFileTabs';
 import { useRuntimeAPIs } from '@/hooks/useRuntimeAPIs';
 import { useI18n } from '@/lib/i18n';
+import { type useFileNeovim } from './useFileNeovim';
 import { buildFileActions } from './buildFileActions';
 import { renderFileToolbarPath } from './renderFileToolbarPath';
 
-export function useFileToolbar({ fileAssets, draft, fileKinds, canvasState, viewModes, diagram, editor, fileDocument, filePreviewModes, externalActions, fileSaving, markdownPreview, tabs, fileComments, files, isMobile, operations, runtime, t }: {
+export function useFileToolbar({ fileNeovim, fileAssets, draft, fileKinds, canvasState, viewModes, diagram, editor, fileDocument, filePreviewModes, externalActions, fileSaving, markdownPreview, tabs, fileComments, files, isMobile, operations, runtime, t }: {
+  fileNeovim: Pick<ReturnType<typeof useFileNeovim>, 'owns' | 'shown'>;
   fileAssets: Pick<ReturnType<typeof useFileAssets>, 'annotateWhenLoadedRef' | 'canAnnotateHtmlPreview' | 'exportDocument' | 'htmlPreviewAnnotation'>;
   draft: Pick<ReturnType<typeof useFileDraft>, 'autoSaveEnabled' | 'autoSaveStatus' | 'isSaving' | 'setAutoSaveEnabled' | 'shortcutOverrides'>;
   fileKinds: Pick<ReturnType<typeof useFileKinds>, 'binaryCanvas' | 'canCopy' | 'canCopyPath' | 'canEdit' | 'canUseShikiFileView' | 'displaySelectedPath' | 'hasCanvas' | 'isDrawio' | 'isHtml' | 'isJson' | 'isMarkdown' | 'isMermaid' | 'isNotebook' | 'isSelectedSvg' | 'isTable' | 'isTableView' | 'isTextFile' | 'sourceEditorShown'>;
@@ -73,7 +75,14 @@ export function useFileToolbar({ fileAssets, draft, fileKinds, canvasState, view
     const modeActions = buildFileModeActions({ fileKinds, filePreviewModes, viewModes, t });
     const { hasSourceEditor, modeAction } = modeActions;
     const sourceActions = buildFileSourceActions({ draft, editor, fileKinds, markdownPreview, modeActions, readAloud, viewModes, isMobile, t });
-    const { searchAction, outlineAction, goToLineAction, symbolsAction, wrapAction, readAloudAction } = sourceActions;
+    const { readAloudAction } = sourceActions;
+    const editorTool = (action: ToolbarAction | null) => (fileNeovim.owns ? null : action);
+    const previewTool = (action: ToolbarAction | null) => (modeActions.mdPreview ? action : editorTool(action));
+    const searchAction = previewTool(sourceActions.searchAction);
+    const outlineAction = previewTool(sourceActions.outlineAction);
+    const goToLineAction = editorTool(sourceActions.goToLineAction);
+    const symbolsAction = editorTool(sourceActions.symbolsAction);
+    const wrapAction = editorTool(sourceActions.wrapAction);
     const saveShortcut = formatShortcutForDisplay(getEffectiveShortcutCombo('save_file', shortcutOverrides));
 
     const annotateAction: ToolbarAction | null = isHtml && !isMobile && !runtime.isVSCode ? {
@@ -106,7 +115,7 @@ export function useFileToolbar({ fileAssets, draft, fileKinds, canvasState, view
       clipboard, fileAssets, fileKinds, tabs, files, isMobile, openInAppMenuItems, reveal: externalActions, operations, t,
     });
 
-    const autoSaveAction: ToolbarAction | null = canEdit && isTextFile ? {
+    const autoSaveAction: ToolbarAction | null = canEdit && isTextFile && !fileNeovim.owns ? {
       id: 'auto-save',
       label: t('documentToolbar.autoSave'),
       icon: 'save-3',
@@ -119,7 +128,7 @@ export function useFileToolbar({ fileAssets, draft, fileKinds, canvasState, view
       <ActionToolbar
         className="flex-1"
         start={renderFileToolbarPath({ clipboard, fileKinds, copyPathLabel, pathLabelCopies, showsPathLabel })}
-        status={status}
+        status={fileNeovim.shown ? <span className="typography-meta text-muted-foreground">Neovim</span> : status}
         inline={hasSourceEditor ? (
           <GoToLineDialog
             open={isGoToLineOpen}

@@ -37,6 +37,7 @@ test('the open file\'s menu lists the actions every file has, in order, and each
   const Probe = () => {
     const { t } = useI18n();
     const { renderFileToolbar } = useFileToolbar({
+      fileNeovim: { owns: false, shown: false },
       fileAssets: { annotateWhenLoadedRef: { current: null }, canAnnotateHtmlPreview: false, htmlPreviewAnnotation: { isAnnotating: false, toggle: noop }, exportDocument: async () => {} },
       draft: { autoSaveEnabled: false, autoSaveStatus: 'saved', isSaving: false, setAutoSaveEnabled: noop, shortcutOverrides: {} },
       fileKinds: {

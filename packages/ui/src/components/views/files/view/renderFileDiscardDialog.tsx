@@ -42,7 +42,7 @@ export function renderFileDiscardDialog({ closeState, draft, fileClosing, t }: {
             >
               <ButtonFeedback state={(closingDrafts ? savingDrafts : isSaving) ? 'pending' : null}>{t('filesView.unsaved.saveChanges')}</ButtonFeedback>
             </Button>
-            <Button variant="destructive-confirm" onClick={closingDrafts ? discardDraftsAndClose : discardAndContinue}>{t('filesView.unsaved.discard')}</Button>
+            <Button variant="destructive-confirm" onClick={() => void (closingDrafts ? discardDraftsAndClose() : discardAndContinue())}>{t('filesView.unsaved.discard')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

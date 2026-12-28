@@ -15,6 +15,7 @@ import { imageViewerI18n } from './image-viewer.i18n';
 import { fileContentSearchI18n } from './file-content-search.i18n';
 import { fileDownloadsI18n } from './file-downloads.i18n';
 import { fileEditorAidsI18n } from './file-editor-aids.i18n';
+import { neovimI18n } from './neovim.i18n';
 import { htmlRenderI18n } from './html-render.i18n';
 import { mcpAppsI18n } from './mcp-apps.i18n';
 import { browserAuthI18n } from './browser-auth.i18n';
@@ -263,6 +264,7 @@ export const dict = {
   ...fileContentSearchI18n.en,
   ...fileDownloadsI18n.en,
   ...fileEditorAidsI18n.en,
+  ...neovimI18n.en,
   ...htmlRenderI18n.en,
   ...mcpAppsI18n.en,
   ...browserAuthI18n.en,

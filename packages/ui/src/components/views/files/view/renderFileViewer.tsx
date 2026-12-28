@@ -3,10 +3,11 @@ import { cn } from '@/lib/utils';
 import { type useFilePreviewRendering } from './useFilePreviewRendering';
 import type React from 'react';
 
-export function renderFileViewer({ commentPanel, content, discardDialog, extensionNotice, hasFile, isLargeFile, previewScroller, toolbar }: {
+export function renderFileViewer({ commentPanel, content, discardDialog, editorLayer, extensionNotice, hasFile, isLargeFile, previewScroller, toolbar }: {
   commentPanel: React.ReactNode;
   content: React.ReactNode;
   discardDialog: React.ReactNode;
+  editorLayer: React.ReactNode;
   extensionNotice: React.ReactNode;
   hasFile: boolean;
   isLargeFile: boolean;
@@ -33,6 +34,7 @@ export function renderFileViewer({ commentPanel, content, discardDialog, extensi
         <ScrollableOverlay ref={previewScroller} outerClassName="h-full min-w-0" className={cn('h-full min-w-0', isLargeFile && '[overflow-anchor:none]')}>
           {content}
         </ScrollableOverlay>
+        {editorLayer}
       </div>
     </div>
   );

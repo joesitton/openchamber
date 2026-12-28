@@ -104,11 +104,12 @@ type Props = {
   isVisible?: boolean;
   clipboard?: ClipboardAPI;
   createSurface?: TerminalSurfaceFactory;
+  takesFocus?: () => boolean;
 };
 
 const TerminalViewport = React.forwardRef<TerminalController, Props>(({
   sessionKey, chunks, onInput, onResize, onProvisionalSize, theme, monoFont, fontFamily, fontSize,
-  enableTouchScroll = false, isVisible = true, clipboard, createSurface = createGhosttySurface,
+  enableTouchScroll = false, isVisible = true, clipboard, createSurface = createGhosttySurface, takesFocus,
 }, ref) => {
   const { t } = useI18n();
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -118,6 +119,7 @@ const TerminalViewport = React.forwardRef<TerminalController, Props>(({
   const provisionalSizeCallbackRef = React.useRef(onProvisionalSize);
   const lastChunkRef = React.useRef<number | null>(null);
   const visibleRef = React.useRef(isVisible);
+  const takesFocusRef = React.useRef(takesFocus);
   const labelsRef = React.useRef({ input: '', scrollbar: '' });
   const [ready, setReady] = React.useState(0);
   const allowedContextEventRef = React.useRef<MouseEvent | null>(null);
@@ -133,6 +135,7 @@ const TerminalViewport = React.forwardRef<TerminalController, Props>(({
   resizeRef.current = onResize;
   provisionalSizeCallbackRef.current = onProvisionalSize;
   visibleRef.current = isVisible;
+  takesFocusRef.current = takesFocus;
   clipboardRef.current = clipboard;
   pasteFailedMessageRef.current = t('terminalView.toast.pasteFailed');
   labelsRef.current = {
@@ -310,7 +313,7 @@ const TerminalViewport = React.forwardRef<TerminalController, Props>(({
   React.useEffect(() => {
     if (!isVisible) return;
     const frame = requestAnimationFrame(() => {
-      if (!messageBoxKeepsFocus()) surfaceRef.current?.focus();
+      if (!messageBoxKeepsFocus() && (takesFocusRef.current?.() ?? true)) surfaceRef.current?.focus();
     });
     return () => cancelAnimationFrame(frame);
   }, [isVisible, ready, sessionKey]);
