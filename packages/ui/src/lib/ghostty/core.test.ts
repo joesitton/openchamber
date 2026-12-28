@@ -144,6 +144,13 @@ describe('GhosttyTerminalCore', () => {
     expect(rows[0]).toBe('fresh');
   });
 
+  test('keeps thousands of lines of scrollback', async () => {
+    const core = await createCore();
+    core.resize(120, 30, 8, 16);
+    core.write(Array.from({ length: 5_000 }, (_, index) => `line ${index}\r\n`).join(''));
+    expect(core.scrollbarState()!.total).toBe(5_001);
+  });
+
   test('encodes bracketed paste only when the terminal asked for it', async () => {
     const core = await createCore();
     expect(core.encodePaste('hello')).toBe('hello');
