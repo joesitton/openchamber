@@ -10,7 +10,6 @@ Tooling that exists only in joesitton/openchamber. It keeps `main` merged with u
 | `test` | Type check, the tests this fork adds or changes, packaging tests | Read-only, no secrets |
 | `build` | Builds the arm64 app, ad-hoc signed | Read-only, no secrets |
 | `publish` | Updates `main`, attests the build and publishes the release. `main` only. | Push token |
-| `report-cancelled-jobs` | Fails the run when a job was cancelled, for example because GitHub had no Mac free, so you get an email | None |
 | `disable-upstream-workflows` | Turns off every other active workflow | Actions write |
 
 - A push to `main` builds `main` as it is. Every other run on `main` merges upstream first.
