@@ -6,11 +6,11 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { useFrameAnnotation } from '@/components/browser/useFrameAnnotation';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
+import { usePageHeight } from '@/hooks/usePageHeight';
 import type { BrowserAnnotationPayload } from '@/lib/browser/contract';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { lazyWithChunkRecovery } from '@/lib/chunkLoadRecovery';
 import { useI18n } from '@/lib/i18n';
-import { createMeasuredHeights } from '@/lib/measuredHeights';
 import { pictureDisplayName } from '@/lib/pictureActions';
 import { opaqueSurface } from '@/lib/theme/transparency';
 import { cn } from '@/lib/utils';
@@ -34,9 +34,7 @@ import {
 } from '../pageQuoteBridge';
 import { TextSelectionMenu } from '../TextSelectionMenu';
 import {
-    HTML_RENDER_MIN_HEIGHT,
     buildHtmlRenderDocument,
-    clampHtmlRenderHeight,
     htmlRenderAnswerStateMessage,
     htmlRenderClearSelectionMessage,
     htmlRenderFileName,
@@ -65,8 +63,6 @@ import { pageBlocksTurn, usePageAsk } from './usePageAsk';
 import { PageAskStatus } from './PageAskStatus';
 import { UiPageFrame } from './UiPageFrame';
 import { SharedPageCard } from '../../sharePages/SharedPageCard';
-
-const pageHeights = createMeasuredHeights('openchamber.page-heights.v1');
 
 const ToolOutputDialog = lazyWithChunkRecovery(() => import('../ToolOutputDialog'));
 const CLOSED_IMAGE_POPUP: ToolPopupContent = { open: false, title: '', content: '' };
@@ -447,11 +443,11 @@ function HtmlRenderFrame({ part, html, title, ask, onShowPopup }: HtmlRenderFram
     const theme = useHtmlRenderTheme();
     const loadedHtml = useRenderPageHtml(part, html);
     const pageHtml = loadedHtml ?? html;
-    const [height, setHeight] = React.useState(() => pageHeights.get(partId) ?? HTML_RENDER_MIN_HEIGHT);
     const [fullscreen, setFullscreen] = React.useState(false);
 
     const frameRef = React.useRef<HTMLIFrameElement>(null);
     const blockRef = React.useRef<HTMLDivElement>(null);
+    const [height, handleContentHeight] = usePageHeight(partId, blockRef);
     const returnFocusRef = React.useRef<HTMLSpanElement>(null);
     const directory = useEffectiveDirectory() ?? '';
     const describePage = React.useCallback((payload: BrowserAnnotationPayload): BrowserAnnotationPayload => (
@@ -464,12 +460,6 @@ function HtmlRenderFrame({ part, html, title, ask, onShowPopup }: HtmlRenderFram
         intro: t('chat.htmlRender.annotate.intro'),
         describePage,
     });
-
-    const handleContentHeight = React.useCallback((contentHeight: number) => {
-        const next = clampHtmlRenderHeight(contentHeight);
-        pageHeights.set(partId, next);
-        setHeight(next);
-    }, [partId]);
 
     const isMobile = useUIStore((state) => state.isMobile);
     const [ownImagePopup, setOwnImagePopup] = React.useState<ToolPopupContent>(CLOSED_IMAGE_POPUP);
