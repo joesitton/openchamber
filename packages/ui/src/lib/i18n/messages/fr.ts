@@ -1449,6 +1449,8 @@ export const dict: LocaleDictionary = {
   'contextPanel.tab.menu.closeAll': 'Fermer tous les onglets',
   'contextPanel.zone.moveLeft': 'Déplacer le panneau à gauche',
   'contextPanel.zone.moveBottom': 'Déplacer le panneau en bas',
+  'contextPanel.zone.resetWidth': 'Réinitialiser la largeur',
+  'contextPanel.zone.resetHeight': 'Réinitialiser la hauteur',
   'contextPanel.zone.moveRight': 'Déplacer le panneau à droite',
   'contextPanel.zone.dropLeft': 'Gauche',
   'contextPanel.zone.dropBottom': 'Bas',

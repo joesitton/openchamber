@@ -335,6 +335,8 @@ const PanelsAndLinksSection: React.FC = () => {
   const directory = useEffectiveDirectory() ?? '';
   const panelsPerFolder = useUIStore((state) => state.sharedContextPanels === null);
   const setPanelsRememberedPerFolder = useUIStore((state) => state.setPanelsRememberedPerFolder);
+  const surfaceSizesRemembered = useUIStore((state) => state.contextSurfaceSizesRemembered);
+  const setSurfaceSizesRemembered = useUIStore((state) => state.setContextSurfaceSizesRemembered);
   const layoutAnimations = useUIStore((state) => state.layoutAnimations);
   const setLayoutAnimations = useUIStore((state) => state.setLayoutAnimations);
   const sidebarEdgePeekEnabled = useUIStore((state) => state.sidebarEdgePeekEnabled);
@@ -377,6 +379,15 @@ const PanelsAndLinksSection: React.FC = () => {
           label={t('settings.layout.general.panels.perFolder')}
           description={t('settings.layout.general.panels.perFolderDescription')}
           settingsItem="layout.panels-per-folder"
+        />
+      ) : null}
+      {!isMobile ? (
+        <SettingsCheckboxRow
+          checked={surfaceSizesRemembered}
+          onChange={setSurfaceSizesRemembered}
+          label={t('settings.layout.general.panels.ownSize')}
+          description={t('settings.layout.general.panels.ownSizeDescription')}
+          settingsItem="layout.panels-own-size"
         />
       ) : null}
       {!isMobile ? (

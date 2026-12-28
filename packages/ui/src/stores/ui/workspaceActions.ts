@@ -1,5 +1,5 @@
 import { shownMobileWorkspaceTabs, storedMobileWorkspaceTabOrder } from '@/lib/mobileWorkspaceTabs';
-import { carrySurfaceToZone, CONTEXT_ZONES, getZoneView, railDockOf, resolveZoneActiveTab, resolveZoneActiveTabId, withRailDock, withZoneView, zoneOfMode } from '@/lib/workspace/zones';
+import { carrySurfaceToZone, CONTEXT_ZONES, getZoneView, railDockOf, resolveZoneActiveTab, resolveZoneActiveTabId, withRailDock, withZoneView, zoneOfMode, zoneSizeAxis } from '@/lib/workspace/zones';
 import { carryShownSurfaces } from '@/lib/contextWindow/layoutState';
 import type { ContextZonePlacement } from '@/lib/workspace/zones';
 import { sanitizeWorkStatusSectionOrder } from '@/components/chat/work-status/sections';
@@ -42,6 +42,8 @@ export const createWorkspaceActions: UIStoreSlice<
   | 'closeContextZone'
   | 'toggleContextPanelExpanded'
   | 'setContextZoneSize'
+  | 'setContextSurfaceSizesRemembered'
+  | 'resetContextSurfaceSize'
   | 'setContextZoneExpandedChatSize'
   | 'moveContextSurfaceToZone'
   | 'setContextRailDock'
@@ -221,8 +223,28 @@ export const createWorkspaceActions: UIStoreSlice<
     set((state) => ({ expandedContextZone: state.expandedContextZone === zone ? null : zone }));
   },
 
-  setContextZoneSize: (zone, size) => {
-    set((state) => ({ contextZoneSizes: { ...state.contextZoneSizes, [zone]: clampContextZoneSize(zone, size) } }));
+  setContextZoneSize: (zone, size, mode) => {
+    set((state) => {
+      const pixels = clampContextZoneSize(zone, size);
+      if (!state.contextSurfaceSizesRemembered || !mode) {
+        return { contextZoneSizes: { ...state.contextZoneSizes, [zone]: pixels } };
+      }
+      const axis = zoneSizeAxis(zone);
+      return { contextSurfaceSizes: { ...state.contextSurfaceSizes, [axis]: { ...state.contextSurfaceSizes[axis], [mode]: pixels } } };
+    });
+  },
+
+  setContextSurfaceSizesRemembered: (remembered) => {
+    set({ contextSurfaceSizesRemembered: remembered });
+  },
+
+  resetContextSurfaceSize: (mode) => {
+    set((state) => {
+      const axis = zoneSizeAxis(zoneOfMode(state.contextSurfaceZones, mode));
+      const sizes = { ...state.contextSurfaceSizes[axis] };
+      delete sizes[mode];
+      return { contextSurfaceSizes: { ...state.contextSurfaceSizes, [axis]: sizes } };
+    });
   },
 
   setContextZoneExpandedChatSize: (zone, size) => {

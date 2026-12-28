@@ -7,6 +7,8 @@ import {
   wasBrowserTabOpenedWithAddress,
 } from '../lib/browser/devServerWait';
 import { keepFileDraft, readFileDraft, useFileDraftsStore } from '../lib/fileDrafts';
+import type { ContextPanelMode } from '../lib/surfaces/modes';
+import { storedZoneSize, type ContextZone } from '../lib/workspace/zones';
 import { useFilesViewTabsStore } from './useFilesViewTabsStore';
 import { useTerminalStore } from './useTerminalStore';
 import { DEFAULT_CONTEXT_EDITOR_TREE_WIDTH, useUIStore } from './useUIStore';
@@ -1234,6 +1236,84 @@ describe('useUIStore zone sizes', () => {
     expect(useUIStore.getState().contextEditorTreeWidth).toBe(260);
     await rehydrate({}, { contextEditorTreeWidth: 240 }, 29);
     expect(useUIStore.getState().contextEditorTreeWidth).toBe(240);
+  });
+});
+
+describe('useUIStore sizes remembered for each panel', () => {
+  const store = () => useUIStore.getState();
+  const sizeOf = (zone: ContextZone, mode: ContextPanelMode) => storedZoneSize(store(), zone, mode);
+
+  beforeEach(() => {
+    useUIStore.setState({ contextSurfaceZones: {}, contextSurfaceSizesRemembered: false, contextSurfaceSizes: { width: {}, height: {} } });
+    store().setContextZoneSize('right', 640, 'git');
+  });
+
+  test('off, a resize is shared by every panel', () => {
+    store().setContextZoneSize('right', 700, 'git');
+    expect([sizeOf('right', 'git'), sizeOf('right', 'pr')]).toEqual([700, 700]);
+    expect(store().contextSurfaceSizes).toEqual({ width: {}, height: {} });
+  });
+
+  test('on, a resize belongs to the panel on screen and the others keep the shared size', () => {
+    store().setContextSurfaceSizesRemembered(true);
+    store().setContextZoneSize('right', 480.4, 'git');
+    store().setContextZoneSize('right', 100, 'pr');
+    expect([sizeOf('right', 'git'), sizeOf('right', 'pr'), sizeOf('right', 'browser')]).toEqual([480, 320, 640]);
+  });
+
+  test('turning it off returns to the shared size and keeps the panel sizes for later', () => {
+    store().setContextSurfaceSizesRemembered(true);
+    store().setContextZoneSize('right', 480, 'git');
+    store().setContextSurfaceSizesRemembered(false);
+    expect(sizeOf('right', 'git')).toBe(640);
+    store().setContextSurfaceSizesRemembered(true);
+    expect(sizeOf('right', 'git')).toBe(480);
+  });
+
+  test('a width follows the panel between the sides, and the bottom has its own height', () => {
+    store().setContextSurfaceSizesRemembered(true);
+    store().setContextZoneSize('right', 480, 'git');
+    expect(sizeOf('left', 'git')).toBe(480);
+    expect(sizeOf('bottom', 'git')).toBeUndefined();
+    store().setContextZoneSize('bottom', 260, 'git');
+    expect([sizeOf('bottom', 'git'), sizeOf('right', 'git')]).toEqual([260, 480]);
+  });
+
+  test('a reset drops the size on the side the panel stands on only', () => {
+    store().setContextSurfaceSizesRemembered(true);
+    store().setContextZoneSize('right', 480, 'git');
+    store().setContextZoneSize('right', 900, 'browser');
+    store().setContextZoneSize('bottom', 260, 'git');
+    store().resetContextSurfaceSize('git');
+    expect([sizeOf('right', 'git'), sizeOf('right', 'browser'), sizeOf('bottom', 'git')]).toEqual([640, 900, 260]);
+    store().moveContextSurfaceToZone('git', 'bottom');
+    store().resetContextSurfaceSize('git');
+    expect(sizeOf('bottom', 'git')).toBeUndefined();
+  });
+
+  test('the same extension on another machine has a size of its own', () => {
+    store().setContextSurfaceSizesRemembered(true);
+    store().setContextZoneSize('right', 500, 'plugin:tasks');
+    expect([sizeOf('right', 'plugin:tasks'), sizeOf('right', 'plugin:node:0123456789ab:tasks')]).toEqual([500, 640]);
+  });
+
+  test('a reload keeps the setting and the sizes', async () => {
+    store().setContextSurfaceSizesRemembered(true);
+    store().setContextZoneSize('right', 480, 'git');
+    const saved = JSON.parse(JSON.stringify(originalPersistOptions.partialize?.(store())));
+    useUIStore.persist.setOptions({ storage: {
+      getItem: () => ({ version: originalPersistOptions.version, state: saved }),
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    } });
+    try {
+      useUIStore.setState(useUIStore.getInitialState(), true);
+      expect(sizeOf('right', 'git')).toBeUndefined();
+      await useUIStore.persist.rehydrate();
+      expect(sizeOf('right', 'git')).toBe(480);
+    } finally {
+      useUIStore.persist.setOptions(originalPersistOptions);
+    }
   });
 });
 

@@ -108,6 +108,23 @@ describe('panel window ui-store persistence', () => {
     expect(record.panels['owner-0001']?.byDirectory['/panel']?.tabs.map((tab) => tab.id)).toEqual(['git']);
   });
 
+  test('keeps the sizes of its panels to itself and shares whether they are remembered', () => {
+    const raw = setup();
+    const stored = readUiStore(raw);
+    const mainSizes = { width: { git: 500 }, height: {} };
+    raw.setItem('ui-store', JSON.stringify({ ...stored, state: { ...stored.state, contextSurfaceSizes: mainSizes } }));
+    const storage = windowStorage(raw, 'owner-0001');
+    const hydrated = hydrate(storage);
+    expect(hydrated.state.contextSurfaceSizes).toEqual({ width: {}, height: {} });
+
+    const ownSizes = { width: { git: 420, 'plugin:tasks': 700 }, height: {} };
+    storage.setItem('ui-store', { version: 30, state: { ...hydrated.state, contextSurfaceSizesRemembered: true, contextSurfaceSizes: ownSizes } });
+
+    expect(readUiStore(raw).state.contextSurfaceSizes).toEqual(mainSizes);
+    expect(readUiStore(raw).state.contextSurfaceSizesRemembered).toBe(true);
+    expect(hydrate(windowStorage(raw, 'owner-0002')).state.contextSurfaceSizes).toEqual(ownSizes);
+  });
+
   test('a tab change in one panel window keeps the layout another one saved', () => {
     const raw = setup();
     const first = windowStorage(raw, 'owner-0001');

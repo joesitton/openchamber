@@ -1154,6 +1154,14 @@
       "scope": "device",
       "local": true
     },
+    "contextSurfaceSizesRemembered": {
+      "scope": "device",
+      "local": true
+    },
+    "contextSurfaceSizes": {
+      "scope": "device",
+      "local": true
+    },
     "contextZoneExpandedChatSizes": {
       "scope": "device",
       "local": true

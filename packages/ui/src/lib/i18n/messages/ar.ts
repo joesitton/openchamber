@@ -3779,6 +3779,8 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.waitingForOpenCodeHint': 'ستُرسل الرسالة فور تشغيل OpenCode',
   'contextPanel.zone.moveLeft': 'نقل اللوحة إلى اليمين',
   'contextPanel.zone.moveBottom': 'نقل اللوحة إلى الأسفل',
+  'contextPanel.zone.resetWidth': 'إعادة تعيين العرض',
+  'contextPanel.zone.resetHeight': 'إعادة تعيين الارتفاع',
   'contextPanel.zone.moveRight': 'نقل اللوحة إلى اليسار',
   'contextPanel.zone.dropLeft': 'اليمين',
   'contextPanel.zone.dropBottom': 'الأسفل',

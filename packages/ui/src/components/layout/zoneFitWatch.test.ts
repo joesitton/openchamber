@@ -168,6 +168,25 @@ describe('watchZoneFit after a reload', () => {
   });
 });
 
+describe('watchZoneFit with sizes remembered for each panel', () => {
+  afterEach(() => {
+    useUIStore.setState({ contextSurfaceSizesRemembered: false, contextSurfaceSizes: { width: {}, height: {} } });
+  });
+
+  test('room is made for the width of the panel that opens', () => {
+    rowWidth = 900;
+    store().closeContextZone(directory, 'right');
+    store().setContextSurfaceSizesRemembered(true);
+    store().setContextZoneSize('right', 400, 'git');
+    watch();
+    store().openContextPanelTab(directory, { mode: 'git' });
+    expect(sidebar().open).toBe(true);
+    store().closeContextZone(directory, 'right');
+    store().openContextPanelTab(directory, { mode: 'terminal' });
+    expect(sidebar().open).toBe(false);
+  });
+});
+
 describe('watchZoneFit displacing the other side', () => {
   test('a side closed to make room counts as displaced until it comes back', () => {
     rowWidth = 600;

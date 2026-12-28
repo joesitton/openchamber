@@ -92,8 +92,31 @@ export const canZoneExpand = (
   return zone === 'bottom' || !showsFileTreeOnly(panel, tab, view);
 };
 
-type SideZoneSizing = {
+type SurfaceSizes = Partial<Record<ContextPanelMode, number>>;
+
+export type ContextSurfaceSizes = { width: SurfaceSizes; height: SurfaceSizes };
+
+type ZoneSizing = {
   contextZoneSizes: Partial<Record<ContextZone, number>>;
+  contextSurfaceSizesRemembered: boolean;
+  contextSurfaceSizes: ContextSurfaceSizes;
+};
+
+export const zoneSizeAxis = (zone: ContextZone): keyof ContextSurfaceSizes => (zone === 'bottom' ? 'height' : 'width');
+
+export const ownSurfaceSize = (
+  sizing: Omit<ZoneSizing, 'contextZoneSizes'>,
+  zone: ContextZone,
+  mode: ContextPanelMode | undefined,
+): number | undefined => (
+  sizing.contextSurfaceSizesRemembered && mode ? sizing.contextSurfaceSizes[zoneSizeAxis(zone)][mode] : undefined
+);
+
+export const storedZoneSize = (sizing: ZoneSizing, zone: ContextZone, mode: ContextPanelMode | undefined): number | undefined => (
+  ownSurfaceSize(sizing, zone, mode) ?? sizing.contextZoneSizes[zone]
+);
+
+type SideZoneSizing = ZoneSizing & {
   contextEditorVisible: boolean;
   contextEditorTreeVisible: boolean;
   contextEditorTreeWidth: number;
@@ -116,7 +139,7 @@ export const sideZoneWidth = (
 ): number => (
   showsFileTreeOnly(panel, tab, sizing)
     ? sizing.contextEditorTreeWidth
-    : sizing.contextZoneSizes[side] ?? CONTEXT_ZONE_DEFAULT_WIDTH
+    : storedZoneSize(sizing, side, tab.mode) ?? CONTEXT_ZONE_DEFAULT_WIDTH
 );
 
 export const shownContextModes = (panel: ZonedPanel | undefined, placement: ContextZonePlacement): Set<ContextPanelMode> => {

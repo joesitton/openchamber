@@ -307,8 +307,8 @@ overlay.
   on every frame of a sidebar animation and storing it re-rendered the whole
   chat each frame;
 - the right zone's context panel is open and the row cannot also fit that
-  panel at its own width (`sideZoneWidth`: the zone's stored size, or the tree
-  width for Files showing only its tree), or the panel is expanded. The panel
+  panel at its own width (`sideZoneWidth`: the size stored for the zone or for
+  that surface, or the tree width for Files showing only its tree), or the panel is expanded. The panel
   is looked up for the directory the app is effectively on, through
   `useEffectiveDirectory` and `normalizeContextPanelDirectoryKey`, the same
   key the rail and the panel use. It is deliberately **not** the directory

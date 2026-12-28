@@ -9,6 +9,7 @@ import {
   explicitPanelWindowPlacement,
   panelWindowPlacement,
   sizesSchema,
+  surfaceSizesSchema,
   withPanelEntry,
   type ContextWindowRecord,
 } from './layoutState';
@@ -17,6 +18,7 @@ const LAYOUT_FIELDS = new Set<string>([
   'contextPanelByDirectory',
   'contextSurfaceZones',
   'contextZoneSizes',
+  'contextSurfaceSizes',
   'contextZoneExpandedChatSizes',
 ]);
 
@@ -95,12 +97,14 @@ export const createContextWindowUIStorage = ({
     const record = readRecord();
     const placementChanged = !Object.is(state.contextSurfaceZones, lastLayout.contextSurfaceZones);
     const sizesChanged = !Object.is(state.contextZoneSizes, lastLayout.contextZoneSizes);
+    const surfaceSizesChanged = !Object.is(state.contextSurfaceSizes, lastLayout.contextSurfaceSizes);
     lastLayout = Object.fromEntries(Object.entries(state).filter(([key]) => isLayoutField(key)));
     const placement = explicitPanelWindowPlacement(zonePlacementSchema.parse(state.contextSurfaceZones), record.placement);
     const next: ContextWindowRecord = {
       ...record,
       placement: placementChanged ? placement : record.placement,
       sizes: sizesChanged ? sizesSchema.parse(state.contextZoneSizes) : record.sizes,
+      surfaceSizes: surfaceSizesChanged ? surfaceSizesSchema.parse(state.contextSurfaceSizes) : record.surfaceSizes,
     };
     const entry = { byDirectory: contextPanelsSchema.parse(state.contextPanelByDirectory), placement, touchedAt: now() };
     void layoutStorage.setItem(CONTEXT_WINDOW_STATE_KEY, { state: withPanelEntry(next, ownerId, entry), version: 1 });
@@ -114,6 +118,7 @@ export const createContextWindowUIStorage = ({
       const layout = {
         contextSurfaceZones: panelWindowPlacement(record.placement),
         contextZoneSizes: record.sizes,
+        contextSurfaceSizes: record.surfaceSizes,
         contextZoneExpandedChatSizes: {},
         contextPanelByDirectory: record.panels[ownerId]?.byDirectory ?? {},
       };

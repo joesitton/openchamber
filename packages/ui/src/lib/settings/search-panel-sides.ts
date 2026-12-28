@@ -24,6 +24,14 @@ export const PANEL_SIDES_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
   },
   {
+    id: 'layout.panels-own-size',
+    page: 'general',
+    titleKey: 'settings.layout.general.panels.ownSize',
+    descriptionKey: 'settings.layout.general.panels.ownSizeDescription',
+    keywords: ['panel', 'panels', 'width', 'height', 'size', 'resize', 'remember', 'edge'],
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+  },
+  {
     id: 'appearance.sidebar-edge-peek',
     page: 'general',
     titleKey: 'settings.openchamber.visual.field.sidebarEdgePeek',

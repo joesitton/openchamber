@@ -66,6 +66,7 @@ import { CLOSED_ZONE_VIEW, CONTEXT_ZONE_DEFAULT_WIDTH, getZoneView, isZoneShown,
 import { registerCloseTabTarget } from '@/lib/closeTabTarget';
 import { FOCUS_REGION } from '@/lib/pointerFocus';
 import { useClosingZoneTab } from './useClosingZoneTab';
+import { useDockedZoneSize } from './useDockedZoneSize';
 import { ZoneMoveMenuItems } from './ZoneMoveMenuItems';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { startPointerZoneDrag, startZoneDragGesture } from './zoneDrag';
@@ -359,7 +360,6 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
   const placement = useUIStore((state) => state.contextSurfaceZones);
   const pinContextPanelTab = useUIStore((state) => state.pinContextPanelTab);
   const toggleContextPanelExpanded = useUIStore((state) => state.toggleContextPanelExpanded);
-  const setContextZoneSize = useUIStore((state) => state.setContextZoneSize);
   const setContextZoneExpandedChatSize = useUIStore((state) => state.setContextZoneExpandedChatSize);
   const setActiveContextPanelTab = useUIStore((state) => state.setActiveContextPanelTab);
   const reorderContextPanelTabs = useUIStore((state) => state.reorderContextPanelTabs);
@@ -397,7 +397,7 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
   const showsEditor = hasOpenEditorFile && (contextEditorVisible || !contextEditorTreeVisible);
   const isTreeOnly = !isVertical && activeTab?.mode === 'file' && !showsEditor;
   const isExpanded = useUIStore((state) => isOpen && state.expandedContextZone === zone && !isTreeOnly && !variant);
-  const manualSize = useUIStore((state) => state.contextZoneSizes[zone]);
+  const [manualSize, saveDraggedSize] = useDockedZoneSize(zone, activeTab?.mode);
   const desiredSize = isTreeOnly
     ? contextEditorTreeWidth
     : isVertical
@@ -608,13 +608,13 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
     } else if (isExpanded) {
       if (available !== null) setContextZoneExpandedChatSize(zone, available - finalSize);
     } else {
-      setContextZoneSize(zone, finalSize);
+      saveDraggedSize(startSizeRef.current, finalSize);
     }
     setIsResizing(false);
     activeResizePointerIDRef.current = null;
     releaseResizeHoldRef.current?.();
     releaseResizeHoldRef.current = null;
-  }, [clampSizeForDrag, isExpanded, isTreeOnly, panelSpring, setContextEditorTreeWidth, setContextZoneExpandedChatSize, setContextZoneSize, size, zone]);
+  }, [clampSizeForDrag, isExpanded, isTreeOnly, panelSpring, saveDraggedSize, setContextEditorTreeWidth, setContextZoneExpandedChatSize, size, zone]);
 
   React.useEffect(() => {
     if (!isResizing) {

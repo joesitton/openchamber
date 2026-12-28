@@ -28,7 +28,7 @@ Full-screen extension pages are separate from this rail registry. `contributes.p
   `availability: 'has-content'` surfaces (chat) are hidden from the
   rail until a tab of their mode exists, and stay visible for as long as one
   does — they must not disappear while in use.
-- A zone has one size whatever surface it shows and whatever project or
+- By default a zone has one size whatever surface it shows and whatever project or
   worktree is open, so neither switching surfaces on the rail nor switching
   folders moves its edge: 640 px wide for a side zone until the user resizes
   it (`CONTEXT_ZONE_DEFAULT_WIDTH`), the bottom zone 320 px tall. A resize is
@@ -54,6 +54,24 @@ Full-screen extension pages are separate from this rail registry. `contributes.p
   Navigation) and stays aligned there at its saved width during the panel's
   collapse transition. The header's two layout icons keep their places and
   toggle whichever column stands on their side.
+- With Settings › General › "Remember width for each panel" on (off by
+  default, `useUIStore.contextSurfaceSizesRemembered`), a resize is saved for
+  the surface on screen only, in `contextSurfaceSizes`, and the zone's shared
+  size stays as it was. A surface never resized takes the shared size, so the
+  edge moves only between sizes the user chose. Sizes are kept per axis, not
+  per zone: a width goes along from one side to the other, and the bottom zone
+  has a height of its own. They are keyed by mode, so all tabs of a surface
+  share one, and an extension on another machine (`plugin:node:<id>:<guest>`)
+  has its own. A press on the edge that does not move it saves nothing, nor
+  does a drag whose panel closed before the release. Room is made when a side
+  opens, not when an open side switches surface: a switch to a wider one never
+  folds the sidebar or closes the other side, so in a tight row it shows
+  narrower than its saved width, and the other side can narrow too.
+  Turning the setting off returns to the shared size and keeps the saved ones
+  for when it is turned on again; "Reset width" ("Reset height" at the bottom)
+  beside "Move panel to …" drops one. Read a zone's size through
+  `storedZoneSize` or `sideZoneWidth`, never from `contextZoneSizes` alone.
+  The tree-only Files width and the expanded sizes are not per surface.
 - A zone's resize follows the pointer exactly, whatever the zone shows. Once
   per frame the drag writes the size of the zone's slot and card, with their
   size transition off, and stores the size on release. It writes neither the

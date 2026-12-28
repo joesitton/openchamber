@@ -1643,6 +1643,8 @@ export const dict: Record<I18nKey, string> = {
   'contextPanel.tab.menu.closeAll': '关闭所有标签',
   'contextPanel.zone.moveLeft': '将面板移到左侧',
   'contextPanel.zone.moveBottom': '将面板移到底部',
+  'contextPanel.zone.resetWidth': '重置宽度',
+  'contextPanel.zone.resetHeight': '重置高度',
   'contextPanel.zone.moveRight': '将面板移到右侧',
   'contextPanel.zone.dropLeft': '左侧',
   'contextPanel.zone.dropBottom': '底部',

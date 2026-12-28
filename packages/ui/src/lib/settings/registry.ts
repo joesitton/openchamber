@@ -633,6 +633,8 @@ export const LOCAL_DEVICE_KEYS = [
   'sidebarWidth',
   'contextPanelByDirectory',
   'contextZoneSizes',
+  'contextSurfaceSizesRemembered',
+  'contextSurfaceSizes',
   'contextZoneExpandedChatSizes',
   'contextRailOrder',
   'contextRailHiddenSurfaces',
