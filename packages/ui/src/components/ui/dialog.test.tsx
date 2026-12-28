@@ -52,6 +52,30 @@ describe('DialogContent', () => {
     expect(full?.classList.contains('oc-window-corners')).toBe(false);
   });
 
+  test('an instant dialog and its backdrop have no opening or closing motion, and another dialog keeps both', async () => {
+    const motion = (slot: string) => [...(document.querySelector(`[data-slot="${slot}"]`)?.classList ?? [])]
+      .filter((name) => /^transition|starting-style|ending-style/.test(name));
+    const show = async (instant: boolean) => {
+      reactRoot = createRoot(document.body.appendChild(document.createElement('div')));
+      await act(async () => reactRoot?.render(
+        <I18nProvider>
+          <Dialog open>
+            <DialogContent instant={instant} aria-label="Window">Body</DialogContent>
+          </Dialog>
+        </I18nProvider>,
+      ));
+    };
+    await show(false);
+    expect(motion('dialog-content')).not.toEqual([]);
+    expect(motion('dialog-overlay')).not.toEqual([]);
+    await act(async () => reactRoot?.unmount());
+    document.body.innerHTML = '';
+    await show(true);
+    expect(document.querySelector('[data-slot="dialog-content"]')).not.toBeNull();
+    expect(motion('dialog-content')).toEqual([]);
+    expect(motion('dialog-overlay')).toEqual([]);
+  });
+
   test('a dialog opened by a screen that provides itself as the overlay container renders inside that screen', async () => {
     // Issue 8217: the instance switcher opened in document.body, under the server unavailable screen that covers it.
     const screen = document.createElement('div');

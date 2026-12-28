@@ -85,7 +85,12 @@
 :where(.oc-sdk) :where(button), :where(button.oc-sdk) { cursor: pointer; background: none; border: 0; padding: 0; }
 .oc-sdk button:disabled, button.oc-sdk:disabled, .oc-sdk[aria-disabled="true"], .oc-sdk [aria-disabled="true"] { opacity: .5; pointer-events: none; }
 
-.oc-sdk-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: ${u(8)}; height: ${u(32)}; padding: 0 ${u(12)}; border: 1px solid transparent; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; }
+.oc-sdk-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: ${u(8)}; height: ${u(32)}; padding: 0 ${u(12)}; border: 1px solid transparent; font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; --oc-sdk-press: 0.97; }
+/* Grows by as much as a held button shrinks, so a click let go near its end still lands. The look shrinks only a button that sets --oc-sdk-press, because an older bundle lacks this layer. */
+.oc-sdk-btn::before { content: ""; position: absolute; inset: -1px; z-index: -1; visibility: hidden; transition: scale 160ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 160ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .oc-sdk-btn:active::before { scale: 1.0309; visibility: visible; transition-delay: 0s; }
+}
 .oc-sdk-btn[data-size="sm"] { gap: ${u(6)}; height: ${u(28)}; padding: 0 ${u(10)}; font-size: 0.8125rem; }
 .oc-sdk-btn[data-size="xs"] { gap: ${u(4)}; height: ${u(24)}; padding: 0 ${u(8)}; font-size: 0.75rem; }
 .oc-sdk-btn[data-loading="true"] { opacity: .5; pointer-events: none; }
@@ -205,7 +210,10 @@ textarea.oc-sdk-input { height: auto; padding: ${u(8)} ${u(10)}; resize: vertica
 ${pt("success")}${pt("warning")}${pt("error")}${pt("info")}
 .oc-sdk[data-tone="primary"], .oc-sdk [data-tone="primary"] { --oc-sdk-tone: ${dt}; --oc-sdk-tone-text: ${ss}; }
 
-.oc-sdk-btn { border-radius: ${J}; transition: background 150ms ease-out, color 150ms ease-out; }
+.oc-sdk-btn { border-radius: ${J}; transition: background 150ms ease-out, color 150ms ease-out, scale 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  .oc-sdk-btn:active { scale: var(--oc-sdk-press, none); }
+}
 .oc-sdk-btn[data-size="xs"] { border-radius: ${ns}; }
 .oc-sdk-btn[data-variant="default"] { color: ${Me}; background: ${O}; ${me} }
 .oc-sdk-btn[data-variant="default"]:hover { background: ${b(O,90,Me)}; }

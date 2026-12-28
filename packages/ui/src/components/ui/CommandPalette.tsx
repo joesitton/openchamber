@@ -961,7 +961,7 @@ export const CommandPalette: React.FC = () => {
       <DialogContent
         className={cn(commandPaletteSurfaceClass, 'gap-0 overflow-hidden p-0 max-w-[min(720px,calc(100vw-2rem))]')}
         layerClassName="items-start pt-[12vh]"
-        showCloseButton={false}
+        instant showCloseButton={false}
       >
         <Command
           loop

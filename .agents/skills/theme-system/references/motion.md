@@ -4,6 +4,10 @@ Animate live changes with `transform` and `opacity`. Use `transform: rotate(...)
 
 Rows the pointer sweeps across (lists, trees, menus, tabs, group headers inside a list) take their hover fill and text colour at once, so give them no `transition-colors`. A fade leaves the highlight trailing the pointer. Buttons and icons keep theirs. When the list puts space between its rows, give each row `oc-row-reach-<gap>` with the list's own gap, such as `oc-row-reach-0.5` under `gap-0.5`. Without it the highlight drops out while the pointer crosses the space.
 
+Windows and lists opened from the keyboard many times a day appear at once: pass `instant` to `DialogContent`, as the command palette does. The composer's autocomplete lists have no motion either.
+
+`Button` shrinks to 0.97 while pressed and keeps its resting box clickable (`oc-control-press` in `control-states.css`). The `link` variant does not. Add `oc-control-still` to a `Button` drawn as a full-width row or a picture. `Button` already fades its colours and opacity, so leave out a `transition-*` class of your own: it replaces the list and the press jumps. Close with `--oc-ease-out`, never `ease-in`, which holds the popup on screen for a moment after it is dismissed.
+
 ## Springs and size changes
 
 Use `oc-popup-motion` for menus, selects and tooltips. Avoid `transition-all`. Use the layout spring for these accepted size transitions once per content change:

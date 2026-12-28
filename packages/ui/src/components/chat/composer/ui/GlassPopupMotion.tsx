@@ -1,15 +1,14 @@
 
 import React from 'react';
 import { PresenceContext, usePresence, useReducedMotion } from 'motion/react';
+import { readMotionVariable } from '@/lib/motion/useSizeMorph';
 
-const TIMING = {
-    standard: { enter: 140, exit: 100 },
-    brief: { enter: 90, exit: 60 },
-} as const;
+const ENTER_MS = 140;
+const EXIT_MS = 100;
 const ENTER_OFFSET = 'translateY(3px)';
 const EXIT_OFFSET = 'translateY(2px)';
 
-export function GlassPopupMotion({ children, pace = 'standard', ...rest }: React.HTMLAttributes<HTMLDivElement> & { pace?: keyof typeof TIMING }) {
+export function GlassPopupMotion({ children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
     const wrapperRef = React.useRef<HTMLDivElement | null>(null);
     const [isPresent, safeToRemove] = usePresence();
     const shownWithSurface = React.useContext(PresenceContext)?.initial === false;
@@ -22,8 +21,8 @@ export function GlassPopupMotion({ children, pace = 'standard', ...rest }: React
         if (!wrapper || !('animate' in wrapper)) return [];
         for (const animation of runningRef.current) animation.cancel();
         const timing = entering
-            ? { duration: TIMING[pace].enter, easing: 'ease-out' }
-            : { duration: TIMING[pace].exit, easing: 'ease-in' };
+            ? { duration: ENTER_MS, easing: 'ease-out' }
+            : { duration: EXIT_MS, easing: readMotionVariable('--oc-ease-out') || 'ease-out' };
         const offset = entering ? ENTER_OFFSET : EXIT_OFFSET;
         const fade = entering ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }];
         const animations: Animation[] = [];
@@ -37,7 +36,7 @@ export function GlassPopupMotion({ children, pace = 'standard', ...rest }: React
         }
         runningRef.current = animations;
         return animations;
-    }, [pace, reduceMotion]);
+    }, [reduceMotion]);
 
     React.useLayoutEffect(() => {
         if (!isPresent) return;

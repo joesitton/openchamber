@@ -1192,7 +1192,7 @@ html:not(.dark) .chat-scroll {
 }
 
 /* A text field's suggestion list (components/inline-picker), portalled with
-   fixed coordinates: the composer's pickers' motion, a fade with a short rise,
+   fixed coordinates: the composer panels' motion, a fade with a short rise,
    played on the list itself, since a moving wrapper would carry a fixed list
    with it. `translate` composes with the list's own placement. */
 @keyframes oc-inline-picker-in {

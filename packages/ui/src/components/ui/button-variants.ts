@@ -29,7 +29,8 @@ const SOFT_LIT = "shadow-[inset_0_0.5px_0_0_color-mix(in_srgb,var(--foreground)_
 export const buttonVariants = cva(
   [
     "oc-control-focus group relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md typography-ui-label font-medium shrink-0 select-none",
-    "transition-[background-color,border-color,color,opacity] duration-150 ease-out outline-none",
+    "transition-[background-color,border-color,color,opacity,scale] duration-[150ms,150ms,150ms,150ms,160ms] ease-[var(--ease-out),var(--ease-out),var(--ease-out),var(--ease-out),var(--oc-ease-out)] outline-none",
+    "oc-control-press",
     "aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
     "disabled:pointer-events-none disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -52,7 +53,7 @@ export const buttonVariants = cva(
         secondary: SOFT,
         ghost:
           "text-muted-foreground hover:text-foreground active:text-foreground focus-visible:text-foreground data-[popup-open]:text-foreground aria-expanded:text-foreground",
-        link: "text-[var(--primary-text)] underline-offset-4 hover:underline",
+        link: "text-[var(--primary-text)] underline-offset-4 hover:underline oc-control-still",
       },
       size: {
         default: "h-8 px-3 has-[>svg]:px-2.5 has-[[data-slot=button-label]>svg]:px-2.5",
