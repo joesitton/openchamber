@@ -229,6 +229,8 @@ export class GhosttyTerminalCore {
   private style = 0;
   private scrollbar = 0;
   private rows: GhosttyRow[] = [];
+  private readonly unreportedRows = new Set<number>();
+  private rowColors: { readonly foreground: GhosttyColor; readonly background: GhosttyColor } | null = null;
   private disposed = false;
   private keyboardLayoutMap: GhosttyKeyboardLayoutMap | undefined;
 
@@ -347,6 +349,7 @@ export class GhosttyTerminalCore {
     this.runtime.call('ghostty_terminal_reset', this.terminal);
     this.applyDefaultCursorBlink();
     this.rows = [];
+    this.unreportedRows.clear();
     if (data.length === 0) return;
     const writer = this.ptyWriter;
     if (this.ptyWriterId !== 0) {
@@ -407,8 +410,32 @@ export class GhosttyTerminalCore {
     this.runtime.free(pointer, palette.length);
   }
 
+  /** Moves the viewport and reads only the rows that enter it. */
   scroll(deltaRows: number): void {
+    const { rows, cols, foreground, background } = this.refresh();
+    const before = this.scrollbarState()?.offset ?? 0;
+    this.moveViewport(deltaRows);
+    const moved = (this.scrollbarState()?.offset ?? 0) - before;
+    if (moved === 0) return;
+    this.updateRenderState();
+    const previous = this.rows;
+    this.rows = previous.map((row, index) => previous[index + moved] ?? row);
+    this.readRows(rows, cols, foreground, background, (index) => previous[index + moved] === undefined);
+    for (let index = 0; index < rows; index += 1) this.unreportedRows.add(index);
+  }
+
+  /** Applies a change as if the viewport, one row above the end, were at the end, so it keeps following output. */
+  followFromRowAbove(change: () => void): void {
     this.ensureActive();
+    this.moveViewport(1);
+    try {
+      change();
+    } finally {
+      this.moveViewport(-1);
+    }
+  }
+
+  private moveViewport(deltaRows: number): void {
     const layout = this.runtime.layout('GhosttyTerminalScrollViewport');
     const scroll = this.runtime.alloc(layout.size);
     this.runtime.setField(scroll, 'GhosttyTerminalScrollViewport', 'tag', 2);
@@ -433,6 +460,11 @@ export class GhosttyTerminalCore {
       offset: this.runtime.readField(this.scrollbar, 'GhosttyTerminalScrollbar', 'offset'),
       len: this.runtime.readField(this.scrollbar, 'GhosttyTerminalScrollbar', 'len'),
     };
+  }
+
+  hasRowBelow(): boolean {
+    const scrollbar = this.scrollbarState();
+    return scrollbar !== null && scrollbar.offset + scrollbar.len < scrollbar.total;
   }
 
   isMouseTracking(): boolean {
@@ -729,11 +761,54 @@ export class GhosttyTerminalCore {
   }
 
   snapshot(): GhosttySnapshot {
-    this.ensureActive();
+    const state = this.refresh();
+    const dirtyRows = new Set(this.unreportedRows);
+    this.unreportedRows.clear();
+    return { ...state, dirtyRows, rowData: this.rows };
+  }
+
+  /** The snapshot plus the row under the viewport, as its last row. Without a row there, the plain snapshot. */
+  snapshotWithRowBelow(): GhosttySnapshot {
+    const snapshot = this.snapshot();
+    if (!this.hasRowBelow()) return snapshot;
+    const { rows, cols, foreground, background } = snapshot;
+    this.moveViewport(1);
+    this.updateRenderState();
+    const [below] = this.readRows(rows, cols, foreground, background, (index) => index === rows - 1, false);
+    const cursor = this.readCursor();
+    this.moveViewport(-1);
+    this.updateRenderState();
+    this.readRows(rows, cols, foreground, background, () => false);
+    if (below === undefined) return snapshot;
+    return {
+      ...snapshot,
+      ...(cursor.cursorY === rows - 1 ? { ...cursor, cursorY: rows } : {}),
+      rows: rows + 1,
+      dirtyRows: new Set([...snapshot.dirtyRows, rows]),
+      rowData: [...snapshot.rowData, below],
+    };
+  }
+
+  private updateRenderState(): void {
     this.assertSuccess(
       'ghostty_render_state_update',
       this.runtime.call('ghostty_render_state_update', this.renderState, this.terminal),
     );
+  }
+
+  private readCursor(): Pick<GhosttySnapshot, 'cursorX' | 'cursorY' | 'cursorVisible'> {
+    const inViewport = this.getBool(RENDER_DATA.cursorInViewport);
+    return {
+      cursorX: inViewport ? this.getU16(RENDER_DATA.cursorX) : -1,
+      cursorY: inViewport ? this.getU16(RENDER_DATA.cursorY) : -1,
+      cursorVisible: this.getBool(RENDER_DATA.cursorVisible) && inViewport,
+    };
+  }
+
+  /** Brings `rows` up to date with the terminal and remembers which ones changed until a snapshot reports them. */
+  private refresh(): Omit<GhosttySnapshot, 'dirtyRows' | 'rowData'> {
+    this.ensureActive();
+    this.updateRenderState();
     const cols = this.getU16(RENDER_DATA.cols);
     const rowCount = this.getU16(RENDER_DATA.rows);
     const dirty = this.getU32(RENDER_DATA.dirty);
@@ -741,10 +816,6 @@ export class GhosttyTerminalCore {
     const background = this.getColor(RENDER_DATA.background, { r: 0, g: 0, b: 0 });
     const cursorHasValue = this.getBool(RENDER_DATA.cursorHasValue);
     const cursor = cursorHasValue ? this.getColor(RENDER_DATA.cursor, foreground) : foreground;
-    const cursorInViewport = this.getBool(RENDER_DATA.cursorInViewport);
-    const cursorVisible = this.getBool(RENDER_DATA.cursorVisible) && cursorInViewport;
-    const cursorX = cursorInViewport ? this.getU16(RENDER_DATA.cursorX) : -1;
-    const cursorY = cursorInViewport ? this.getU16(RENDER_DATA.cursorY) : -1;
 
     if (this.rows.length !== rowCount || this.rows.some((row) => row.cells.length !== cols)) {
       this.rows = Array.from({ length: rowCount }, () => ({
@@ -755,34 +826,19 @@ export class GhosttyTerminalCore {
       }));
     }
 
-    const dirtyRows = new Set<number>();
-    if (dirty !== 0) {
-      this.assertSuccess(
-        'ghostty_render_state_get(row iterator)',
-        this.runtime.call(
-          'ghostty_render_state_get',
-          this.renderState,
-          RENDER_DATA.rowIterator,
-          this.rowIteratorSlot,
-        ),
-      );
-      const iterator = this.runtime.readPointer(this.rowIteratorSlot);
-      let rowIndex = 0;
-      while (
-        rowIndex < rowCount &&
-        this.runtime.call('ghostty_render_state_row_iterator_next', iterator) !== 0
-      ) {
-        const rowDirty = dirty === 2 || this.getRowBool(iterator, ROW_DATA.dirty);
-        if (rowDirty) {
-          this.rows[rowIndex] = this.readRow(iterator, cols, foreground, background);
-          dirtyRows.add(rowIndex);
-          this.runtime.bytes(this.scratch, 1)[0] = 0;
-          this.runtime.call('ghostty_render_state_row_set', iterator, 0, this.scratch);
-        }
-        rowIndex += 1;
-      }
-      this.runtime.view(this.scratch, 4).setUint32(0, 0, true);
-      this.runtime.call('ghostty_render_state_set', this.renderState, 0, this.scratch);
+    // Cells hold resolved colors, and Ghostty marks no row dirty when a program changes the defaults.
+    const recolored =
+      this.rowColors === null ||
+      !ghosttyColorsEqual(this.rowColors.foreground, foreground) ||
+      !ghosttyColorsEqual(this.rowColors.background, background);
+    this.rowColors = { foreground, background };
+
+    if (dirty !== 0 || recolored) {
+      this.readRows(rowCount, cols, foreground, background, (index, rowDirty) => {
+        if (dirty !== 2 && !rowDirty && !recolored) return false;
+        this.unreportedRows.add(index);
+        return true;
+      });
     }
 
     return {
@@ -791,14 +847,47 @@ export class GhosttyTerminalCore {
       foreground,
       background,
       cursor,
-      cursorX,
-      cursorY,
-      cursorVisible,
+      ...this.readCursor(),
       cursorBlinking: this.getBool(RENDER_DATA.cursorBlinking),
       cursorStyle: this.getU32(RENDER_DATA.cursorStyle),
-      dirtyRows,
-      rowData: this.rows,
     };
+  }
+
+  /** Reads the wanted rows of the current render state, into `rows` unless told otherwise, and clears its dirty flags. */
+  private readRows(
+    rowCount: number,
+    cols: number,
+    foreground: GhosttyColor,
+    background: GhosttyColor,
+    wanted: (index: number, dirty: boolean) => boolean,
+    store = true,
+  ): GhosttyRow[] {
+    this.assertSuccess(
+      'ghostty_render_state_get(row iterator)',
+      this.runtime.call(
+        'ghostty_render_state_get',
+        this.renderState,
+        RENDER_DATA.rowIterator,
+        this.rowIteratorSlot,
+      ),
+    );
+    const iterator = this.runtime.readPointer(this.rowIteratorSlot);
+    const read: GhosttyRow[] = [];
+    for (let index = 0; index < rowCount; index += 1) {
+      if (this.runtime.call('ghostty_render_state_row_iterator_next', iterator) === 0) break;
+      const dirty = this.getRowBool(iterator, ROW_DATA.dirty);
+      if (wanted(index, dirty)) {
+        const row = this.readRow(iterator, cols, foreground, background);
+        read.push(row);
+        if (store) this.rows[index] = row;
+      }
+      if (!dirty) continue;
+      this.runtime.bytes(this.scratch, 1)[0] = 0;
+      this.runtime.call('ghostty_render_state_row_set', iterator, 0, this.scratch);
+    }
+    this.runtime.view(this.scratch, 4).setUint32(0, 0, true);
+    this.runtime.call('ghostty_render_state_set', this.renderState, 0, this.scratch);
+    return read;
   }
 
   selectionText(): string {

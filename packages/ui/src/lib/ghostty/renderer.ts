@@ -20,6 +20,7 @@ export interface GhosttyRenderContext extends BoxDrawingContext {
   rect(x: number, y: number, w: number, h: number): void;
   clip(): void;
   resetTransform(): void;
+  translate(x: number, y: number): void;
 }
 
 export interface GhosttyMeasureContext {
@@ -132,6 +133,8 @@ export function renderGhosttySnapshot(options: {
   readonly selectionBackground?: string;
   readonly hoveredLinkRange?: GhosttyCellRange | null;
   readonly originY?: number;
+  /** Pixels the grid is scrolled up between two rows; the snapshot's last row is then the one entering below. */
+  readonly shift?: number;
 }): void {
   const {
     context,
@@ -148,6 +151,7 @@ export function renderGhosttySnapshot(options: {
   const selectionBackground = options.selectionBackground ?? DEFAULT_SELECTION_BACKGROUND;
   const hoveredLinkRange = options.hoveredLinkRange ?? null;
   const originY = options.originY ?? padding;
+  const shift = options.shift ?? 0;
   const rowsToDraw = forceFull
     ? Array.from({ length: snapshot.rows }, (_, index) => index)
     : [...snapshot.dirtyRows];
@@ -169,6 +173,14 @@ export function renderGhosttySnapshot(options: {
     context.fillStyle = cssColor(snapshot.background);
     context.fillRect(0, 0, context.canvas.width, context.canvas.height);
     context.restore();
+  }
+
+  if (shift > 0) {
+    context.save();
+    context.beginPath();
+    context.rect(0, originY, context.canvas.width, (snapshot.rows - 1) * metrics.height);
+    context.clip();
+    context.translate(0, -shift);
   }
 
   context.textBaseline = 'alphabetic';
@@ -317,4 +329,5 @@ export function renderGhosttySnapshot(options: {
       }
     }
   }
+  if (shift > 0) context.restore();
 }

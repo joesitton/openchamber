@@ -31,7 +31,7 @@ export type TerminalSurface = Pick<
   | 'getSelection'
   | 'pasteFromClipboard'
   | 'getSelectionPosition'
-  | 'scrollLines'
+  | 'scrollPixels'
   | 'selectWordAt'
   | 'extendSelectionTo'
   | 'linkAt'
@@ -325,8 +325,6 @@ const TerminalViewport = React.forwardRef<TerminalController, Props>(({
     let startX = 0;
     let startY = 0;
     let lastY = 0;
-    let remainder = 0;
-    const lineHeight = Math.max(12, Math.round(fontSize * 1.35));
     // external: https://developer.android.com/develop/ui/views/touch-and-input/keyboard-input/visibility Programmatic focus on a captured touch tap needs an explicit Android soft-keyboard request.
     const showAndroidSoftKeyboard = () => {
       // SAFETY: the Capacitor bridge installs window.Capacitor with getPlatform() on native shells only.
@@ -348,7 +346,6 @@ const TerminalViewport = React.forwardRef<TerminalController, Props>(({
       startX = event.clientX;
       startY = event.clientY;
       lastY = event.clientY;
-      remainder = 0;
       container.setPointerCapture(event.pointerId);
       longPressTimeout = setTimeout(() => {
         longPressTimeout = null;
@@ -373,11 +370,8 @@ const TerminalViewport = React.forwardRef<TerminalController, Props>(({
       }
 
       if (gesture !== 'scrolling') return;
-      const delta = lastY - event.clientY;
+      surface.scrollPixels(lastY - event.clientY);
       lastY = event.clientY;
-      remainder += delta;
-      const lines = Math.trunc(remainder / lineHeight);
-      if (lines) { surface.scrollLines(lines); remainder -= lines * lineHeight; }
       if (event.cancelable) event.preventDefault();
     };
     const finish = (event: PointerEvent, focusOnTap: boolean) => {
@@ -409,7 +403,7 @@ const TerminalViewport = React.forwardRef<TerminalController, Props>(({
       container.removeEventListener('pointerup', up);
       container.removeEventListener('pointercancel', cancel);
     };
-  }, [enableTouchScroll, fontSize, ready]);
+  }, [enableTouchScroll, ready]);
 
   React.useImperativeHandle(ref, () => ({
     focus: () => surfaceRef.current?.focus(),

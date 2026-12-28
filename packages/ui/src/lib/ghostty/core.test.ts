@@ -151,6 +151,66 @@ describe('GhosttyTerminalCore', () => {
     expect(core.scrollbarState()!.total).toBe(5_001);
   });
 
+  test('shows the right rows after scrolling by any distance, with output arriving in between', async () => {
+    const core = await createCore();
+    core.write(Array.from({ length: 40 }, (_, index) => `row ${index}\r\n`).join(''));
+    const visible = () => core.snapshot().rowData.map((row) => row.text);
+    expect(visible()).toEqual(['row 38', 'row 39', '']);
+    core.scroll(-1);
+    expect(visible()).toEqual(['row 37', 'row 38', 'row 39']);
+    core.scroll(-2);
+    expect(visible()).toEqual(['row 35', 'row 36', 'row 37']);
+    core.write('late\r\n');
+    core.scroll(1);
+    expect(visible()).toEqual(['row 36', 'row 37', 'row 38']);
+    core.scroll(-20);
+    expect(visible()).toEqual(['row 16', 'row 17', 'row 18']);
+    // Past the first line the viewport stops, whatever distance was asked for.
+    core.scroll(-15);
+    core.scroll(-2);
+    expect(visible()).toEqual(['row 0', 'row 1', 'row 2']);
+    core.scroll(1_000);
+    expect(visible()).toEqual(['row 39', 'late', '']);
+  });
+
+  test('reads the row below the viewport without moving it, cursor included', async () => {
+    const core = await createCore();
+    core.write(`${Array.from({ length: 10 }, (_, index) => `row ${index}\r\n`).join('')}$ `);
+    core.scroll(-1);
+    const offset = core.scrollbarState()!.offset;
+    const snapshot = core.snapshotWithRowBelow();
+    expect(snapshot.rowData.map((row) => row.text)).toEqual(['row 7', 'row 8', 'row 9', '$']);
+    expect(snapshot.rows).toBe(4);
+    expect({ x: snapshot.cursorX, y: snapshot.cursorY, visible: snapshot.cursorVisible }).toEqual({ x: 2, y: 3, visible: true });
+    expect(core.scrollbarState()!.offset).toBe(offset);
+    expect(core.snapshot().rowData.map((row) => row.text)).toEqual(['row 7', 'row 8', 'row 9']);
+
+    // Only what changed is reported dirty, so output while parked between rows stays cheap.
+    core.write('x');
+    expect([...core.snapshotWithRowBelow().dirtyRows]).toEqual([3]);
+    // At the end of the scrollback there is nothing below.
+    core.scroll(1);
+    expect(core.snapshotWithRowBelow().rows).toBe(3);
+  });
+
+  test('rows already read take a default background a program changes, before and after scrolling', async () => {
+    const core = await createCore();
+    core.write(Array.from({ length: 20 }, (_, index) => `row ${index}\r\n`).join(''));
+    core.snapshot();
+    const backgrounds = () => core.snapshot().rowData.map((row) => row.cells[0]!.background);
+    const blue = { r: 16, g: 32, b: 48 };
+    core.write('\x1b]11;#102030\x07');
+    expect(backgrounds()).toEqual([blue, blue, blue]);
+    core.write('\x1b]11;#302010\x07');
+    core.scroll(-1);
+    const brown = { r: 48, g: 32, b: 16 };
+    expect(backgrounds()).toEqual([brown, brown, brown]);
+    // Reverse video swaps the defaults for the whole screen.
+    core.write('\x1b[?5h');
+    core.scroll(-1);
+    expect(backgrounds()).toEqual([WHITE, WHITE, WHITE]);
+  });
+
   test('encodes bracketed paste only when the terminal asked for it', async () => {
     const core = await createCore();
     expect(core.encodePaste('hello')).toBe('hello');
