@@ -109,6 +109,8 @@ describe.skipIf(!nvim)('Neovim session', () => {
     await startServer();
     expect(await open(a)).toMatchObject({ status: 200 });
     await ready();
+    // An Escape typed before Neovim read the terminal's startup replies merges with them and is lost.
+    await waitFor(screen, (text) => text.includes('one'), 'the first screen');
   });
 
   const type = async (keys) => {
@@ -136,6 +138,12 @@ describe.skipIf(!nvim)('Neovim session', () => {
     socket.close();
     return text;
   };
+  // Neovim reads a key within 50 ms of Escape as Alt plus that key. The ruler shows column 4 only once
+  // Escape was handled; a missing "-- INSERT --" can also mean a screen that is still being drawn.
+  const insertMine = async () => {
+    await type('ggOmine\u001b');
+    await waitFor(screen, (text) => text.includes('mine') && /\b1,4\b/.test(text), 'normal mode');
+  };
 
   it('stays out of the terminal listing', () => {
     expect(terminal.listTerminals()).toEqual([]);
@@ -143,7 +151,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
   });
 
   it('reports unsaved text, keeps it across a file switch and saves it', async () => {
-    await type('ggOmine\u001b');
+    await insertMine();
     expect((await unsaved((files) => files.length === 1, 'unsaved text')).unsaved).toEqual([{ path: a, conflict: false }]);
     expect(terminal.hasProgramWork()).toBe(true);
     await open(b);
@@ -163,7 +171,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
   });
 
   it('keeps both versions of a file an agent changed under unsaved text', async () => {
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'unsaved text');
     fs.writeFileSync(a, 'agent wrote more\n');
     expect(await command({ t: 'save', path: a })).toMatchObject({ status: 409, body: { code: 'NEOVIM_CONFLICT' } });
@@ -175,7 +183,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
   });
 
   it('loads the disk version when asked', async () => {
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'unsaved text');
     fs.writeFileSync(a, 'agent wrote more\n');
     expect(await command({ t: 'reload', path: a })).toMatchObject({ status: 200 });
@@ -184,7 +192,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
   });
 
   it('refuses to close unsaved text until told to discard it', async () => {
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'unsaved text');
     expect(await command({ t: 'close', path: a })).toMatchObject({ status: 409 });
     expect(await command({ t: 'close', path: a, discard: true })).toMatchObject({ status: 200 });
@@ -194,7 +202,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
 
   it('carries unsaved text to the new name of a moved file', async () => {
     const moved = path.join(folder, 'moved.txt');
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'unsaved text');
     fs.renameSync(a, moved);
     expect(await command({ t: 'move', path: a, to: moved })).toMatchObject({ status: 200 });
@@ -211,7 +219,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
     fs.writeFileSync(inside, 'three\n');
     await open(inside);
     await waitFor(state, (current) => current.path === inside, 'the opened file');
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'unsaved text');
     fs.renameSync(path.join(folder, 'src'), path.join(folder, 'lib'));
     expect(await command({ t: 'move', path: path.join(folder, 'src'), to: path.join(folder, 'lib') })).toMatchObject({ status: 200 });
@@ -221,7 +229,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
   });
 
   it('never runs a command later that it refused while Neovim waited for a key', async () => {
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'unsaved text');
     await type('r');
     await waitFor(screen, (text) => text.includes('\u001b[4 q'), 'the pending key');
@@ -233,7 +241,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
 
   it('keeps the conflict of a file that is renamed', async () => {
     const moved = path.join(folder, 'moved.txt');
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'unsaved text');
     fs.writeFileSync(a, 'agent wrote more\n');
     await unsaved((files) => files[0]?.conflict === true, 'the conflict');
@@ -246,7 +254,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
 
   it('finds the conflict of a file that changed right before it was renamed', async () => {
     const moved = path.join(folder, 'moved.txt');
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'unsaved text');
     fs.writeFileSync(a, 'agent wrote more\n');
     fs.renameSync(a, moved);
@@ -262,7 +270,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
     await new Promise((resolve, reject) => { socket.once('open', resolve); socket.once('error', reject); });
     socket.send(createTerminalWsControlFrame({ t: 'attach', v: 3, s: 'nvim-test' }));
     await waitFor(() => terminal.isAttached('nvim-test'), Boolean, 'the first window');
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'unsaved text');
     expect((await open(b, { sessionId: 'nvim-second' })).body.state.unsaved).toEqual([]);
     socket.close();
@@ -290,7 +298,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
     const opened = await open(b);
     await waitFor(state, (current) => current.path === b, 'the opened file');
     expect((await state()).failedOpen?.id).not.toBe(opened.body.openId);
-    await type('ggOmine\u001b');
+    await insertMine();
     expect((await unsaved((files) => files.length === 1, 'unsaved text')).unsaved[0].path).toBe(b);
   });
 
@@ -308,13 +316,13 @@ describe.skipIf(!nvim)('Neovim session', () => {
     const opened = await open(b);
     const shown = await waitFor(state, (current) => current.path === b || current.failedOpen?.id === opened.body.openId, 'the opened file');
     expect(shown).toMatchObject({ path: b, failedOpen: null });
-    await type('ggOmine\u001b');
+    await insertMine();
     expect((await unsaved((files) => files.length === 1, 'unsaved text')).unsaved[0].path).toBe(b);
   });
 
   it('carries unsaved text to the new name although a plugin throws', async () => {
     const moved = path.join(folder, 'moved.txt');
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'unsaved text');
     await open(b);
     await waitFor(state, (current) => current.path === b, 'the opened file');
@@ -334,7 +342,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
     const moved = path.join(folder, 'renamed', 'c.txt');
     await open(inside);
     await waitFor(state, (current) => current.path === inside, 'the opened file');
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'unsaved text');
     fs.renameSync(path.join(folder, 'link'), path.join(folder, 'renamed'));
     expect(await command({ t: 'move', path: path.join(folder, 'link'), to: path.join(folder, 'renamed') })).toMatchObject({ status: 200 });
@@ -346,7 +354,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
   it('reports unsaved text in a buffer that is not on screen', async () => {
     await open(b);
     await waitFor(state, (current) => current.path === b, 'the opened file');
-    await type('ggOmine\u001b');
+    await insertMine();
     await unsaved((files) => files.length === 1, 'the first unsaved text');
     await type(`:call setbufline(bufnr("${a}"), 1, "script")\r`);
     await unsaved((files) => files.some((file) => file.path === a), 'the hidden buffer');
