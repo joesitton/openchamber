@@ -109,6 +109,15 @@ functions.
   programmatic close (`closeContextPanelTabs`) discards the text with the tab,
   unless another project's panel still has that file open. A preview tab
   holding text is pinned instead of being replaced.
+- With Neovim as the file editor (`useFileNeovim`, `lib/neovim`), its screen is a
+  layer over the content area. It stays mounted behind previews and while the
+  next file loads, so a file switch keeps focus and typed keys. Neovim carries
+  out line jumps and focus itself, and the toolbar drops the source tools and
+  Auto-save. Comments on the whole file stay; line comments, Git gutters and
+  blame belong to the built-in editor.
+- Text Neovim holds counts as unsaved for the tab dot, preview pinning and every
+  close. Save and Discard go to Neovim. When it refuses, the prompt closes and
+  the file stays open, so the user can see why.
 - With Auto-save on, loading another file first writes the text waiting in the
   others, each draft tried once, and a close writes the text and closes
   without asking through the saver the editor registers

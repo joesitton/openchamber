@@ -16,6 +16,15 @@ test('the quit warning says the server stops and names the work that stops with 
   assert.doesNotMatch(risk.message(), /sidecar/i);
 });
 
+test('unsaved Neovim text asks before quitting, also with no window open to report it', async () => {
+  const alone = await riskWith({ scheduledTasks: {}, tunnel: { active: false }, unsavedNeovimText: true });
+  assert.equal(alone.requiresConfirmation(), true);
+  assert.match(alone.message(), /unsaved text in Neovim/);
+  const withTunnel = await riskWith({ scheduledTasks: {}, tunnel: { active: true }, unsavedNeovimText: true });
+  assert.match(withTunnel.message(), /unsaved text in Neovim/);
+  assert.match(withTunnel.message(), /an active tunnel/);
+});
+
 test('nothing to lose asks nothing', async () => {
   const risk = await riskWith({ scheduledTasks: {}, tunnel: { active: false } });
   assert.equal(risk.requiresConfirmation(), false);

@@ -39,6 +39,8 @@ export type MobileKeepScreenAwake = 'off' | 'working' | 'always';
 
 export type FileEditorKeymap = 'default' | 'vim';
 
+export type FileEditorProgram = 'builtin' | 'neovim';
+
 export type LargeTextPasteBehavior = 'ask' | 'attach' | 'inline' | 'inline-double-paste';
 
 export type DocumentAttachBehavior = 'ask' | 'save' | 'convert';
@@ -390,6 +392,7 @@ export interface UIStore {
   isExpandedInput: boolean;
   reportUsage: boolean;
   shortcutOverrides: Record<string, ShortcutCombo>;
+  fileEditorProgram: FileEditorProgram;
   fileEditorKeymap: FileEditorKeymap;
   fileEditorVimMappings: string;
 
@@ -700,6 +703,7 @@ export interface UIStore {
   setShortcutOverride: (actionId: string, combo: ShortcutCombo) => void;
   clearShortcutOverride: (actionId: string) => void;
   resetAllShortcutOverrides: () => void;
+  setFileEditorProgram: (value: FileEditorProgram) => void;
   setFileEditorKeymap: (value: FileEditorKeymap) => void;
   setFileEditorVimMappings: (value: string) => void;
 }

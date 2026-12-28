@@ -268,6 +268,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'isExpandedInput'
   | 'reportUsage'
   | 'shortcutOverrides'
+  | 'fileEditorProgram'
   | 'fileEditorKeymap'
   | 'fileEditorVimMappings'
 > => ({
@@ -534,6 +535,7 @@ export const createInitialUIState = (): Pick<UIStore,
   isExpandedInput: false,
   reportUsage: true,
   shortcutOverrides: {},
+  fileEditorProgram: 'builtin',
   fileEditorKeymap: 'default',
   fileEditorVimMappings: '',
 });

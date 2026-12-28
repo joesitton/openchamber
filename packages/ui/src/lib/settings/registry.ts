@@ -18,7 +18,7 @@ import { useInputHistoryStore } from '@/stores/useInputHistoryStore';
 import { useMessageQueueStore } from '@/stores/messageQueueStore';
 import { readMcpSwitchRuntimeOnly, writeMcpSwitchRuntimeOnly } from '@/stores/useMcpSwitchModeStore';
 import { STT_PROMPT_MAX_LENGTH, readTranscriptionPrompt, setTranscriptionPrompt } from '@/stores/useTranscriptionPromptStore';
-import { useUIStore, type DocumentAttachBehavior, type FileEditorKeymap, type ImageExportTarget, type LargeTextPasteBehavior } from '@/stores/useUIStore';
+import { useUIStore, type DocumentAttachBehavior, type FileEditorKeymap, type FileEditorProgram, type ImageExportTarget, type LargeTextPasteBehavior } from '@/stores/useUIStore';
 import { isSessionGoalAuditTimeoutSeconds, isSessionGoalMaxAutoTurns } from '@/lib/sessionGoalTurnLimit';
 import { z } from 'zod';
 import {
@@ -158,6 +158,7 @@ const parseWorkStatusHiddenSections: SettingsParser<string[]> = mapParser(fromSc
 const parseLargeTextPasteBehavior: SettingsParser<LargeTextPasteBehavior> = parseOneOf(['ask', 'attach', 'inline', 'inline-double-paste']);
 const parseDocumentAttachBehavior: SettingsParser<DocumentAttachBehavior> = parseOneOf(['ask', 'save', 'convert']);
 const parseImageExportTarget: SettingsParser<ImageExportTarget> = parseOneOf(['file', 'clipboard', 'both']);
+const parseFileEditorProgram: SettingsParser<FileEditorProgram> = parseOneOf(['builtin', 'neovim']);
 const parseFileEditorKeymap: SettingsParser<FileEditorKeymap> = parseOneOf(['default', 'vim']);
 
 const withOfferedBuiltInStarters = (starters: DraftStarterRef[], snapshot: SettingsSiblingView): DraftStarterRef[] => {
@@ -422,6 +423,7 @@ export const SETTINGS_REGISTRY = {
     parse: parseBoolean,
     ui: { read: getFilesViewShowGitignored, write: (v) => setFilesViewShowGitignored(v, { persist: false }), autoSave: false },
   }),
+  fileEditorProgram: field({ scope: 'profile', surfaces: ['web', 'desktop'], defaultOnRead: true, parse: parseFileEditorProgram, ui: uiStore('fileEditorProgram', (v) => useUIStore.getState().setFileEditorProgram(v)) }),
   fileEditorKeymap: field({ scope: 'profile', parse: parseFileEditorKeymap, ui: uiStore('fileEditorKeymap', (v) => useUIStore.getState().setFileEditorKeymap(v)) }),
   fileEditorVimMappings: field({ scope: 'profile', parse: parseTextUpTo(10_000), ui: uiStore('fileEditorVimMappings', (v) => useUIStore.getState().setFileEditorVimMappings(v)) }),
   autoSaveEnabled: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('autoSaveEnabled', (v) => useUIStore.getState().setAutoSaveEnabled(v)) }),

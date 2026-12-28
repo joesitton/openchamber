@@ -1,7 +1,10 @@
 import React from 'react';
 import { type FileNode, type FilesViewProps } from './fileViewTypes';
 import { registerCloseTabTarget } from '@/lib/closeTabTarget';
-import { closeFilesKeepingDrafts, discardFileDrafts, readFileDraft, settlePendingDraftClose, useFileDraftsStore } from '@/lib/fileDrafts';
+import { closeFilesKeepingDrafts, discardFileDrafts, hasUnsavedText, readHeldFileText, settlePendingDraftClose, useFileDraftsStore } from '@/lib/fileDrafts';
+import { toast } from '@/components/ui';
+import { useI18n } from '@/lib/i18n';
+import { neovimResultMessage } from '../neovim/neovimResultMessage';
 import { type useFileSaving, type useFileDraft } from './useFileSaving';
 import { type useFileOpening } from './useFileOpening';
 import { type useFileCanvasState } from './useFileCanvas';
@@ -34,6 +37,7 @@ export function useFileClosing({ canvasState, closeState, draft, fileDocument, f
   onCloseFile: FilesViewProps['onCloseFile'];
   visible: boolean;
 }) {
+  const { t } = useI18n();
   const { canvasDirty, setCanvasDirty, setCanvasRemountNonce } = canvasState;
   const { pendingClosePathRef, pendingSelectFileRef, setConfirmDiscardOpen, skipDirtyOnceRef } = closeState;
   const { setDraftContent } = draft;
@@ -149,22 +153,32 @@ export function useFileClosing({ canvasState, closeState, draft, fileDocument, f
 
   const askedDraftClose = useFileDraftsStore((state) => state.pendingClose);
   const [savingDrafts, setSavingDrafts] = React.useState(false);
-  const discardDraftsAndClose = React.useCallback(() => {
+  const settleHeldTexts = React.useCallback(async (paths: readonly string[], action: 'save' | 'discard'): Promise<boolean> => {
+    const texts = paths.flatMap((path) => readHeldFileText(path) ?? []);
+    const results = await Promise.all(texts.map((text) => text[action]()));
+    const refused = results.find((result) => result !== 'done');
+    if (refused === undefined) return true;
+    toast.error(t(neovimResultMessage(refused)));
+    settlePendingDraftClose();
+    return false;
+  }, [t]);
+  const discardDraftsAndClose = React.useCallback(async () => {
     const pending = useFileDraftsStore.getState().pendingClose;
     if (!pending) return;
+    if (!await settleHeldTexts(pending.paths, 'discard') || useFileDraftsStore.getState().pendingClose !== pending) return;
     settlePendingDraftClose();
     discardFileDrafts(pending.paths);
     pending.close();
-  }, []);
+  }, [settleHeldTexts]);
   const saveDraftsAndClose = React.useCallback(async () => {
     const pending = useFileDraftsStore.getState().pendingClose;
     if (!pending) return;
     setSavingDrafts(true);
-    const saved = await Promise.all(pending.paths.map(saveKeptDraft)).finally(() => setSavingDrafts(false));
-    if (!saved.every(Boolean) || pending.paths.some(readFileDraft) || useFileDraftsStore.getState().pendingClose !== pending) return;
+    const saved = await Promise.all([settleHeldTexts(pending.paths, 'save'), ...pending.paths.map(saveKeptDraft)]).finally(() => setSavingDrafts(false));
+    if (!saved.every(Boolean) || pending.paths.some(hasUnsavedText) || useFileDraftsStore.getState().pendingClose !== pending) return;
     settlePendingDraftClose();
     pending.close();
-  }, [saveKeptDraft]);
+  }, [saveKeptDraft, settleHeldTexts]);
 
   const handleCloseFileRef = React.useRef(handleCloseFile);
   React.useEffect(() => {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { DocumentAttachBehavior, FileEditorKeymap, LargeTextPasteBehavior } from './types';
+import type { DocumentAttachBehavior, FileEditorKeymap, FileEditorProgram, LargeTextPasteBehavior } from './types';
 
 export const clampContextEditorTreeWidth = (width: number): number =>
   Math.min(480, Math.max(200, Math.round(width)));
@@ -16,6 +16,10 @@ export const normalizeLargeTextPasteBehavior = (value: unknown): LargeTextPasteB
 export const DEFAULT_DOCUMENT_ATTACH_BEHAVIOR: DocumentAttachBehavior = 'ask';
 
 export const documentAttachBehaviorSchema = z.enum(['ask', 'save', 'convert']).catch(DEFAULT_DOCUMENT_ATTACH_BEHAVIOR);
+
+export function normalizeFileEditorProgram(value: unknown): FileEditorProgram {
+  return value === 'neovim' ? 'neovim' : 'builtin';
+}
 
 export function normalizeFileEditorKeymap(value: unknown): FileEditorKeymap {
   return value === 'vim' ? 'vim' : 'default';

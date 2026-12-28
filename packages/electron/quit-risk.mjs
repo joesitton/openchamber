@@ -8,7 +8,7 @@ const scheduledSchema = z.object({
   hasRunningScheduledTasks: z.boolean().catch(false).default(false),
 });
 const tunnelSchema = z.object({ active: z.unknown() });
-const quitRiskStatusSchema = z.object({ scheduledTasks: z.unknown(), tunnel: z.object({ active: z.unknown() }).optional() });
+const quitRiskStatusSchema = z.object({ scheduledTasks: z.unknown(), tunnel: z.object({ active: z.unknown() }).optional(), unsavedNeovimText: z.boolean().catch(false).default(false) });
 
 const fetchJson = async (url) => {
   try {
@@ -27,6 +27,7 @@ export const createQuitRisk = ({ getServerHandle, getServerUrl }) => {
     hasEnabledScheduledTasks: false,
     runningScheduledTasksCount: 0,
     enabledScheduledTasksCount: 0,
+    hasUnsavedNeovimText: false,
   };
 
   const applyScheduled = (input) => {
@@ -59,13 +60,14 @@ export const createQuitRisk = ({ getServerHandle, getServerUrl }) => {
           const status = quitRiskStatusSchema.parse(await handle.getQuitRiskStatus());
           applyScheduled(status.scheduledTasks);
           risk.hasActiveTunnel = Boolean(status.tunnel?.active);
+          risk.hasUnsavedNeovimText = status.unsavedNeovimText;
           return;
         } catch {
         }
       }
       await refreshFromServerRoutes();
     },
-    requiresConfirmation: () => risk.hasActiveTunnel || risk.hasRunningScheduledTasks || risk.hasEnabledScheduledTasks,
+    requiresConfirmation: () => risk.hasUnsavedNeovimText || risk.hasActiveTunnel || risk.hasRunningScheduledTasks || risk.hasEnabledScheduledTasks,
     message: () => {
       const reasons = [];
       if (risk.hasActiveTunnel) reasons.push('an active tunnel');
@@ -75,8 +77,9 @@ export const createQuitRisk = ({ getServerHandle, getServerUrl }) => {
       if (risk.enabledScheduledTasksCount > 0) {
         reasons.push(`${risk.enabledScheduledTasksCount} enabled scheduled task${risk.enabledScheduledTasksCount === 1 ? '' : 's'}`);
       }
-      if (reasons.length === 0) return 'Quitting stops the OpenChamber server, its terminals and SSH connections.';
-      return `Quitting stops the OpenChamber server, so ${reasons.join(', ')} will stop until you open OpenChamber again.`;
+      const unsaved = risk.hasUnsavedNeovimText ? 'You have unsaved text in Neovim. Quitting closes Neovim without saving it.' : '';
+      if (reasons.length === 0) return unsaved || 'Quitting stops the OpenChamber server, its terminals and SSH connections.';
+      return `${unsaved ? `${unsaved}\n\n` : ''}Quitting stops the OpenChamber server, so ${reasons.join(', ')} will stop until you open OpenChamber again.`;
     },
   };
 };

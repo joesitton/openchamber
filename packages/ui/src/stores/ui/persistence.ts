@@ -11,6 +11,7 @@ import {
   normalizeLargeTextPasteBehavior,
   documentAttachBehaviorSchema,
   normalizeFileEditorKeymap,
+  normalizeFileEditorProgram,
   DEFAULT_EDITOR_FONT_SIZE,
   DEFAULT_CONTEXT_EDITOR_TREE_WIDTH,
 } from './preferences';
@@ -289,6 +290,7 @@ const uiStorePersistOptions = {
     delete state.linearIssueListTeamIdByRuntime;
     delete state.linearIssueListPriority;
 
+    state.fileEditorProgram = normalizeFileEditorProgram(state.fileEditorProgram);
     state.fileEditorKeymap = normalizeFileEditorKeymap(state.fileEditorKeymap);
     state.largeTextPasteBehavior = normalizeLargeTextPasteBehavior(state.largeTextPasteBehavior);
     state.documentAttachBehavior = documentAttachBehaviorSchema.parse(state.documentAttachBehavior);
@@ -513,6 +515,7 @@ const uiStorePersistOptions = {
     keepModelOnAgentSwitch: state.keepModelOnAgentSwitch,
     draftStartersVisible: state.draftStartersVisible,
     shortcutOverrides: state.shortcutOverrides,
+    fileEditorProgram: state.fileEditorProgram,
     fileEditorKeymap: state.fileEditorKeymap,
     fileEditorVimMappings: state.fileEditorVimMappings,
   })

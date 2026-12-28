@@ -34,6 +34,7 @@ import { useFileSearch } from './files/view/useFileSearch';
 import { useFileKeybinds, useFileEditorKeybinds } from './files/view/useFileKeybinds';
 import { useFileOpening } from './files/view/useFileOpening';
 import { useFileFreshness } from './files/view/useFileFreshness';
+import { useFileNeovim } from './files/view/useFileNeovim';
 import { useFileTreeRendering } from './files/view/useFileTreeRendering';
 import { useFileKinds } from './files/view/useFileKinds';
 import { useFileImageNavigation } from './files/view/useFileImageNavigation';
@@ -119,8 +120,9 @@ export const FilesView: React.FC<FilesViewProps> = ({ visible: isShown = true, p
     canvasState, diagram, draft, fileDocument, fileKinds, fileSaving, markdownPreview, scope, tabs, viewModes, files,
     isMobile, t,
   });
+  const fileNeovim = useFileNeovim({ fileDocument, fileKinds, scope, tabs, viewModes, isMobile, isTablet, runtime, t, visible });
   useFileNavigation({
-    closeState, draft, editor, fileDocument, fileKinds, fileOpening, navigationRequests, scope, tabs, viewModes,
+    ownedByNeovim: fileNeovim.shown, closeState, draft, editor, fileDocument, fileKinds, fileOpening, navigationRequests, scope, tabs, viewModes,
   });
   const mobileKeyboard = useFileMobileKeyboard({ editor, isMobile });
   useFileEditorKeybinds({ editor, fileKinds, viewModes, isMobile });
@@ -137,7 +139,7 @@ export const FilesView: React.FC<FilesViewProps> = ({ visible: isShown = true, p
     tabs, themes, viewModes,
   });
   const fileToolbar = useFileToolbar({
-    fileAssets, draft, fileKinds, canvasState, viewModes, diagram, editor, fileDocument, filePreviewModes,
+    fileNeovim, fileAssets, draft, fileKinds, canvasState, viewModes, diagram, editor, fileDocument, filePreviewModes,
     externalActions, operations, fileSaving, markdownPreview, tabs, fileComments, files, isMobile, runtime, t,
   });
   const fileCanvas = useFileCanvas({
@@ -156,17 +158,17 @@ export const FilesView: React.FC<FilesViewProps> = ({ visible: isShown = true, p
     fileComments, fileDocument, fileEditorExtensions, filePreviewRendering, markdownPreview, tabs, t,
   });
   const htmlContent = () => renderFileHtmlPreview({ fileAssets, fileDocument, tabs, runtime, t });
-  const sourceEditor = () => renderFileSourceEditor({
+  const sourceEditor = () => fileNeovim.shown ? (fileNeovim.checking ? artifacts.fileLoadingState : null) : renderFileSourceEditor({
     draft, editor, fileSaving, fileComments, fileDocument, fileEditorExtensions, fileKinds, filePreviewRendering, mobileKeyboard,
     navigationMask, isMobile, t, visible,
   });
-  const extensionNotice = renderFileExtensionNotice({ fileCanvas, fileKinds, t });
+  const extensionNotice = fileNeovim.notice ?? renderFileExtensionNotice({ fileCanvas, fileKinds, t });
   const content = renderFileContent({
     artifacts, diagram, draft, fileAssets, fileCanvas, fileDocument, fileKinds, filePreviewModes, filePreviewRendering,
     tabs, viewModes, htmlContent, markdownContent, sourceEditor, t,
   });
   const fileViewer = renderFileViewer({
-    commentPanel: fileComments.wholeFileCommentPanel, content, discardDialog, extensionNotice,
+    commentPanel: fileComments.wholeFileCommentPanel, content, discardDialog, editorLayer: fileNeovim.layer, extensionNotice,
     hasFile: Boolean(tabs.selectedFile), isLargeFile: filePreviewRendering.isLargeFile,
     previewScroller: filePreviewRendering.setMainPreviewScroller, toolbar: fileToolbar.renderFileToolbar(),
   });

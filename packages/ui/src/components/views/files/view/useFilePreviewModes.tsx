@@ -35,6 +35,7 @@ export function useFileViewModes() {
   const textViewModeByPathRef = React.useRef<Record<string, TextViewMode>>({});
   const mdViewModeByPathRef = React.useRef<Record<string, PreviewViewMode>>({});
   const htmlViewModeByPathRef = React.useRef<Record<string, PreviewViewMode>>({});
+  const jsonViewModeByPathRef = React.useRef<Record<string, 'tree' | 'text'>>({});
   const svgViewModeByPathRef = React.useRef<Record<string, PreviewViewMode>>({});
   const mermaidViewModeByPathRef = React.useRef<Record<string, PreviewViewMode>>({});
   const tableViewModeByPathRef = React.useRef<Record<string, 'table' | 'text'>>({});
@@ -42,7 +43,7 @@ export function useFileViewModes() {
   const canvasViewModeByPathRef = React.useRef<Record<string, PreviewViewMode>>({});
   const settingsDefaultFileViewerPreview = useConfigStore((state) => state.settingsDefaultFileViewerPreview);
 
-  return { textViewMode, setTextViewMode, mdViewMode, setMdViewMode, jsonViewMode, setJsonViewMode, htmlViewMode, setHtmlViewMode, drawioViewMode, setDrawioViewMode, canvasViewMode, setCanvasViewMode, svgViewMode, setSvgViewMode, mermaidViewMode, setMermaidViewMode, tableViewMode, setTableViewMode, textViewModeByPathRef, mdViewModeByPathRef, htmlViewModeByPathRef, svgViewModeByPathRef, mermaidViewModeByPathRef, tableViewModeByPathRef, drawioViewModeByPathRef, canvasViewModeByPathRef, settingsDefaultFileViewerPreview };
+  return { textViewMode, setTextViewMode, mdViewMode, setMdViewMode, jsonViewMode, setJsonViewMode, htmlViewMode, setHtmlViewMode, drawioViewMode, setDrawioViewMode, canvasViewMode, setCanvasViewMode, svgViewMode, setSvgViewMode, mermaidViewMode, setMermaidViewMode, tableViewMode, setTableViewMode, textViewModeByPathRef, mdViewModeByPathRef, htmlViewModeByPathRef, jsonViewModeByPathRef, svgViewModeByPathRef, mermaidViewModeByPathRef, tableViewModeByPathRef, drawioViewModeByPathRef, canvasViewModeByPathRef, settingsDefaultFileViewerPreview };
 }
 
 export function useFileDiagram() {
@@ -68,7 +69,7 @@ export function useFilePreviewModes({ canvasState, diagram, draft, fileDocument,
   markdownPreview: Pick<ReturnType<typeof useFileMarkdownPreview>, 'focusMdPreviewContainer'>;
   scope: Pick<ReturnType<typeof useFileScope>, 'parked' | 'root'>;
   tabs: Pick<ReturnType<typeof useFileTabs>, 'openPaths' | 'selectedFile' | 'selectedFilePathRef'>;
-  viewModes: Pick<ReturnType<typeof useFileViewModes>, 'canvasViewMode' | 'canvasViewModeByPathRef' | 'drawioViewMode' | 'drawioViewModeByPathRef' | 'htmlViewMode' | 'htmlViewModeByPathRef' | 'mdViewMode' | 'mdViewModeByPathRef' | 'mermaidViewModeByPathRef' | 'setCanvasViewMode' | 'setDrawioViewMode' | 'setHtmlViewMode' | 'setJsonViewMode' | 'setMdViewMode' | 'setMermaidViewMode' | 'setSvgViewMode' | 'setTableViewMode' | 'setTextViewMode' | 'settingsDefaultFileViewerPreview' | 'svgViewModeByPathRef' | 'tableViewModeByPathRef' | 'textViewMode' | 'textViewModeByPathRef'>;
+  viewModes: Pick<ReturnType<typeof useFileViewModes>, 'canvasViewMode' | 'canvasViewModeByPathRef' | 'drawioViewMode' | 'drawioViewModeByPathRef' | 'htmlViewMode' | 'htmlViewModeByPathRef' | 'jsonViewModeByPathRef' | 'mdViewMode' | 'mdViewModeByPathRef' | 'mermaidViewModeByPathRef' | 'setCanvasViewMode' | 'setDrawioViewMode' | 'setHtmlViewMode' | 'setJsonViewMode' | 'setMdViewMode' | 'setMermaidViewMode' | 'setSvgViewMode' | 'setTableViewMode' | 'setTextViewMode' | 'settingsDefaultFileViewerPreview' | 'svgViewModeByPathRef' | 'tableViewModeByPathRef' | 'textViewMode' | 'textViewModeByPathRef'>;
   files: ReturnType<typeof useRuntimeAPIs>['files'];
   isMobile: boolean;
   t: ReturnType<typeof useI18n>['t'];
@@ -82,7 +83,7 @@ export function useFilePreviewModes({ canvasState, diagram, draft, fileDocument,
   const { focusMdPreviewContainer } = markdownPreview;
   const { parked, root } = scope;
   const { openPaths, selectedFile, selectedFilePathRef } = tabs;
-  const { canvasViewMode, canvasViewModeByPathRef, drawioViewMode, drawioViewModeByPathRef, htmlViewMode, htmlViewModeByPathRef, mdViewMode, mdViewModeByPathRef, mermaidViewModeByPathRef, setCanvasViewMode, setDrawioViewMode, setHtmlViewMode, setJsonViewMode, setMdViewMode, setMermaidViewMode, setSvgViewMode, setTableViewMode, setTextViewMode, settingsDefaultFileViewerPreview, svgViewModeByPathRef, tableViewModeByPathRef, textViewMode, textViewModeByPathRef } = viewModes;
+  const { canvasViewMode, canvasViewModeByPathRef, drawioViewMode, drawioViewModeByPathRef, htmlViewMode, htmlViewModeByPathRef, jsonViewModeByPathRef, mdViewMode, mdViewModeByPathRef, mermaidViewModeByPathRef, setCanvasViewMode, setDrawioViewMode, setHtmlViewMode, setJsonViewMode, setMdViewMode, setMermaidViewMode, setSvgViewMode, setTableViewMode, setTextViewMode, settingsDefaultFileViewerPreview, svgViewModeByPathRef, tableViewModeByPathRef, textViewMode, textViewModeByPathRef } = viewModes;
 
   React.useEffect(() => {
     if (!canEdit && textViewMode === 'edit') {
@@ -138,7 +139,7 @@ export function useFilePreviewModes({ canvasState, diagram, draft, fileDocument,
     } catch {
       // Ignore localStorage errors
     }
-    setJsonViewMode(jsonDefault);
+    setJsonViewMode(jsonViewModeByPathRef.current[selectedPath] ?? jsonDefault);
   }, [selectedFile?.path, settingsDefaultFileViewerPreview]);
 
   const saveTextViewMode = React.useCallback((mode: TextViewMode) => {
@@ -208,6 +209,7 @@ export function useFilePreviewModes({ canvasState, diagram, draft, fileDocument,
   }, [focusMdPreviewContainer, isMobile, mdPreviewFocusTargetPath]);
 
   const saveJsonViewMode = React.useCallback((mode: 'tree' | 'text') => {
+    jsonViewModeByPathRef.current = {};
     setJsonViewMode(mode);
     try {
       localStorage.setItem(JSON_VIEWER_MODE_KEY, mode);
@@ -424,6 +426,7 @@ export function useFilePreviewModes({ canvasState, diagram, draft, fileDocument,
     const applyDefaultFileViewerMode = (enabled: boolean) => {
       const previewMode: PreviewViewMode = enabled ? 'preview' : 'edit';
       const nextJsonMode: 'tree' | 'text' = enabled ? 'tree' : 'text';
+      jsonViewModeByPathRef.current = {};
 
       for (const path of openPaths) {
         textViewModeByPathRef.current[path] = 'edit';

@@ -604,6 +604,13 @@
     "filesViewShowGitignored": {
       "scope": "profile"
     },
+    "fileEditorProgram": {
+      "scope": "profile",
+      "surfaces": [
+        "web",
+        "desktop"
+      ]
+    },
     "fileEditorKeymap": {
       "scope": "profile"
     },

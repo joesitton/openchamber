@@ -35,7 +35,7 @@ describe('startup pipeline runtime', () => {
     });
 
     const startup = runtime.run({
-      app: {},
+      app: { get: vi.fn(), post: vi.fn() },
       broadcastUiEvent,
       setupProxy: vi.fn(),
       staticRoutesRuntime: { registerStaticRoutes: vi.fn() },
@@ -104,7 +104,7 @@ describe('startup pipeline runtime', () => {
       createServerStartupRuntime: (dependencies) => ({ ...createServerStartupRuntime(dependencies), attachProcessHandlers: vi.fn() }),
     });
     const startup = runtime.run({
-      app: {},
+      app: { get: vi.fn(), post: vi.fn() },
       server,
       setupProxy: vi.fn(),
       staticRoutesRuntime: { registerStaticRoutes: vi.fn() },

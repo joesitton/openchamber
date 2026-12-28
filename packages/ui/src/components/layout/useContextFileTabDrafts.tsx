@@ -9,7 +9,7 @@ import type { ContextPanelTab } from '@/stores/ui/types';
 export const useContextFileTabDrafts = (directoryKey: string, tabs: readonly ContextPanelTab[]) => {
   const { t } = useI18n();
   const closeContextPanelTabs = useUIStore((state) => state.closeContextPanelTabs);
-  const draftKeys = useFileDraftsStore(useShallow((state) => Object.keys(state.drafts)));
+  const draftKeys = useFileDraftsStore(useShallow((state) => [...Object.keys(state.drafts), ...Object.keys(state.held)]));
 
   const closeTabsKeepingDrafts = React.useCallback((tabIds: string[]) => {
     if (!directoryKey) return;

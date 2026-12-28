@@ -8,6 +8,7 @@ This module owns the React terminal viewport, chunk replay selection, the tab re
 
 - `TerminalController.pasteClipboard` starts from the click handler itself so clipboard reads retain the browser's user activation.
 - Provisional sizing uses the same cell-height rule as `measureGhosttyCell`, the larger of 1.35em and the glyph box. The estimate can start a shell early, but an existing PTY must follow the emulator's fitted `onResize` size. Hosts with an existing PTY must provide `onProvisionalSize` to keep estimates off the authoritative resize channel.
+- The viewport focuses itself when it appears. A host that can open without the user asking for it, such as the Neovim editor, answers `takesFocus` to keep focus where it is.
 - The native selection clipboard is available only on Linux desktop. Clearing the terminal selection leaves PRIMARY and any pending selection write intact; middle-click reads wait for the in-flight write so they paste the latest selection.
 - Only the native context-menu event forwarded by the surface can open the React menu. The surface decides whether a terminal application owns the click.
 - Teardown blurs a focused terminal editable before removing its DOM and explicitly hides the Android keyboard. Removing it during IME composition can leave Android WebView's input dispatch unresponsive to touch.

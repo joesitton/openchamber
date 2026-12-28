@@ -92,7 +92,7 @@ export type DesktopUpdateIdleParts = {
   canReadSessions: () => boolean | Promise<boolean>;
   sessionRuntime: SessionStateReader;
   readBackgroundJobs?: SessionActivityProbe['fetchAllRunningBackgroundJobs'];
-  terminalRuntime: { listTerminals: () => readonly DesktopUpdateTerminal[] } | null;
+  terminalRuntime: { listTerminals: () => readonly DesktopUpdateTerminal[]; hasProgramWork?: () => boolean } | null;
   scheduledTasksRuntime: {
     getStatus: () => { runningScheduledTasksCount: number; queuedScheduledTasksCount: number };
   };
@@ -123,7 +123,7 @@ export const collectDesktopUpdateIdle = async (parts: DesktopUpdateIdleParts): P
     if (sessions !== 'idle') return { state: sessions };
     const running = terminals.filter((terminal) => terminal.status === 'running');
     if (running.some(({ mode }) => mode && mode !== 'command' && mode !== 'interactive')) return unreadable;
-    if (running.length) return { state: 'busy' };
+    if (running.length || parts.terminalRuntime?.hasProgramWork?.()) return { state: 'busy' };
     const counts = [scheduled.runningScheduledTasksCount, scheduled.queuedScheduledTasksCount];
     if (!counts.every(Number.isFinite)) return unreadable;
     if (counts.some((count) => count > 0) || background.some(Boolean)) return { state: 'busy' };
@@ -155,4 +155,5 @@ export const countDesktopWorkingSessions = async ({ canReadSessions, sessionRunt
 export const createDesktopWorkReaders = (parts: DesktopUpdateIdleParts) => ({
   collectUpdateIdle: () => collectDesktopUpdateIdle(parts),
   countWorkingSessions: () => countDesktopWorkingSessions(parts),
+  hasUnsavedNeovimText: () => parts.terminalRuntime?.hasProgramWork?.() ?? false,
 });

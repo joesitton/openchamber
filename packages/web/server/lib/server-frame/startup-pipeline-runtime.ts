@@ -4,6 +4,7 @@ import type { MessageStreamWsRuntimeOptions, createMessageStreamWsRuntime } from
 import type { createOpenCodeEnvRuntime } from '../opencode/env-runtime.js';
 import { orphanSweepSignal } from '../opencode/managed-process-registry.js';
 import type { createTerminalRuntime } from '../terminal/runtime.js';
+import { createNeovimRuntime } from '../neovim/runtime.js';
 import type { createEnvironmentRuntime } from '../environment/runtime.js';
 import type { createServerStartupRuntime, ListenOptions, ServerStartupDependencies } from './server-startup-runtime.js';
 import type { createStaticRoutesRuntime } from './static-routes-runtime.js';
@@ -133,6 +134,8 @@ export const createStartupPipelineRuntime = (dependencies: StartupPipelineDepend
       environmentRuntime,
       broadcastUiEvent,
     });
+
+    createNeovimRuntime({ app, terminal: terminalRuntime, buildAugmentedPath, searchPathFor, broadcastUiEvent });
 
     const dictationRuntime = createDictationRuntime({
       app,

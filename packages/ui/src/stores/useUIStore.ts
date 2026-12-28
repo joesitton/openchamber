@@ -19,7 +19,7 @@ export { clampContextEditorTreeWidth } from './ui/preferences';
 export type { SessionRetentionAction } from './ui/types';
 export type { TimeFormatPreference } from './ui/types';
 export type { MobileKeepScreenAwake } from './ui/types';
-export type { FileEditorKeymap } from './ui/types';
+export type { FileEditorKeymap, FileEditorProgram } from './ui/types';
 export type { DocumentAttachBehavior, ImageExportTarget, LargeTextPasteBehavior } from './ui/types';
 export type { ChatWidth } from './ui/types';
 export type { SessionGoalChecker } from './ui/types';

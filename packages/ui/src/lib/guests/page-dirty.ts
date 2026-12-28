@@ -1,7 +1,7 @@
 import { normalizePageDirtyReason } from '@openchamber/sdk';
 import { create } from 'zustand';
 
-import { hasDesktopInvoke, invokeDesktop } from '@/lib/desktop';
+import { setDesktopUnsavedGuard } from '@/lib/desktopUnsavedGuard';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { useGuestsStore } from '@/lib/guests/store';
 
@@ -10,11 +10,6 @@ type DirtyGuestPageEntry = {
   guestId: string;
   runtimeKey: string;
   reason?: string;
-};
-
-type DesktopGuardSnapshot = {
-  dirty: boolean;
-  title: string;
 };
 
 export type GuestPageLeaveDecision =
@@ -44,7 +39,6 @@ let approvedDocumentToken: symbol | null = null;
 let readOpenGuestPageId: () => string | null = () => null;
 let unsubscribeOpenGuestPage: (() => void) | null = null;
 let beforeUnloadAttached = false;
-let lastDesktopGuard: DesktopGuardSnapshot = { dirty: false, title: '' };
 
 const handleBeforeUnload = (event: BeforeUnloadEvent): void => {
   if (!getActiveDirtyGuestPage()) return;
@@ -69,12 +63,7 @@ const syncBeforeUnload = (dirty: boolean): void => {
 };
 
 const syncDesktopGuard = (active: DirtyGuestPageEntry | null): void => {
-  const dirty = active !== null;
-  const title = active ? resolveHostPageTitle(active.guestId) : '';
-  if (lastDesktopGuard.dirty === dirty && lastDesktopGuard.title === title) return;
-  lastDesktopGuard = { dirty, title };
-  if (!hasDesktopInvoke()) return;
-  void invokeDesktop('desktop_set_unsaved_page_guard', dirty ? { dirty: true, title } : { dirty: false }).catch(() => undefined);
+  setDesktopUnsavedGuard('guest-page', active ? resolveHostPageTitle(active.guestId) : null);
 };
 
 const publishDirtyState = (): void => {

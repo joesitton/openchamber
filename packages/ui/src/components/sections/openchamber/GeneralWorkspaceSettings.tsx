@@ -30,6 +30,7 @@ import { isDesktopShell, isVSCodeRuntime } from '@/lib/desktop';
 import { useDeviceInfo } from '@/lib/device';
 import { setDirectoryShowHidden, useDirectoryShowHidden } from '@/lib/directoryShowHidden';
 import { useI18n, type I18nKey } from '@/lib/i18n';
+import { useNeovimAvailability } from '@/hooks/useNeovimAvailability';
 import { updateDesktopSettings } from '@/lib/persistence';
 import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { formatShortcutForDisplay } from '@/lib/shortcuts';
@@ -61,8 +62,10 @@ const MESSAGE_STREAM_TRANSPORT_OPTIONS: Array<{ id: 'auto' | 'ws' | 'sse'; label
 
 const FilesAndEditorSection: React.FC = () => {
   const { t } = useI18n();
-  const { isMobile } = useDeviceInfo();
+  const { isMobile, isTablet } = useDeviceInfo();
   const isVSCode = isVSCodeRuntime();
+  const fileEditorProgram = useUIStore((state) => state.fileEditorProgram);
+  const setFileEditorProgram = useUIStore((state) => state.setFileEditorProgram);
   const fileEditorKeymap = useUIStore((state) => state.fileEditorKeymap);
   const setFileEditorKeymap = useUIStore((state) => state.setFileEditorKeymap);
   const fileEditorVimMappings = useUIStore((state) => state.fileEditorVimMappings);
@@ -90,11 +93,36 @@ const FilesAndEditorSection: React.FC = () => {
   }, [setFileViewerPreview]);
 
   const showTreeControls = !isVSCode && !isMobile;
+  const showEditorProgram = showTreeControls && !isTablet;
+  const usesNeovim = showEditorProgram && fileEditorProgram === 'neovim';
+  const neovim = useNeovimAvailability(usesNeovim, true);
+  const neovimDescription = () => {
+    if (!usesNeovim || neovim === null) return undefined;
+    if (neovim.status === 'missing') return t('settings.neovim.info.missing');
+    return t(neovim.status === 'outdated' ? 'settings.neovim.info.outdated' : 'settings.neovim.info.found', { version: neovim.version ?? '' });
+  };
 
   return (
     <SettingsSection title={t('settings.layout.general.files.title')} contentClassName="space-y-4">
       <div>
-        <SettingsFieldRow
+        {showEditorProgram ? (
+          <SettingsFieldRow
+            label={t('settings.neovim.field.fileEditor')}
+            description={neovimDescription()}
+            settingsItem="appearance.file-editor-program"
+          >
+            <SettingsChipGroup
+              value={fileEditorProgram}
+              onChange={setFileEditorProgram}
+              aria-label={t('settings.neovim.field.fileEditor')}
+              options={[
+                { value: 'builtin', label: t('settings.neovim.option.builtIn') },
+                { value: 'neovim', label: 'Neovim' },
+              ]}
+            />
+          </SettingsFieldRow>
+        ) : null}
+        {usesNeovim ? null : <SettingsFieldRow
           label={t('settings.openchamber.visual.field.fileEditorKeymap')}
           settingsItem="appearance.file-editor-keymap"
         >
@@ -107,8 +135,8 @@ const FilesAndEditorSection: React.FC = () => {
               { value: 'vim', label: t('settings.openchamber.visual.option.fileEditorKeymap.vim') },
             ]}
           />
-        </SettingsFieldRow>
-        {fileEditorKeymap === 'vim' ? (
+        </SettingsFieldRow>}
+        {fileEditorKeymap === 'vim' && !usesNeovim ? (
           <SettingsStackedField
             label={t('settings.openchamber.visual.field.fileEditorVimMappings')}
             info={t('settings.openchamber.visual.field.fileEditorVimMappingsInfo')}

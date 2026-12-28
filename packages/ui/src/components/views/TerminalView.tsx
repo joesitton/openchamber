@@ -10,7 +10,7 @@ import { SpacePreparing } from '@/components/session/spaces/SpacePreparing';
 import { type RuntimeAPIs, type TerminalStreamEvent } from '@/lib/api/types';
 import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { useFontPreferences } from '@/hooks/useFontPreferences';
-import { CODE_FONT_OPTION_MAP, DEFAULT_MONO_FONT } from '@/lib/fontOptions';
+import { useMonoFontStack } from '@/hooks/useMonoFontStack';
 import { convertThemeToXterm } from '@/lib/terminalTheme';
 import { usePageColors } from '@/hooks/usePageColors';
 import { TerminalViewport, type TerminalController } from '@/components/terminal/TerminalViewport';
@@ -1054,24 +1054,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({ visible, directory, 
         return () => window.removeEventListener('keydown', handleQuickKeyDown);
     }, [activeModifier, handleQuickKeyDown, showQuickKeys, terminalSessionId]);
 
-    const resolvedFontStack = React.useMemo(() => {
-        const defaultStack = CODE_FONT_OPTION_MAP[DEFAULT_MONO_FONT].stack;
-        if (typeof window === 'undefined') {
-            const fallbackDefinition =
-                CODE_FONT_OPTION_MAP[monoFont] ?? CODE_FONT_OPTION_MAP[DEFAULT_MONO_FONT];
-            return fallbackDefinition.stack;
-        }
-
-        const root = window.getComputedStyle(document.documentElement);
-        const cssStack = root.getPropertyValue('--font-family-mono');
-        if (cssStack && cssStack.trim().length > 0) {
-            return cssStack.trim();
-        }
-
-        const definition =
-            CODE_FONT_OPTION_MAP[monoFont] ?? CODE_FONT_OPTION_MAP[DEFAULT_MONO_FONT];
-        return definition.stack ?? defaultStack;
-    }, [monoFont]);
+    const resolvedFontStack = useMonoFontStack(monoFont);
 
     const xtermTheme = React.useMemo(() => convertThemeToXterm(currentTheme, pageBackground), [currentTheme, pageBackground]);
 
