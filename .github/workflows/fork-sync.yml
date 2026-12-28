@@ -282,6 +282,22 @@ jobs:
               gh release delete "$old" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
             done
 
+  # GitHub emails about a failed run, not a cancelled one, and a job that never
+  # gets a machine or runs out of time is only cancelled.
+  report-cancelled-jobs:
+    needs: [prepare, test, build, publish]
+    if: ${{ always() && contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail the run
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "::error::A job was cancelled (prepare, test, build, publish: ${RESULTS//$'\n'/}). Run the failed jobs again."
+          exit 1
+
   # A sync can bring new upstream workflows, which start active: nightly jobs,
   # publishing, paid runners. This runs no repository code.
   disable-upstream-workflows:
