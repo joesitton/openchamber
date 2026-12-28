@@ -117,7 +117,7 @@ export const SnippetsSidebar: React.FC<SnippetsSidebarProps> = ({ onItemSelect }
                 </button>
                 <DropdownMenu open={openMenuName === snippet.name} onOpenChange={(open) => { if (open) setRightClickMenuName(null); setOpenMenuName(open ? snippet.name : null); }}>
                   <DropdownMenuTrigger asChild>
-                    <Button size="icon" variant="ghost" className="size-6 flex-shrink-0 -me-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 pointer-fine:hidden" aria-label={t('settings.snippets.sidebar.actions.more', { name: snippet.name })}>
+                    <Button size="icon" variant="ghost" className="size-6 flex-shrink-0 -me-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 pointer-fine:hidden" aria-label={t('settings.snippets.sidebar.actions.more', { name: snippet.name })}>
                       <Icon name="more" className="h-3.5 w-3.5" />
                     </Button>
                   </DropdownMenuTrigger>

@@ -284,7 +284,7 @@ function OwnedImage({
       {url && gallery && (
         <Button
           variant="ghost"
-          className={cn('block h-auto max-w-full overflow-hidden rounded-lg bg-muted/10 p-0 cursor-zoom-in', !drawn && 'hidden')}
+          className={cn('oc-control-still block h-auto max-w-full overflow-hidden rounded-lg bg-muted/10 p-0 cursor-zoom-in', !drawn && 'hidden')}
           aria-label={name}
           data-oc-media-gallery="true"
           onClick={(event) => {

@@ -10,6 +10,9 @@ This folder owns runtime-independent controls and their Base UI integration, inc
 - Escape, outside presses, item selection, and window blur retain their normal dismissal behavior. Submenu hover behavior stays with Base UI.
 - An open dropdown whose content changes (a filtered picker list, items that arrive late) eases into its new height (`useHeightMorph` in `DropdownMenuContent`); the edge facing the trigger stays where it was in every painted frame.
 - Each opening has its own hover-dismissal eligibility; closing clears it.
+- The command palette, find in files and project actions open and close with no
+  motion (`instant` on `DialogContent`), since they are opened from the keyboard
+  many times a day. Other dialogs keep the popup motion.
 - Command palette recent sessions and session-name search share the session
   admission filter. Their raw global cache remains complete; registering a
   destination updates the open palette through its project/worktree subscriptions.

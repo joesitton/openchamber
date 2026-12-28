@@ -98,7 +98,7 @@ export function InlineCommentCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="mt-1 h-6 w-full justify-start px-0 text-xs text-muted-foreground hover:text-foreground"
+                className="oc-control-still mt-1 h-6 w-full justify-start px-0 text-xs text-muted-foreground hover:text-foreground"
               >
                 {isOpen ? (
                   <>
