@@ -15,3 +15,4 @@ Settings > About shows this table, so the build stops if a row can't be read. `T
 | **Smooth terminal scrolling**: the text follows the trackpad by pixels and the mouse wheel glides | feat | Terminal panel | On | 2026-12-28 | No request or PR yet |
 | **Terminal scrollback**: keeps thousands of lines instead of a few hundred | fix | Terminal panel | On | 2026-12-28 | No issue or PR yet |
 | **Instant row highlight**: list rows light up the moment the pointer reaches them | fix | Lists, trees and tabs across the app | On | 2026-12-28 | Fork only |
+| **Full-height drawn pages**: app-style mockups show in full instead of as a thin strip | fix | Pages an agent draws in the chat | On | 2026-12-28 | Reported, no PR yet, [#9756](https://github.com/openchamber/openchamber/issues/9756) |
