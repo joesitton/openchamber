@@ -7,7 +7,7 @@ import { afterDelay } from '@/lib/timing/afterDelay';
 import { generateUuid } from '@/lib/uuid';
 import { openDetachedGuestSurface, type GuestOpenSurfaceResult } from '@/lib/guests/open-surface';
 import type { AttachedFile } from '@/stores/types/sessionTypes';
-import { HostRequestError, resolveHostRequestErrorCode } from '@openchamber/sdk';
+import { HostRequestError, resolveHostRequestErrorCode, type OpenSessionOptions } from '@openchamber/sdk';
 import { setComposerFocusForwarder } from '@/components/chat/composer/editor/dom';
 import { saveOpenCommentEdits } from '@/components/comments/openCommentEdits';
 import { flushDeferredStorage } from '@/stores/utils/safeStorage';
@@ -24,10 +24,10 @@ const OWNER_REPLY_MS = 8000;
 const ATTACH_TIMEOUT_MS = 30_000;
 
 let sendReturned: (() => void) | null = null;
-let openInOwner: ((sessionId: string, messageId?: string) => Promise<void>) | null = null;
+let openInOwner: ((sessionId: string, options?: OpenSessionOptions) => Promise<void>) | null = null;
 
-export const openSessionInOwner = (sessionId: string, messageId?: string): Promise<void> | null => (
-  openInOwner ? openInOwner(sessionId, messageId) : null
+export const openSessionInOwner = (sessionId: string, options?: OpenSessionOptions): Promise<void> | null => (
+  openInOwner ? openInOwner(sessionId, options) : null
 );
 
 export const returnPanelToOwner = (): void => {
@@ -94,7 +94,7 @@ type OpenSessionError = { code: string; message: string };
 const forwardSessionOpens = (ownerId: string, channel: BroadcastChannel) => {
   const waiting = new Map<string, (error: OpenSessionError | null) => void>();
   const unreachable: OpenSessionError = { code: 'HOST_UNAVAILABLE', message: 'The main window did not answer.' };
-  const open = async (sessionId: string, messageId?: string): Promise<void> => {
+  const open = async (sessionId: string, options?: OpenSessionOptions): Promise<void> => {
     const requestId = generateUuid();
     let cancelTimeout = () => {};
     const answer = new Promise<OpenSessionError | null>((resolve) => {
@@ -102,7 +102,7 @@ const forwardSessionOpens = (ownerId: string, channel: BroadcastChannel) => {
       cancelTimeout = afterDelay(OWNER_REPLY_MS, () => resolve(unreachable));
     });
     try {
-      channel.postMessage({ kind: 'open-session', ownerId, requestId, sessionId, messageId } satisfies ContextWindowMessage);
+      channel.postMessage({ kind: 'open-session', ownerId, requestId, sessionId, ...options } satisfies ContextWindowMessage);
     } catch {
       waiting.get(requestId)?.(unreachable);
     }
