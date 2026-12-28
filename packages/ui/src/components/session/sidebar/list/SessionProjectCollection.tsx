@@ -1129,11 +1129,12 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
   const searchIncomplete = conversationSearch.contentStatus.kind === 'loading' || (conversationSearch.contentStatus.kind === 'ready'
     && (conversationSearch.contentStatus.indexing !== null || !conversationSearch.contentStatus.lifecycleComplete));
   const shownProjectPages = React.useMemo(() => {
+    if (!oneHome) return undefined;
     const project = topology.projects.find((entry) => entry.id === selectedSingleProjectId);
     return project && !traitsOf(project.normalizedPath).foreignDisk
       ? projectPages.map((page) => ({ id: page.id, open: page.isOpenFor(project.id) }))
       : undefined;
-  }, [projectPages, selectedSingleProjectId, topology.projects]);
+  }, [oneHome, projectPages, selectedSingleProjectId, topology.projects]);
   const sidebarRowModel = React.useMemo(() => retainSidebarRows(buildSessionSidebarRowModel({
     mode: view.hasSessionSearchQuery ? 'search' : 'normal',
     sections: orderedSectionsForRender,

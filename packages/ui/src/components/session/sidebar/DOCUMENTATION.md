@@ -1098,8 +1098,10 @@ Running filter. With it on:
   and the "Also in" chips, with a line that says they return.
 - A project without an icon gets two letters on a tinted tile, in its own color
   or one kept per project (`projectLetters`, `projectTileColors`).
-- An icon filters the list to its project, with that project's pages over its
-  sessions and the pins of every project after them (`arrangeForOneProject`).
+- An icon filters the projects to its own, with its pages first, then its
+  folders, then its sessions under a Recent heading (`sessions-heading` row).
+  Chats and Pinned belong to no project, so they keep their place
+  (`arrangeForOneProject`).
   Pressing it again, or All, shows everything. The choice is kept in
   `switcherProjectId`; opening a session of another project does not change it.
   Another project, All or a focus opens at its top (`switcherView` in
@@ -1490,7 +1492,8 @@ own row once the machine is reachable here, or on that machine.
   which is what tells the work from a session, and a space's name its
   instance mark. Under a project a session's line opens with the branch name
   itself, with no icon; the chevron then takes its own place before the
-  name. A draft's line
+  name. With nothing else for the second line there is none, and the chevron
+  hangs before the title. A draft's line
   opens with a pen and names the branch its session will go to once that
   directory's git status is known. A draft without a project icon, branch or
   attachment mark uses one line.

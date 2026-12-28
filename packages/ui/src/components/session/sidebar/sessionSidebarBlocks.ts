@@ -42,11 +42,20 @@ export const arrangeProjectsByUse = (
   return arranged;
 };
 
-/** The one project the switcher shows, with the pins of every project after it. */
+/**
+ * The one project the switcher shows, in the place of all projects. Chats and pins belong to no project,
+ * so they stay where they are under All projects.
+ */
 export const arrangeForOneProject = (blocks: readonly SessionSidebarBlock[]): readonly SessionSidebarBlock[] => {
-  const projects = blocks.filter((block) => block.kind === 'projects');
-  if (projects.length === 0) return blocks;
-  return [...projects, ...blocks.filter((block) => block.kind === 'pinned' || block.kind === 'custom')];
+  if (!blocks.some((block) => block.kind === 'projects')) return blocks;
+  const machines = blocks.findIndex((block) => block.kind === 'computer' && block.nodeId !== null);
+  const own = machines < 0 ? blocks : blocks.slice(0, machines);
+  const isProjects = (block: SessionSidebarBlock): boolean => block.kind === 'project-group' || block.kind === 'projects';
+  const place = own.findIndex(isProjects);
+  return own.flatMap((block, index): SessionSidebarBlock[] => {
+    if (index === place) return [{ kind: 'projects' }];
+    return block.kind === 'chats' || block.kind === 'pinned' || block.kind === 'custom' ? [block] : [];
+  });
 };
 
 export const sidebarComputerKey = (nodeId: string | null): `computer:${string}` => `computer:${nodeId ?? 'hub'}`;

@@ -440,6 +440,8 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
                   }}
                   className={cn(
                     'flex min-w-0 flex-1 cursor-pointer flex-col gap-0 overflow-hidden text-start oc-control-focus outline-none text-foreground select-none',
+                    // Room for a chevron that hangs before the title, inside the clip.
+                    leadToggle && '-ms-2.5 ps-2.5',
                     interactions.isTouchPressed && 'bg-interactive-hover/70',
                     isTimelineRow || !alwaysShowActions
                       ? undefined

@@ -123,8 +123,11 @@ describe('buildSessionSidebarRowModel', () => {
     input.projectPages = [{ id: 'archive', open: true }];
     input.blocks = [{ kind: 'projects' }];
     const rows = buildSessionSidebarRowModel(input).rows;
-    expect(rows.map((row) => row.kind)).toEqual(['project-header', 'page', 'session']);
+    expect(rows.map((row) => row.kind)).toEqual(['project-header', 'page', 'sessions-heading', 'session']);
     expect(rows[1]).toMatchObject({ pageId: 'archive', projectId: 'project-a', open: true });
+    // The one-project display without the switcher has no pages here and no heading.
+    input.projectPages = undefined;
+    expect(buildSessionSidebarRowModel(input).rows.map((row) => row.kind)).toEqual(['project-header', 'session']);
   });
 
   test('Sessions keeps space and machine worktree rows grouped, including machine pins', () => {

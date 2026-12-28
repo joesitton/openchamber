@@ -94,6 +94,8 @@ export type SessionSidebarRow =
   | (RowBase & { kind: 'project-header'; section: ProjectSection; collapsed: boolean; collapsedNodes?: readonly SessionNode[] })
   | (RowBase & { kind: 'caption'; caption: 'projects' | typeof QUIET_PROJECTS_KEY | `section:${string}` | `computer:${string}`; collapsed: boolean; label?: string; preview?: boolean; computer?: { nodeId: string | null }; collapsedNodes?: readonly SessionNode[] })
   | (RowBase & { kind: 'date-header'; day: TimelineDay | null; detailed: boolean })
+  /** Heads the sessions of the one project the switcher shows, under its pages and folders. */
+  | (RowBase & { kind: 'sessions-heading' })
   | (RowBase & { kind: 'group-header'; group: SessionGroup; groupKey: string; projectId: string | null; collapsed: boolean; empty: boolean; allSessions: readonly Session[]; depth: number; mixed: boolean; detailed: boolean })
   | (RowBase & { kind: 'folder-header'; depth: number; group: SessionGroup; folder: SessionFolder; displayName: string; scopeKey: string; scopeDirectory: string | null; ownerKey: string | null; nodes: readonly SessionNode[]; activityNodes: readonly SessionNode[]; projectId: string | null; archived: boolean; collapsed: boolean; empty: boolean; deleteSessions: readonly Session[]; subFolderCount: number; memberCount: number; dropEnabled: boolean; mixed: boolean })
   | (RowBase & { kind: 'session'; node: SessionNode; blockingBadgeSessionScopes?: readonly BlockingBadgeSessionScope[]; depth: number; ownsWork: boolean; worktreePin?: WorktreePin; projectId: string | null; ownerProjectId: string | null; groupDirectory: string | null; ownerKey: string | null; selectionScopeKey: string | null; archived: boolean; renderContext: SessionSidebarRenderContext; secondaryMeta: SessionSidebarActivityItem['secondaryMeta']; detailed?: boolean; expanded?: boolean; repeat?: boolean })
@@ -656,6 +658,9 @@ export const buildSessionSidebarRowModel = (args: SessionSidebarRowModelArgs): S
         budget -= 1;
         return true;
       });
+    if (group.isMain && args.singleProjectMode && args.projectPages && projectId && !placement.zoneScopeKey && (visibleEntries.length > 0 || groupDrafts.length > 0)) {
+      push({ kind: 'sessions-heading', key: `${rowKeyBase}:sessions-heading`, estimateSize: SECTION_HEADER_ESTIMATE });
+    }
     if (group.isMain) appendDrafts();
     let pendingNodes: SessionNode[] = [];
     let pendingWorktree: WorktreeInFolder | undefined;

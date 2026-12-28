@@ -181,8 +181,10 @@ describe('project order', () => {
     expect(arranged[1]).toMatchObject({ projectIds: ['b', 'a'] });
   });
 
-  test('one project comes first, with the pins of all projects after it', () => {
-    expect(arrangeForOneProject(blocks).map((block) => block.kind)).toEqual(['projects', 'pinned']);
+  test('one project takes the place of all projects, and Chats and Pinned stay where they are', () => {
+    expect(arrangeForOneProject(blocks).map((block) => block.kind)).toEqual(['pinned', 'projects', 'chats']);
+    const machine: SessionSidebarBlock[] = [{ kind: 'computer', nodeId: null, name: 'desk' }, { kind: 'pages', pages: [] }, ...blocks, { kind: 'computer', nodeId: 'n', name: 'studio' }, { kind: 'projects' }];
+    expect(arrangeForOneProject(machine).map((block) => block.kind)).toEqual(['pinned', 'projects', 'chats']);
     const focus: SessionSidebarBlock[] = [{ kind: 'custom', id: 'focus', name: 'Needs you', entries: [], hideWhenEmpty: false, preview: false }];
     expect(arrangeForOneProject(focus)).toBe(focus);
   });

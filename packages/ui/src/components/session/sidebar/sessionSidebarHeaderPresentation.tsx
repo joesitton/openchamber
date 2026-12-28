@@ -164,6 +164,13 @@ export const SessionSidebarComputerHeading: React.FC<{
   </button>
 );
 
+export const SessionSidebarSessionsHeading: React.FC = () => {
+  const { t } = useI18n();
+  return <div className="-ms-2.5 -me-2 truncate py-1 ps-4 pe-3.5 typography-ui-label font-medium text-muted-foreground">
+    {t('sessions.sidebar.sections.template.recent')}
+  </div>;
+};
+
 export const SessionSidebarDateHeading: React.FC<{
   day: TimelineDay | null;
   inset: string | number;
