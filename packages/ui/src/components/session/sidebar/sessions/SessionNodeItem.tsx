@@ -55,6 +55,7 @@ import { useSessionRowWork } from './useSessionRowWork';
 import { useLiveSessionNode } from './useLiveSessionNode';
 import { useShowsOpenHiddenSession } from './useShowsOpenHiddenSession';
 import { useRowPlaceMark } from './rowPlace';
+import { useLeadingProject } from './rowProjectMark';
 import { nodeIdOfLocation } from '@/lib/locations/location';
 
 export type { SessionNodeItemProps } from './sessionNodeItemProps';
@@ -260,22 +261,27 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     leadFace ? <RowMarkBox key="lead">{leadFace}</RowMarkBox> : null,
     placeMark ? <RowPlaceSlot key="place" mark={placeMark} /> : null,
   ].filter((mark) => mark !== null);
-  const marksAfterSlot = isTwoLineRow || markRest.length === 0 ? null : markRest;
+  const leadingProject = useLeadingProject({ applies: isZoneRow && depth === 0, detailed: isTwoLineRow, projectId: sessionProjectId, label: tooltipProjectLabel });
+  const inlineMarks = leadingProject && slotMark ? [slotMark, ...markRest] : markRest;
+  const marksAfterSlot = isTwoLineRow || inlineMarks.length === 0 ? null : inlineMarks;
+  const rowProject = leadingProject ? null : timelineProject;
+  const rowPaddingStart = leadingProject?.paddingInlineStart ?? (isTwoLineRow ? sessionDetailedRowPaddingLeft(depth) : sessionTreeRowPaddingLeft(depth));
 
   if (isEditing) {
     return (
       <SessionRowRename
         sessionRowKey={sessionRowKey}
-        depth={depth}
+        paddingInlineStart={rowPaddingStart}
+        projectMark={leadingProject?.mark ?? null}
         isTwoLineRow={isTwoLineRow}
         isOneLineTimelineRow={isOneLineTimelineRow}
         isActive={isActive || showsOpenHiddenSession}
         repeat={repeat}
-        timelineProject={timelineProject}
+        timelineProject={rowProject}
         tooltipProjectLabel={tooltipProjectLabel}
         tooltipBranchLabel={tooltipBranchLabel}
         placeMark={placeMark}
-        leadingMarks={<>{slotMark ?? <span aria-hidden className="size-3.5 flex-shrink-0" />}{marksAfterSlot}</>}
+        leadingMarks={<>{leadingProject ? null : slotMark ?? <span aria-hidden className="size-3.5 flex-shrink-0" />}{marksAfterSlot}</>}
         leadFace={leadFace}
         primaryRef={primaryRef}
         moreRefCount={moreRefCount}
@@ -295,14 +301,14 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     ? <SessionActionSpinner aiRenaming={isAiRenaming} />
     : showStatusMarker && !waitingOnUser ? <SessionActivityIndicator state={turnActivity ?? (isFailed ? 'failed' : 'unread')} tooltip /> : null;
   const toggleSubsessions = () => toggleParent(expansionKey);
-  const treeChevron = hasChildren && !isTwoLineRow
+  const treeChevron = hasChildren && (!isTwoLineRow || leadingProject)
     ? <SessionTreeChevron expanded={isExpanded} onToggle={toggleSubsessions} />
     : null;
-  const leadToggle = isTwoLineRow && hasChildren
+  const leadToggle = isTwoLineRow && hasChildren && !leadingProject
     ? <SessionLeadToggle expanded={isExpanded} onToggle={toggleSubsessions} />
     : null;
-  const treeSlot = isTwoLineRow
-    ? null
+  const treeSlot = isTwoLineRow || leadingProject
+    ? leadingProject?.mark ?? null
     : <SessionRowSlot mark={slotMark} chevron={treeChevron} alwaysShowActions={alwaysShowActions} />;
 
   const streamingIndicator = isZombie
@@ -339,8 +345,9 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     <SessionTimelineRowBody
       compact={!isTwoLineRow}
       leadToggle={leadToggle}
+      titleToggle={leadingProject ? treeChevron : null}
       leadIconClassName={leadToggle ? 'opacity-0' : undefined}
-      project={timelineProject}
+      project={rowProject}
       projectLabel={tooltipProjectLabel}
       title={sessionTitle}
       titleMark={isTwoLineRow ? leadFace : null}
@@ -397,7 +404,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
                 data-theme-part="session-row" data-session-activity={waitingOnUser ? 'waiting' : isStreaming ? 'busy' : isFailed ? 'failed' : 'idle'}
                 aria-current={isActive ? 'page' : showsOpenHiddenSession ? 'true' : undefined}
                 onClick={interactions.handleRowBackgroundClick}
-                style={{ paddingInlineStart: isTwoLineRow ? sessionDetailedRowPaddingLeft(depth) : sessionTreeRowPaddingLeft(depth) }}
+                style={{ paddingInlineStart: rowPaddingStart }}
                 className={cn(
                   'group oc-row-reach-0.75 my-0.5 flex cursor-pointer items-center rounded-md pe-2.5',
                   !isTwoLineRow && 'gap-1.5',

@@ -42,6 +42,33 @@ describe('sessionFolderCollision', () => {
     expect(collide('session', 50)).toEqual([]);
   });
 
+  test('with two lists, a folder scrolled out of its list is no target and the list under the pointer is', () => {
+    // SAFETY: the collision reads only a node's box and what it contains.
+    const element = (parts: object) => parts as unknown as HTMLElement;
+    const list = (id: string, top: number, bottom: number, holdsFolders: boolean): DroppableContainer => ({
+      ...container(id, 'row-list'),
+      data: { current: { type: 'row-list', scroller: () => element({ getBoundingClientRect: () => ({ top, bottom }) }) } },
+      node: { current: element({ contains: () => holdsFolders }) },
+    });
+    const hidden = { ...container('hidden', 'folder'), node: { current: element({}) } };
+    const folder = { ...container('folder', 'folder'), node: { current: element({}) } };
+    const pins = list('pins', 0, 400, false);
+    const panel = list('panel', 420, 900, true);
+    const hit = (y: number) => sessionFolderCollision({
+      active: active('session'),
+      collisionRect: rect(y),
+      droppableRects: new Map([['hidden', rect(300)], ['folder', rect(500)]]),
+      droppableContainers: [hidden, folder, pins, panel],
+      pointerCoordinates: { x: 100, y },
+    }).map((collision) => collision.id);
+    expect(hit(510)).toEqual(['folder']);
+    expect(hit(310)).toEqual(['pins']);
+    expect(hit(880)).toEqual(['panel']);
+    // Past an edge, over the search field or the footer, the nearer list keeps scrolling.
+    expect(hit(405)).toEqual(['pins']);
+    expect(hit(910)).toEqual(['panel']);
+  });
+
   test('a keyboard drag lands in the folder its row was moved onto', () => {
     expect(collide('session', null, 4)).toEqual(['folder']);
     expect(collide('session', null, 120)).toEqual([]);

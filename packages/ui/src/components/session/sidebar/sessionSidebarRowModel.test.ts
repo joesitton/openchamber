@@ -4,7 +4,8 @@ import type { SessionGroup, SessionNode } from './types';
 import type { ProjectSection } from './projects/sessionProjectRender';
 import { getWorkFolderOwnerKey } from './sessions/sessionFolderIdentity';
 import type { SessionSidebarBlock } from './sessionSidebarBlocks';
-import { EMPTY_SIDEBAR_SECTION_FILTER, type SidebarWorkFacts } from '@/lib/sidebarSections';
+import { splitSidebarAreas } from './sidebarAreas';
+import { ATTENTION_FOCUS_SECTION_ID, EMPTY_SIDEBAR_SECTION_FILTER, type SidebarWorkFacts } from '@/lib/sidebarSections';
 import { createProjectIdFromPath } from '@/lib/projectId';
 import type { MachineSidebar } from './list/machineProjects';
 import { buildSidebarBlocks, resolveComputersMembership, resolveSidebarComputer } from './sections/sidebarComputers';
@@ -104,6 +105,43 @@ describe('buildSessionSidebarRowModel', () => {
     expect(shown()).toEqual(['live']);
     input.liveRootIds = undefined;
     expect(shown()).toEqual([]);
+  });
+
+  test('pins keep their own list above the project panel, also while a search fills it', () => {
+    const input = args([project([group([node('here')])])]);
+    input.projectsCaption = true;
+    input.sharedBlocks = [{ kind: 'pinned' }];
+    input.blocks = [{ kind: 'projects' }];
+    input.pinnedItems = [timelineItem('pin')];
+    const areas = () => splitSidebarAreas(buildSessionSidebarRowModel(input));
+    const kinds = ({ rows }: { rows: readonly { kind: string }[] }) => rows.map((row) => row.kind);
+    expect(kinds(areas().shared)).toEqual(['activity-header', 'session']);
+    expect(kinds(areas().panel)).toEqual(['caption', 'project-header', 'session']);
+    expect(areas().panel.stickyHeaders.map(({ rowIndex }) => rowIndex)).toEqual([1]);
+    expect(areas().panel.rowIndexByKey.get('project:project-a:header')).toBe(1);
+
+    input.mode = 'search';
+    input.contentSearchResults = [];
+    expect(kinds(areas().shared)).toEqual(['activity-header', 'session']);
+    expect(kinds(areas().panel)).toEqual(['empty']);
+  });
+
+  test('a waiting pinned chat shows once above the panel and once in Needs you', () => {
+    const input = args([project([group([node('here')])])]);
+    const chat = timelineItem('chat', { projectId: null });
+    input.chatGroup = group([node('chat'), node('other')], { id: 'chats' });
+    input.sharedBlocks = [{ kind: 'chats' }, { kind: 'pinned' }];
+    input.pinnedItems = [chat];
+    input.movedSessionIds = new Set(['chat', 'waiting']);
+    const worktree = group([node('waiting')], { id: 'wt', isMain: false, directory: '/wt', worktree: { path: '/wt', projectDirectory: '/repo', branch: 'wt', label: 'wt' } });
+    input.blocks = [{
+      kind: 'custom', id: ATTENTION_FOCUS_SECTION_ID, name: 'Needs you', hideWhenEmpty: false, preview: false,
+      entries: [...sessionWorks([chat]), { kind: 'group', groupKey: 'project-a:wt', projectId: 'project-a', group: worktree }],
+    }];
+    const { shared, panel } = splitSidebarAreas(buildSessionSidebarRowModel(input));
+    const ids = ({ rows }: typeof shared) => rows.flatMap((row) => (row.kind === 'session' ? [row.node.session.id] : []));
+    expect(ids(shared)).toEqual(['other', 'chat']);
+    expect(ids(panel)).toEqual(['chat', 'waiting']);
   });
 
   test('quiet projects start folded and open from their caption', () => {

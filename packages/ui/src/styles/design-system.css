@@ -623,6 +623,18 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   --oc-shell-default: var(--surface-muted);
 }
 
+/* With the project switcher on, everything of a project sits a tone step above
+   the sidebar. The panel passes its fill on as --sidebar, so sticky headings
+   and scroll fades in it match. */
+.oc-sidebar-areas {
+  --oc-sidebar-panel-fill: color-mix(in srgb, var(--foreground) 5%, var(--sidebar));
+}
+
+.oc-sidebar-project-panel {
+  --sidebar: var(--oc-sidebar-panel-fill);
+  background-color: var(--oc-sidebar-panel-fill);
+}
+
 /* The system blurs the desktop behind the window. Tint only the shell. */
 @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
   .oc-glass-workspace.dark .oc-acrylic {
@@ -640,6 +652,15 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
 
   .oc-glass-workspace [data-left-sidebar] {
     --sidebar: transparent;
+  }
+
+  /* A see-through fill drawn twice would show, so headings in the panel stay clear. */
+  .oc-glass-workspace [data-left-sidebar] .oc-sidebar-project-panel {
+    --sidebar: transparent;
+  }
+
+  .oc-glass-workspace [data-sidebar-peek] .oc-sidebar-project-panel {
+    --sidebar: var(--oc-sidebar-panel-fill);
   }
 
   .oc-glass-workspace [data-sidebar-peek] {

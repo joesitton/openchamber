@@ -84,6 +84,9 @@ export const resolveComputersMembership = ({ sections, computers, projectIds, ca
     custom.set(idOn(computer, 'work'), own.work);
     projectGroups.set(idOn(computer, 'projects'), [...computer.projectIds].filter((id) => !own.claimedProjectIds.has(id)));
   }
+  // Needs you and Running count every computer.
+  const focused = sections.filter((section) => section.kind === 'custom' && section.focus);
+  resolve(focused, projectIds, () => true).custom.forEach((refs, id) => custom.set(id, refs));
   return { ...hub, custom, projectGroups, claimedKeys, claimedProjectIds: new Set([...hub.claimedProjectIds, ...machineProjectIds]) };
 };
 

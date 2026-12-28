@@ -1,5 +1,6 @@
 import React from 'react';
 import { RowMarkTooltip } from './RowMarkTooltip';
+import { TitleWithToggle } from './SessionRowChevrons';
 import { Icon } from '@/components/icon/Icon';
 import { cn, formatDirectoryName } from '@/lib/utils';
 import { PROJECT_ICON_MAP, resolveProjectColor, ProjectIconImage } from '@/lib/projectMeta';
@@ -34,6 +35,8 @@ type Props = {
   placeMark?: RowPlaceMark | null;
   metaLineLead?: React.ReactNode;
   leadToggle?: React.ReactNode;
+  /** Stands right after the title, for rows whose start holds the project's icon. */
+  titleToggle?: React.ReactNode;
   leadIconClassName?: string;
   leadIcon?: React.ReactNode;
   statusDot: React.ReactNode;
@@ -118,6 +121,7 @@ export const SessionTimelineRowBody: React.FC<Props> = ({
   placeMark = null,
   metaLineLead = null,
   leadToggle = null,
+  titleToggle = null,
   leadIconClassName,
   leadIcon: leadIconOverride = null,
   statusDot,
@@ -169,7 +173,9 @@ export const SessionTimelineRowBody: React.FC<Props> = ({
       {leadToggle}
     </span>
   ) : leadIcon;
-  const titleLine = (
+  const titleLine = titleToggle ? (
+    <TitleWithToggle title={title} titleClassName={cn('font-normal', titleClassName)} toggle={titleToggle} />
+  ) : (
     <div dir="auto" className={cn('oc-ui-start-align min-w-0 flex-1 truncate typography-ui-label font-normal', titleMark && !compact && '[--oc-actions-inset:1rem]', actionsMaskClass, titleClassName)}>{title}</div>
   );
   if (compact) {

@@ -3,11 +3,11 @@ import { revealMachineCheckout } from '@/hooks/useMachineCheckoutNavigation';
 import { isSplitByComputer, resolveProjectSortOrder, resolveSidebarGrouping, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { clearSidebarFocus, focusSidebarSection, useSidebarSectionsUiStore } from '../sections/sectionActions';
 import type { Session } from '@/lib/opencode/model';
-import { EMPTY_SIDEBAR_SECTION_FILTER, type CustomSidebarSection } from '@/lib/sidebarSections';
+import { ATTENTION_FOCUS_SECTION_ID, EMPTY_SIDEBAR_SECTION_FILTER, type CustomSidebarSection } from '@/lib/sidebarSections';
 import { collectEmptiedWorktrees } from '../list/sectionPlacement';
 import { resolveVisibleSidebarSections } from '../sections/sectionMembership';
 import { EMPTY_SIDEBAR_LIVE_FACTS } from '../sections/workFacts';
-import { arrangeForOneProject, arrangeProjectsByUse, type SessionSidebarBlock } from '../sessionSidebarBlocks';
+import { arrangeForOneProject, arrangeProjectsByUse, splitSharedBlocks, type SessionSidebarBlock } from '../sessionSidebarBlocks';
 import { nextWaitingSession, projectLetters, projectTileColors, resolveSwitcherStatus, splitSwitcherRow } from './projectSwitcherState';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -33,14 +33,19 @@ describe('one place per session', () => {
     { kind: 'builtin', id: 'work' } as const,
     { kind: 'builtin', id: 'projects' } as const,
   ];
-  const visible = (oneHome: boolean) => resolveVisibleSidebarSections({
-    sections, hiddenSections: [], draft: null, draftIsNew: false, show: { chats: true, pinned: true, work: true },
+  const visible = (oneHome: boolean, focus: CustomSidebarSection | null = null) => resolveVisibleSidebarSections({
+    focus, sections, hiddenSections: [], draft: null, draftIsNew: false, show: { chats: true, pinned: true, work: true },
     keepWorkInPlace: true, keepPinnedInPlace: true, customSections: true, pages: false, oneHome,
   }).map((entry) => (entry.kind === 'custom' ? `${entry.section.id}:${entry.section.claims}` : 'claims' in entry ? `${entry.kind}:${entry.claims}` : entry.kind));
 
   test('pins leave their project and sections that repeat sessions step aside', () => {
     expect(visible(true)).toEqual(['pinned:true', 'release:true', 'clients:true', 'projects']);
     expect(visible(false)).toEqual(['pinned:false', 'recent:false', 'release:false', 'clients:true', 'work:false', 'projects']);
+  });
+
+  test('Needs you leaves the pins above it as they are', () => {
+    expect(visible(true, custom('needs'))).toEqual(['pinned:true', 'release:true', 'needs:false']);
+    expect(visible(false, custom('needs'))).toEqual(['needs:false']);
   });
 });
 
@@ -181,11 +186,21 @@ describe('project order', () => {
     expect(arranged[1]).toMatchObject({ projectIds: ['b', 'a'] });
   });
 
-  test('one project takes the place of all projects, and Chats and Pinned stay where they are', () => {
-    expect(arrangeForOneProject(blocks).map((block) => block.kind)).toEqual(['pinned', 'projects', 'chats']);
-    const machine: SessionSidebarBlock[] = [{ kind: 'computer', nodeId: null, name: 'desk' }, { kind: 'pages', pages: [] }, ...blocks, { kind: 'computer', nodeId: 'n', name: 'studio' }, { kind: 'projects' }];
-    expect(arrangeForOneProject(machine).map((block) => block.kind)).toEqual(['pinned', 'projects', 'chats']);
-    const focus: SessionSidebarBlock[] = [{ kind: 'custom', id: 'focus', name: 'Needs you', entries: [], hideWhenEmpty: false, preview: false }];
-    expect(arrangeForOneProject(focus)).toBe(focus);
+  const kinds = (list: readonly SessionSidebarBlock[]) => list.map((block) => block.kind);
+  const list = (id: string): SessionSidebarBlock => ({ kind: 'custom', id, name: id, entries: [], hideWhenEmpty: false, preview: false });
+
+  test('Chats and pins list above the project panel, and the panel shows the picked project alone', () => {
+    const { shared, panel } = splitSharedBlocks([...blocks, list('release')]);
+    expect(kinds(shared)).toEqual(['pinned', 'chats', 'custom']);
+    expect(kinds(panel)).toEqual(['project-group', 'projects']);
+    expect(kinds(arrangeForOneProject(panel))).toEqual(['projects']);
+  });
+
+  test('another computer keeps its own Chats and pins, and Needs you fills the panel', () => {
+    const { shared, panel } = splitSharedBlocks([{ kind: 'computer', nodeId: null, name: 'desk' }, ...blocks, { kind: 'computer', nodeId: 'n', name: 'studio' }, { kind: 'chats' }]);
+    expect(kinds(shared)).toEqual(['pinned', 'chats']);
+    expect(kinds(panel)).toEqual(['computer', 'project-group', 'projects', 'computer', 'chats']);
+    const focus = splitSharedBlocks([{ kind: 'computer', nodeId: null, name: 'desk' }, { kind: 'pinned' }, list(ATTENTION_FOCUS_SECTION_ID), { kind: 'computer', nodeId: 'n', name: 'studio' }, { kind: 'chats' }]);
+    expect([kinds(focus.shared), kinds(arrangeForOneProject(focus.panel))]).toEqual([['pinned'], ['custom']]);
   });
 });

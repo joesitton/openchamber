@@ -19,8 +19,8 @@ type Props = {
   onOpenUpdate: () => void;
   showRuntimeButtons?: boolean;
   showUpdateButton?: boolean;
-  /** Under the project row: a line over the footer, and the machine's name only while it is another one. */
-  separated?: boolean;
+  /** Names the computer only while it is not this one, and shows just its icon otherwise. */
+  namesRemoteOnly?: boolean;
 };
 
 const footerButtonClassName = 'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none';
@@ -114,7 +114,7 @@ export function SidebarFooter({
   onOpenUpdate,
   showRuntimeButtons = true,
   showUpdateButton = true,
-  separated = false,
+  namesRemoteOnly = false,
 }: Props): React.ReactNode {
   const { t } = useI18n();
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
@@ -127,7 +127,7 @@ export function SidebarFooter({
   const updateLabel = isDesktopRemote ? t('sessions.sidebar.footer.actions.updateApp') : t('sessions.sidebar.footer.actions.update');
 
   return (
-    <div className={cn('flex shrink-0 items-center justify-start gap-1 px-2.5 py-2', separated && 'border-t border-border/60')}>
+    <div className="flex shrink-0 items-center justify-start gap-1 px-2.5 py-2">
       {showRuntimeButtons ? (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -140,7 +140,7 @@ export function SidebarFooter({
       ) : null}
       {showUpdateButton && <UpdateIndicator label={updateLabel} open={onOpenUpdate} />}
       {showRuntimeButtons ? (
-        <DesktopInstanceMenu name={separated ? 'remote' : 'always'} className="ms-auto inline-flex h-6 min-w-0 max-w-[12rem] items-center gap-1.5 rounded-md px-2 text-muted-foreground hover:text-foreground oc-control-focus outline-none" />
+        <DesktopInstanceMenu name={namesRemoteOnly ? 'remote' : 'always'} className="ms-auto inline-flex h-6 min-w-0 max-w-[12rem] items-center gap-1.5 rounded-md px-2 text-muted-foreground hover:text-foreground oc-control-focus outline-none" />
       ) : null}
     </div>
   );

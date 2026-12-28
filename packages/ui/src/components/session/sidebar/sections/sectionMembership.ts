@@ -44,7 +44,14 @@ export const resolveVisibleSidebarSections = ({
   /** Every session shows in one place: a pin section or its project. Sections that only repeat sessions step aside. */
   oneHome?: boolean;
 }): VisibleSidebarSection[] => {
-  if (customSections && focus) return [{ kind: 'custom', section: focus, preview: false, focus: true }];
+  if (customSections && focus) {
+    const focused: VisibleSidebarSection = { kind: 'custom', section: focus, preview: false, focus: true };
+    if (!oneHome) return [focused];
+    // Chats and pins stay above the panel, exactly as they are without a focus.
+    const shared = resolveVisibleSidebarSections({ sections, hiddenSections, draft, draftIsNew, show, keepWorkInPlace, keepPinnedInPlace, customSections, pages: false, oneHome })
+      .filter((entry) => entry.kind === 'chats' || entry.kind === 'pinned' || (entry.kind === 'custom' && entry.section.grouping === 'time'));
+    return [...shared, focused];
+  }
   const entries: SidebarSectionEntry[] = [...sections];
   if (customSections && draft && draftIsNew) {
     const pinnedIndex = entries.findIndex((entry) => entry.kind === 'builtin' && entry.id === 'pinned');

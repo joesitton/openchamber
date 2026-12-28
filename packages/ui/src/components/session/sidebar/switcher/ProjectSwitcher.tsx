@@ -18,6 +18,7 @@ import { sortProjectsByOrder } from '../list/projectSort';
 import { SidebarPageRow } from '../pages/SidebarPageRow';
 import { useSwitcherPages } from '../pages/useSidebarPages';
 import { keepRowInList, ROW_SORT_TRANSITION, useRowDragSensors } from '../rowDrag';
+import { sessionTreeRowPaddingLeft } from '../sessions/sessionTreeGeometry';
 import { clearSidebarFocus, focusSidebarSection, useSidebarSectionsUiStore } from '../sections/sectionActions';
 import { formatProjectLabel } from '../utils';
 import { projectLetters, projectTileColors, splitSwitcherRow, useProjectSwitcherStore, type ProjectMark } from './projectSwitcherState';
@@ -42,11 +43,12 @@ const PRESSED_CLASS = 'oc-selected text-interactive-selection-foreground hover:t
 
 type SwitcherProject = { project: ProjectEntry; label: string; letters: string; tileColor: string | undefined; mark: ProjectMark | undefined };
 
-const useSwitcherProjects = (): SwitcherProject[] => {
+type ProjectFace = Omit<SwitcherProject, 'mark'>;
+
+const useProjectFaces = (): ProjectFace[] => {
   const projects = useProjectsStore((state) => state.projects);
   const manualOrder = useProjectsStore((state) => state.manualProjectOrder);
   const homeDirectory = useDirectoryStore((state) => state.homeDirectory);
-  const marks = useProjectSwitcherStore((state) => state.status.marks);
   return React.useMemo(() => {
     const labelled = sortProjectsByOrder(projects, 'manual', manualOrder).map((project) => ({
       project,
@@ -54,11 +56,17 @@ const useSwitcherProjects = (): SwitcherProject[] => {
     }));
     const labels = labelled.map((entry) => entry.label);
     const tileColors = projectTileColors(projects);
-    return labelled.map((entry) => ({ ...entry, letters: projectLetters(entry.label, labels), tileColor: tileColors.get(entry.project.id), mark: marks.get(entry.project.id) }));
-  }, [homeDirectory, manualOrder, marks, projects]);
+    return labelled.map((entry) => ({ ...entry, letters: projectLetters(entry.label, labels), tileColor: tileColors.get(entry.project.id) }));
+  }, [homeDirectory, manualOrder, projects]);
 };
 
-const ProjectGlyph: React.FC<{ entry: SwitcherProject }> = ({ entry: { project, letters, tileColor } }) => {
+const useSwitcherProjects = (): SwitcherProject[] => {
+  const faces = useProjectFaces();
+  const marks = useProjectSwitcherStore((state) => state.status.marks);
+  return React.useMemo(() => faces.map((entry) => ({ ...entry, mark: marks.get(entry.project.id) })), [faces, marks]);
+};
+
+const ProjectGlyph: React.FC<{ entry: ProjectFace }> = ({ entry: { project, letters, tileColor } }) => {
   const { currentTheme } = useThemeSystem();
   const iconName = project.icon ? PROJECT_ICON_MAP[project.icon] : null;
   const color = resolveProjectColor(project.color);
@@ -85,6 +93,12 @@ const ProjectGlyph: React.FC<{ entry: SwitcherProject }> = ({ entry: { project, 
       />
     </span>
   );
+};
+
+/** The switcher's icon of a project, for rows elsewhere. A project it does not list gets a folder. */
+export const ProjectMarkById: React.FC<{ projectId: string }> = ({ projectId }) => {
+  const entry = useProjectFaces().find(({ project }) => project.id === projectId);
+  return entry ? <ProjectGlyph entry={entry} /> : <Icon name="folder" className="size-4 text-muted-foreground" />;
 };
 
 const MarkDot: React.FC<{ mark: ProjectMark; className?: string }> = ({ mark, className }) => (
@@ -266,18 +280,13 @@ export const ProjectSwitcherStrip: React.FC<{ footer: React.ReactNode }> = ({ fo
   );
 };
 
-/** Pages that belong to no project, over the search field in the row layout. */
-export const SwitcherGlobalPages: React.FC = () => {
-  const pages = useSwitcherPages(true).global;
-  if (pages.length === 0) return null;
-  return (
-    <div className="mb-1 shrink-0 border-b border-border/60 px-2.5 pb-1.5">
-      {pages.map((page) => <SidebarPageRow key={page.id} page={page} />)}
-    </div>
-  );
-};
+/** Pages that belong to no project, at the top of the sidebar in the row layout. */
+export const SwitcherGlobalPages: React.FC = () => (
+  <>{useSwitcherPages(true).global.map((page) => <SidebarPageRow key={page.id} page={page} />)}</>
+);
 
-export const SwitcherFocusButtons: React.FC = () => {
+/** Needs you and Running, which count every project and so stand above the project panel. */
+export const SwitcherFocusRows: React.FC = () => {
   const { t } = useI18n();
   const focus = useSidebarSectionsUiStore((state) => state.focus?.filter ?? null);
   const needs = useProjectSwitcherStore((state) => state.status.needs.length);
@@ -287,23 +296,24 @@ export const SwitcherFocusButtons: React.FC = () => {
       type="button"
       aria-pressed={focus === filter}
       onClick={() => (focus === filter ? clearSidebarFocus() : focusSidebarSection(filter))}
+      style={{ paddingInlineStart: sessionTreeRowPaddingLeft(0) }}
       className={cn(
-        'inline-flex h-6 min-w-0 items-center gap-1.5 rounded-md px-1.5 typography-meta text-muted-foreground hover:text-foreground oc-control-focus outline-none',
-        focus === filter && PRESSED_CLASS,
+        'oc-row-reach-0.75 my-px flex w-full items-center gap-1.5 rounded-md py-[5px] pe-2.5 text-start typography-ui-label oc-control-focus outline-none',
+        focus === filter ? 'oc-selected text-interactive-selection-foreground' : 'hover:bg-interactive-hover/60',
       )}
     >
       <Icon
         name={filter === 'needs' ? 'question' : 'record-circle'}
-        className={cn('size-3.5 shrink-0', count > 0 && (filter === 'needs' ? 'text-[var(--status-warning)]' : 'text-[var(--status-info)]'))}
+        className={cn('size-3.5 shrink-0', count === 0 ? 'text-muted-foreground' : filter === 'needs' ? 'text-[var(--status-warning)]' : 'text-[var(--status-info)]')}
       />
-      <span className="truncate">{label}</span>
-      <span className="tabular-nums">{count}</span>
+      <span className={cn('min-w-0 flex-1 truncate', focus === filter ? 'font-medium' : 'oc-title-rest')}>{label}</span>
+      <span className={cn('shrink-0 tabular-nums', focus !== filter && 'text-muted-foreground')}>{count}</span>
     </button>
   );
   return (
-    <div className="flex shrink-0 gap-0.5 px-2.5 pb-1">
+    <>
       {button('needs', t('sessions.sidebar.switcher.needsYou'), needs)}
       {button('running', t('sessions.sidebar.sections.state.running'), running)}
-    </div>
+    </>
   );
 };

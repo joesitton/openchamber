@@ -28,6 +28,7 @@ import { traitsOf } from '@/lib/locations/traits';
 import { machinePathOf } from '@/lib/locations/location';
 import { ProjectMachineMark } from '../works/MachineStatus';
 import type { SidebarProjectPage } from '../pages/useSidebarPages';
+import { ProjectMarkById } from '../switcher/ProjectSwitcher';
 
 type ProjectIdentityProps = {
   id: string;
@@ -37,6 +38,8 @@ type ProjectIdentityProps = {
   projectIconImage?: { mime: string; updatedAt: number; source: 'custom' | 'auto' };
   projectIconBackground?: string;
   projectDirectory?: string;
+  /** Shows a project without an icon as the project switcher does, instead of as a folder. */
+  switcherIcon?: boolean;
 };
 
 type ProjectHeaderIdentityProps = ProjectIdentityProps & {
@@ -62,6 +65,7 @@ const ProjectHeaderIdentity: React.FC<ProjectHeaderIdentityProps> = ({
   labelClassName,
   projectDirectory,
   machineClassName,
+  switcherIcon = false,
 }) => {
   const { currentTheme } = useThemeSystem();
   const projectIconName = projectIcon ? PROJECT_ICON_MAP[projectIcon] : null;
@@ -108,6 +112,8 @@ const ProjectHeaderIdentity: React.FC<ProjectHeaderIdentityProps> = ({
           </span>
         ) : projectIconName ? (
           <Icon name={projectIconName} className={cn('h-3.5 w-3.5', iconVisibilityClassName)} style={iconColor ? { color: iconColor } : undefined} />
+        ) : switcherIcon ? (
+          <span className={cn('inline-flex', iconVisibilityClassName)}><ProjectMarkById projectId={id} /></span>
         ) : (
           <Icon name="folder" className={cn('h-3.5 w-3.5 text-muted-foreground', iconVisibilityClassName)} style={iconColor ? { color: iconColor } : undefined} />
         )}
@@ -226,6 +232,7 @@ export const SortableProjectItem: React.FC<SortableProjectItemProps> = ({
   projectPickerOptions,
   onProjectSelect,
   pages = NO_PAGES,
+  switcherIcon,
 }) => {
   const { t } = useI18n();
   const folderMissing = useProjectFolderMissing(projectDirectory);
@@ -431,7 +438,7 @@ export const SortableProjectItem: React.FC<SortableProjectItemProps> = ({
                       )}
                       aria-label={t('sessions.sidebar.project.selectAria', { project: projectLabel })}
                     >
-                      <ProjectHeaderIdentity id={id} projectLabel={projectLabel} projectIcon={projectIcon} projectColor={projectColor} projectIconImage={projectIconImage} projectIconBackground={projectIconBackground} labelClassName={cn('[--oc-actions-inset:1.25rem]', headerLabelMaskClass)} projectDirectory={projectDirectory} machineClassName={headerCoveredFadeClass} />
+                      <ProjectHeaderIdentity switcherIcon={switcherIcon} id={id} projectLabel={projectLabel} projectIcon={projectIcon} projectColor={projectColor} projectIconImage={projectIconImage} projectIconBackground={projectIconBackground} labelClassName={cn('[--oc-actions-inset:1.25rem]', headerLabelMaskClass)} projectDirectory={projectDirectory} machineClassName={headerCoveredFadeClass} />
                       <Icon name="arrow-down-s" className={cn('h-3.5 w-3.5 flex-shrink-0 text-muted-foreground', headerCoveredFadeClass)} />
                       {projectDirectory ? <DirectoryActionIndicator directory={projectDirectory} className={cn('ms-auto', headerCoveredFadeClass)} /> : null}
                     </button>
@@ -440,7 +447,7 @@ export const SortableProjectItem: React.FC<SortableProjectItemProps> = ({
                     {projectPickerOptions?.map((option) => (
                       <DropdownMenuItem key={option.id} onClick={() => onProjectSelect?.(option.id)} className="flex items-center justify-between gap-3" title={option.projectDescription}>
                         <span className="flex min-w-0 items-center gap-1.5">
-                          <ProjectHeaderIdentity {...option} />
+                          <ProjectHeaderIdentity {...option} switcherIcon={switcherIcon} />
                         </span>
                         {option.id === id ? <Icon name="check" className="h-4 w-4 flex-shrink-0 text-interactive-selection-foreground" /> : null}
                       </DropdownMenuItem>
@@ -461,6 +468,7 @@ export const SortableProjectItem: React.FC<SortableProjectItemProps> = ({
                       )}
                     >
                     <ProjectHeaderIdentity
+                      switcherIcon={switcherIcon}
                       id={id}
                       projectLabel={projectLabel}
                       projectIcon={projectIcon}

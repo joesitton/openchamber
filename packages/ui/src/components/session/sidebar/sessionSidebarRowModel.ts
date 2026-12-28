@@ -7,7 +7,7 @@ import { nodeIdOfLocation } from '@/lib/locations/location';
 import type { NodeMark } from '@/lib/locations/nodes-store';
 import { isSessionPinned } from '@/lib/sessionPins';
 import type { RowPlace, SessionGroup, SessionNode, WorktreePin } from './types';
-import { computerHeadingRow, headedMachineOf, machineChatGroupsOf, type SessionSidebarBlock, type SessionSidebarProjectGroup } from './sessionSidebarBlocks';
+import { computerHeadingRow, headedMachineOf, isFocusBlock, machineChatGroupsOf, type SessionSidebarBlock, type SessionSidebarProjectGroup } from './sessionSidebarBlocks';
 import type { ProjectSection } from './projects/sessionProjectRender';
 import { collectUnfiledRoots, compareNodes, orderRootNodes, splitSessionWorktrees } from './sessionRowWorktrees';
 import { isPinnedWorktreePlacement, worktreeForSection, projectTimelineSessionFolders, registerSessionRowWorks } from './sessionRowFolders';
@@ -127,6 +127,8 @@ export type SessionSidebarFolderTarget = {
 
 export type SessionSidebarRowModel = {
   rows: readonly SessionSidebarRow[];
+  /** How many of the rows, from the first, come from `sharedBlocks`. */
+  sharedRowCount: number;
   selectionEntries: readonly SessionRowOrderEntry[];
   selectionDescendantIds: readonly string[];
   rowIndexByKey: ReadonlyMap<string, number>;
@@ -190,6 +192,10 @@ export type SessionSidebarRowModelArgs = {
   openNestedSessionId?: string | null;
   runIndex?: MultiRunIndex;
   blocks?: readonly SessionSidebarBlock[];
+  /** Listed before `blocks` in an area of their own, which stays while a search fills the other. */
+  sharedBlocks?: readonly SessionSidebarBlock[];
+  /** Machines with a heading of their own, also while the panel shows one project or a focus and leaves the headings out. */
+  separateMachineIds?: readonly string[];
   /** Top-level sessions a folded project still lists. */
   liveRootIds?: ReadonlySet<string>;
   /** Pages listed under the one project the sidebar shows. */
@@ -270,7 +276,9 @@ export const buildSessionSidebarRowModel = (args: SessionSidebarRowModelArgs): S
   const pinned = args.pinnedSessionIds instanceof Set ? args.pinnedSessionIds : new Set(args.pinnedSessionIds);
   const movedSessionIds = args.movedSessionIds ?? EMPTY_ZONE_SESSION_IDS;
   const movedGroupKeys = args.movedGroupKeys ?? EMPTY_ZONE_SESSION_IDS;
-  const isMovedToZone = (sessionId: string): boolean => movedSessionIds.has(sessionId);
+  // A focus lists sessions wherever else they show, so none counts as moved while its rows are added.
+  let inFocusBlock = false;
+  const isMovedToZone = (sessionId: string): boolean => !inFocusBlock && movedSessionIds.has(sessionId);
   const movedFolderMembers = new Set<string>();
   const runIndex = args.runIndex ?? EMPTY_MULTI_RUN_INDEX;
   const listBatchSize = args.sessionBatchSize ?? (args.hideDirectoryControls ? 10 : SESSIONS_INITIAL_LIMIT);
@@ -282,7 +290,7 @@ export const buildSessionSidebarRowModel = (args: SessionSidebarRowModelArgs): S
     ...machineChatGroupsOf(args.blocks).flatMap((group) => group.sessions),
     ...(args.archivedChatGroup?.sessions ?? []),
   ];
-  const worktreePinByRootId = search ? undefined : registerSessionRowWorks(args.authoritativeSections, selectionWorks, args.sessionRows === true);
+  const worktreePinByRootId = search && !args.sharedBlocks ? undefined : registerSessionRowWorks(args.authoritativeSections, selectionWorks, args.sessionRows === true);
   const authorityStack = [...authoritativeRoots];
   while (authorityStack.length > 0) {
     const node = authorityStack.pop();
@@ -843,7 +851,7 @@ export const buildSessionSidebarRowModel = (args: SessionSidebarRowModelArgs): S
     offlinePins?: ReadonlyMap<string, RemoteSessionRef>,
   ): void => {
     const gathered = preGathered ? allEntries : gatherRunMembers(allEntries, runKeyOfEntry);
-    const { shown: entries, hidden, requested, shownCount } = limited && !search
+    const { shown: entries, hidden, requested, shownCount } = limited
       ? limitZoneEntries(gathered, containerKey)
       : { shown: gathered, hidden: EMPTY_WORK_ENTRIES, requested: 0, shownCount: 0 };
     let pending: SessionSidebarActivityItem[] = [];
@@ -874,7 +882,7 @@ export const buildSessionSidebarRowModel = (args: SessionSidebarRowModelArgs): S
       });
     }
     flush();
-    if (!limited || search) return;
+    if (!limited) return;
     const more = hidden.length > 0;
     const fewer = requested > listBatchSize && shownCount > listBatchSize;
     if (!more && !fewer) return;
@@ -994,7 +1002,7 @@ export const buildSessionSidebarRowModel = (args: SessionSidebarRowModelArgs): S
     projectSections: readonly ProjectSection[],
     caption: { key: 'projects' | `section:${string}`; label?: string; preview?: boolean; always: boolean },
   ): boolean => {
-    const captionHidden = !caption.always && (!args.projectsCaption || args.singleProjectMode || args.showOnlyMainWorkspace || (rows.length === 0 && !args.projectsCaptionAtTop && projectSections.length > 0));
+    const captionHidden = !caption.always && (!args.projectsCaption || args.singleProjectMode || args.showOnlyMainWorkspace || (rows.length === 0 && !args.projectsCaptionAtTop && !args.sharedBlocks && projectSections.length > 0));
     if (caption.always && projectSections.length === 0) {
       push({ kind: 'caption', key: `caption:${caption.key}`, estimateSize: SECTION_HEADER_ESTIMATE, caption: caption.key, collapsed: false, label: caption.label, preview: caption.preview });
       push({ kind: 'empty', key: `caption:${caption.key}:empty`, estimateSize: STATUS_ESTIMATE, emptyKind: 'section' });
@@ -1136,26 +1144,32 @@ export const buildSessionSidebarRowModel = (args: SessionSidebarRowModelArgs): S
   };
 
   let computerCollapsed = false;
-  if (search) appendFlatSearch();
-  else for (const [blockIndex, block] of (args.blocks ?? DEFAULT_BLOCKS).entries()) {
-    if (block.kind === 'computer') {
-      const heading = computerHeadingRow(block, args, blockIndex);
-      push({ ...heading, estimateSize: SECTION_HEADER_ESTIMATE });
-      computerCollapsed = heading.collapsed;
-      underMachine = block.nodeId !== null;
-    } else if (!computerCollapsed) switch (block.kind) {
-      case 'pages': appendPages(block); break;
-      case 'chats': appendChats(block); break;
-      case 'pinned': appendPinned(block); break;
-      case 'work': appendWork(); break;
-      case 'custom': appendCustom(block); break;
-      case 'project-group': appendProjectGroup(block); break;
-      case 'projects': appendProjects(block); break;
-      case 'quiet-projects': appendQuietProjects(block); break;
+  const appendBlocks = (blocks: readonly SessionSidebarBlock[]): void => {
+    for (const [blockIndex, block] of blocks.entries()) {
+      inFocusBlock = isFocusBlock(block);
+      if (block.kind === 'computer') {
+        const heading = computerHeadingRow(block, args, blockIndex);
+        push({ ...heading, estimateSize: SECTION_HEADER_ESTIMATE });
+        computerCollapsed = heading.collapsed;
+        underMachine = block.nodeId !== null;
+      } else if (!computerCollapsed) switch (block.kind) {
+        case 'pages': appendPages(block); break;
+        case 'chats': appendChats(block); break;
+        case 'pinned': appendPinned(block); break;
+        case 'work': appendWork(); break;
+        case 'custom': appendCustom(block); break;
+        case 'project-group': appendProjectGroup(block); break;
+        case 'projects': appendProjects(block); break;
+        case 'quiet-projects': appendQuietProjects(block); break;
+      }
     }
-  }
+  };
+  appendBlocks(args.sharedBlocks ?? []);
+  const sharedRowCount = rows.length;
+  if (search) appendFlatSearch();
+  else appendBlocks(args.blocks ?? DEFAULT_BLOCKS);
 
-  if ((!search || !args.searchIncomplete) && rows.length === pageRowCount) {
+  if ((!search || !args.searchIncomplete) && rows.length === sharedRowCount + pageRowCount) {
     push({ kind: 'empty', key: search ? 'sidebar:search-empty' : 'sidebar:empty', estimateSize: 72, emptyKind: search ? 'search' : 'sidebar' });
   }
   const guides = computeSessionTreeGuides(rows.map(sessionTreeLevelOf));
@@ -1167,6 +1181,7 @@ export const buildSessionSidebarRowModel = (args: SessionSidebarRowModelArgs): S
   rows.forEach((row, index) => rowIndexByKey.set(row.key, index));
   return Object.freeze({
     rows: Object.freeze(rows),
+    sharedRowCount,
     selectionEntries: Object.freeze(selectionEntries),
     selectionDescendantIds: Object.freeze(selectionDescendantIds),
     rowIndexByKey,

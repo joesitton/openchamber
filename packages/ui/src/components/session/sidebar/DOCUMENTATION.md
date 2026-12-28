@@ -1074,7 +1074,9 @@ the same Mark all as read.
 
 `projectSwitcher` (`useSessionDisplayStore`, `row` by default, `strip` or
 `off`) puts the projects' icons under the search field or in a strip beside the
-list (`switcher/ProjectSwitcher.tsx`). It is for the desktop layout only: VS
+list (`switcher/ProjectSwitcher.tsx`). What belongs to no project stands above a
+panel a tone step lighter that holds the search field, the icons in a row and
+the projects. No lines divide the two. It is for the desktop layout only: VS
 Code and the phone read it as `off` (`resolveProjectSwitcher`). `off` is the
 list the rest of this file describes, and turning it off ends a Needs you or
 Running filter. With it on:
@@ -1085,6 +1087,19 @@ Running filter. With it on:
   `resolveVisibleSidebarSections`). A worktree whose sessions all moved to
   another section leaves its project too, unless it holds a draft
   (`collectEmptiedWorktrees`).
+- Chats and the pin sections list above the panel (`splitSharedBlocks`), up to
+  about half the height, and scroll on their own. They stay whatever project,
+  focus or search the panel shows. One row model holds both lists, so selection
+  and dragging a pin into a project's folder work across them; the rows from
+  `sharedBlocks` come first (`sharedRowCount`, `splitSidebarAreas`) and
+  `SessionProjectScroller` draws them into `sharedListHost`. While a session is
+  dragged by pointer each list is a drop target of its own that takes nothing
+  (`sessionFolderCollision`): the list under the pointer is the one that
+  scrolls, and a folder scrolled out of its list is no target. A computer listed
+  separately keeps its own Chats and pins under its heading in the panel.
+- A top-level row above the panel starts with its project's icon instead of
+  naming the project on its second line, and its chevron follows the title
+  (`sessions/rowProjectMark.tsx`). A pinned chat gets a chat icon.
 - Projects list by last use inside every group, and those with no activity for
   a week and nothing live fold under Quiet projects (`arrangeProjectsByUse`).
   The open session's project is never quiet, no project is before the session
@@ -1100,17 +1115,16 @@ Running filter. With it on:
   or one kept per project (`projectLetters`, `projectTileColors`).
 - An icon filters the projects to its own, with its pages first, then its
   folders, then its sessions under a Recent heading (`sessions-heading` row).
-  Chats and Pinned belong to no project, so they keep their place
-  (`arrangeForOneProject`).
   Pressing it again, or All, shows everything. The choice is kept in
   `switcherProjectId`; opening a session of another project does not change it.
   Another project, All or a focus opens at its top (`switcherView` in
   `SessionProjectScroller`).
 - Issues and PRs, Scheduled tasks, Archive and Stats belong to a project and
   open set to it (`useSwitcherPages`, `pageProject` in `useUIStore`). The other
-  pages stand above the search field, or at the top of the strip.
-- Needs you and Running count top-level sessions across all projects and list
-  only those when pressed. `next_waiting_session` goes round the first set.
+  pages stand at the top of the sidebar, or at the top of the strip.
+- Needs you and Running stand above Chats, count top-level sessions across all
+  projects and list only those in the panel when pressed. A pinned session shows
+  in both then. `next_waiting_session` goes round the first set.
 - In the Files view the row stands above the tree, and an icon moves the tree
   to that project's folder (`filesProjectId`) until another session opens.
 - The strip carries Settings and the instance switcher at its foot, and an
@@ -1939,6 +1953,14 @@ rest it is as quiet as the button was.
   the list back to that header and the sidebar would not scroll until focus
   left it; `moveHost` keeps the scroll position across a move that carries
   focus.
+- The screen scrolls before any script hears of it, so a fast scroll shows the
+  list with the header, the clip and the rows of a moment ago. In the
+  see-through window rows are cut out behind the header, and the cut covers
+  that band only (`clipBehindHeader`): it used to take everything above too,
+  so a fast scroll up blanked half the list until the event arrived. Rows are
+  mounted 24 past each edge (`ROWS_DRAWN_AHEAD`), about a screen, since past
+  them the list is blank; with 8, a flick over one screen outran them. Opening
+  or closing a header mounts those rows too, 16 more than before.
 - Opening and closing a zone, project, worktree, folder, multi-run or a
   session's subsessions animates like a reasoning block in the chat (200ms
   ease-out, `sessionSidebarDisclosure.ts` finds the block and

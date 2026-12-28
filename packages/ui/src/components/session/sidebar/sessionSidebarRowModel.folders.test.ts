@@ -194,6 +194,16 @@ describe('sessions that live on another machine', () => {
     expect(rowsFor('different-server')).toEqual(['pinned', 'remote:pinned-away:0']);
   });
 
+  test('a separate machine’s pin stays out of the list above the panel while the panel leaves its heading out', () => {
+    const machineId = '123456789abc';
+    const rowsFor = (separateMachineIds: string[]) => summary(build({
+      remoteSessions, foldersMap: {}, sharedBlocks: [{ kind: 'pinned' }], blocks: [], separateMachineIds,
+      machineNodes: new Map([[machineId, { reach: 'unreachable', serverId: 'server-laptop' }]]),
+    }));
+    expect(rowsFor([machineId])).toEqual([]);
+    expect(rowsFor([])).toEqual(['pinned', 'remote:pinned-away:0']);
+  });
+
   test('a machine’s long Pinned folds its extra rows under its own heading, which names them pinned', () => {
     const machineId = '123456789abc';
     const id = `${machineId}/pinned`;

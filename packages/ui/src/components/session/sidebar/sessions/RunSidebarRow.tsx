@@ -28,8 +28,10 @@ import { CollapsedActivityIndicator } from './collapsedActivityIndicator';
 import { useCollapsedSessionActivityState } from './collapsedActivityState';
 import { SessionTimelineRowBody } from './SessionTimelineRowBody';
 import { useTimelineRowProject } from './useTimelineRowProject';
+import { useLeadingProject } from './rowProjectMark';
+import { SessionTreeChevron, TitleWithToggle } from './SessionRowChevrons';
 import { useRunWork } from './useRunWork';
-import { isRowBoxClick } from './rowBoxClick';
+import { isRowBoxClick, stopDoubleClick } from './rowBoxClick';
 import { sessionDetailedRowPaddingLeft, sessionTreeRowPaddingLeft } from './sessionTreeGeometry';
 
 const MAX_LOGOS = 4;
@@ -86,7 +88,8 @@ function RunSidebarRowComponent({
   const { t } = useI18n();
   const work = useRunWork(run, laneNodes, NO_NAVIGATION);
   const { isActive, sessionWorkEnabled, inWork, busy } = work;
-  const project = useTimelineRowProject(detailed && mixed, projectId);
+  const leadingProject = useLeadingProject({ applies: mixed && depth === 0, detailed, projectId, label: projectLabel });
+  const project = useTimelineRowProject(detailed && mixed && !leadingProject, projectId);
   const laneCount = run.lanes.length;
   const laneCountLabel = laneCount === 1
     ? t('sessions.sidebar.run.laneCountSingle', { count: laneCount })
@@ -153,7 +156,10 @@ function RunSidebarRowComponent({
   const hoverButtons = (sessionWorkEnabled ? 1 : 0) + (showMenuButton ? 1 : 0);
   const hoverOut = alwaysShowActions || hoverButtons === 0 ? undefined : 'group-hover/run:opacity-0 group-has-[:focus-visible]/run:opacity-0';
   const hoverIn = alwaysShowActions ? undefined : 'opacity-0 group-hover/run:opacity-100 group-has-[:focus-visible]/run:opacity-100';
-  const chevron = expandable ? (
+  const titleToggle = leadingProject && expandable && !renaming
+    ? <SessionTreeChevron expanded={expanded} onToggle={() => toggleParent(expansionKey)} label={expanded ? t('sessions.sidebar.run.collapse') : t('sessions.sidebar.run.expand')} />
+    : null;
+  const chevron = expandable && !leadingProject ? (
     <span
       role="button"
       tabIndex={0}
@@ -161,6 +167,7 @@ function RunSidebarRowComponent({
       aria-label={expanded ? t('sessions.sidebar.run.collapse') : t('sessions.sidebar.run.expand')}
       aria-expanded={expanded}
       onClick={toggle}
+      onDoubleClick={stopDoubleClick}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
@@ -173,7 +180,7 @@ function RunSidebarRowComponent({
   const runMark = <ArrowsMerge className={cn(detailed ? 'h-3 w-3' : 'h-3.5 w-3.5', 'shrink-0 text-muted-foreground')} aria-hidden="true" />;
   const slot = (
     <span className="relative inline-flex size-3.5 flex-shrink-0 items-center justify-center">
-      <span className={cn('inline-flex items-center justify-center', expandable && hoverOut)}>{runMark}</span>
+      <span className={cn('inline-flex items-center justify-center', chevron && hoverOut)}>{runMark}</span>
       {chevron}
     </span>
   );
@@ -225,6 +232,7 @@ function RunSidebarRowComponent({
         </>
       )}
       leadToggle={chevron}
+      titleToggle={titleToggle}
       leadIconClassName={chevron ? (alwaysShowActions ? 'opacity-0' : 'group-hover/run:opacity-0 group-has-[:focus-visible]/run:opacity-0') : undefined}
       statusDot={activity}
       pinnedMarker={null}
@@ -239,7 +247,9 @@ function RunSidebarRowComponent({
     />
   ) : (
     <div className={cn('@container relative flex min-w-0 flex-1 items-center gap-1', actionsReserve)}>
-      {renaming ? title : (
+      {renaming ? title : titleToggle ? (
+        <TitleWithToggle title={title} titleClassName={isActive ? 'font-medium text-interactive-selection-foreground' : 'font-normal oc-title-rest'} toggle={titleToggle} />
+      ) : (
         <span dir="auto" className={cn('oc-ui-start-align block min-w-0 flex-1 truncate typography-ui-label font-normal', isActive ? 'font-medium text-interactive-selection-foreground' : 'oc-title-rest', maskOnHover)}>{title}</span>
       )}
       <span className={cn('ms-auto flex flex-shrink-0 items-center gap-1', renaming && 'hidden', alwaysShowActions ? (sessionWorkEnabled ? 'pe-14' : 'pe-7') : hoverOut)}>
@@ -255,7 +265,7 @@ function RunSidebarRowComponent({
         <div
           data-run-row={run.key}
           aria-current={isActive ? 'page' : undefined}
-          style={{ paddingInlineStart: detailed ? sessionDetailedRowPaddingLeft(depth) : sessionTreeRowPaddingLeft(depth) }}
+          style={{ paddingInlineStart: leadingProject ? leadingProject.paddingInlineStart : detailed ? sessionDetailedRowPaddingLeft(depth) : sessionTreeRowPaddingLeft(depth) }}
           onClick={(event) => {
             if (isRowBoxClick(event)) openRun();
           }}
@@ -266,6 +276,7 @@ function RunSidebarRowComponent({
             isActive ? 'oc-selected text-interactive-selection-foreground' : 'hover:bg-interactive-hover/60',
           )}
         >
+          {leadingProject?.mark}
           {detailed ? null : slot}
           <div
             role="button"
