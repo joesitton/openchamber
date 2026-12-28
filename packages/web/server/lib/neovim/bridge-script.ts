@@ -1,4 +1,5 @@
 export const NEOVIM_BRIDGE_SCRIPT = String.raw`
+vim.g.openchamber = true
 local uv = vim.uv
 local pipe = uv.new_pipe(false)
 local group = vim.api.nvim_create_augroup('openchamber', { clear = true })

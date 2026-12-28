@@ -135,6 +135,16 @@ describe('Neovim availability', () => {
     await waitFor(() => fs.readFileSync(file, 'utf8'), (text) => text === 'mine\none\n', 'the saved file');
   }, 20_000);
 
+  it.skipIf(!nvim)('tells the user config that OpenChamber started Neovim', async () => {
+    const file = path.join(folder, 'a.txt');
+    fs.writeFileSync(file, 'one\n');
+    fs.mkdirSync(path.join(folder, 'XDG_CONFIG_HOME', 'nvim'), { recursive: true });
+    fs.writeFileSync(path.join(folder, 'XDG_CONFIG_HOME', 'nvim', 'init.lua'), "vim.o.statusline = vim.g.openchamber == true and 'inside-app' or 'outside-app'\n");
+    await startServer();
+    expect(await open(file)).toMatchObject({ status: 200 });
+    expect(await waitFor(screen, (text) => /(in|out)side-app/.test(text), 'the status line')).toContain('inside-app');
+  }, 20_000);
+
   it.skipIf(!nvim)('lets the user answer the swap file prompt at startup', async () => {
     const file = path.join(folder, 'a.txt');
     fs.writeFileSync(file, 'one\n');
@@ -182,6 +192,18 @@ describe.skipIf(!nvim)('Neovim session', () => {
     await type('ggOmine\u001b');
     await waitFor(screen, (text) => text.includes('mine') && /\b1,4\b/.test(text), 'normal mode');
   };
+
+  it('follows the terminal size although the client offers to report it as input', async () => {
+    const report = path.join(folder, 'columns');
+    await type('\u001b[?2048;2$y');
+    await type(':set statusline=offer\\ handled\r');
+    await waitFor(screen, (text) => text.includes('offer handled'), 'the handled offer');
+    expect(await post('/api/terminal/nvim-test/resize', { cols: 60, rows: 20 })).toMatchObject({ status: 200 });
+    await waitFor(async () => {
+      await type(`:call writefile([&columns], "${report}")\r`);
+      return fs.existsSync(report) ? fs.readFileSync(report, 'utf8') : '';
+    }, (columns) => columns === '60\n', 'the new width');
+  }, 20_000);
 
   it('stays out of the terminal listing', () => {
     expect(terminal.listTerminals()).toEqual([]);
