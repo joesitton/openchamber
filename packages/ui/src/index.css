@@ -218,6 +218,25 @@
   }
 }
 
+/* Hover rows with space between them. The row also answers the pointer over the
+   space above it, so the highlight never drops out between two rows. The number
+   is the list's own gap: oc-row-reach-0.5 in a gap-0.5 or space-y-0.5 list. It
+   reaches up only, because an area past the last row would lengthen the scroll.
+   It sits behind the row's content, so buttons inside the row keep their clicks.
+   A row that clips its overflow vertically cuts it off. */
+@utility oc-row-reach-* {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(--value(number) * -0.25rem * var(--padding-scale, 1)) 0;
+    z-index: -1;
+  }
+}
+
 /* `truncate` for a label set on a line shorter than its font. A truncated box
    clips at its padding edge, and a font taller than a tight line height (Noto
    Sans SC, Segoe UI, MiSans) loses the tails of g, p and y at 1.2. The padding

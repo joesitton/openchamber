@@ -15,7 +15,7 @@ import { DirectoryExplorerDialog } from '@/components/session/DirectoryExplorerD
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { isVSCodeRuntime } from '@/lib/desktop';
 
-const ROW_CLASS = 'flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-[var(--interactive-hover)] focus-visible:bg-[var(--interactive-hover)] oc-control-focus outline-none disabled:pointer-events-none';
+const ROW_CLASS = 'oc-row-reach-0.5 flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-[var(--interactive-hover)] focus-visible:bg-[var(--interactive-hover)] oc-control-focus outline-none disabled:pointer-events-none';
 
 export const MoveSessionDialog: React.FC<{
   open: boolean;

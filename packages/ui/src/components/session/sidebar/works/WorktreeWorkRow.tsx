@@ -485,7 +485,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
           if (isRowBoxClick(event)) openWork(event);
         }}
         className={cn(
-          'group/work relative my-0.5 flex cursor-pointer select-none rounded-md pe-2.5',
+          'group/work oc-row-reach-1 my-0.5 flex cursor-pointer select-none rounded-md pe-2.5',
           detailed ? 'py-1.5' : 'py-[5px]',
           detailed ? 'flex-col gap-px' : 'items-center gap-1.5',
           selected ? 'oc-selected' : 'hover:bg-interactive-hover/60',

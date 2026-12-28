@@ -151,7 +151,7 @@ function SwitcherContent({ onSelect, variant, scopeProjectId, recentOnly }: Swit
           data-switcher-item-id={NEW_SESSION_SWITCHER_TARGET}
           onClick={handleNewSession}
           className={cn(
-            'group relative flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 outline-hidden select-none',
+            'group oc-row-reach-0.5 flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 outline-hidden select-none',
             'data-[highlighted]:bg-interactive-hover hover:bg-interactive-hover',
           )}
         >
@@ -291,7 +291,7 @@ function SwitcherRow({ session, depth, variant, secondaryMeta, hasChildren, isEx
       data-slot="session-switcher-item"
       data-switcher-item-id={session.id}
       className={cn(
-        'group relative flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 outline-hidden select-none',
+        'group oc-row-reach-0.5 flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 outline-hidden select-none',
         'data-[highlighted]:bg-interactive-hover hover:bg-interactive-hover',
         isActive && 'bg-interactive-selection text-interactive-selection-foreground hover:bg-interactive-selection data-[highlighted]:bg-interactive-selection',
       )}
