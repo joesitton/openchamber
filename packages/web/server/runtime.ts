@@ -81,7 +81,7 @@ import {
   registerCommonRequestMiddleware,
   registerServerStatusRoutes,
 } from './lib/server-frame/core-routes.js';
-import { registerOpenChamberRoutes } from './lib/self-update/openchamber-routes.js';
+import { registerOpenChamberRoutes } from './lib/fork/official-updates.js';
 import { createServerUtilsRuntime } from './lib/server-frame/server-utils-runtime.js';
 import { createMcpOAuthSignIn } from './lib/opencode/mcp-oauth.js';
 import { getMcpConfig, listMcpConfigs, updateMcpConfig } from './lib/opencode/mcp.js';

@@ -20,6 +20,7 @@ import { getUpdateInstallErrorMessage } from '@/lib/updateInstallError';
 import { getUpdateCheckErrorMessage } from '@/lib/updateCheckError';
 import { runtimeFetch } from '@/lib/runtime-fetch';
 import { getClientPlatform, isCapacitorApp } from '@/lib/platform';
+import { forkBuild } from '@/lib/fork/forkBuild';
 
 declare const __APP_VERSION__: string | undefined;
 
@@ -302,7 +303,7 @@ export const useUpdateStore = create<UpdateStore>()((set, get) => ({
 
   checkForUpdates: async () => {
     const runtime = detectRuntimeType();
-    if (!runtime) return null;
+    if (!runtime || forkBuild) return null;
 
     set({ checking: true, error: null, runtimeType: runtime });
 

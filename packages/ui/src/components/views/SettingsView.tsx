@@ -58,7 +58,7 @@ import { ExtensionsPage } from '@/components/sections/extensions/ExtensionsPage'
 import type { OpenChamberSection } from '@/components/sections/openchamber/types';
 import { OpenChamberPage } from '@/components/sections/openchamber/OpenChamberPage';
 import { useSettingsSearchAvailability } from '@/lib/settings/search-availability';
-import { AboutSettings } from '@/components/sections/openchamber/AboutSettings';
+import { AboutPage } from '@/components/fork/AboutPage';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
 import { SettingsScrollbarTopClearanceContext } from '@/components/sections/shared/settingsScrollbarClearance';
 import {
@@ -563,7 +563,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
       case 'about':
         return (
           <SettingsPageLayout title={t('settings.page.about.title')} showSaveStatus={false} namedBySidebar>
-            <AboutSettings />
+            <AboutPage />
           </SettingsPageLayout>
         );
       case 'magic-prompts':

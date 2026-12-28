@@ -86,13 +86,13 @@ import { markStartupTrace, startupTraceEnabled } from '@/lib/startupTrace';
 import { fetchStartupDiagnostics, getInitRecoveryDescriptionKey, type StartupDiagnostics } from '@/lib/startupDiagnostics';
 import { fetchConnectedServerVersion, isServerBeforeOpenCode2 } from '@/lib/serverCompatibility';
 import { OutdatedServerNotice } from '@/components/update/OutdatedServerNotice';
+import { loadAboutDialog } from '@/components/fork/loadAboutDialog';
 
 // Lazy-loaded heavy views — loaded on demand to reduce initial bundle size.
 const OnboardingScreen = lazyWithChunkRecovery(() =>
   import('@/components/onboarding/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })),
 );
 
-const loadAboutDialog = () => import('@/components/ui/AboutDialog').then((m) => m.AboutDialog);
 const loadMemoryDebugPanel = () => import('@/components/ui/MemoryDebugPanel').then((m) => m.MemoryDebugPanel);
 
 // Loaded on its first open; stays mounted afterwards so the close animation plays.
