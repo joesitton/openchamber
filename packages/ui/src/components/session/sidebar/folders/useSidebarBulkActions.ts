@@ -24,6 +24,7 @@ const EMPTY_SESSIONS_BY_ID: ReadonlyMap<string, Session> = new Map();
 const EMPTY_LIFECYCLE_BY_ID: ReadonlyMap<string, SessionRowLifecycle> = new Map();
 
 type Args = {
+  isListVisible: boolean;
   isInlineEditing: boolean;
   showDeletionDialog: boolean;
   foldersMap: Record<string, SessionFolder[]>;
@@ -103,6 +104,7 @@ export const useSidebarBulkActions = (args: Args) => {
     return error ? { description: describeSessionActionError(error, t) } : undefined;
   }, [t]);
   const {
+    isListVisible,
     isInlineEditing,
     showDeletionDialog,
     foldersMap,
@@ -349,10 +351,10 @@ export const useSidebarBulkActions = (args: Args) => {
   }, [bulkDeleteConfirm, executeBulkDelete, rowOrderRegistry, setBulkDeleteConfirm]);
 
   const selectionKeysApply = React.useCallback((event: KeyboardEvent): boolean => {
-    if (bulkDeleteConfirm || isInlineEditing) return false;
+    if (!isListVisible || bulkDeleteConfirm || isInlineEditing) return false;
     const target = event.target instanceof HTMLElement ? event.target : null;
     return !(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable));
-  }, [bulkDeleteConfirm, isInlineEditing]);
+  }, [bulkDeleteConfirm, isInlineEditing, isListVisible]);
 
   React.useEffect(() => {
     if (!selectionModeEnabled) return;

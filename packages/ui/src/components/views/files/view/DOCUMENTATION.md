@@ -102,7 +102,10 @@ functions.
 - A delete, from the open file's menu or the sidebar tree, goes through
   `closeDeletedPath`: it drops the unsaved text first, so nothing asks and
   Auto-save cannot write the file back, then closes every file tab at or below
-  the path and selects the file the active tab names.
+  the path and selects the file the active tab names. The tabs and the text
+  may be in the panel window while the sidebar tree is in the main one, so
+  that part is the routed action `closeDeletedContextFiles`. The window the
+  delete came from drops its own copy of the text as well.
 - Only a closed tab drops its text, so every user close path goes through
   `closeFilesKeepingDrafts`: the tab strip's close button, its Close others /
   left / right / all menu, the close shortcut and the editor's own close. A

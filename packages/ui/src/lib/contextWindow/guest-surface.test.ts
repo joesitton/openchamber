@@ -3,7 +3,11 @@ import { Window } from 'happy-dom';
 
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useUIStore } from '@/stores/useUIStore';
-import { getSafeSessionStorage } from '@/stores/utils/safeStorage';
+import { getSafeSessionStorage, getSafeStorage } from '@/stores/utils/safeStorage';
+import { subscribeToFilePathMoves } from '@/lib/filePathMoves';
+import { withPanelEntry } from './layoutState';
+import { setContextActionForwarder } from './routing';
+import { readContextWindowRecord, writeContextWindowRecord } from './storage';
 import { openGuestSurfaceInContextWindow, startContextWindowOwner } from './owner';
 import { startContextWindowPanel } from './panel';
 import { contextWindowMessageSchema, openContextWindowChannel, type ContextWindowMessage } from './protocol';
@@ -120,6 +124,71 @@ test('the owner gets the comment edits open in the panel window saved before it 
     await dom.happyDOM.close();
   }
 }, 4000);
+
+test('the panel window follows a rename and comes back without an empty Files panel', async () => {
+  const dom = new Window({ url: 'http://context.test/' });
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: dom });
+  const storage = getSafeSessionStorage();
+  const ownerId = 'rename-owner';
+  storage.setItem('openchamber.window-id', ownerId);
+  storage.setItem('openchamber.context-window.detached', '1');
+  const context = useContextWindowStore.getState();
+  const ui = useUIStore.getState();
+  useUIStore.setState({ contextPanelByDirectory: {}, fileTreeSide: 'right', isMobile: false });
+  ui.openContextSurface('/empty', 'file');
+  const treeOnly = useUIStore.getState().contextPanelByDirectory;
+  ui.openContextFile('/repo', '/repo/a.ts');
+  const heard: string[] = [];
+  let onMove = () => {};
+  const moved = new Promise<void>((resolve) => { onMove = resolve; });
+  const stopListening = subscribeToFilePathMoves(({ from, to }) => {
+    heard.push(`${from} > ${to}`);
+    onMove();
+  });
+  const stopOwner = startContextWindowOwner();
+  const panelRole = spyOn(role, 'contextWindowOwnerId');
+  panelRole.mockReturnValue(ownerId);
+  const stopPanel = startContextWindowPanel();
+  try {
+    useUIStore.getState().moveContextFilePaths('/repo', '/repo/a.ts', '/repo/b.ts');
+    // A real panel window has no forwarder; here it would send the action round again.
+    setContextActionForwarder(null);
+    expect(heard).toEqual([]);
+    await moved;
+    expect(heard).toEqual(['/repo/a.ts > /repo/b.ts']);
+    expect(useUIStore.getState().contextPanelByDirectory['/repo']?.tabs[0]?.targetPath).toBe('/repo/b.ts');
+
+    panelRole.mockReturnValue(null);
+    useUIStore.setState({ fileTreeSide: 'sidebar', contextPanelByDirectory: {} });
+    const saved = getSafeStorage();
+    writeContextWindowRecord(saved, withPanelEntry(readContextWindowRecord(saved), ownerId, { byDirectory: treeOnly, placement: {}, touchedAt: Date.now() }));
+    const returned = new Promise<void>((resolve) => {
+      const stop = useContextWindowStore.subscribe(({ detached }) => {
+        if (detached) return;
+        stop();
+        resolve();
+      });
+    });
+    const channel = openContextWindowChannel();
+    channel?.postMessage({ kind: 'panel-returned', ownerId });
+    await returned;
+    channel?.close();
+    expect(useUIStore.getState().contextPanelByDirectory['/empty']).toMatchObject({ isOpen: false, tabs: [] });
+  } finally {
+    stopListening();
+    stopPanel();
+    panelRole.mockRestore();
+    stopOwner();
+    useContextWindowStore.setState(context);
+    useUIStore.setState(ui);
+    storage.removeItem('openchamber.window-id');
+    storage.removeItem('openchamber.context-window.detached');
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else Reflect.deleteProperty(globalThis, 'window');
+    await dom.happyDOM.close();
+  }
+}, 5000);
 
 test('a superseded reply crosses to the owner window still marked superseded', () => {
   const result = { ok: false, code: 'HOST_UNAVAILABLE', message: 'Replaced.', superseded: true } as const;

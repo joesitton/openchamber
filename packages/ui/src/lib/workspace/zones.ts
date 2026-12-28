@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isContextPanelMode, type ContextPanelMode } from '@/lib/surfaces/modes';
+import { isTreeInSidebar, type FileTreePlace } from './fileTreePlace';
 
 export type ContextZone = 'left' | 'right' | 'bottom';
 export type RailDock = 'right' | 'bottom';
@@ -82,7 +83,7 @@ export const isZoneShown = (panel: ZonedPanel | undefined, placement: ContextZon
 
 export const canZoneExpand = (
   panel: ZonedPanel<ZonedTab & { targetPath?: string | null }> | undefined,
-  view: { contextSurfaceZones: ContextZonePlacement; contextEditorVisible: boolean; contextEditorTreeVisible: boolean },
+  view: { contextSurfaceZones: ContextZonePlacement } & FileColumns,
   zone: ContextZone,
 ): boolean => {
   const tab = panel && isZoneShown(panel, view.contextSurfaceZones, zone)
@@ -92,17 +93,17 @@ export const canZoneExpand = (
   return zone === 'bottom' || !showsFileTreeOnly(panel, tab, view);
 };
 
-type SideZoneSizing = {
+type FileColumns = FileTreePlace & { contextEditorVisible: boolean; contextEditorTreeVisible: boolean };
+
+type SideZoneSizing = FileColumns & {
   contextZoneSizes: Partial<Record<ContextZone, number>>;
-  contextEditorVisible: boolean;
-  contextEditorTreeVisible: boolean;
   contextEditorTreeWidth: number;
 };
 
 type SizedTab = ZonedTab & { targetPath?: string | null };
 
-export const showsFileTreeOnly = (panel: ZonedPanel<SizedTab>, tab: SizedTab, sizing: Pick<SideZoneSizing, 'contextEditorVisible' | 'contextEditorTreeVisible'>): boolean => {
-  if (tab.mode !== 'file') return false;
+export const showsFileTreeOnly = (panel: ZonedPanel<SizedTab>, tab: SizedTab, sizing: FileColumns): boolean => {
+  if (tab.mode !== 'file' || isTreeInSidebar(sizing)) return false;
   const editorShown = panel.tabs.some((entry) => entry.mode === 'file' && entry.targetPath)
     && (sizing.contextEditorVisible || !sizing.contextEditorTreeVisible);
   return !editorShown;

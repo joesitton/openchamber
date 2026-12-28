@@ -14,6 +14,7 @@ import { openMobileWorkspace, type MobileWorkspaceRequest } from '@/lib/mobileWo
 import { isCapacitorApp } from '@/lib/platform';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { afterDelay } from '@/lib/timing/afterDelay';
+import { sidebarStandsInForFiles } from '@/lib/workspace/fileTreePlace';
 import { shownContextModes } from '@/lib/workspace/zones';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
@@ -45,7 +46,8 @@ type OpenGuestSurfaceOptions = {
 
 const isShown = (directory: string, mode: ContextPanelMode): boolean => {
   const state = useUIStore.getState();
-  return shownContextModes(state.contextPanelByDirectory[directory], state.contextSurfaceZones).has(mode);
+  const panel = state.contextPanelByDirectory[directory];
+  return shownContextModes(panel, state.contextSurfaceZones).has(mode) || (mode === 'file' && sidebarStandsInForFiles(state, panel));
 };
 
 const phoneTabFor = (mode: ContextPanelMode): MobileWorkspaceRequest | null => {

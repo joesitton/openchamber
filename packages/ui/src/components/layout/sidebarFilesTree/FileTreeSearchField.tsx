@@ -26,7 +26,9 @@ export const FileTreeSearchField: React.FC<{
   searchQuery: string;
   onSearchQueryChange: (query: string) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
+  folderName?: string;
 }> = ({
+  folderName,
   canSearchContents,
   contentSearchActive,
   searchMode,
@@ -83,8 +85,10 @@ export const FileTreeSearchField: React.FC<{
         inputSize="compact"
         value={searchQuery}
         onChange={(event) => onSearchQueryChange(event.target.value)}
-        placeholder={t(contentSearchActive ? 'sidebarFilesTree.search.contentsPlaceholder' : 'sidebarFilesTree.search.placeholder')}
-        className={cn('ps-7', contentSearchActive ? 'pe-14' : searchQuery.trim().length > 0 ? 'pe-7' : 'pe-2')}
+        placeholder={contentSearchActive
+          ? t('sidebarFilesTree.search.contentsPlaceholder')
+          : folderName ? t('sidebarFilesTree.search.placeholderInFolder', { name: folderName }) : t('sidebarFilesTree.search.placeholder')}
+        className={cn('ps-7 text-ellipsis', contentSearchActive ? 'pe-14' : searchQuery.trim().length > 0 ? 'pe-7' : 'pe-2')}
       />
       {contentSearchActive ? (
         <Tooltip>

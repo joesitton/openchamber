@@ -15,12 +15,13 @@ const finishWorkOnBulkDone = (work: SessionRowOrderWork, doneIds: ReadonlySet<st
 
 type Props = {
   getFolderScopesForProject: (projectId: string) => readonly { scopeKey: string; directory: string | null }[];
+  isListVisible: boolean;
   isInlineEditing: boolean;
   startFolderRename: (scopeKey: string, folder: { id: string; name: string }) => void;
   folderOwnerKeyBySessionId: ReadonlyMap<string, string>;
 };
 
-export function SessionBulkActions({ getFolderScopesForProject, isInlineEditing, startFolderRename, folderOwnerKeyBySessionId }: Props): React.ReactNode {
+export function SessionBulkActions({ getFolderScopesForProject, isListVisible, isInlineEditing, startFolderRename, folderOwnerKeyBySessionId }: Props): React.ReactNode {
   const { t } = useI18n();
   const [bulkDeleteConfirm, setBulkDeleteConfirm] = React.useState<BulkDeleteSessionsConfirmState>(null);
   const showDeletionDialog = useUIStore((state) => state.showDeletionDialog);
@@ -34,6 +35,7 @@ export function SessionBulkActions({ getFolderScopesForProject, isInlineEditing,
   const deleteSessions = useSessionUIStore((state) => state.deleteSessions);
   const sessionWorkEnabled = useUIStore((state) => state.sessionWorkEnabled);
   const bulk = useSidebarBulkActions({
+    isListVisible,
     isInlineEditing,
     showDeletionDialog,
     foldersMap,

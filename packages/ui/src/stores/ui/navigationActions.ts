@@ -1,5 +1,6 @@
 import { clearGuestPageDirtyForGuest, guardGuestPageLeave } from '@/lib/guests/page-dirty';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
+import { withoutPanelsOfTreeAlone } from './contextPanelState';
 import type { UIStore, UIStoreSlice } from './types';
 
 export const isChatCoveredByPage = (state: UIStore): boolean => state.runOverviewKey !== null || (!isMobileSurfaceRuntime() && (
@@ -132,7 +133,10 @@ export const createNavigationActions: UIStoreSlice<
   },
 
   setIsMobile: (isMobile) => {
-    set({ isMobile });
+    set((state) => ({
+      isMobile,
+      contextPanelByDirectory: withoutPanelsOfTreeAlone(state.contextPanelByDirectory, { ...state, isMobile }),
+    }));
   },
 
   toggleCommandPalette: () => {

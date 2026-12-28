@@ -16,7 +16,7 @@ import { afterDelay } from '@/lib/timing/afterDelay';
 import { generateUuid } from '@/lib/uuid';
 import { buildContextWindowUrl, isContextWindow, isContextWindowUrl, isWindowId } from './role';
 import { carryShownSurfaces, closeEveryZone, explicitPanelWindowPlacement, latestPanelOwner, panelWindowPlacement, withPanelEntry, withoutPanelEntry } from './layoutState';
-import { withoutForeignComparisons } from '@/stores/ui/contextPanelState';
+import { withoutForeignComparisons, withoutPanelsOfTreeAlone } from '@/stores/ui/contextPanelState';
 import type { UIStore } from '@/stores/ui/types';
 import { readContextWindowRecord, writeContextWindowRecord } from './storage';
 import { setContextActionForwarder, type RoutedContextAction } from './routing';
@@ -42,6 +42,7 @@ const QUIET_ACTIONS = new Set<RoutedContextAction>([
   'openAgentBrowserTab',
   'setContextPanelTabTargetPath',
   'moveContextFilePaths',
+  'closeDeletedContextFiles',
   'closeContextPanelTab',
   'closeContextFile',
   'closeContextPanelTabs',
@@ -365,9 +366,9 @@ const returnContextPanel = (): void => {
   const entry = record.panels[owner.id];
   writeContextWindowRecord(storage, withoutPanelEntry(record, owner.id));
   if (entry) {
-    useUIStore.setState({
-      contextPanelByDirectory: carryShownSurfaces(entry.byDirectory, panelWindowPlacement(entry.placement), useUIStore.getState().contextSurfaceZones),
-    });
+    const ui = useUIStore.getState();
+    const returned = carryShownSurfaces(entry.byDirectory, panelWindowPlacement(entry.placement), ui.contextSurfaceZones);
+    useUIStore.setState({ contextPanelByDirectory: withoutPanelsOfTreeAlone(returned, ui) });
   }
   runQueuedHere(queued);
 };

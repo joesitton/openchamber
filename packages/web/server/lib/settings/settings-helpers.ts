@@ -197,7 +197,7 @@ export type SanitizedSettings = Partial<Record<BooleanSettingsKey, boolean>>
     sidebarPinLists?: { id: string; name: string }[];
     draftStarters?: { type: 'command' | 'skill'; name: string }[];
     selectionQuickReplies?: { icon: string; prompt: string }[];
-    fileTreeSide?: 'left' | 'right';
+    fileTreeSide?: 'left' | 'right' | 'sidebar';
     notificationMode?: 'always' | 'hidden-only';
     notificationTemplates?: object;
     sessionRetentionAction?: 'archive' | 'delete';
@@ -679,7 +679,7 @@ export const createSettingsHelpers = (dependencies: SettingsHelpersDependencies)
     if (candidate.openTrackerLinksOnBoard === true || candidate.openTrackerLinksOnBoard === false) {
       result.openTrackerLinksOnBoard = candidate.openTrackerLinksOnBoard;
     }
-    if (candidate.fileTreeSide === 'left' || candidate.fileTreeSide === 'right') {
+    if (candidate.fileTreeSide === 'left' || candidate.fileTreeSide === 'right' || candidate.fileTreeSide === 'sidebar') {
       result.fileTreeSide = candidate.fileTreeSide;
     }
     if (isBoolean(candidate.allowPromptingSubagentSessions)) {

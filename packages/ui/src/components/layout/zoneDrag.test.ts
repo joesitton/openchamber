@@ -258,6 +258,18 @@ describe('zone drag lifecycle', () => {
     expect(useUIStore.getState().contextSurfaceZones.file).toBe('left');
   });
 
+  test('moving Files to another zone leaves the files showing in the session sidebar', () => {
+    const before = useUIStore.getState();
+    useUIStore.setState({ fileTreeSide: 'sidebar', sidebarView: 'files', isSidebarOpen: true, isMobile: false, contextPanelByDirectory: {} });
+    beginHeaderDrag(6);
+    window.dispatchEvent(pointerEvent('pointermove', { clientX: 80, clientY: 300, pointerId: 6, buttons: 1 }));
+    window.dispatchEvent(pointerEvent('pointerup', { clientX: 80, clientY: 300, pointerId: 6, buttons: 0 }));
+    const { contextSurfaceZones, sidebarView } = useUIStore.getState();
+    useUIStore.setState(before, true);
+    expect(contextSurfaceZones.file).toBe('left');
+    expect(sidebarView).toBe('files');
+  });
+
   test('drag-out placement follows the release point instead of the last hovered target', () => {
     const release = (clientX: number, clientY: number) => {
       const gesture = startZoneDragGesture(

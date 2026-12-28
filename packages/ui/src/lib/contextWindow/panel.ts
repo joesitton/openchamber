@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { announceFilePathMove } from '@/lib/filePathMoves';
 import { useUIStore } from '@/stores/useUIStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useInputStore, type InputState } from '@/sync/input-store';
@@ -46,7 +48,11 @@ const applyFollowState = (state: ContextWindowFollowState): void => {
   useInputStore.getState().setComposerAddress(state.composerAddress);
 };
 
+const moveArgsSchema = z.tuple([z.string(), z.string(), z.string()]).rest(z.unknown());
+
 const runRoutedAction = (action: RoutedContextAction, args: readonly unknown[]): void => {
+  const move = action === 'moveContextFilePaths' ? moveArgsSchema.safeParse(args).data : undefined;
+  if (move) announceFilePathMove(move[1], move[2]);
   // SAFETY: the owner posts the arguments of a call to this same action (routing.ts), copied by the channel's structured clone.
   const run = useUIStore.getState()[action] as (...values: readonly unknown[]) => void;
   try {

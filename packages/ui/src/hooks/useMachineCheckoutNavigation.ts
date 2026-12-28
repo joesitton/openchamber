@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { captureRuntimeInstance } from '@/lib/runtime-switch';
 import { isSplitByComputer, resolveSidebarGrouping, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { showSessionList } from '@/lib/workspace/showSessionList';
 import { clearSidebarFocus } from '@/components/session/sidebar/sections/sectionActions';
 import { sidebarComputerKey } from '@/components/session/sidebar/sessionSidebarBlocks';
 import { nodeIdOfLocation } from '@/lib/locations/location';
@@ -24,7 +25,7 @@ export const revealMachineCheckout = (project: { id: string }, checkout: string)
   const projectId = isSplitByComputer(useSessionDisplayStore.getState()) ? createProjectIdFromPath(checkout) : project.id;
   if (display.projectDisplayMode === 'single') display.setSingleProjectId(projectId);
   clearSidebarFocus();
-  useUIStore.getState().setSidebarOpen(true);
+  showSessionList();
   useUIStore.getState().setSettingsDialogOpen(false);
   useMachineCheckoutReveal.setState({ request: { projectId, isCurrentRuntime: captureRuntimeInstance() } });
 };

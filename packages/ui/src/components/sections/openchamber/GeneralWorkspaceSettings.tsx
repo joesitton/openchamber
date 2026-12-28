@@ -143,6 +143,7 @@ const FilesAndEditorSection: React.FC = () => {
               options={[
                 { value: 'left', label: t('settings.openchamber.visual.option.fileTreeSide.left') },
                 { value: 'right', label: t('settings.openchamber.visual.option.fileTreeSide.right') },
+                { value: 'sidebar', label: t('settings.openchamber.visual.option.fileTreeSide.sidebar') },
               ]}
             />
           </SettingsFieldRow>

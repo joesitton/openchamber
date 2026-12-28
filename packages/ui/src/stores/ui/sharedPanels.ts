@@ -112,7 +112,7 @@ export const restoreRememberedPanels = (
   const restored = { ...state.contextPanelByDirectory };
   for (const [directory, saved] of Object.entries(carryShownSurfaces(remembered.byDirectory, remembered.placement, placement))) {
     const retired = state.agentWorkflowToolEnabled ? [] : saved.tabs.filter((tab) => tab.mode === 'workflows').map((tab) => tab.id);
-    const was = closeContextPanelTabs(saved, retired, placement);
+    const was = closeContextPanelTabs(saved, retired, placement, { keepFileTree: true });
     const now = state.contextPanelByDirectory[directory];
     const touchedAt = Date.now();
     if (!now) {

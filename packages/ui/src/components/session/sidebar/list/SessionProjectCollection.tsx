@@ -1231,7 +1231,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
       <SessionBulkActions
         getFolderScopesForProject={getFolderScopesForProject}
         folderOwnerKeyBySessionId={sidebarRowModel.folderOwnerKeyBySessionId}
-        isInlineEditing={editingId !== null}
+        isListVisible={view.isVisible} isInlineEditing={editingId !== null}
         startFolderRename={startFolderRename}
       />
       <div

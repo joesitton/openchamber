@@ -83,6 +83,7 @@ import { requestReasoningReveal } from '@/components/chat/search/reasoningReveal
 import { useObserveProjectActionRuns, useProjectActions } from '@/components/layout/projectActionsRunnerContext';
 import { resolveProjectActionIconName } from '@/lib/projectActions';
 import { isContextWindow } from '@/lib/contextWindow/role';
+import { showSessionList } from '@/lib/workspace/showSessionList';
 import { isSessionDirectoryAdmitted } from '@/sync/session-admission-rule';
 import { usePendingSessionRemovalStore } from '@/sync/session-optimistic-edits';
 import { useGuestActions, useGuestCommands } from '@/hooks/useGuestSurfaces';
@@ -144,7 +145,6 @@ export const CommandPalette: React.FC = () => {
   const setSettingsPage = useUIStore((s) => s.setSettingsPage);
   const setSessionSwitcherOpen = useUIStore((s) => s.setSessionSwitcherOpen);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
-  const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
   const openContextSurface = useUIStore((s) => s.openContextSurface);
   const openContextFile = useUIStore((s) => s.openContextFile);
   const shortcutOverrides = useUIStore((s) => s.shortcutOverrides);
@@ -326,7 +326,7 @@ export const CommandPalette: React.FC = () => {
         shortcutId: 'collapse_sessions_all',
         searchText: t('sessions.sidebar.header.displayMode.collapseAll'),
         onSelect: run(() => {
-          setSidebarOpen(true);
+          showSessionList();
           shortcutRegistry.invoke('collapse_sessions_all');
         }),
       },
@@ -338,7 +338,7 @@ export const CommandPalette: React.FC = () => {
         shortcutId: 'expand_sessions_all',
         searchText: t('sessions.sidebar.header.displayMode.expandAll'),
         onSelect: run(() => {
-          setSidebarOpen(true);
+          showSessionList();
           shortcutRegistry.invoke('expand_sessions_all');
         }),
       },
@@ -470,7 +470,6 @@ export const CommandPalette: React.FC = () => {
     setSessionSwitcherOpen,
     openNewSessionDraft,
     toggleSidebar,
-    setSidebarOpen,
     openContextSurface,
     currentDirectory,
     setSettingsDialogOpen,

@@ -41,6 +41,19 @@ describe('openGuestSurface', () => {
     expect(useUIStore.getState().contextPanelByDirectory['/repo']?.tabs.some((tab) => tab.mode === 'workflows')).toBe(false);
   });
 
+  test('opens Files in the session sidebar when the tree lives there, and keeps it open when asked again', () => {
+    const { fileTreeSide, sidebarView, isSidebarOpen, isMobile } = useUIStore.getState();
+    useUIStore.setState({ fileTreeSide: 'sidebar', sidebarView: 'sessions', isSidebarOpen: true, isMobile: false });
+    try {
+      for (let times = 0; times < 2; times += 1) {
+        expect(openGuestSurface({ mode: 'file', directory: '/repo', supported: true })).toEqual({ ok: true });
+        expect(useUIStore.getState().sidebarView).toBe('files');
+      }
+    } finally {
+      useUIStore.setState({ fileTreeSide, sidebarView, isSidebarOpen, isMobile });
+    }
+  });
+
   test('selects the requested Project Knowledge tab on an already open panel', () => {
     const previous = useUIStore.getState().projectContextTab;
     const { projects, activeProjectId } = useProjectsStore.getState();

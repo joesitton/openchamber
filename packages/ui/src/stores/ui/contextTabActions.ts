@@ -3,10 +3,13 @@ import { clearGuestPendingItem } from '@/lib/guests/item-store';
 import { isPluginContextPanelMode, pluginIdFromMode } from '@/lib/surfaces/modes';
 import { useFilesViewTabsStore } from '../useFilesViewTabsStore';
 import { isVSCodeRuntime } from '@/lib/desktop';
-import { discardFileDrafts, readFileDraft } from '@/lib/fileDrafts';
+import { discardFileDrafts, discardFileDraftsUnder, readFileDraft } from '@/lib/fileDrafts';
+import { rebaseMovedPath } from '@/lib/filePathMoves';
+import { discardFileCommentsUnder } from '@/lib/unfinishedComments';
 import { commentComparisonScope } from '@/lib/commentLocation';
 import { forgetBrowserTabOpenedWithAddress, noteBrowserTabOpenedWithAddress, requestBrowserTabLoad } from '@/lib/browser/devServerWait';
 import { CONTEXT_ZONES, getZoneView, resolveZoneActiveTab, resolveZoneActiveTabId, shownContextModes, withZoneView, zoneOfMode } from '@/lib/workspace/zones';
+import { hasOpenFile, isTreeInSidebar } from '@/lib/workspace/fileTreePlace';
 import { openMobileWorkspaceAfterLeave } from '@/lib/mobileWorkspaceTabs';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { useWorkflowPanelStore } from '@/lib/workflows/panel-selection';
@@ -80,6 +83,7 @@ export const createContextTabActions: UIStoreSlice<
   | 'openContextBrowser'
   | 'setContextPanelTabTargetPath'
   | 'moveContextFilePaths'
+  | 'closeDeletedContextFiles'
   | 'setActiveContextPanelTab'
   | 'reorderContextPanelTabs'
   | 'pinContextPanelTab'
@@ -139,9 +143,12 @@ export const createContextTabActions: UIStoreSlice<
       return;
     }
 
-    if (mode === 'file' && !state.contextEditorTreeVisible
-      && !tabs.some((tab) => tab.mode === 'file' && tab.targetPath)) {
-      set({ contextEditorTreeVisible: true });
+    if (mode === 'file' && !hasOpenFile(panelState)) {
+      if (isTreeInSidebar(state)) {
+        state.toggleSidebarFiles();
+        return;
+      }
+      if (!state.contextEditorTreeVisible) set({ contextEditorTreeVisible: true });
     }
 
     const tabsOfMode = tabs.filter((tab) => tab.mode === mode);
@@ -447,6 +454,16 @@ export const createContextTabActions: UIStoreSlice<
     useFilesViewTabsStore.getState().movePaths(normalizeDirectoryPath(filesRoot.trim()), normalizedFrom, normalizedTo);
   },
 
+  closeDeletedContextFiles: (directory, deletedPath) => {
+    discardFileDraftsUnder(deletedPath);
+    discardFileCommentsUnder(deletedPath);
+    const normalizedDirectory = normalizeDirectoryPath((directory || '').trim());
+    const deletedTabIds = (get().contextPanelByDirectory[normalizedDirectory]?.tabs ?? [])
+      .filter((tab) => tab.mode === 'file' && tab.targetPath && rebaseMovedPath(tab.targetPath, deletedPath, deletedPath) !== null)
+      .map((tab) => tab.id);
+    get().closeContextPanelTabs(normalizedDirectory, deletedTabIds);
+  },
+
   setActiveContextPanelTab: (directory, tabID) => {
     const normalizedDirectory = normalizeDirectoryPath((directory || '').trim());
     const normalizedTabID = (tabID || '').trim();
@@ -587,7 +604,7 @@ export const createContextTabActions: UIStoreSlice<
         return state;
       }
 
-      const next = closeContextPanelTabs(current, normalizedTabIds, placement);
+      const next = closeContextPanelTabs(current, normalizedTabIds, placement, { keepFileTree: !isTreeInSidebar(state) });
       let contextZoneReturnStack = state.contextZoneReturnStack;
 
       for (const zone of CONTEXT_ZONES) {

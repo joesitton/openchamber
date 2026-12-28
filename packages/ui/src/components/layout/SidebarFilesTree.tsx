@@ -12,6 +12,7 @@ import { normalizeContextPanelDirectoryKey, useUIStore } from '@/stores/useUISto
 import { useGitStatus, useGitStore } from '@/stores/useGitStore';
 import { useFileTreeUpload } from '@/components/views/files/useFileTreeUpload';
 import { useFileContentSearch } from '@/components/views/files/useFileContentSearch';
+import { isChatDirectoryPath } from '@/lib/chatDirectories';
 import { useDirectoryShowHidden } from '@/lib/directoryShowHidden';
 import { useFilesViewShowGitignored } from '@/lib/filesViewShowGitignored';
 import { cn } from '@/lib/utils';
@@ -39,16 +40,16 @@ import { useFileReveal } from '@/hooks/useFileReveal';
 import { useInitializeOpenInApps } from '@/components/views/files/useFileOpenInApps';
 
 
-export const SidebarFilesTree: React.FC<{ visible?: boolean }> = ({ visible = true }) => {
+export const SidebarFilesTree: React.FC<{ visible?: boolean; namesFolder?: boolean }> = ({ visible = true, namesFolder = false }) => {
   const runtimeKey = useGitStore((state) => state.runtimeKey);
   const panelDirectory = useEffectiveDirectory() ?? '';
   const draftSpace = useDraftRemoteTarget();
   const directory = panelContentDirectory(draftSpace, panelDirectory) ?? '';
   if (draftSpace?.kind === 'preparing') return <SpacePreparing />;
-  return <SidebarFilesTreeContent key={JSON.stringify([runtimeKey, directory])} visible={visible} currentDirectory={directory} panelDirectory={panelDirectory} />;
+  return <SidebarFilesTreeContent key={JSON.stringify([runtimeKey, directory])} visible={visible} namesFolder={namesFolder} currentDirectory={directory} panelDirectory={panelDirectory} />;
 };
 
-const SidebarFilesTreeContent: React.FC<{ visible: boolean; currentDirectory: string; panelDirectory: string }> = ({ visible, currentDirectory, panelDirectory }) => {
+const SidebarFilesTreeContent: React.FC<{ visible: boolean; namesFolder: boolean; currentDirectory: string; panelDirectory: string }> = ({ visible, namesFolder, currentDirectory, panelDirectory }) => {
   const { files, runtime } = useRuntimeAPIs();
   const guestActions = useGuestActions();
   const isBrowserClient = isBrowserClientRuntime(runtime.platform);
@@ -231,6 +232,7 @@ const SidebarFilesTreeContent: React.FC<{ visible: boolean; currentDirectory: st
           searchQuery={searchQuery}
           onSearchQueryChange={setSearchQuery}
           inputRef={searchInputRef}
+          folderName={namesFolder && !isChatDirectoryPath(root) ? root.split('/').pop() : undefined}
         />
         <FileTreeToolbar
           root={root}

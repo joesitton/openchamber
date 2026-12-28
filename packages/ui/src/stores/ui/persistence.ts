@@ -335,6 +335,7 @@ const uiStorePersistOptions = {
     sharedContextPanels: state.sharedContextPanels,
     contextEditorTreeVisible: state.contextEditorTreeVisible,
     fileTreeSide: state.fileTreeSide,
+    sidebarView: state.sidebarView,
     contextEditorVisible: state.contextEditorVisible,
     contextEditorTreeWidth: state.contextEditorTreeWidth,
     gitSidebarWidth: state.gitSidebarWidth,

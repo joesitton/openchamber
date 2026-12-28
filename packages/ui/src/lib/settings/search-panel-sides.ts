@@ -5,7 +5,7 @@ export const PANEL_SIDES_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     id: 'appearance.file-tree-side',
     page: 'general',
     titleKey: 'settings.openchamber.visual.field.fileTreeSide',
-    keywords: ['files', 'tree', 'explorer', 'left', 'right', 'side', 'editor'],
+    keywords: ['files', 'tree', 'explorer', 'left', 'right', 'side', 'editor', 'sidebar', 'sessions'],
     isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
   },
   {

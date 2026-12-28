@@ -104,7 +104,8 @@ export function translucentWindowCSS(theme: Theme): string {
 }
 
 #root > *,
-#root .oc-panel-edge > * {
+#root .oc-panel-edge > *,
+#root [data-sidebar-files] {
   --background: transparent;
   --surface-background: transparent;
 }

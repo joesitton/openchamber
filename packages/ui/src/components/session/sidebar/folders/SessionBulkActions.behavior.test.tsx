@@ -84,6 +84,7 @@ describe('SessionBulkActions public behavior', () => {
           <SessionBulkActions
             getFolderScopesForProject={() => [{ scopeKey: '/workspace', directory: '/workspace' }]}
             folderOwnerKeyBySessionId={new Map([['session-a', 'project-a'], ['child-a', 'project-a'], ['child-b', 'project-b']])}
+            isListVisible
             isInlineEditing
             startFolderRename={(scopeKey, folder) => renameRequests.push({ scopeKey, folder })}
           />

@@ -91,6 +91,7 @@ import { useGuestBadgeStore } from '@/lib/guests/badge-store';
 import { useGuestListeningStore } from '@/lib/guests/microphone';
 import { isPluginContextPanelMode, pluginIdFromMode } from '@/lib/surfaces/modes';
 import { railDockOf, shownContextModes, zoneOfMode } from '@/lib/workspace/zones';
+import { sidebarStandsInForFiles } from '@/lib/workspace/fileTreePlace';
 import { ContextRailSurfacesDialog } from './ContextRailSurfacesDialog';
 import { useContextPanelDetach } from './useContextPanelDetach';
 import { isContextWindow } from '@/lib/contextWindow/role';
@@ -353,6 +354,7 @@ export const ContextPanelRail: React.FC = () => {
   const guestListening = useGuestListeningStore((state) => state.captureCountByGuest);
   const clearGuestBadge = useGuestBadgeStore((state) => state.clearBadge);
   const tabs = panelState?.tabs ?? EMPTY_TABS;
+  const filesInSidebar = useUIStore((state) => sidebarStandsInForFiles(state, panelState));
   const workflowsShown = useWorkflowsSurfaceShown(effectiveDirectory || null);
   const receivedPagesShown = useSharedPagesSurfaceShown();
   const waitingPagesCount = useReceivedPagesStore(countWaitingReceivedPages);
@@ -549,7 +551,7 @@ export const ContextPanelRail: React.FC = () => {
               <ContextPanelRailItem
                 key={surface.id}
                 surface={surface}
-                isActive={shownModes.has(surface.mode)}
+                isActive={shownModes.has(surface.mode) || (surface.mode === 'file' && filesInSidebar)}
                 showActivityDot={false}
                 label={label}
                 description={t(changeRequestCopy(surface.descriptionKey, changeRequestTerm))}

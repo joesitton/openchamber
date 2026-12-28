@@ -63,6 +63,8 @@ import { useChangeRequestTerm } from '@/lib/source-control/providers/registry';
 import { ContextPanelHeaderSlotProvider } from './contextPanelHeaderSlot';
 import { ContextPagesHeader } from './ContextPagesHeader';
 import { CLOSED_ZONE_VIEW, CONTEXT_ZONE_DEFAULT_WIDTH, getZoneView, isZoneShown, resolveZoneActiveTab, sideZoneWidth, type ContextZone } from '@/lib/workspace/zones';
+import { isPanelTreeShown, isTreeInSidebar } from '@/lib/workspace/fileTreePlace';
+import { FileColumnToggles } from './FileColumnToggles';
 import { registerCloseTabTarget } from '@/lib/closeTabTarget';
 import { FOCUS_REGION } from '@/lib/pointerFocus';
 import { useClosingZoneTab } from './useClosingZoneTab';
@@ -363,13 +365,11 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
   const setContextZoneExpandedChatSize = useUIStore((state) => state.setContextZoneExpandedChatSize);
   const setActiveContextPanelTab = useUIStore((state) => state.setActiveContextPanelTab);
   const reorderContextPanelTabs = useUIStore((state) => state.reorderContextPanelTabs);
-  const contextEditorTreeVisible = useUIStore((state) => state.contextEditorTreeVisible);
+  const treeInSidebar = useUIStore(isTreeInSidebar);
+  const contextEditorTreeVisible = useUIStore(isPanelTreeShown);
   const contextEditorTreeWidth = useUIStore((state) => state.contextEditorTreeWidth);
   const setContextEditorTreeWidth = useUIStore((state) => state.setContextEditorTreeWidth);
-  const toggleContextEditorTree = useUIStore((state) => state.toggleContextEditorTree);
   const contextEditorVisible = useUIStore((state) => state.contextEditorVisible);
-  const toggleContextEditor = useUIStore((state) => state.toggleContextEditor);
-  const fileTreeSide = useUIStore((state) => state.fileTreeSide);
   const openNewContextBrowserTab = useUIStore((state) => state.openNewContextBrowserTab);
   const faviconByOrigin = useBrowserFaviconStore((state) => state.byOrigin);
   const [headerSlotEl, setHeaderSlotEl] = React.useState<HTMLDivElement | null>(null);
@@ -395,7 +395,7 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
     [tabs],
   );
   const showsEditor = hasOpenEditorFile && (contextEditorVisible || !contextEditorTreeVisible);
-  const isTreeOnly = !isVertical && activeTab?.mode === 'file' && !showsEditor;
+  const isTreeOnly = !isVertical && activeTab?.mode === 'file' && !showsEditor && !treeInSidebar;
   const isExpanded = useUIStore((state) => isOpen && state.expandedContextZone === zone && !isTreeOnly && !variant);
   const manualSize = useUIStore((state) => state.contextZoneSizes[zone]);
   const desiredSize = isTreeOnly
@@ -886,33 +886,7 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
           <TooltipContent side="bottom" sideOffset={6}>{t('contextPanel.browser.newTab')}</TooltipContent>
           </Tooltip>
         ) : null}
-        {isFileTabActive ? (['left', 'right'] as const).map((side) => {
-          const isTree = side === fileTreeSide;
-          if (!isTree && !hasOpenEditorFile) return null;
-          const label = isTree ? t('contextRail.editorTree.toggle') : t('contextRail.editor.toggle');
-          const shown = isTree ? contextEditorTreeVisible : showsEditor;
-          const tooltip = isTree
-            ? t(shown ? 'contextTooltips.panel.hideFileTree' : 'contextTooltips.panel.showFileTree')
-            : t(shown ? 'contextTooltips.panel.hideFileEditor' : 'contextTooltips.panel.showFileEditor');
-          return (
-            <Tooltip key={side}>
-            <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={isTree ? toggleContextEditorTree : toggleContextEditor}
-              className="h-7 w-7 p-0 aria-pressed:text-foreground"
-              aria-label={label}
-              aria-pressed={shown}
-            >
-              <Icon name={side === 'left' ? 'layout-left' : 'layout-right'} className="h-3.5 w-3.5" />
-            </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={6}>{tooltip}</TooltipContent>
-            </Tooltip>
-          );
-        }) : null}
+        {isFileTabActive ? <FileColumnToggles hasOpenFile={hasOpenEditorFile} showsEditor={showsEditor} /> : null}
         <ContextPanelOpenChatButton tab={activeTab} directoryKey={directoryKey} effectiveDirectory={effectiveDirectory} hidden={Boolean(variant)} />
         <ContextZoneWindowButtons expandable={!isTreeOnly && !variant} expanded={isExpanded} onToggleExpanded={handleToggleExpanded} />
         <Tooltip>

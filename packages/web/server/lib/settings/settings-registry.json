@@ -1146,6 +1146,10 @@
       "scope": "device",
       "local": true
     },
+    "sidebarView": {
+      "scope": "device",
+      "local": true
+    },
     "contextPanelByDirectory": {
       "scope": "device",
       "local": true

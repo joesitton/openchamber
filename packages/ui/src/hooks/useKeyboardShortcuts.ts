@@ -1,4 +1,6 @@
 import React from 'react';
+import { flushSync } from 'react-dom';
+import { isSidebarOnFiles, isTreeInSidebar } from '@/lib/workspace/fileTreePlace';
 import { stopCurrentOperation } from '@/sync/prompt-take-back';
 import { isSharedPagesSurfaceShown } from '@/components/chat/sharePages/sharedPagesShown';
 import { isVimEditorEventTarget } from '@/lib/editorFocus';
@@ -167,6 +169,7 @@ export const useKeyboardShortcuts = () => {
         return;
       }
       if (state.isSidebarOpen) {
+        if (isSidebarOnFiles(state)) flushSync(() => state.setSidebarView('sessions'));
         window.dispatchEvent(new CustomEvent('openchamber:sidebar-session-search'));
         return;
       }
@@ -258,6 +261,11 @@ export const useKeyboardShortcuts = () => {
       const state = useUIStore.getState();
       if (state.isMobile) state.setSessionSwitcherOpen(!state.isSessionSwitcherOpen);
       else state.toggleSidebar();
+    },
+    toggle_sidebar_files: () => {
+      const state = useUIStore.getState();
+      if (isVSCodeRuntime() || !isTreeInSidebar(state)) return false;
+      state.toggleSidebarFiles();
     },
     focus_input: () => {
       focusChatInput();
