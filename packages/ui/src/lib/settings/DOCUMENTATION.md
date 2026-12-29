@@ -54,6 +54,8 @@
 4. Add the Settings control and search entry per `.agents/skills/settings-ui-patterns`.
 5. The "new" badges follow from the anchor. The shared rows (`SettingsSection`, `SettingsControlGroup`, `SettingsStackedField`, `SettingsFieldRow`, `SettingsCheckboxRow`) render `SettingsNewBadge` for their own `settingsItem`; a control built without them puts `<SettingsNewBadge items={['<anchorId>']} />` next to its label, or the page badge points at a row that says nothing. A new control the page hides until something is opened carries its badge on that opener: the Chat and project tabs badge the anchors their tab maps hold, the notification switch badges the event rows, a tool's switch badges the options it reveals (`reveals`). Page badges count only available controls. Opening a visible page acknowledges its available anchors; hidden anchors remain pending. Row badges stay for the rest of the load. On mobile the title badge appears only on the navigation stage and counts visible pages. A fresh install seeds every build anchor and starts without badges.
 
+A setting only this fork has also goes on the fork's lists, so an official build sharing the storage cannot erase it: a profile key in `packages/web/server/lib/settings/fork-profile-copy.ts`, a field of `ui-store` in `packages/ui/src/stores/ui/forkFields.ts`. Take it off both once upstream ships it.
+
 `DesktopSettings`, `SettingsPayload`, the client sanitizer, the mirror, the apply step and the auto-save all follow from step 1; no second list has to stay in step for persistence.
 
 `sttPrompt` is the profile preference for the transcription prompt. Its live copy is `useTranscriptionPromptStore`, a store of its own so `useConfigStore` does not grow; the Settings field writes it through `updateDesktopSettings`. It is kept as typed: a save echo is applied back to the field, and a trimmed one would remove the line break being typed. Dictation trims it before sending, and an older document without the key leaves it empty. The store remembers which host the prompt belongs to and reads empty on any other host: sync skips keys a snapshot omits, so without that a host that never saved a prompt would send the previous host's vocabulary.
@@ -68,7 +70,7 @@
 
 The chat has one activity view, so no setting chooses a mode. `activityRenderMode` and `chatRenderMode` are legacy keys with no store binding: nothing shows or writes them, and they are parsed only so `keepEarlierReplies` can be derived. `keepEarlierReplies` is on by default. A document sets it through its own `keepEarlierReplies`, or by still saying `activityRenderMode: 'text'`, the removed Show notes mode, unless `chatRenderMode` is `sorted`. The default was off until store version 33: a slice saved before it gets the setting turned on once, because a stored `false` there was the old default far more often than a choice, and a document's own `false` still wins. The stale mode leaves a slice saved before version 31. `updateDesktopSettings` never drops `keepEarlierReplies` as unchanged: the value the server returned may be the derived one, and writing it makes the choice the document's own.
 
-`openEditsWhileWorking` is `off`, `auto` or `always`, off by default. It was a switch first: the parser, the server and store version 37 all read a stored `true` as `always` and `false` as `off`.
+`openEditsWhileWorking` is `off`, `auto` or `always`, off by default. It was a switch first: the parser, the server and the store (`stores/ui/forkFields.ts`) all read a stored `true` as `always` and `false` as `off`.
 
 ## Decisions
 

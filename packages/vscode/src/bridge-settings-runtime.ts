@@ -13,6 +13,7 @@ import { createWorktreeRegistry } from '../../web/server/lib/git/worktree-regist
 import { withSettingsFileLock } from '../../web/server/lib/settings/settings-lock.js';
 import { resetUnmarkedChangesView } from '../../web/server/lib/settings/settings-changes-view.js';
 import { publishSettingsFile } from '../../web/server/lib/settings/settings-publication.js';
+import { forkProfileOf, forkProfilePathFor, reseededWithForkProfile, withForkProfile } from '../../web/server/lib/settings/fork-profile-copy.js';
 import { resolveWorkspaceFolders } from './workspaceResolver';
 import { dropUnorderedSessionCostChanges } from './settings-session-cost';
 import {
@@ -35,6 +36,7 @@ import { parseJsonFileText } from '../../web/server/lib/shared/json-values.js';
 const SETTINGS_KEY = 'openchamber.settings';
 const OPENCHAMBER_SHARED_SETTINGS_PATH = path.join(os.homedir(), '.config', 'openchamber', 'settings.json');
 const OPENCHAMBER_PREFERENCES_PATH = preferencesFilePathFor(OPENCHAMBER_SHARED_SETTINGS_PATH);
+const OPENCHAMBER_FORK_PROFILE_PATH = forkProfilePathFor(OPENCHAMBER_PREFERENCES_PATH);
 const OPENCHAMBER_MAGIC_PROMPTS_PATH = path.join(os.homedir(), '.config', 'openchamber', 'magic-prompts.json');
 
 const worktreeRegistry = createWorktreeRegistry(async (directory, args, failure) => {
@@ -251,11 +253,32 @@ type PreferencesReadResult =
 
 let preferencesUnavailableLogged = false;
 
+const readForkProfile = (): PreferenceFields => {
+  let text: string;
+  try {
+    text = fs.readFileSync(OPENCHAMBER_FORK_PROFILE_PATH, 'utf8');
+  } catch (error) {
+    // SAFETY: fs errors carry a `code` string; anything else is a read failure.
+    if ((error as NodeJS.ErrnoException | null)?.code === 'ENOENT') return {};
+    throw error;
+  }
+  const parsed = parsePreferencesDocument(text);
+  return parsed.ok ? parsed.fields : {};
+};
+
+const publishPreferences = async (fields: PreferenceFields): Promise<void> => {
+  const own = forkProfileOf(fields);
+  if (Object.keys(own).length > 0 || fs.existsSync(OPENCHAMBER_FORK_PROFILE_PATH)) {
+    await publishSettingsFile(OPENCHAMBER_FORK_PROFILE_PATH, serializePreferencesDocument(own));
+  }
+  await publishSettingsFile(OPENCHAMBER_PREFERENCES_PATH, serializePreferencesDocument(fields));
+};
+
 const readPreferencesFromDisk = (readText: SettingsTextReader): PreferencesReadResult => {
   let result: PreferencesReadResult;
   try {
     const parsed = parsePreferencesDocument(readText(OPENCHAMBER_PREFERENCES_PATH));
-    result = parsed.ok ? { status: 'ok', fields: parsed.fields } : { status: 'unreadable', reason: parsed.reason };
+    result = parsed.ok ? { status: 'ok', fields: withForkProfile(parsed.fields, readForkProfile()) } : { status: 'unreadable', reason: parsed.reason };
   } catch (error) {
     // SAFETY: fs errors carry a `code` string; anything else is reported by message.
     const code = (error as NodeJS.ErrnoException | null)?.code;
@@ -296,7 +319,9 @@ const readSharedSettingsFromDisk = (ctx?: BridgeContext, recover = false) => {
   if (recover && blankSettings && ctx?.context) migratedGlobalState = true;
   const settings = onDisk ?? (blankSettings ? instancePartOf(globalStateSettingsOf(ctx)) : {});
   const preferences = readPreferencesFromDisk(readText);
-  const fields = preferences.status === 'ok' ? preferences.fields : seedPreferencesFrom(stripDerived(settings), Date.now());
+  const seeded = () => seedPreferencesFrom(stripDerived(settings), Date.now());
+  const fields = preferences.status === 'ok' ? preferences.fields
+    : blankPreferences ? reseededWithForkProfile(seeded(), readForkProfile()) : seeded();
   const { settings: document } = resetUnmarkedChangesView(preferences.status === 'unreadable'
     ? settings
     : { ...instancePartOf(settings), ...flattenPreferences(fields, VSCODE_SETTINGS_SURFACE) });
@@ -321,7 +346,7 @@ const writeSharedSettingsToDisk = async (
     surface: VSCODE_SETTINGS_SURFACE,
     changedKeys,
   });
-  await publishSettingsFile(OPENCHAMBER_PREFERENCES_PATH, serializePreferencesDocument(nextFields));
+  await publishPreferences(nextFields);
   await publishSettingsFile(OPENCHAMBER_SHARED_SETTINGS_PATH, JSON.stringify(legacySettingsDocumentOf(document, nextFields), null, 2));
   instanceRecoveryPending = false;
 };
@@ -362,7 +387,7 @@ const initializeSettings = (ctx?: BridgeContext) => {
     if (Object.keys(missing).length > 0 || snapshot.blankSettings) {
       await writeSharedSettingsToDisk({ ...missing, ...snapshot.document }, snapshot, Object.keys(missing));
     } else if (snapshot.preferences.status === 'missing') {
-      await publishSettingsFile(OPENCHAMBER_PREFERENCES_PATH, serializePreferencesDocument(snapshot.fields));
+      await publishPreferences(snapshot.fields);
     }
     if (migrationContext?.context && snapshot.preferences.status !== 'unreadable') migratedGlobalState = true;
   }).catch((error) => {
