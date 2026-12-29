@@ -8,19 +8,26 @@ const memberSchema = z.object({
   session: z.string(),
   task: z.string().nullish().transform((task) => task ?? null),
   retired: z.boolean().nullish().transform((retired) => retired === true),
+  done: z.boolean().nullish().transform((done) => done === true),
+  blocked: z.boolean().nullish().transform((blocked) => blocked === true),
   waitsFor: z.array(z.string()).nullish().transform((names) => names ?? []),
 });
+
+const postSchema = z.object({ n: z.number(), from: z.string(), to: z.array(z.string()) });
 
 const snapshotSchema = z.object({
   version: z.literal(1),
   run: z.string(),
   updated: z.number(),
   members: z.array(memberSchema),
+  posts: z.array(postSchema).nullish().transform((posts) => posts ?? []),
 });
+
+const LATEST_POSTS = 20;
 
 type Snapshot = z.infer<typeof snapshotSchema>;
 
-export type SwarmTeam = Pick<Snapshot, 'run' | 'members'>;
+export type SwarmTeam = Pick<Snapshot, 'run' | 'members' | 'posts'>;
 
 type FileEntry = { mtimeMs: number; size: number } & (
   | { snapshot: Snapshot }
@@ -84,7 +91,7 @@ export const createSwarmTeamRuntime = ({ directory }: { directory: string }) => 
         }
         if (isInRun(entry.snapshot, sessionId) && (!newest || entry.snapshot.updated > newest.updated)) newest = entry.snapshot;
       }
-      return newest && { run: newest.run, members: newest.members };
+      return newest && { run: newest.run, members: newest.members, posts: newest.posts.slice(-LATEST_POSTS) };
     },
   };
 };

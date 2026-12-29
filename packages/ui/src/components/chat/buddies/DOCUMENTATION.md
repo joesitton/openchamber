@@ -16,14 +16,32 @@ Change both together.
 
 ## Invariants
 
+- The shown chat's own agent stands at the composer's start
+  (`OwnBuddies.tsx`), with the status text beside it, and rests there while
+  idle. In a subagent's chat the main agent stands small before it. Clicking
+  the main agent opens the picker in its own chat and goes back to that chat
+  from a subagent's. The subagent whose chat is open is not clickable: a bubble
+  would repeat the chat.
+- The main agent's look is one setting for all chats (`mainBuddyKind`,
+  `mainBuddyCoat`). `assignLooks` never gives its animal to a subagent, so a
+  new pick can change the animals of the team.
+- The own agent dozes while it waits to retry. A failure stays until the
+  session works again.
+- An open subagent also raises its hand for a request from its own helpers,
+  because they have no buddy. The main agent does not: its subagents raise
+  their own hands.
 - The team is the direct children of the root session, also while a subagent's
-  own session is open. Deeper subagents show as two little ones beside their
-  parent and by name in its bubble.
+  own session is open; that subagent then leaves the row and the finished
+  list, because it stands at the start. Deeper subagents show as two little
+  ones beside their parent and by name in its bubble. In their own chat they,
+  and workflow agents, get a look outside the team's order, which can match a
+  team member's.
 - An agent that has ended is either on stage or in the finished list
   (`FinishedAgents.tsx`), never both. The list belongs to the buddy looking
   over the composer's edge: the latest agent that succeeded, or simply the
   latest one when none did, lying down if it failed. It stays on the composer
-  also when the others stand left of the chat.
+  also when the others stand left of the chat. Its popup's offset subtracts
+  the part sunk below the edge, because the anchor is the whole drawing's box.
 - How an agent ended comes from the session record's `outcome`, which survives
   a reload. The parent's messages do not say it reliably: they can be unloaded,
   and a cancelled agent is reported as an error. A resting swarm member is
@@ -52,14 +70,19 @@ Change both together.
   and searches end within milliseconds; waiting for a call to last would hide
   them, and following it exactly would flicker.
 - A coat never takes a state colour: a green frog could not turn green. State
-  shows through pose, face, flag and light, and as text in the label.
+  shows through pose, face and light (amber needs the user, green is done), and
+  as text in the label.
 - A failed swarm read shows a warning mark and keeps the last known members.
   It never looks like "no swarm". Until a run's first answer, an agent that
   looks done stays hidden: it may be a resting member. A server without the
   route answers with a web page, which means no swarm support, not a failure.
-- Pills at the start edge and buddies at the end edge share one line. Where
-  the chat is too narrow for both, `data-buddies-tight` lifts the pills above
-  the row (`styles/design-system.css`).
+- The own agent, the pills and the team share one line, in that order. The
+  pills start after the own agent (`--oc-own-buddies-width`). Where the chat is
+  too narrow for all, `data-buddies-tight` lifts the pills above the row
+  (`styles/design-system.css`).
+- A read-only box drops its top padding where buddies stand, or they would
+  float above it. The override is a utility on the box, because its padding
+  utility outranks the `components` layer.
 - Left of the chat the bubble's Positioner is `sticky`. Base UI's shift
   limiter grows with `collisionPadding`, so without it the padding that keeps
   the bubble above the composer has no effect.
@@ -69,11 +92,45 @@ Change both together.
 `drawing/` is plain DOM in a shadow root, so its many keyframes and class
 names stay out of the page. `stage.ts` moves one buddy between three poses:
 front, working (`workPose.ts`) and failed (`failedPose.ts`, simulated rather
-than keyframed). A prop is always put away before the next pose starts. With
-reduced motion every state is a readable still.
+than keyframed). A prop is always put away before the next pose starts. Each
+pose is its own drawing, so the stage hands the hover lift to the next one and
+eases the moving parts over from where they were; without that a lifted buddy
+drops to the ground at every change. With reduced motion every state is a
+readable still.
+
+A swarm's verifier wears a hat (`hat.ts`), fitted to each animal. The head above
+the brim is clipped away, and ears, leaves and flames are drawn again beside or
+above the crown. The frog's hat sits behind its head, because its eyes are where
+a brim would go. When the verifier fails, the hat falls off beside it.
+
+A post between swarm agents flies as a paper plane, also to and from the lead,
+which is the main agent's buddy (`swarmMail.ts`, `hooks/useBuddyMail.ts`). Only
+posts that arrive while the chat is polling fly, so opening a chat replays
+nothing. Mail plays one at a time and a burst keeps the newest two. Each is
+checked again at take-off, because it may have waited for seconds. There is no
+flight to or from a buddy behind the `+N` count, one that needs the user or the
+subagent whose chat is open, which has left the row, or with reduced motion. A
+waiting member sits facing the buddy it waits for and hops up when its wait
+ends.
+
+On the composer a swarm's buddies carry their member names, and the main agent
+is named as the lead (`BuddyName.tsx`). Other agents have only long titles, so
+they show none there.
+
+A member that posted `blocked` waves a stop sign until the lead answers. It has
+no light, because it does not need the user. A member that reported done rests
+as idle while others still work. Once every member is done or retired and none
+is working, they all count as done. The row then waits until every prop is put
+away (`PROPS_AWAY_MS`), so they cheer and leave together, and the lead raises
+its hand with them. A hovered or open buddy stays longer, but the lead goes back
+to its own work after `CHEER_MS`.
+
+Both flags come from the swarm plugin's file; an older plugin sends neither,
+so its members rest as idle until they are retired.
 
 Endless loops do not run on their own: `loopClock.ts` pauses them and advances
 them together 60 times a second. Left alone they repaint at the display's full
 rate, which doubled their cost on a 120 Hz screen. A `still` drawing has no
 loops and stays off the clock. The finished list's lines always are, and its
-peeking buddy is unless hovered or open, so an idle chat repaints nothing.
+peeking buddy and a resting or failed own agent are unless hovered or open, so
+an idle chat repaints nothing.

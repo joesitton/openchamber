@@ -11,6 +11,7 @@ import type { ContextPanelMode, PluginContextPanelMode } from '@/lib/surfaces/mo
 import type { MobileWorkspaceTab } from '@/lib/mobileWorkspaceTabs';
 import type { ContextSurfaceSizes, ContextZone, ContextZonePlacement, MovedZoneViews, RailDock } from '@/lib/workspace/zones';
 import type { FileTreeSide, SidebarView } from '@/lib/workspace/fileTreePlace';
+import type { BuddyCoat, BuddyKind } from '@/components/chat/buddies/buddyState';
 import type { WorkStatusPanelSectionId } from '@/components/chat/work-status/sections';
 import type { CommentLocationRequest } from '@/lib/commentLocation';
 import type { UpstreamKey } from '@/lib/locations/location';
@@ -375,6 +376,8 @@ export interface UIStore {
   chatWidth: ChatWidth;
   buddySize: BuddySize;
   buddyPosition: BuddyPosition;
+  mainBuddyKind: BuddyKind;
+  mainBuddyCoat: BuddyCoat;
   codeBlockLineWrap: boolean;
   tableCellWrap: boolean;
   copyMessagesAsPlainText: boolean;

@@ -1,6 +1,7 @@
 import React from 'react';
 import { z } from 'zod';
 
+import { addressMail, LEAD_NAME, type Mail } from '@/components/chat/buddies/swarmMail';
 import { captureRuntimeInstance } from '@/lib/runtime-switch';
 import { runtimeFetch } from '@/lib/runtime-fetch';
 import { everyDelay } from '@/lib/timing/everyDelay';
@@ -14,11 +15,15 @@ const answerSchema = z.object({
     run: z.string(),
     members: z.array(z.object({
       name: z.string(),
+      agent: z.string(),
       session: z.string(),
       task: z.string().nullable(),
       retired: z.boolean(),
+      done: z.boolean().default(false),
+      blocked: z.boolean().default(false),
       waitsFor: z.array(z.string()),
     })),
+    posts: z.array(z.object({ n: z.number(), from: z.string(), to: z.array(z.string()) })).default([]),
   }).nullable(),
 });
 
@@ -29,6 +34,11 @@ type SwarmTeam = { members: ReadonlyMap<string, SwarmMember>; failed: boolean; a
 const UNANSWERED: SwarmTeam = { members: new Map(), failed: false, answered: false };
 const NO_TEAM: SwarmTeam = { ...UNANSWERED, answered: true };
 const NO_RUNS: ReadonlyMap<string, SwarmTeam> = new Map();
+const NO_MAIL: readonly Mail[] = [];
+
+const mailSince = (team: Team, lastPost: number): readonly Mail[] => (
+  team ? addressMail(team.posts.filter(({ n }) => n > lastPost), new Map([[LEAD_NAME, team.run], ...team.members.map(({ name, session }) => [name, session] as const)])) : []
+);
 
 const isJson = (response: Response): boolean => /^application\/json\b/i.test(response.headers.get('content-type') ?? '');
 
@@ -41,9 +51,10 @@ const readTeam = async (runId: string, directory: string): Promise<Team | 'unsup
   return answerSchema.parse(await response.json()).team;
 };
 
-export const useSwarmTeam = (runId: string | null, directory: string | null): SwarmTeam => {
+export const useSwarmTeam = (runId: string | null, directory: string | null): SwarmTeam & { mail: readonly Mail[] } => {
   const paused = React.useContext(ClockPausedContext);
   const [runs, setRuns] = React.useState(NO_RUNS);
+  const [mail, setMail] = React.useState(NO_MAIL);
 
   React.useEffect(() => {
     if (!runId || !directory || paused) return;
@@ -51,6 +62,7 @@ export const useSwarmTeam = (runId: string | null, directory: string | null): Sw
     let stopped = false;
     let reading = false;
     let lastAnswer = '';
+    let lastPost: number | null = null;
     let stopPolling = () => {};
     const stop = () => {
       stopped = true;
@@ -70,6 +82,9 @@ export const useSwarmTeam = (runId: string | null, directory: string | null): Sw
           hold(() => NO_TEAM);
         } else {
           hold(() => ({ members: new Map(team?.members.map((member) => [member.session, member])), failed: false, answered: true }));
+          const fresh = lastPost === null ? NO_MAIL : mailSince(team, lastPost);
+          if (fresh.length > 0) setMail(fresh);
+          lastPost = Math.max(lastPost ?? 0, ...(team?.posts.map(({ n }) => n) ?? []));
         }
       } catch (error) {
         if (stopped || !isCurrentRuntime() || lastAnswer === 'failed') return;
@@ -85,6 +100,6 @@ export const useSwarmTeam = (runId: string | null, directory: string | null): Sw
     return stop;
   }, [directory, paused, runId]);
 
-  if (!runId || !directory) return NO_TEAM;
-  return runs.get(runId) ?? UNANSWERED;
+  if (!runId || !directory) return { ...NO_TEAM, mail };
+  return { ...(runs.get(runId) ?? UNANSWERED), mail };
 };

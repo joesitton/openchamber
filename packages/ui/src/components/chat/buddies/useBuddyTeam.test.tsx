@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, jest, spyOn, test } from 'bun:test';
 import { OpenCode } from '@opencode/client';
 import { Window } from 'happy-dom';
 import React, { act } from 'react';
@@ -13,8 +13,9 @@ const lead: Session = { id: 'lead', projectID: 'project', directory, title: 'Lea
 const otherLead: Session = { ...lead, id: 'other', title: 'Other' };
 const agent: Session = { ...lead, id: 'agent', parentID: lead.id, title: 'Agent' };
 const otherAgent: Session = { ...agent, id: 'other-agent', parentID: otherLead.id };
+const helper: Session = { ...agent, id: 'helper', parentID: agent.id, title: 'Helper' };
 const prompt = (id: string): Message => ({ id, sessionID: lead.id, role: 'user', time: { created: 1 } });
-const member = { name: 'api', session: agent.id, task: null, retired: false, waitsFor: [] };
+const member = { name: 'api', agent: 'general', session: agent.id, task: null, retired: false, waitsFor: [] };
 const swarm = () => Response.json({ team: { run: lead.id, members: [member] } });
 const noSwarm = () => Response.json({ team: null });
 
@@ -33,6 +34,10 @@ const load = async () => ({
   ...await import('./BuddyBubble'),
   ...await import('./BuddyRequest'),
   ...await import('./FinishedAgents'),
+  ...await import('./OwnBuddies'),
+  ...await import('@/hooks/useOwnBuddyState'),
+  ...await import('@/components/chat/chatColumnSession'),
+  ...await import('@/stores/useUIStore'),
   ...await import('@/components/chat/markdownRendererLoader'),
   ...await import('@/lib/opencode/client'),
   ...await import('@/lib/runtime-auth-expiry'),
@@ -42,13 +47,14 @@ const load = async () => ({
   ...await import('@/sync/sync-context'),
   ...await import('@/sync/sync-refs'),
   ...await import('@/sync/global-session-status'),
+  ...await import('@/sync/global-blocking-requests'),
   ...await import('@/stores/useGlobalSessionsStore'),
 });
 
 beforeAll(async () => {
   win = new Window({ url: 'http://localhost/' });
   const domClasses = Object.fromEntries(Object.getOwnPropertyNames(win)
-    .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser|CSSStyleSheet)$/.test(name))
+    .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser|DOMMatrix|CSSStyleSheet)$/.test(name))
     .map((name) => [name, Object.getOwnPropertyDescriptor(win, name)?.value]));
   const globals = {
     ...domClasses, window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage,
@@ -80,6 +86,13 @@ const Slot = ({ sessionId, shown, limit = 6 }: { sessionId: string; shown: boole
   return shown ? <Team sessionId={sessionId} kept={kept} limit={limit} /> : null;
 };
 
+type SessionRef = { id: string; directory: string };
+type OwnProps = Omit<React.ComponentProps<typeof modules.OwnBuddies>, 'main' | 'gesture' | 'isNamed'> & { main: SessionRef };
+const Own = ({ main, ...props }: OwnProps) => {
+  const state = modules.useOwnBuddyState(main.id, main.directory, false);
+  return <modules.OwnBuddies {...props} main={{ ...main, state }} gesture={null} isNamed={false} />;
+};
+
 const sdk = OpenCode.make({ baseUrl: 'http://buddies.test', fetch: () => new Promise<Response>(() => undefined) });
 const render = async (content: React.ReactNode) => {
   const { SyncProvider, I18nProvider } = modules;
@@ -102,7 +115,8 @@ beforeEach(async () => {
     const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
     return url.pathname.startsWith('/api/swarm-team/') ? answer(url.pathname.split('/').at(-1) ?? '') : Promise.resolve(Response.json({}));
   });
-  modules.useGlobalSessionStatusStore.setState({ observedById: new Map(), statusById: new Map() });
+  modules.useGlobalSessionStatusStore.setState({ observedById: new Map(), statusById: new Map(), activeSessionIds: new Set() });
+  modules.resetGlobalBlockingRequests();
   modules.useGlobalSessionsStore.getState().applySnapshot([], []);
   const host = document.createElement('div');
   document.body.append(host);
@@ -113,6 +127,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  jest.useRealTimers();
   fetchSpy.mockRestore();
   document.body.replaceChildren();
 });
@@ -144,6 +159,178 @@ test('a resting swarm member never shows as done while its swarm is being read a
   expect(states()).toEqual([]);
   await act(async () => pending[0](swarm()));
   expect(states()).toEqual([['agent', 'idle']]);
+});
+
+test('the agent whose chat is open leaves the row and keeps its look', async () => {
+  const sibling: Session = { ...agent, id: 'sibling', time: { created: 2, updated: 2 } };
+  await publish({ session: [lead, agent, sibling], session_status: { agent: { type: 'busy' }, sibling: { type: 'busy' } } });
+  await render(<Slot sessionId="lead" shown />);
+  expect(states()).toEqual([['sibling', 'think'], ['agent', 'think']]);
+  expect(team.ownLook).toBeNull();
+  const { look } = team.buddies[1];
+
+  await render(<Slot sessionId="agent" shown />);
+  expect(states()).toEqual([['sibling', 'think']]);
+  expect(team.root.id).toBe(lead.id);
+  expect(team.ownLook).toEqual(look);
+
+  const ended = { ...agent, outcome: 'succeeded' as const };
+  await publish({ session: [lead, ended, { ...sibling, outcome: 'succeeded' }], session_status: { agent: { type: 'idle' }, sibling: { type: 'idle' } } });
+  await act(async () => team.dismiss('sibling'));
+  expect(listed()).toEqual([['sibling', 'succeeded']]);
+});
+
+test("a subagent's own subagent has a look in its chat, never the main agent's animal", async () => {
+  await publish({ session: [lead, agent, helper], session_status: { agent: { type: 'busy' }, helper: { type: 'busy' } } });
+  await render(<Slot sessionId="helper" shown />);
+  expect(team.root.id).toBe(lead.id);
+  expect(states()).toEqual([['agent', 'think']]);
+  if (!team.ownLook) throw new Error('Expected a look for the open subagent');
+  expect(team.ownLook.kind).not.toBe(modules.useUIStore.getState().mainBuddyKind);
+});
+
+test("the chat's own agent shows requests, retries, failures and new work", async () => {
+  const main = { id: lead.id, directory };
+  const label = () => document.querySelector('[data-own-buddy-state]')?.getAttribute('aria-label');
+  const isStill = () => document.querySelector('[data-own-buddy-state] [data-still]') !== null;
+  await render(<Own session={main} main={main} look={null} chat={null} size="medium" tight={undefined} />);
+  expect([label(), isStill()]).toEqual(['Change buddy, Idle', true]);
+
+  await publish({ session_status: { lead: { type: 'busy' } }, permission: { lead: [{ id: 'perm', sessionID: lead.id, action: 'read', resources: ['a.ts'] }] } });
+  expect([label(), isStill()]).toEqual(['Change buddy, Needs you', false]);
+  await publish({ permission: {}, session_status: { lead: { type: 'retry', attempt: 2, next: Date.now() + 60_000, message: 'Too many requests.' } } });
+  expect(label()).toBe('Change buddy, Retrying');
+  await publish({ session: [{ ...lead, outcome: 'failed' }], session_status: { lead: { type: 'idle' } } });
+  expect([label(), isStill()]).toEqual(['Change buddy, Failed', true]);
+  await publish({ session_status: { lead: { type: 'busy' } } });
+  expect([label(), isStill()]).toEqual(['Change buddy, Working', false]);
+});
+
+test("switching chats never shows the previous agent's tool", async () => {
+  const step = (sessionID: string): Message => ({ id: `${sessionID}-step`, sessionID, role: 'assistant', agent: 'build', providerID: 'test', modelID: 'test', time: { created: 2 } });
+  const shownState = () => document.querySelector<HTMLElement>('[data-own-buddy-state]')?.dataset.ownBuddyState;
+  const show = (id: string) => render(<Own session={{ id, directory }} main={{ id, directory }} look={null} chat={null} size="medium" tight={undefined} />);
+  await publish({
+    session_status: { lead: { type: 'busy' }, other: { type: 'busy' } },
+    message: { lead: [step('lead')], other: [step('other')] },
+    part: { 'lead-step': [{ id: 'call', callID: 'call', sessionID: 'lead', messageID: 'lead-step', type: 'tool', tool: 'edit', state: { status: 'running', input: {}, time: { start: 2 } } }] },
+  });
+  await show('lead');
+  expect(shownState()).toBe('edit');
+  await show('other');
+  expect(shownState()).toBe('think');
+});
+
+test("an open subagent answers for its helpers, the main agent does not", async () => {
+  const { useGlobalBlockingRequestsStore, useGlobalSessionStatusStore } = modules;
+  const labels = () => [...document.querySelectorAll('[data-own-buddy-state]')].map((buddy) => buddy.getAttribute('aria-label'));
+  await publish({ session: [lead, agent, helper], session_status: { agent: { type: 'idle' }, helper: { type: 'busy' } } });
+  await act(async () => {
+    modules.useGlobalSessionsStore.getState().applySnapshot([lead, agent, helper], []);
+    useGlobalSessionStatusStore.setState({ activeSessionIds: new Set([helper.id]) });
+  });
+  await render(<Own session={{ id: agent.id, directory }} main={{ id: lead.id, directory }} look={{ kind: 'cat', coat: 0, hasHat: false }} chat={null} size="medium" tight={undefined} />);
+  expect(labels()).toEqual(['Return to: Lead, Idle', 'Agent, Working']);
+
+  await act(async () => useGlobalBlockingRequestsStore.setState({ bySession: new Map([[helper.id, {
+    directory, permissions: [{ id: 'perm', sessionID: helper.id, action: 'read', resources: ['a.ts'] }], forms: [], pages: [],
+  }]]) }));
+  expect(labels()).toEqual(['Return to: Lead, Idle', 'Agent, Needs you']);
+});
+
+test("picking a buddy in the main chat changes the main agent's look and keeps it from the team", async () => {
+  const { useUIStore } = modules;
+  const { mainBuddyKind, mainBuddyCoat } = useUIStore.getState();
+  const main = { id: lead.id, directory };
+  const click = (label: string) => act(async () => {
+    const button = [...document.querySelectorAll('button')].find((candidate) => candidate.getAttribute('aria-label') === label);
+    if (!button) throw new Error(`Expected a button named ${label}`);
+    button.click();
+  });
+  try {
+    useUIStore.setState({ mainBuddyKind: 'wisp', mainBuddyCoat: 'first' });
+    await render(<><Slot sessionId="lead" shown /><Own session={main} main={main} look={null} chat={null} size="medium" tight={undefined} /></>);
+    expect(team.buddies[0].look.kind).toBe('ghost');
+    await click('Change buddy, Idle');
+    await click('Ghost');
+    await click('Color 2');
+    expect([useUIStore.getState().mainBuddyKind, useUIStore.getState().mainBuddyCoat]).toEqual(['ghost', 'second']);
+    expect(team.buddies[0].look.kind).toBe('cat');
+    await click('Frog');
+    expect([useUIStore.getState().mainBuddyKind, useUIStore.getState().mainBuddyCoat]).toEqual(['frog', 'first']);
+  } finally {
+    useUIStore.setState({ mainBuddyKind, mainBuddyCoat });
+  }
+});
+
+test("in a subagent's chat only the main agent can be clicked, and it goes back", async () => {
+  const { ChatColumnActionsContext } = modules;
+  const opened: [string, string | null][] = [];
+  const actions = { pinned: false, openSession: (id: string, at: string | null) => { opened.push([id, at]); }, openTimelineDialog: () => undefined, focusInput: () => undefined };
+  await render(
+    <ChatColumnActionsContext.Provider value={actions}>
+      <Own session={{ id: agent.id, directory }} main={{ id: lead.id, directory }} look={{ kind: 'cat', coat: 0, hasHat: false }} chat={null} size="medium" tight={undefined} />
+    </ChatColumnActionsContext.Provider>,
+  );
+  expect(document.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Agent, Working');
+  const buttons = [...document.querySelectorAll('button')];
+  expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Return to: Lead, Idle']);
+  await act(async () => buttons[0].click());
+  expect(opened).toEqual([[lead.id, directory]]);
+  expect(document.querySelector('[data-buddy-picker]')).toBeNull();
+});
+
+test('only the verifier of a swarm wears the hat', async () => {
+  const checker: Session = { ...agent, id: 'checker', time: { created: 2, updated: 2 } };
+  await publish({ session: [lead, agent, checker], session_status: { agent: { type: 'busy' }, checker: { type: 'busy' } } });
+  answer = async () => Response.json({ team: { run: lead.id, members: [member, { ...member, name: 'check', agent: 'verifier', session: checker.id }] } });
+  await render(<Slot sessionId="lead" shown />);
+  expect(Object.fromEntries(team.buddies.map(({ id, look }) => [id, look.hasHat]))).toEqual({ agent: false, checker: true });
+});
+
+test('a swarm cheers together once every member is done and none is working', async () => {
+  const checker: Session = { ...agent, id: 'checker', time: { created: 2, updated: 2 } };
+  const busy = { type: 'busy' } as const;
+  const idle = { type: 'idle' } as const;
+  const reported = (checkerDone: boolean) => async () => Response.json({ team: { run: lead.id, members: [
+    { ...member, done: true }, { ...member, name: 'check', session: checker.id, done: checkerDone },
+  ] } });
+  jest.useFakeTimers();
+  answer = reported(false);
+  await publish({ session: [lead, agent, checker], session_status: { agent: busy, checker: busy } });
+  await render(<Slot sessionId="lead" shown />);
+  await publish({ session_status: { agent: idle, checker: busy } });
+  expect(Object.fromEntries(states())).toEqual({ agent: 'idle', checker: 'think' });
+  expect(team.buddies.some(({ cheersWithSwarm }) => cheersWithSwarm)).toBe(false);
+
+  answer = reported(true);
+  await act(async () => { jest.advanceTimersByTime(2_000); });
+  expect(Object.fromEntries(states())).toEqual({ agent: 'idle', checker: 'think' });
+  await publish({ session_status: { agent: idle, checker: idle } });
+  expect(Object.fromEntries(states())).toEqual({ agent: 'done', checker: 'done' });
+  expect(team.buddies.every(({ cheersWithSwarm }) => cheersWithSwarm)).toBe(true);
+});
+
+test('only posts made while the chat is open are delivered, once', async () => {
+  const post = (n: number) => ({ n, from: 'api', to: ['coordinator'] });
+  const posted = (...numbers: number[]) => async () => Response.json({ team: { run: lead.id, members: [member], posts: numbers.map(post) } });
+  const nextRead = () => act(async () => { jest.advanceTimersByTime(2_000); });
+  jest.useFakeTimers();
+  answer = posted(1, 2);
+  await render(<Slot sessionId="lead" shown />);
+  expect(team.mail).toEqual([]);
+
+  answer = posted(1, 2, 3);
+  await nextRead();
+  const delivered = team.mail;
+  expect(delivered).toEqual([{ from: agent.id, to: [lead.id] }]);
+
+  await render(<Slot sessionId="other" shown />);
+  await render(<Slot sessionId="lead" shown />);
+  expect(team.mail).toBe(delivered);
+  await render(<Slot sessionId="lead" shown={false} />);
+  await render(<Slot sessionId="lead" shown />);
+  expect(team.mail).toEqual([]);
 });
 
 test('switching sessions keeps the last answer, also when the next read fails', async () => {

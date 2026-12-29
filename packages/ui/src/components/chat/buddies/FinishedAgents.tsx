@@ -99,7 +99,7 @@ export const FinishedAgents: React.FC<Props> = ({ finished, directory, chat, dim
           <PeekingBuddy key={`${peeker.id}:${peeker.ending}`} buddy={peeker} hovered={hovered} open={open} />
         </span>
       </Popover.Trigger>
-      <BuddyPopup label={t('chat.buddies.finished')} chat={chat} anchor={peekerRef} sideOffset={18}>
+      <BuddyPopup label={t('chat.buddies.finished')} chat={chat} anchor={peekerRef} sideOffset={peeker.ending === 'failed' ? 18 : ({ anchor }) => 14 - peekSink(peeker.look.kind) * anchor.width}>
         {read ? (
           <BuddyBubble
             buddy={read}
@@ -116,7 +116,7 @@ export const FinishedAgents: React.FC<Props> = ({ finished, directory, chat, dim
               <h3 className="typography-ui-label font-semibold leading-5">{t('chat.buddies.finished')}</h3>
               <span className="typography-micro tabular-nums text-muted-foreground">{finished.length}</span>
             </div>
-            <ScrollableOverlay outerClassName="overlay-scrollbar-wrapper--no-gutter -mx-2 mt-1.5 max-h-[190px] w-auto" disableHorizontal>
+            <ScrollableOverlay outerClassName="overlay-scrollbar-wrapper--no-gutter -mx-2 mt-1.5 max-h-[190px] w-auto" useScrollShadow scrollShadowSize={24} disableHorizontal>
               {finished.map((buddy) => (
                 <FinishedLine
                   key={`${buddy.id}:${buddy.ending}`}

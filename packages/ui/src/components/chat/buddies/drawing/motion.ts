@@ -34,18 +34,15 @@ export const createMotionLoop = (advance: (seconds: number) => void, isCalm: () 
   };
 };
 
-export type HoverSpring = { lift: (on: boolean) => void; watch: (on: boolean) => void; stop: () => void };
+export type Carried = { height: number; speed: number; tilt: number; swing: number; hovered: boolean; watching: boolean; elapsed: number };
+export type HoverSpring = { lift: (on: boolean) => void; watch: (on: boolean) => void; carry: () => Carried; stop: () => void };
 
-export const createHoverSpring = (pose: HTMLElement): HoverSpring => {
-  const lifted = pose.querySelector<SVGElement>('.lift');
+const GROUNDED: Carried = { height: 0, speed: 0, tilt: 0, swing: 0, hovered: false, watching: false, elapsed: 0 };
+
+export const createHoverSpring = (pose: HTMLElement, carried: Carried = GROUNDED): HoverSpring => {
+  const lifted = [...pose.querySelectorAll<SVGElement>('.lift')];
   const toes = [...pose.querySelectorAll<SVGElement>('.lift .foot')];
-  let height = 0;
-  let speed = 0;
-  let tilt = 0;
-  let swing = 0;
-  let hovered = false;
-  let watching = false;
-  let elapsed = 0;
+  let { height, speed, tilt, swing, hovered, watching, elapsed } = carried;
 
   const goalNow = () => {
     const drift = hovered && !watching;
@@ -66,7 +63,7 @@ export const createHoverSpring = (pose: HTMLElement): HoverSpring => {
     swing += (-tilt * 3 - swing) * (1 - Math.exp(-seconds * 5));
     const up = Math.max(0, height);
     const stretch = 1 + (up > 0 ? Math.min(0.05, Math.abs(speed) * 0.0009) : 0) + Math.min(0, height) * 0.05;
-    if (lifted) lifted.style.transform = `translateY(${(-up * 40 / 36).toFixed(2)}px) rotate(${tilt.toFixed(2)}deg) scale(${(1 / stretch).toFixed(4)},${stretch.toFixed(4)})`;
+    for (const part of lifted) part.style.transform = `translateY(${(-up * 40 / 36).toFixed(2)}px) rotate(${tilt.toFixed(2)}deg) scale(${(1 / stretch).toFixed(4)},${stretch.toFixed(4)})`;
     toes.forEach((toe, index) => {
       const outward = index % 2 ? -1 : 1;
       toe.setAttribute('transform', `translate(0 ${(Math.min(up, 8) * 0.17).toFixed(2)}) rotate(${(swing + outward * up * 0.9).toFixed(2)} ${index % 2 ? 25.75 : 14.25} 34)`);
@@ -79,7 +76,14 @@ export const createHoverSpring = (pose: HTMLElement): HoverSpring => {
   const run = () => {
     if (!prefersStillness()) loop.run();
   };
+  if (carried !== GROUNDED) {
+    pose.classList.toggle('up', hovered);
+    pose.classList.toggle('watching', watching);
+    advance(0);
+    run();
+  }
   return {
+    carry: () => ({ height, speed, tilt, swing, hovered, watching, elapsed }),
     lift: (on) => {
       if (on === hovered) return;
       hovered = on;

@@ -45,6 +45,8 @@ const SEARCH_TARGET_TABS = new Map<string, ChatSettingsTab>([
   ['chat.subagent-read-only-banner', 'composer'],
   ['chat.attachment-save-mode', 'composer'],
   ['chat.keep-model-on-agent-switch', 'composer'],
+  ['chat.main-buddy', 'composer'],
+  ['chat.main-buddy-color', 'composer'],
   ['chat.buddy-size', 'composer'],
   ['chat.buddy-position', 'composer'],
   ['chat.spellcheck', 'composer'],

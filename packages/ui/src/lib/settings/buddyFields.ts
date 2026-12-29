@@ -1,3 +1,4 @@
+import { BUDDY_COATS, BUDDY_KINDS, type BuddyCoat, type BuddyKind } from '@/components/chat/buddies/buddyState';
 import { useUIStore, type BuddyPosition, type BuddySize } from '@/stores/useUIStore';
 
 import { parseOneOf } from './parsers';
@@ -27,4 +28,26 @@ const positionField: SettingsFieldSpec<BuddyPosition> = {
   },
 };
 
-export const BUDDY_FIELDS = { buddySize: sizeField, buddyPosition: positionField };
+const mainKindField: SettingsFieldSpec<BuddyKind> = {
+  scope: 'profile',
+  parse: parseOneOf(BUDDY_KINDS),
+  ui: {
+    read: () => useUIStore.getState().mainBuddyKind,
+    write: (mainBuddyKind) => useUIStore.setState({ mainBuddyKind }),
+    autoSave: true,
+    initial: () => useUIStore.getInitialState().mainBuddyKind,
+  },
+};
+
+const mainCoatField: SettingsFieldSpec<BuddyCoat> = {
+  scope: 'profile',
+  parse: parseOneOf(BUDDY_COATS),
+  ui: {
+    read: () => useUIStore.getState().mainBuddyCoat,
+    write: (mainBuddyCoat) => useUIStore.setState({ mainBuddyCoat }),
+    autoSave: true,
+    initial: () => useUIStore.getInitialState().mainBuddyCoat,
+  },
+};
+
+export const BUDDY_FIELDS = { buddySize: sizeField, buddyPosition: positionField, mainBuddyKind: mainKindField, mainBuddyCoat: mainCoatField };

@@ -8,13 +8,19 @@ import { registerFloatingPanelClearanceReader } from '@/components/chat/composer
 import { useChatSurfaceMode } from '@/components/chat/useChatSurfaceMode';
 import { Icon } from '@/components/icon/Icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useBuddyMail } from '@/hooks/useBuddyMail';
 import { useBuddyPlacement } from '@/hooks/useBuddyPlacement';
+import { useOwnBuddyState } from '@/hooks/useOwnBuddyState';
+import { useShownAfter } from '@/hooks/useShownAfter';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
 import { Buddy } from './Buddy';
+import { CHEER_MS } from './buddyState';
 import { FinishedAgents } from './FinishedAgents';
+import { OwnBuddies } from './OwnBuddies';
+import { gestureOf, towardOf } from './swarmMail';
 import { useBuddyTeam, type BuddyStages } from './useBuddyTeam';
 
 const SIZE_PX = { small: 28, medium: 36, large: 48 } as const;
@@ -22,6 +28,7 @@ const SHOWN = 6;
 const SHOWN_NARROW = 3;
 const COUNT_PX = 32;
 const PILL_NEEDS_PX = 360;
+const PROPS_AWAY_MS = 1_150;
 
 type Props = { keptStages: React.RefObject<BuddyStages> };
 
@@ -29,9 +36,14 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const { t } = useI18n();
   const { session } = useShownSession();
   const { room, chat, textColumnRef } = useBuddyPlacement();
-  const { root, buddies: shown, overflow, finished, swarmUnreadable, dismiss } = useBuddyTeam(
+  const { root, ownLook, buddies: shown, overflow, finished, swarmUnreadable, mail: arrived, dismiss } = useBuddyTeam(
     session.sessionId, session.directory, keptStages, room?.narrow ? SHOWN_NARROW : SHOWN,
   );
+  const leadState = useOwnBuddyState(root.id ?? '', root.directory, false);
+  const { layerRef, mail, phase } = useBuddyMail(root.id, arrived, root.id ? [{ id: root.id, state: leadState }, ...shown] : shown);
+  const isSwarmFinished = shown.some(({ cheersWithSwarm }) => cheersWithSwarm);
+  const isCheerTime = useShownAfter(isSwarmFinished, PROPS_AWAY_MS);
+  const isCheerOver = useShownAfter(isCheerTime, CHEER_MS);
   const size = useUIStore((state) => state.buddySize);
   const position = useUIStore((state) => state.buddyPosition);
   const [openId, setOpenId] = React.useState<string | null>(null);
@@ -41,8 +53,14 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const hasFinished = finished.length > 0;
   const onComposer = (beside ? 0 : shown.length) + (hasFinished ? 1 : 0);
   const rowWidth = onComposer * SIZE_PX[size] * 1.5 + (!beside && overflow > 0 ? COUNT_PX : 0) + (hasFinished ? COUNT_PX : 0);
-  const tight = room !== null && onComposer > 0 && room.width - rowWidth < PILL_NEEDS_PX ? size : undefined;
-  const order = shown.map(({ id }) => id).join(' ');
+  const ownWidth = SIZE_PX[size] * (session.sessionId === root.id ? 1.6 : 2.5);
+  const tight = room !== null && room.width - rowWidth - ownWidth < PILL_NEEDS_PX ? size : undefined;
+  const shownIds = shown.map(({ id }) => id);
+  const order = shownIds.join(' ');
+  const leadId = root.id ?? '';
+  const orderedIds = beside ? [...shownIds, leadId] : [leadId, ...shownIds];
+  const leadCheer = isSwarmFinished && !isCheerOver ? { act: isCheerTime ? 'catch' : 'look', toward: towardOf(orderedIds, leadId, shownIds) } as const : null;
+  const isNamed = shown.some(({ memberName }) => memberName !== null);
   // SAFETY: CSS custom properties are valid inline styles; React's type lists only standard ones.
   const sized = { '--size': `${SIZE_PX[size]}px` } as React.CSSProperties;
   const aboveComposer = { ...sized, transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' };
@@ -53,10 +71,26 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   return (
     <>
       <div ref={textColumnRef} aria-hidden className="chat-message-column pointer-events-none h-0" />
+      {room && root.id && session.sessionId ? (
+        <div ref={registerFloatingPanelClearanceReader} className="pointer-events-none absolute inset-x-0 bottom-full" style={aboveComposer}>
+          <div className="chat-input-column">
+            <OwnBuddies
+              session={{ id: session.sessionId, directory: session.directory }}
+              main={{ id: root.id, directory: root.directory, state: leadState }}
+              gesture={gestureOf(mail, phase, root.id, orderedIds) ?? leadCheer}
+              isNamed={isNamed}
+              look={ownLook}
+              chat={chat}
+              size={size}
+              tight={tight}
+            />
+          </div>
+        </div>
+      ) : null}
       {room && beside && home ? (
         <div ref={registerFloatingPanelClearanceReader} className="pointer-events-none absolute inset-x-0 bottom-full" style={aboveComposer}>
           <div className="chat-input-column">
-            <div data-buddies-tight={tight} className="flex justify-end pe-5">{home}</div>
+            <div className="flex justify-end pe-5">{home}</div>
           </div>
         </div>
       ) : null}
@@ -71,7 +105,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
               role="group"
               aria-label={t('chat.buddies.group')}
               data-agent-buddies={beside ? 'beside' : 'composer'}
-              data-buddies-tight={beside ? undefined : tight}
+              data-buddies-named={isNamed ? '' : undefined}
               className={cn('flex', beside ? 'flex-col items-start gap-2.5' : 'items-end justify-end gap-[calc(var(--size)/2)] pe-5')}
             >
               {beside ? null : home}
@@ -99,6 +133,9 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
                 <motion.div key={`${root.id}:${buddy.id}`} layout={reducedMotion ? false : 'position'} layoutDependency={order} transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}>
                   <Buddy
                     buddy={buddy}
+                    gesture={gestureOf(mail, phase, buddy.id, orderedIds)}
+                    waitsToward={towardOf(orderedIds, buddy.id, buddy.waitsForIds)}
+                    isCheerTime={isCheerTime}
                     directory={root.directory}
                     beside={beside}
                     named={beside && room.names}
@@ -114,6 +151,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
           </div>
         </div>
       ) : null}
+      <div ref={layerRef} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-full h-0" />
     </>
   );
 };

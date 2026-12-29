@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { advancePresence, arrangeBuddies, assignLooks, planActivity, resolveBuddyState, type BuddyFacts, type BuddyState, type Presence } from './buddyState';
+import { advancePresence, arrangeBuddies, assignLooks, BUDDY_KINDS, planActivity, resolveBuddyState, resolveOwnState, type BuddyFacts, type BuddyState, type Presence } from './buddyState';
 
 const facts = (fields: Partial<BuddyFacts>): BuddyFacts => ({
   asksUser: false, running: false, tool: null, helpersRunning: false, shellRunning: false, waitingOnBackground: false, failed: false, done: false, member: null, ...fields,
@@ -26,11 +26,20 @@ describe('what a buddy shows', () => {
     expect(resolveBuddyState(facts({ done: true, waitingOnBackground: true }))).toBe('think');
   });
 
-  test('a swarm member queues, rests between turns and is done once retired', () => {
-    expect(resolveBuddyState(facts({ done: true, member: { retired: false, queued: true } }))).toBe('queued');
-    expect(resolveBuddyState(facts({ done: true, member: { retired: false, queued: false } }))).toBe('idle');
-    expect(resolveBuddyState(facts({ done: true, member: { retired: true, queued: false } }))).toBe('done');
-    expect(resolveBuddyState(facts({ running: true, member: { retired: false, queued: true } }))).toBe('think');
+  const member = { over: false, queued: false, blocked: false };
+
+  test('a swarm member queues, rests between turns and is done once its part is over', () => {
+    expect(resolveBuddyState(facts({ done: true, member: { ...member, queued: true } }))).toBe('queued');
+    expect(resolveBuddyState(facts({ done: true, member }))).toBe('idle');
+    expect(resolveBuddyState(facts({ done: true, member: { ...member, over: true } }))).toBe('done');
+    expect(resolveBuddyState(facts({ running: true, member: { ...member, queued: true } }))).toBe('think');
+  });
+
+  test('a blocked member shows it only while it is not working, and never over a request for the user', () => {
+    const blocked = { ...member, blocked: true };
+    expect(resolveBuddyState(facts({ done: true, member: blocked }))).toBe('blocked');
+    expect(resolveBuddyState(facts({ running: true, member: blocked }))).toBe('think');
+    expect(resolveBuddyState(facts({ asksUser: true, member: blocked }))).toBe('needs');
   });
 
   test('an agent whose status is not known yet shows nothing', () => {
@@ -104,21 +113,54 @@ describe('who is on stage', () => {
   });
 });
 
+describe("the chat's own agent", () => {
+  const facts = { asksUser: false, retrying: false, running: false, helpersRunning: false, failed: false };
+
+  test('raises its hand before anything else', () => {
+    expect(resolveOwnState({ asksUser: true, retrying: true, running: true, helpersRunning: true, failed: true })).toBe('needs');
+  });
+
+  test('shows its helpers only while it does nothing itself', () => {
+    expect(resolveOwnState({ ...facts, helpersRunning: true, failed: true })).toBe('kids');
+    expect(resolveOwnState({ ...facts, helpersRunning: true, running: true })).toBe('think');
+  });
+
+  test('dozes until the next try, also while the turn counts as running', () => {
+    expect(resolveOwnState({ ...facts, retrying: true, running: true })).toBe('idle');
+  });
+
+  test('gets up from an earlier failure as soon as it works again', () => {
+    expect(resolveOwnState({ ...facts, failed: true })).toBe('failed');
+    expect(resolveOwnState({ ...facts, failed: true, running: true })).toBe('think');
+  });
+
+  test('rests when there is nothing to do', () => {
+    expect(resolveOwnState(facts)).toBe('rest');
+  });
+});
+
 describe('looks and order', () => {
   const agents = Array.from({ length: 25 }, (_, index) => ({ id: `s${String(index).padStart(2, '0')}`, created: index }));
 
-  test('gives eight animals, then their next coats, for 24 different buddies', () => {
-    const looks = assignLooks(agents);
+  test('gives the seven animals the main agent does not use, then their next coats, for 21 different buddies', () => {
+    const looks = assignLooks(agents, 'wisp');
     const names = agents.map(({ id }) => `${looks.get(id)?.kind}-${looks.get(id)?.coat}`);
-    expect(new Set(names.slice(0, 24)).size).toBe(24);
-    expect(new Set(names.slice(0, 8).map((name) => name.split('-')[0])).size).toBe(8);
-    expect(names[8]).toBe('ghost-1');
-    expect(names[24]).toBe(names[0]);
+    expect(new Set(names.slice(0, 21)).size).toBe(21);
+    expect(new Set(names.slice(0, 7).map((name) => name.split('-')[0])).size).toBe(7);
+    expect(names[7]).toBe('ghost-1');
+    expect(names[21]).toBe(names[0]);
+  });
+
+  test('never gives a subagent the animal picked for the main agent', () => {
+    for (const picked of BUDDY_KINDS) {
+      const kinds = [...assignLooks(agents, picked).values()].map(({ kind }) => kind);
+      expect(kinds).not.toContain(picked);
+    }
   });
 
   test('keeps a look when others join, in any list order', () => {
-    const before = assignLooks(agents.slice(0, 3));
-    const after = assignLooks([...agents].reverse());
+    const before = assignLooks(agents.slice(0, 3), 'wisp');
+    const after = assignLooks([...agents].reverse(), 'wisp');
     for (const { id } of agents.slice(0, 3)) expect(after.get(id)).toEqual(before.get(id));
   });
 

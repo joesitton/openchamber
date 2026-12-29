@@ -404,7 +404,7 @@ describe('settings helpers', () => {
     expect(helpers.sanitizeSettingsUpdate({ chatWidth: 'wider' })).toEqual({ chatWidth: 'wider' });
     expect(helpers.sanitizeSettingsUpdate({ chatWidth: 'full' })).toEqual({ chatWidth: 'full' });
     expect(helpers.sanitizeSettingsUpdate({ chatWidth: 'wide' })).toEqual({});
-    expect(helpers.sanitizeSettingsUpdate({ buddySize: 'huge', buddyPosition: 'right' })).toEqual({});
+    expect(helpers.sanitizeSettingsUpdate({ buddySize: 'huge', buddyPosition: 'right', mainBuddyKind: 'dragon', mainBuddyCoat: 'fourth' })).toEqual({});
   });
 
   it('accepts only booleans for collapsible user messages', () => {
@@ -1193,7 +1193,7 @@ describe('settings registry gate', () => {
     workStatusPanelEnabled: true, workStatusHiddenSections: ['mcp'], workStatusHiddenSectionsExplicit: true, workStatusSectionOrder: ['mcp', 'session'], workStatusSectionOrderExplicit: true,
     showReasoningTraces: true, collapsibleThinkingBlocks: true, expandReasoningWhileStreaming: true, showTextJustificationActivity: true,
     chatRenderMode: 'live', activityRenderMode: 'summary', mermaidRenderingMode: 'svg', userMessageRenderingMode: 'markdown', collapsibleUserMessages: true,
-    stickyUserHeader: true, promptNavigatorEnabled: true, chatWidth: 'wider', buddySize: 'large', buddyPosition: 'left', wideChatLayoutEnabled: true, showSplitAssistantMessageActions: true, showToolFileIcons: true,
+    stickyUserHeader: true, promptNavigatorEnabled: true, chatWidth: 'wider', buddySize: 'large', buddyPosition: 'left', mainBuddyKind: 'cat', mainBuddyCoat: 'second', wideChatLayoutEnabled: true, showSplitAssistantMessageActions: true, showToolFileIcons: true,
     selectionApprovalText: 'Agreed.',
     selectionQuickReplies: [{ icon: 'thumb-up', prompt: 'Agreed.' }],
     codeBlockLineWrap: true, tableCellWrap: true, copyMessagesAsPlainText: true, imageExportTarget: 'both', showTurnChangedFiles: true, mcpSwitchRuntimeOnly: true, keepEarlierReplies: true, keepStepNotes: true, expandAllSteps: true, openEditsWhileWorking: 'auto', toolJsonViewMode: 'raw',
