@@ -8,7 +8,7 @@ export const DisclosureSummary: React.FC<React.ComponentPropsWithoutRef<'summary
     {...props}
   >
     <span className="flex h-[1lh] shrink-0 items-center">
-      <Icon name="arrow-right-s" className="size-3.5 transition-transform [details[open]>summary>span>&]:rotate-90 rtl:[details[open]>summary>span>&]:-rotate-90" />
+      <Icon name="arrow-right-s" className="size-3.5 oc-chevron-turn [details[open]>summary>span>&]:rotate-90 rtl:[details[open]>summary>span>&]:-rotate-90" />
     </span>
     <span className="min-w-0 self-baseline">{children}</span>
   </summary>

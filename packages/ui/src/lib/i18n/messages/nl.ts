@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -289,6 +290,7 @@ export const dict: LocaleDictionary = {
   ...usageStatsI18n.nl,
   ...webSearchI18n.nl,
   ...sessionWarmingI18n.nl,
+  ...contextCompositionI18n.nl,
   ...sessionCostI18n.nl,
   ...connectionHeartbeatI18n.nl,
   ...scheduledTaskProjectsI18n.nl,
@@ -1809,14 +1811,9 @@ export const dict: LocaleDictionary = {
   'contextSidebar.session.untitled': 'Naamloze sessie',
   'contextSidebar.empty.openSession': 'Open een sessie om de context te bekijken.',
   'contextSidebar.section.context': 'Context',
-  'contextSidebar.section.lastAssistantMessage': 'Laatste assistentbericht',
   'contextSidebar.section.sessionTotals': 'Sessietotalen',
   'contextSidebar.section.rawMessages': 'Ruwe berichten',
   'contextSidebar.context.percentUsed': '{percent}% gebruikt',
-  'contextSidebar.breakdown.user': 'Gebruiker',
-  'contextSidebar.breakdown.assistant': 'Assistent',
-  'contextSidebar.breakdown.toolCalls': 'Toolaanroepen',
-  'contextSidebar.breakdown.other': 'Systeem & tools',
   'contextSidebar.stats.messages': 'Berichten',
   'contextSidebar.stats.user': 'Gebruiker',
   'contextSidebar.stats.assistant': 'Assistent',
@@ -2721,6 +2718,7 @@ export const dict: LocaleDictionary = {
   'chat.toolPart.background.stoppedLabel': 'gestopt',
   'chat.toolPart.background.stoppedNotice': 'Door jou gestopt. De agent weet dat dit jouw stop was, geen fout.',
   'chat.toolPart.lspErrors': 'LSP-fouten',
+  'chat.toolPart.showAllLines': 'Alle {count} regels tonen',
   'chat.toolPart.moreErrors': '+{count} meer fouten',
   'chat.toolPart.moreRows': '+{count} meer rijen',
   'chat.toolPart.error': 'Fout:',
@@ -3095,11 +3093,7 @@ export const dict: LocaleDictionary = {
   'numberInput.actions.decreaseAria': 'Waarde verlagen',
   'numberInput.actions.increaseAria': 'Waarde verhogen',
   'goToLineDialog.field.linePlaceholderShort': 'Regel',
-  'goToLineDialog.field.linePlaceholder': 'Regelnummer',
   'goToLineDialog.actions.go': 'Ga naar',
-  'goToLineDialog.helper.editorUnavailable': 'Editor niet beschikbaar.',
-  'goToLineDialog.helper.currentLineRange': 'Huidige regel: {current}. Typ een regelnummer tussen 1 en {max} om ernaartoe te navigeren.',
-  'goToLineDialog.helper.goToLine': 'Ga naar regel {line}',
   'dialog.common.actions.close': 'Sluiten',
   'session.newWorktree.trust.run': 'Uitvoeren',
   'session.newWorktree.trust.skip': 'Overslaan',

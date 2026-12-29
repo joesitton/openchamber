@@ -4,10 +4,12 @@ import { z } from "zod"
 import { compact, type Metadata, type Session } from "@/lib/opencode/model"
 import { opencodeClient } from "@/lib/opencode/client"
 import { getRuntimeKey } from "@/lib/runtime-switch"
+import { isSurfaceAttended } from "@/lib/surfaceAttention"
 import { runNextTask } from "@/lib/timing/runNextTask"
 import { operatorChildParentId } from "@/lib/sessionOperatorChild"
 import { workflowAgentParentId } from "@/lib/sessionWorkflowMetadata"
 import { resolveGlobalSessionDirectory, useGlobalSessionsStore } from "@/stores/useGlobalSessionsStore"
+import { getSafeStorage } from "@/stores/utils/safeStorage"
 import { requestSessionMetadataUpdate } from "./session-archive-batch"
 
 const markSchema = z.object({ openchamber: z.object({ markedUnread: z.object({ at: z.number() }) }) })
@@ -78,11 +80,54 @@ const keptMarks = new Set<string>()
 
 const visitBaselines = new Map<string, number | undefined>()
 
+const SEEN_REPLIES_KEY = "openchamber:seen-replies.v1"
+const SEEN_REPLIES_LIMIT = 200
+const seenRepliesSchema = z.array(z.tuple([z.string(), z.number()]))
+
+const seenReplyKey = (sessionId: string): string => JSON.stringify([getRuntimeKey(), sessionId])
+
+const readSeenReplies = (): Map<string, number> => {
+  try {
+    return new Map(seenRepliesSchema.safeParse(JSON.parse(getSafeStorage().getItem(SEEN_REPLIES_KEY) ?? "[]")).data)
+  } catch {
+    return new Map()
+  }
+}
+
+const seenUpTo = (session: Session): number | undefined => {
+  const reply = readSeenReplies().get(seenReplyKey(session.id))
+  const { viewed } = session.time
+  return reply === undefined || (viewed !== undefined && viewed > reply) ? viewed : reply
+}
+
+const shownReplies = new Map<string, number>()
+
+export const showReplies = (sessionId: string, answeredAt: number): (() => void) => {
+  shownReplies.set(sessionId, answeredAt)
+  return () => {
+    if (shownReplies.get(sessionId) === answeredAt) shownReplies.delete(sessionId)
+  }
+}
+
+export const markShownRepliesSeen = (sessionId: string): void => {
+  const answeredAt = shownReplies.get(sessionId)
+  const session = useGlobalSessionsStore.getState().entityById.get(sessionId)
+  if (answeredAt === undefined || !canSessionBeUnread(session) || !isSurfaceAttended()) return
+  const before = seenUpTo(session)
+  if (before !== undefined && before >= answeredAt) return
+  if (!visitBaselines.has(sessionId)) visitBaselines.set(sessionId, before)
+  const seen = readSeenReplies()
+  const key = seenReplyKey(sessionId)
+  seen.delete(key)
+  seen.set(key, answeredAt)
+  getSafeStorage().setItem(SEEN_REPLIES_KEY, JSON.stringify([...seen].slice(-SEEN_REPLIES_LIMIT)))
+}
+
 export const readVisitBaseline = (sessionId: string): number | undefined => {
   const session = useGlobalSessionsStore.getState().entityById.get(sessionId)
   if (!canSessionBeUnread(session)) return undefined
-  const viewed = visitBaselines.has(sessionId) ? visitBaselines.get(sessionId) : session.time.viewed
-  return viewed ?? (session.fork ? session.time.created : 0)
+  const seen = visitBaselines.has(sessionId) ? visitBaselines.get(sessionId) : seenUpTo(session)
+  return seen ?? (session.fork ? session.time.created : 0)
 }
 
 const pendingVisitEnds = new Map<string, () => void>()
@@ -177,6 +222,7 @@ export const markSessionsUnreadSeen = (sessionIds: Iterable<string>, options: Ma
     const session = store.entityById.get(sessionId)
     if (!canSessionBeUnread(session)) continue
     if (options.explicit) keptMarks.delete(sessionId)
+    else markShownRepliesSeen(sessionId)
     const clearsMark = hasUnreadMark(session) && !keptMarks.has(sessionId)
     const idle = session.time.idle
     const recordsView = hasUnseenTurn(session) && idle !== undefined && pendingViews.get(sessionId) !== idle
@@ -185,7 +231,7 @@ export const markSessionsUnreadSeen = (sessionIds: Iterable<string>, options: Ma
     if (recordsView) {
       pendingViews.set(sessionId, idle)
       if (options.explicit) visitBaselines.delete(sessionId)
-      else if (!visitBaselines.has(sessionId)) visitBaselines.set(sessionId, session.time.viewed)
+      else if (!visitBaselines.has(sessionId)) visitBaselines.set(sessionId, seenUpTo(session))
       views.push({ session, idle })
       seen.push({ ...session, time: { ...session.time, viewed: idle } })
     }

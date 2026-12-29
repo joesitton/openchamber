@@ -64,7 +64,7 @@ export function SelectionQuickReplyButton({ reply, mobile, labeled = false, getS
         aria-label={prompt}
         title={prompt}
         className={cn(
-          'flex h-10 min-w-0 flex-1 items-center bg-foreground/[0.04] text-sm font-medium text-foreground transition-opacity duration-150 active:opacity-80',
+          'flex h-10 min-w-0 flex-1 items-center bg-foreground/[0.04] text-sm font-medium text-foreground oc-control-press oc-press-fade active:opacity-80',
           labeled ? 'gap-2 rounded-xl px-3' : 'justify-center rounded-full',
         )}
       >

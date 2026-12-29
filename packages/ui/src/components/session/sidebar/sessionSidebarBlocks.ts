@@ -1,4 +1,5 @@
 import { nodeIdOfLocation } from '@/lib/locations/location';
+import type { SwitcherView } from '@/lib/sidebarSections';
 import type { SessionGroup, SessionNode } from './types';
 import { collectGroupActivityNodes, collectWorkEntryActivityNodes } from './sessions/collapsedActivityState';
 import type { SessionSidebarRow, SessionSidebarRowModelArgs, SessionSidebarWorkEntry } from './sessionSidebarRowModel';
@@ -6,16 +7,55 @@ import type { SessionSidebarRow, SessionSidebarRowModelArgs, SessionSidebarWorkE
 export type SessionSidebarBlock =
   | SessionSidebarComputer
   | { kind: 'pages'; pages: readonly { id: string; open: boolean }[] }
-  | { kind: 'chats'; machine?: { id: string; nodeId: string; name: string; group: SessionGroup } }
-  | { kind: 'pinned'; machine?: { id: string; nodeId: string; name: string; entries: readonly SessionSidebarWorkEntry[] } }
+  | { kind: 'chats'; showsEmpty?: boolean; machine?: { id: string; nodeId: string; name: string; group: SessionGroup } }
+  | { kind: 'pinned'; showsEmpty?: boolean; machine?: { id: string; nodeId: string; name: string; entries: readonly SessionSidebarWorkEntry[] } }
   | { kind: 'work' }
   | { kind: 'custom'; id: string; name: string; entries: readonly SessionSidebarWorkEntry[]; hideWhenEmpty: boolean; preview: boolean; pending?: 'loading' | 'failed' }
   | SessionSidebarProjectGroup
-  | { kind: 'projects'; excludedProjectIds?: ReadonlySet<string> };
+  | { kind: 'projects'; excludedProjectIds?: ReadonlySet<string> }
+  | { kind: 'quiet-projects'; name: string; projectIds: ReadonlySet<string> };
 
 export type SessionSidebarProjectGroup = { kind: 'project-group'; id: string; name: string; projectIds: readonly string[]; hideWhenEmpty: boolean; preview: boolean };
 
 type SessionSidebarComputer = { kind: 'computer'; nodeId: string | null; name: string };
+
+export const arrangeProjectsByUse = (
+  blocks: readonly SessionSidebarBlock[],
+  orderedProjectIds: readonly string[],
+  quiet: { name: string; projectIds: ReadonlySet<string> },
+): readonly SessionSidebarBlock[] => {
+  if (!blocks.some((block) => block.kind === 'projects')) return blocks;
+  const arranged = blocks.map((block): SessionSidebarBlock => {
+    if (block.kind === 'project-group') {
+      const members = new Set(block.projectIds);
+      const projectIds = orderedProjectIds.filter((id) => members.has(id) && !quiet.projectIds.has(id));
+      return { ...block, projectIds, hideWhenEmpty: block.hideWhenEmpty || members.size > 0 };
+    }
+    return block.kind === 'projects'
+      ? { ...block, excludedProjectIds: new Set([...(block.excludedProjectIds ?? []), ...quiet.projectIds]) }
+      : block;
+  });
+  const machines = arranged.findIndex((block) => block.kind === 'computer' && block.nodeId !== null);
+  const own = machines < 0 ? arranged : arranged.slice(0, machines);
+  const afterProjects = own.reduce((after, block, index) => (block.kind === 'project-group' || block.kind === 'projects' ? index + 1 : after), 0);
+  arranged.splice(afterProjects, 0, { kind: 'quiet-projects', ...quiet });
+  return arranged;
+};
+
+const ONE_PROJECT_BLOCKS: readonly SessionSidebarBlock[] = [{ kind: 'projects' }];
+
+export const arrangeForSwitcher = (blocks: readonly SessionSidebarBlock[], { view, oneProject, orderedProjectIds, quiet }: {
+  view: SwitcherView | null;
+  oneProject: boolean;
+  orderedProjectIds: readonly string[];
+  quiet: { name: string; projectIds: ReadonlySet<string> };
+}): readonly SessionSidebarBlock[] => {
+  if (oneProject) return ONE_PROJECT_BLOCKS;
+  if (view === 'pinned' || view === 'chats') {
+    return blocks.map((block) => ((block.kind === 'pinned' || block.kind === 'chats') && !block.machine ? { ...block, showsEmpty: true } : block));
+  }
+  return arrangeProjectsByUse(blocks, orderedProjectIds, quiet);
+};
 
 export const sidebarComputerKey = (nodeId: string | null): `computer:${string}` => `computer:${nodeId ?? 'hub'}`;
 

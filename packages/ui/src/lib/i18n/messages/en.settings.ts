@@ -2448,6 +2448,8 @@ export const settingsDict = {
   'settings.openchamber.visual.field.keepEarlierRepliesInfo': 'Replies that a newer background update replaced stay in full instead of folding into one line.',
   'settings.openchamber.visual.field.keepStepNotes': 'Keep text between steps',
   'settings.openchamber.visual.field.keepStepNotesInfo': 'Shows what the agent writes between its steps, while it works and after the answer. Commands and thinking still fold.',
+  'settings.openchamber.visual.field.openEditsWhileWorking': 'Open edits while the agent works',
+  'settings.openchamber.visual.field.openEditsWhileWorkingInfo': 'Each edit opens as the agent makes it and stays open. Long edits show their first 20 lines.',
   'settings.openchamber.visual.field.expandAllSteps': 'Keep all steps open',
   'settings.openchamber.visual.field.expandAllStepsInfo': 'Every turn shows all of its steps, opened. Alt-click on a turn\'s header does the same for one turn.',
   'settings.openchamber.visual.field.showTurnChangedFiles': 'Show changed files for completed turns',

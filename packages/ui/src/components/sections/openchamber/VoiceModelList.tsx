@@ -50,7 +50,7 @@ function VoiceModelRow({ model, languages, request, requestingId, selected, onSe
                 <Row className="oc-control-focus flex rounded-md outline-none min-h-8 min-w-0 flex-1 items-center gap-2 text-start" title={name}
                     {...(hasDetails ? { type: 'button' as const, 'aria-expanded': expanded, 'aria-label': name, onClick: () => setExpanded(!expanded) } : {})}>
                     {!hasDetails ? <span className="size-3.5 shrink-0" />
-                        : <Icon name="arrow-down-s" className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', !expanded && '-rotate-90 rtl:rotate-90')} />}
+                        : <Icon name="arrow-down-s" className={cn('size-3.5 shrink-0 text-muted-foreground oc-chevron-turn', !expanded && '-rotate-90 rtl:rotate-90')} />}
                     <span className="typography-ui-label truncate">
                         <span className="@xl:hidden">{shortName}</span>
                         <span className="hidden @xl:inline">{name}</span>

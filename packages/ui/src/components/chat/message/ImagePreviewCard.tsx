@@ -77,7 +77,7 @@ const PAN_KEYS = new Map<string, Point>([['ArrowLeft', { x: 1, y: 0 }], ['ArrowR
 const chromeOf = (header: number, strip: number) => ({ header, strip, safeTop: 0, safeBottom: 0 });
 const CONTROL_SELECTOR = 'button, a, input, textarea, [data-image-strip], [data-image-annotator-ui]';
 const NOT_BACKDROP_SELECTOR = '[data-image-title-row], [data-image-frame], button, a, [data-image-strip], [data-image-annotator-ui]';
-const ARROW_CLASS = 'absolute top-1/2 -translate-y-1/2 z-10 h-10 w-10 flex items-center justify-center rounded-full bg-surface-elevated/90 text-surface-elevated-foreground hover:bg-surface-elevated disabled:opacity-40 disabled:hover:bg-surface-elevated/90';
+const ARROW_CLASS = 'oc-control-press oc-press-ease absolute top-1/2 -translate-y-1/2 z-10 h-10 w-10 flex items-center justify-center rounded-full bg-surface-elevated/90 text-surface-elevated-foreground hover:bg-surface-elevated disabled:opacity-40 disabled:hover:bg-surface-elevated/90';
 
 type DragMode = { kind: 'pan'; base: ImageView } | { kind: 'page' } | { kind: 'idle' };
 

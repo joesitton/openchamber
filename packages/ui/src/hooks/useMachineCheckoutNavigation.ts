@@ -8,7 +8,8 @@ import { clearSidebarFocus } from '@/components/session/sidebar/sections/section
 import { sidebarComputerKey } from '@/components/session/sidebar/sessionSidebarBlocks';
 import { nodeIdOfLocation } from '@/lib/locations/location';
 import { createProjectIdFromPath, projectPathFromId } from '@/lib/projectId';
-import { PROJECTS_CAPTION_COLLAPSE_KEY, sidebarSectionActivityKey, type SessionSidebarRowModel } from '@/components/session/sidebar/sessionSidebarRowModel';
+import { useProjectSwitcherStore } from '@/components/session/sidebar/switcher/projectSwitcherState';
+import { PROJECTS_CAPTION_COLLAPSE_KEY, QUIET_PROJECTS_KEY, sidebarSectionActivityKey, type SessionSidebarRowModel } from '@/components/session/sidebar/sessionSidebarRowModel';
 import type { ProjectSection } from '@/components/session/sidebar/projects/sessionProjectRender';
 import type { useSessionProjectViewState } from '@/components/session/sidebar/projects/useSessionProjectViewState';
 
@@ -24,6 +25,7 @@ export const revealMachineCheckout = (project: { id: string }, checkout: string)
   if (resolveSidebarGrouping(display) === 'time') display.setSidebarGrouping('project');
   const projectId = isSplitByComputer(useSessionDisplayStore.getState()) ? createProjectIdFromPath(checkout) : project.id;
   if (display.projectDisplayMode === 'single') display.setSingleProjectId(projectId);
+  display.setSwitcherProjectId(null);
   clearSidebarFocus();
   showSessionList();
   useUIStore.getState().setSettingsDialogOpen(false);
@@ -47,8 +49,12 @@ export const useRevealMachineCheckoutInTree = (
   { toggleProject, setCollapsedActivities }: Pick<ProjectView['actions'], 'toggleProject' | 'setCollapsedActivities'>,
 ): void => {
   const request = useMachineCheckoutReveal((state) => state.request);
+  const quiet = useProjectSwitcherStore((state) => request !== null && state.status.quietProjectIds.has(request.projectId));
   React.useLayoutEffect(() => {
     if (!request?.isCurrentRuntime() || !sections.some(({ project }) => project.id === request.projectId)) return;
+    if (quiet && !collapsedActivities.has(QUIET_PROJECTS_KEY)) {
+      setCollapsedActivities((previous) => new Set([...previous, QUIET_PROJECTS_KEY]));
+    }
     const { projectId } = request;
     const projectGroup = [...projectGroups].find(([, ids]) => ids.includes(projectId));
     const activityKey = projectGroup ? sidebarSectionActivityKey(projectGroup[0]) : PROJECTS_CAPTION_COLLAPSE_KEY;
@@ -57,7 +63,7 @@ export const useRevealMachineCheckoutInTree = (
       setCollapsedActivities((previous) => new Set([...previous].filter((key) => !keys.has(key))));
     }
     if (collapsedProjects.has(projectId)) toggleProject(projectId);
-  }, [request, sections, projectGroups, collapsedActivities, collapsedProjects, setCollapsedActivities, toggleProject]);
+  }, [quiet, request, sections, projectGroups, collapsedActivities, collapsedProjects, setCollapsedActivities, toggleProject]);
 };
 
 export const useScrollToMachineCheckout = (

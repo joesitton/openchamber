@@ -1165,7 +1165,7 @@ export const McpPage: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground transition-[color,transform] duration-150 group-hover:text-foreground motion-reduce:transition-none', !isAdvancedRemoteOptionsOpen && '-rotate-90 rtl:rotate-90')} />
+                  <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground oc-chevron-turn group-hover:text-foreground', !isAdvancedRemoteOptionsOpen && '-rotate-90 rtl:rotate-90')} />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="pt-2">
                   <div className="space-y-4">

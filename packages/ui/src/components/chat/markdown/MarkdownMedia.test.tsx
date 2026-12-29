@@ -397,6 +397,23 @@ describe('React-owned Markdown media', () => {
       expect(batches).toEqual([['near.png']]);
     } finally { Object.defineProperty(window, 'IntersectionObserver', { configurable: true, value: previous }); }
   });
+  test('a chat image or video loads a screen ahead of the chat scroller, which clips a margin on the window', async () => {
+    const observed: Array<{ root: IntersectionObserverInit['root']; rootMargin?: string }> = [];
+    const previous = window.IntersectionObserver;
+    class Observer implements IntersectionObserver {
+      root = null; rootMargin = ''; readonly scrollMargin = '0px'; thresholds = [0];
+      constructor(_callback: IntersectionObserverCallback, options?: IntersectionObserverInit) { observed.push({ root: options?.root, rootMargin: options?.rootMargin }); }
+      observe() {} unobserve() {} disconnect() {} takeRecords() { return []; }
+    }
+    Object.defineProperty(window, 'IntersectionObserver', { configurable: true, value: Observer });
+    host.style.overflowY = 'auto';
+    Object.defineProperties(host, { scrollHeight: { configurable: true, value: 5000 }, clientHeight: { configurable: true, value: 800 } });
+    try {
+      await act(async () => root.render(<Chat id="ahead"><MarkdownImage src="ahead.png" /><MarkdownVideo src="ahead.mp4" /></Chat>));
+      expect(observed.map((options) => options.root === host)).toEqual([true, true]);
+      expect(observed.map((options) => options.rootMargin)).toEqual(['100% 0px', '100% 0px']);
+    } finally { Object.defineProperty(window, 'IntersectionObserver', { configurable: true, value: previous }); }
+  });
   test('a document reads an image or a picture only once it comes near the visible part of its scroller', async () => {
     const observers: Array<{ options?: IntersectionObserverInit; targets: Element[]; enter: () => void }> = [];
     const previous = window.IntersectionObserver;

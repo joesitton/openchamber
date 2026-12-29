@@ -2327,6 +2327,8 @@ export const settingsDict = {
   'settings.openchamber.visual.field.keepEarlierRepliesInfo': "Le risposte sostituite da un aggiornamento in background più recente restano complete invece di comprimersi in una riga.",
   'settings.openchamber.visual.field.keepStepNotes': "Mantieni il testo tra i passaggi",
   'settings.openchamber.visual.field.keepStepNotesInfo': "Mostra ciò che l'agente scrive tra i suoi passaggi, mentre lavora e dopo la risposta. Comandi e ragionamento si comprimono comunque.",
+  'settings.openchamber.visual.field.openEditsWhileWorking': "Apri le modifiche mentre l'agente lavora",
+  'settings.openchamber.visual.field.openEditsWhileWorkingInfo': "Ogni modifica si apre appena l'agente la fa e resta aperta. Le modifiche lunghe mostrano le prime 20 righe.",
   'settings.openchamber.visual.field.expandAllSteps': "Mantieni aperti tutti i passaggi",
   'settings.openchamber.visual.field.expandAllStepsInfo': "Ogni turno mostra tutti i suoi passaggi, aperti. Alt-clic sull'intestazione di un turno fa lo stesso per un solo turno.",
   'settings.openchamber.visual.field.showTurnChangedFiles': "Mostra i file modificati per i turni completati",

@@ -13,7 +13,8 @@ import { SettingsProjectSelector } from './SettingsProjectSelector';
 import { selectSettingsTarget, settingsTarget, SettingsTargetSelection } from '@/lib/settings/machine-target';
 
 test('mobile picker lists every project in the sidebar order and changes only the Settings directory', async () => {
-  const win = new Window({ url: 'http://localhost' });
+  // A closed sheet stays in the page while it slides away; reduced motion removes it at once.
+  const win = new Window({ url: 'http://localhost', settings: { device: { prefersReducedMotion: 'reduce' } } });
   const values = { window: win, document: win.document, Event: win.Event, CustomEvent: win.CustomEvent, navigator: win.navigator, localStorage: win.localStorage, requestAnimationFrame: win.requestAnimationFrame.bind(win), cancelAnimationFrame: win.cancelAnimationFrame.bind(win), ResizeObserver: win.ResizeObserver, MutationObserver: win.MutationObserver, IS_REACT_ACT_ENVIRONMENT: true };
   const previous = new Map(Object.keys(values).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   for (const [key, value] of Object.entries(values)) Object.defineProperty(globalThis, key, { configurable: true, value });
@@ -23,7 +24,7 @@ test('mobile picker lists every project in the sidebar order and changes only th
   const initialDisplay = useSessionDisplayStore.getState();
   const initialTarget = settingsTarget('opencode');
   // The sidebar sorts A to Z, so the reversed stored order must come out ascending.
-  useSessionDisplayStore.setState({ sidebarViewMode: 'projects', projectSortOrder: 'a-z' });
+  useSessionDisplayStore.setState({ projectSwitcher: 'off', sidebarViewMode: 'projects', projectSortOrder: 'a-z' });
   useProjectsStore.setState({ projects: [...projects].reverse(), activeProjectId: projects[0].id });
   useUIStore.setState({ isMobile: true, settingsProjectPath: null });
   const container = document.createElement('div');

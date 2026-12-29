@@ -125,10 +125,10 @@ describe('SessionSidebarRows header motion', () => {
   test('a toggle on a still list prepares no rows past the viewport', async () => {
     await toggle(OPEN, CLOSED);
     expect(scroller.querySelectorAll('[data-sidebar-ghost]')).toHaveLength(VIEWPORT / ROW);
-    // The viewport's rows, the ones leaving it, and the virtualizer's overscan.
-    expect(mounts).toBeLessThanOrEqual(50);
+    // The viewport's rows, the ones leaving it, and the 24 rows the virtualizer draws ahead.
+    expect(mounts).toBeLessThanOrEqual(66);
     await toggle(CLOSED, OPEN);
-    expect(mounts).toBeLessThanOrEqual(50);
+    expect(mounts).toBeLessThanOrEqual(66);
   });
 
   test('a short scroll past the old edge while a long section closes leaves no blank strip', async () => {

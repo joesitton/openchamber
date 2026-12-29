@@ -19,6 +19,7 @@ import { guestInWindow, machineOfGuest } from '@/lib/guests/machine-store';
 import { useI18n } from '@/lib/i18n';
 import { nodeDirectoryKey } from '@/lib/locations/location';
 import { INTERACTIVE_REFERENCE_CHIP_CLASS, INLINE_REFERENCE_CHIP_CLASS, REFERENCE_CHIP_LABEL_CLASS } from '@/lib/messages/inlineMessageLinks';
+import { barSlideStyle } from '@/lib/motion/barSlide';
 import { cn } from '@/lib/utils';
 
 const TEXT_TONE_CLASS = {
@@ -82,10 +83,9 @@ function WidgetPart({ part, directory, busy, shrinks, onAction }: PartProps) {
   }
   if ('progress' in part) {
     const { value, max } = part.progress;
-    const share = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
     return (
       <span role="progressbar" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(value, max)} className="inline-block h-1 w-10 shrink-0 overflow-hidden rounded-full bg-foreground/10">
-        <span className="block h-full rounded-full bg-primary transition-[width]" style={{ width: `${share}%` }} />
+        <span className="oc-bar-slide block h-full rounded-full bg-primary" style={barSlideStyle(max > 0 ? value / max : 0)} />
       </span>
     );
   }

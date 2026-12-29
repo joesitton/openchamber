@@ -4,13 +4,14 @@ import { cn } from '@/lib/utils';
 import { FileTreeChevron } from '@/components/views/files/FileTreeRowParts';
 import { LeadAvatarIcon } from '@/components/session/LeadAvatarIcon';
 import type { SessionLeadAvatar } from '@/lib/sessionLead';
+import { stopDoubleClick } from './rowBoxClick';
 
 type SessionRowChevronProps = {
   expanded: boolean;
   onToggle: () => void;
 };
 
-export function SessionTreeChevron({ expanded, onToggle }: SessionRowChevronProps): React.ReactNode {
+export function SessionTreeChevron({ expanded, onToggle, label }: SessionRowChevronProps & { label?: string }): React.ReactNode {
   const { t } = useI18n();
   return (
     <span
@@ -21,6 +22,7 @@ export function SessionTreeChevron({ expanded, onToggle }: SessionRowChevronProp
         event.currentTarget.blur();
         onToggle();
       }}
+      onDoubleClick={stopDoubleClick}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
@@ -29,12 +31,21 @@ export function SessionTreeChevron({ expanded, onToggle }: SessionRowChevronProp
         }
       }}
       className="inline-flex h-3.5 w-3.5 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none"
-      aria-label={expanded
+      aria-label={label ?? (expanded
         ? t('sessions.sidebar.session.subsessions.collapse')
-        : t('sessions.sidebar.session.subsessions.expand')}
+        : t('sessions.sidebar.session.subsessions.expand'))}
       aria-expanded={expanded}
     >
       <FileTreeChevron expanded={expanded} />
+    </span>
+  );
+}
+
+export function TitleWithToggle({ titleClassName, title, toggle }: { titleClassName: string; title: React.ReactNode; toggle: React.ReactNode }): React.ReactNode {
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-1 pe-[calc(var(--oc-actions-reserve,0px)*var(--padding-scale,1))]">
+      <span dir="auto" className={cn('oc-ui-start-align min-w-0 truncate typography-ui-label', titleClassName)}>{title}</span>
+      {toggle}
     </span>
   );
 }
@@ -50,6 +61,7 @@ export function SessionLeadToggle({ expanded, onToggle }: SessionRowChevronProps
         event.currentTarget.blur();
         onToggle();
       }}
+      onDoubleClick={stopDoubleClick}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();

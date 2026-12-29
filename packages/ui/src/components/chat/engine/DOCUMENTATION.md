@@ -113,6 +113,11 @@ Markdown, image export, follow stops, the scroll spy) keep working unchanged.
   check is not replayed when that frame begins: replayed, it met the same
   height in between and brought the 31 px back. The next scroll or size change
   runs it, and an anchor that left the viewport meanwhile is taken again.
+  The step to the top row (`settleAnchor`) can also come in that gap. It
+  subtracts the correction the list still owes from the new anchor's offset,
+  so the size report that follows moves the viewport for the built row. Taken
+  without it, the new anchor absorbed the change and the chat jumped by it, up
+  to 1,167 px, shortly after a scroll up rested.
 - On touch layouts a correction during a scroll is applied as a transform on
   the content and written as one scroll offset 150 ms after the last scroll
   event; within two viewports of the start it is written at once. The start is

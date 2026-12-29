@@ -38,6 +38,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -290,6 +291,7 @@ export const dict = {
   ...usageStatsI18n.it,
   ...webSearchI18n.it,
   ...sessionWarmingI18n.it,
+  ...contextCompositionI18n.it,
   ...sessionCostI18n.it,
   ...connectionHeartbeatI18n.it,
   ...scheduledTaskProjectsI18n.it,
@@ -1562,14 +1564,9 @@ export const dict = {
   'contextSidebar.session.untitled': "Sessione senza titolo",
   'contextSidebar.empty.openSession': "Apri una sessione per ispezionare il contesto.",
   'contextSidebar.section.context': "Contesto",
-  'contextSidebar.section.lastAssistantMessage': "Ultimo messaggio dell'assistente",
   'contextSidebar.section.sessionTotals': "Totali della sessione",
   'contextSidebar.section.rawMessages': "Messaggi grezzi",
   'contextSidebar.context.percentUsed': "{percent}% utilizzato",
-  'contextSidebar.breakdown.user': "Utente",
-  'contextSidebar.breakdown.assistant': "Assistente",
-  'contextSidebar.breakdown.toolCalls': "Chiamate agli strumenti",
-  'contextSidebar.breakdown.other': "Sistema e strumenti",
   'contextSidebar.stats.messages': "Messaggi",
   'contextSidebar.stats.user': "Utente",
   'contextSidebar.stats.assistant': "Assistente",
@@ -2420,6 +2417,7 @@ export const dict = {
   'chat.toolPart.subagent.stop': "Ferma subagente",
   'chat.toolPart.subagent.stopFailed': "Impossibile fermare il subagente",
   'chat.toolPart.lspErrors': "Errori LSP",
+  'chat.toolPart.showAllLines': "Mostra tutte le {count} righe",
   'chat.toolPart.moreErrors': "+{count} altri errori",
   'chat.toolPart.moreRows': "+{count} altre righe",
   'chat.toolPart.error': "Errore:",
@@ -2794,11 +2792,7 @@ export const dict = {
   'numberInput.actions.decreaseAria': "Diminuisci il valore",
   'numberInput.actions.increaseAria': "Aumenta il valore",
   'goToLineDialog.field.linePlaceholderShort': "Riga",
-  'goToLineDialog.field.linePlaceholder': "Numero di riga",
   'goToLineDialog.actions.go': "Vai",
-  'goToLineDialog.helper.editorUnavailable': "Editor non disponibile.",
-  'goToLineDialog.helper.currentLineRange': "Riga corrente: {current}. Digita un numero di riga tra 1 e {max} per andarci.",
-  'goToLineDialog.helper.goToLine': "Vai alla riga {line}",
   'dialog.common.actions.close': "Chiudi",
   'session.newWorktree.trust.run': "Esegui",
   'session.newWorktree.trust.skip': "Salta",

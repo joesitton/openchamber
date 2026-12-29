@@ -41,7 +41,6 @@ const openedLinks: string[] = [];
 mock.module('./useOpenChatLink', () => ({ useOpenChatLink: () => (href: string) => { openedLinks.push(href); } }));
 let currentTheme = getDefaultTheme(false);
 mock.module('@/contexts/useThemeSystem', () => ({ useOptionalThemeSystem: () => ({ currentTheme }), useThemeSystem: () => ({ currentTheme }) }));
-mock.module('./message/FadeInOnReveal', () => ({ FadeInOnReveal: ({ children }: { children: React.ReactNode }) => children }));
 
 let Renderer: typeof import('./MarkdownRendererImpl');
 let I18nProvider: typeof import('@/lib/i18n')['I18nProvider'];
@@ -568,7 +567,7 @@ test('preserves prose ranges while chat streams and after settlement', async () 
     await act(() => root.render(React.createElement(I18nProvider, null,
       React.createElement(Renderer.MarkdownRenderer, {
         content: 'ETA 5~20s and 8~10 minutes. ~literal~ ~~Removed~~', isStreaming,
-        messageId: 'tilde-stream', isAnimated: false, enableFileReferences: false,
+        messageId: 'tilde-stream', enableFileReferences: false,
       }))));
     expect(host.textContent).toContain('ETA 5~20s and 8~10 minutes.');
     expect(Array.from(host.querySelectorAll('del')).map(node => node.textContent)).toEqual(['Removed']);
@@ -578,7 +577,7 @@ test('preserves prose ranges while chat streams and after settlement', async () 
 test('chooses static history and preserves the live block tree through settlement', async () => {
   const source = 'Stable prefix.\n\n```text\none\ntwo';
   const draw = async (content: string, isStreaming: boolean, messageId = 'message') => {
-    await act(() => root.render(React.createElement(I18nProvider, null, React.createElement(Renderer.MarkdownRenderer, { content, isStreaming, messageId, isAnimated: false, enableFileReferences: false }))));
+    await act(() => root.render(React.createElement(I18nProvider, null, React.createElement(Renderer.MarkdownRenderer, { content, isStreaming, messageId, enableFileReferences: false }))));
   };
   await draw('Finished history.\n\n![remote](https://example.com/history.png)', false, 'history');
   expect(host.querySelector('[data-oc-markdown-block]')).toBeNull();

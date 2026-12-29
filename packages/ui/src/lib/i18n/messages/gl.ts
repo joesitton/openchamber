@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -301,6 +302,7 @@ export const dict: LocaleDictionary = {
   ...usageStatsI18n.gl,
   ...webSearchI18n.gl,
   ...sessionWarmingI18n.gl,
+  ...contextCompositionI18n.gl,
   ...sessionCostI18n.gl,
   ...connectionHeartbeatI18n.gl,
   ...scheduledTaskProjectsI18n.gl,
@@ -1804,14 +1806,9 @@ export const dict: LocaleDictionary = {
   "contextSidebar.session.untitled": "Sesión sen título",
   "contextSidebar.empty.openSession": "Abrir unha sesión para inspeccionar o contexto.",
   "contextSidebar.section.context": "Contexto",
-  "contextSidebar.section.lastAssistantMessage": "Última mensaxe do asistente",
   "contextSidebar.section.sessionTotals": "Totais da sesión",
   "contextSidebar.section.rawMessages": "Mensaxes en bruto",
   "contextSidebar.context.percentUsed": "{percent}% usado",
-  "contextSidebar.breakdown.user": "Usuario",
-  "contextSidebar.breakdown.assistant": "Asistente",
-  "contextSidebar.breakdown.toolCalls": "Chamadas a ferramentas",
-  "contextSidebar.breakdown.other": "Sistema e ferramentas",
   "contextSidebar.stats.messages": "Mensaxes",
   "contextSidebar.stats.user": "Usuario",
   "contextSidebar.stats.assistant": "Asistente",
@@ -2704,6 +2701,7 @@ export const dict: LocaleDictionary = {
   "chat.toolPart.background.stoppedLabel": "detido",
   "chat.toolPart.background.stoppedNotice": "Detívolo ti. Indicóuselle ao axente que foi unha detención túa, non un fallo.",
   "chat.toolPart.lspErrors": "Erros LSP",
+  "chat.toolPart.showAllLines": "Amosar as {count} liñas",
   "chat.toolPart.moreErrors": "+{count} erros máis",
   "chat.toolPart.moreRows": "+{count} filas máis",
   "chat.toolPart.error": "Erro:",
@@ -3077,11 +3075,7 @@ export const dict: LocaleDictionary = {
   "numberInput.actions.decreaseAria": "Reducir o valor",
   "numberInput.actions.increaseAria": "Aumentar o valor",
   "goToLineDialog.field.linePlaceholderShort": "Liña",
-  "goToLineDialog.field.linePlaceholder": "Número de liña",
   "goToLineDialog.actions.go": "Ir",
-  "goToLineDialog.helper.editorUnavailable": "Editor non dispoñible.",
-  "goToLineDialog.helper.currentLineRange": "Liña actual: {current}. Escribe un número de liña entre 1 e {max} para navegar.",
-  "goToLineDialog.helper.goToLine": "Ir á liña {line}",
   "dialog.common.actions.close": "Pechar",
   "session.newWorktree.trust.run": "Executar",
   "session.newWorktree.trust.skip": "Omitir",

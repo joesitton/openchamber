@@ -38,13 +38,13 @@ dock and the strip returns once it is answered (`btwHoldsDock`).
 The frame also owns the header row through its `header` and `compact` props;
 callers supply controls and content, not their own header padding.
 
-`GlassPopupMotion` gives the frame and the autocomplete pickers one enter and exit motion, mostly a fade with a short
+`GlassPopupMotion` gives the frame its enter and exit motion, mostly a fade with a short
 rise from below and no scale (from the wrapper's corner, scaling read as a
-diagonal slide): the wrapper moves, the glass surface fades. Autocomplete
-lists take the `brief` pace (90ms in, 60ms out), since they come and go with
-typing; panels keep the standard 140/100ms. Text-field lists
-(`components/inline-picker/`) play the same motion as a CSS animation on the
-list itself, since they are fixed-position. The fade stays on the glass element itself, since an ancestor
+diagonal slide): the wrapper moves, the glass surface fades, 140ms in and
+100ms out. The composer's autocomplete lists open and close at once, since
+they come and go with typing. Text-field lists (`components/inline-picker/`)
+fade in with a short rise over 90ms, as a CSS animation on the list itself,
+since they are fixed-position. The panel's fade stays on the glass element itself, since an ancestor
 with opacity below 1 is a backdrop root and the blur would go flat mid-fade.
 Exit needs `AnimatePresence` around the conditional popup, so each dock keys
 its panel there (BTW keys each stage, forms key the draft's identity: runtime,

@@ -29,7 +29,7 @@ const REVIEW_DECISION_KEYS = {
     review_required: 'references.picker.preview.review.required',
 } as const;
 
-const REVIEW_ACTIONS_CLASS = 'inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground';
+const REVIEW_ACTIONS_CLASS = 'inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground oc-control-press oc-press-fade hover:text-foreground';
 
 const DismissReviewDialog: React.FC<{
     review: RepositoryReferenceReview;

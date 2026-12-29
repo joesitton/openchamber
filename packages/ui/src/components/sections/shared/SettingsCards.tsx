@@ -134,7 +134,7 @@ export const SettingsCard: React.FC<SettingsCardProps> = ({ icon, title, subtitl
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-fine:hidden"
+                  className="size-7 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 data-[state=open]:opacity-100 pointer-fine:hidden"
                   aria-label={actionsLabel}
                   title={actionsLabel}
                 >

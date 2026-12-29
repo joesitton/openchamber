@@ -45,7 +45,8 @@ const pureRenamePatch = (from: string, to: string) =>
   `diff --git a/${from} b/${to}\nsimilarity index 100%\nrename from ${from}\nrename to ${to}\n`;
 
 test('mobile comparisons drill into files, retry, resume, change source, and yield to external working diffs', async () => {
-  const dom = new Window({ url: 'http://localhost' });
+  // A closed sheet stays in the page while it slides away; reduced motion removes it at once.
+  const dom = new Window({ url: 'http://localhost', settings: { device: { prefersReducedMotion: 'reduce' } } });
   dom.happyDOM.setWindowSize({ width: 390, height: 844 });
   const originals = new Map<string, PropertyDescriptor | undefined>();
   const globals = {

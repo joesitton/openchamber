@@ -165,6 +165,50 @@ describe('buildTimelineRows', () => {
         expect(reads).toBeGreaterThan(0);
     });
 
+    describe('edits of a turn watched while it ran', () => {
+        const editPart = (id: string): ToolPart => ({
+            type: 'tool', tool: 'edit', id, callID: id, sessionID: 'session', messageID: 'step',
+            state: { status: 'completed', input: { path: '/project/a.ts' }, output: '', metadata: {}, time: { start: 1, end: 2 } },
+        });
+        const edits = (count: number) => Array.from({ length: count }, (_, index) => assistant(`edit-${index}`, [editPart(`edit-${index}`)], 'tool-calls'));
+        const explored = assistant('explored', Array.from({ length: 7 }, (_, index) => ({ ...readPart, id: `read-${index}`, callID: `read-${index}` })), 'tool-calls');
+        const answer = assistant('answer', [textPart('final', 'Done')], 'stop');
+        const watched: TimelineRowsOptions = { ...summary, openEditTurns: new Set(['user']) };
+        const editKeys = (count: number) => Array.from({ length: count }, (_, index) => `step:edit-${index}`);
+        const keysOf = (messages: ChatMessageEntry[], options: TimelineRowsOptions) => buildTimelineRows([turnEntry(messages)], options, []).map((row) => row.key);
+
+        test('a running group shows every edit, not only its latest seven', () => {
+            const rows = buildTimelineRows([turnEntry(edits(9))], { ...watched, working: true }, []);
+            expect(rows.map((row) => row.key).filter((key) => key.startsWith('step:'))).toEqual(editKeys(9));
+            expect(rows.filter((row) => row.kind === 'turn-message').every((row) => row.kind === 'turn-message' && row.openEdits === true)).toBe(true);
+        });
+
+        test('Show less still returns a running group to its latest seven', () => {
+            const rows = buildTimelineRows([turnEntry(edits(9))], { ...watched, working: true, expandedTurns: new Map([[groupAllKey('group:edit-0'), false]]) }, []);
+            expect(rows.map((row) => row.key).filter((key) => key.startsWith('step:'))).toEqual(editKeys(9).slice(2));
+        });
+
+        test('the edits stay above the answer while the other steps fold', () => {
+            const messages = [explored, assistant('note', [textPart('said', 'Now the edits')], 'tool-calls'), ...edits(3), answer];
+            expect(keysOf(messages, watched)).toEqual(['turn:user', 'fold:user', 'group:edit-0', ...editKeys(3), 'step:answer']);
+            expect(keysOf(messages, summary)).toEqual(['turn:user', 'fold:user', 'step:answer']);
+        });
+
+        test('closing the turn or its edit group hides them', () => {
+            const messages = [explored, ...edits(3), answer];
+            expect(keysOf(messages, { ...watched, expandedTurns: new Map([['user', false]]) })).toEqual(['turn:user', 'fold:user', 'step:answer']);
+            expect(keysOf(messages, { ...watched, expandedTurns: new Map([['group:edit-0', false]]) })).toEqual(['turn:user', 'fold:user', 'group:edit-0', 'step:answer']);
+        });
+
+        test('a finished turn is built again when its edits start or stop showing', () => {
+            const entry = turnEntry([explored, ...edits(3), answer], false);
+            const first = buildTimelineRows([entry], summary, []);
+            const open = buildTimelineRows([entry], watched, first);
+            expect(open.length).toBeGreaterThan(first.length);
+            expect(buildTimelineRows([entry], summary, open).map((row) => row.key)).toEqual(first.map((row) => row.key));
+        });
+    });
+
     test('keeps the row objects that did not change', () => {
         const entry = turnEntry([assistant('answer', [textPart('final', 'Done')], 'stop')]);
         const first = buildTimelineRows([entry], summary, []);

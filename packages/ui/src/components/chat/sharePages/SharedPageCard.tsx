@@ -187,7 +187,7 @@ function PlanPreview({ steps }: { steps: SharePlanStep[] }) {
               <details className="group min-w-0">
                 <summary className="group/summary flex min-w-0 cursor-pointer list-none items-center gap-2 rounded-sm [&::-webkit-details-marker]:hidden">
                   {line}
-                  <Icon name="arrow-down-s" className="size-3.5 shrink-0 text-muted-foreground transition-[color,transform] group-open:rotate-180 group-hover/summary:text-foreground motion-reduce:transition-none" />
+                  <Icon name="arrow-down-s" className="size-3.5 shrink-0 text-muted-foreground oc-chevron-turn group-open:rotate-180 group-hover/summary:text-foreground" />
                 </summary>
                 <p dir="auto" className="ms-5 mt-0.5 line-clamp-6 whitespace-pre-wrap text-muted-foreground oc-ui-start-align">{step.detail}</p>
               </details>

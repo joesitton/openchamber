@@ -375,7 +375,7 @@ const MobileFilesSurfaceForRoot: React.FC<MobileFilesSurfaceProps & { root: stri
   );
 };
 
-const FILES_ACTION_CLASS = '-my-1 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground touch-manipulation transition-colors hover:text-foreground active:text-foreground focus:outline-none disabled:opacity-50';
+const FILES_ACTION_CLASS = '-my-1 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground touch-manipulation oc-control-press oc-press-fade hover:text-foreground active:text-foreground focus:outline-none disabled:opacity-50';
 
 type MobileFileActions = { root: string; entries: GuestActionEntry[] };
 

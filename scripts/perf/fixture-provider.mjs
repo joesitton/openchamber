@@ -76,6 +76,11 @@ const FIXTURE_AGENT_PARALLEL = [{ calls: 100, parallel: 5 }]
 // The seeding rate grows agentic history quickly (`profile:session --grow`).
 const FIXTURE_AGENT_RATES = [300, FIXTURE_SEED_RATE]
 const FIXTURE_MOTION_WAITS_MS = [900, 2500]
+// Dozens of edits in a row, at reading speed and at seeding speed. A step with no
+// text skips the wait, so it would only delay the answer: the edits run back to back.
+// In a `longline` turn the large edit is one line of 300 KB, as in minified code:
+// past the 256 KB up to which the diff renderer, which cuts long lines, is used.
+const FIXTURE_EDITS = ["edits-40-wait0ms-300cps", "edits-40-wait0ms-20000cps", "edits-40-longline-wait0ms-300cps"]
 const FIXTURE_RHYTHMS = ["even", "recorded", "opening", "paragraphs"]
 const THINK_ANSWER = "Done."
 const CHUNK_CHARACTERS = 4
@@ -99,6 +104,40 @@ export const agentReadFileContent = (name) => Array.from({ length: AGENT_READ_FI
   `  return { ownerId: entry.ownerId, revision: entry.revision + ${index}, source: "${name}" }`,
   "}",
 ].join("\n")).join("\n")
+
+// What an `edits-*` model changes. The turn's first call writes the whole file,
+// so every turn finds the text its edits replace, however often it runs.
+const EDIT_FILE = "perf-edit/owners.ts"
+const EDIT_FUNCTIONS = 60
+const EDIT_LARGE_LINES = 1800
+const EDIT_LARGE_MARKER = "// The generated owner table goes here."
+const editReturnLine = (index) => `  return { ownerId: entry.ownerId, revision: entry.revision + ${index}, source: "${EDIT_FILE}" }`
+const EDIT_FILE_CONTENT = `${agentReadFileContent(EDIT_FILE).split("\n").slice(0, EDIT_FUNCTIONS * 6).join("\n")}\n${EDIT_LARGE_MARKER}\n`
+
+const EDIT_LONG_LINE = `export const owners = [${Array.from({ length: 8000 }, (_, index) => `{id:"owner-${index}",depth:${index % 7},label:"Owner"}`).join(",")}]`.slice(0, 300_000)
+
+/** Call `call` of an `edits-*` turn: the write, small edits, and a large one in the middle. */
+const editCall = (call, total, longLine) => {
+  if (call === 0) return { name: "write", arguments: { path: EDIT_FILE, content: EDIT_FILE_CONTENT } }
+  if (call === Math.floor(total / 2)) {
+    const table = Array.from({ length: EDIT_LARGE_LINES }, (_, index) => `export const owner${index} = { id: "owner-${index}", depth: ${index % 7}, label: "Owner ${index}" }`)
+    return { name: "edit", arguments: { path: EDIT_FILE, oldString: EDIT_LARGE_MARKER, newString: longLine ? EDIT_LONG_LINE : table.join("\n") } }
+  }
+  const line = editReturnLine(call)
+  return {
+    name: "edit",
+    arguments: {
+      path: EDIT_FILE,
+      oldString: line,
+      newString: [
+        `  if (entry.revision < ${call}) return undefined`,
+        `  const label = "owner-" + entry.ownerId + ":${call}"`,
+        "  ownerLabels.set(key, label)",
+        line.replace(" }", ", label }"),
+      ].join("\n"),
+    },
+  }
+}
 
 const MOTION_SHELL = (step) => ({ name: "shell", arguments: { command: `seq 1 ${40 * step}`, description: `Print ${40 * step} lines` } })
 const MOTION_READ = (index) => ({ name: "read", arguments: { path: AGENT_READ_FILES[index % AGENT_READ_FILES.length] } })
@@ -524,6 +563,8 @@ const parseModel = (model) => {
       parallel: Math.max(1, Number(agent[3] ?? 1)),
     }
   }
+  const edits = /edits-(\d+)(-longline)?-wait(\d+)ms-(\d+)cps/.exec(String(model ?? ""))
+  if (edits) return { delayMs: Number(edits[3]), charactersPerSecond: Math.max(1, Number(edits[4])), document: MOTION_ANSWER, toolSteps: 0, edits: Math.min(EDIT_FUNCTIONS, Number(edits[1])), longLine: edits[2] !== undefined }
   const motion = /motion-wait(\d+)ms-(\d+)cps/.exec(String(model ?? ""))
   if (motion) return { delayMs: Number(motion[1]), charactersPerSecond: Math.max(1, Number(motion[2])), document: MOTION_ANSWER, toolSteps: 0, motion: true }
   const rhythm = /rhythm-(even|recorded|opening|paragraphs)/.exec(String(model ?? ""))
@@ -552,7 +593,7 @@ const planResponse = (model, body) => {
   const messages = Array.isArray(body.messages) ? body.messages : []
   const scripted = planScriptedResponse(messages)
   if (scripted) return { delayMs: 0, charactersPerSecond: FIXTURE_SEED_RATE, ...scripted }
-  const { delayMs, charactersPerSecond, document, toolSteps, reads, parallel = 1, motion, pieces, kind } = parseModel(model)
+  const { delayMs, charactersPerSecond, document, toolSteps, reads, parallel = 1, motion, edits = 0, longLine = false, pieces, kind } = parseModel(model)
   const lastPrompt = messages.findLastIndex((message) => message?.role === "user")
   const toolResults = messages.slice(lastPrompt + 1).filter((message) => message?.role === "tool").length
   if (motion) {
@@ -566,6 +607,10 @@ const planResponse = (model, body) => {
     }
     return { delayMs, charactersPerSecond, text: document, toolCalls: [], kind: "answer" }
   }
+  if (toolResults < edits) {
+    return { delayMs, charactersPerSecond, text: "", toolCalls: [{ id: `call_edit_${lastPrompt}_${toolResults}`, ...editCall(toolResults, edits, longLine) }], kind: "edit" }
+  }
+  if (edits > 0) return { delayMs, charactersPerSecond, text: document, toolCalls: [], kind: "answer" }
   const loadAgent = planLoadAgent(model, messages, lastPrompt, toolResults)
   if (loadAgent) return loadAgent
   if (toolSteps > 0 && toolResults < toolSteps) {
@@ -753,6 +798,7 @@ export const fixtureProviderConfig = (port) => ({
         ...["stream", "code", "unicode", "showcase"].map((kind) => [`${kind}-${FIXTURE_SEED_RATE}cps`, { name: `Fixture ${kind}, seeding speed` }]),
         ...FIXTURE_THINK_SECONDS.map((seconds) => [`think-${seconds}s`, { name: `Fixture silence, ${seconds}s` }]),
         ...FIXTURE_MOTION_WAITS_MS.map((ms) => [`motion-wait${ms}ms-300cps`, { name: "Fixture chat motion, one kind of change per step", tool_call: true }]),
+        ...FIXTURE_EDITS.map((name) => [name, { name: `Fixture agent that edits one file, one edit of ${name.includes("longline") ? "one 300 KB line" : "1,800 lines"}`, tool_call: true }]),
         ...FIXTURE_RHYTHMS.map((rhythm) => [`rhythm-${rhythm}`, { name: `Fixture reply, ${rhythm} pieces` }]),
         ["wait-for-stop", { name: "Fixture waits until stopped" }],
         ...FIXTURE_AGENT_STEPS.flatMap((steps) => FIXTURE_AGENT_RATES.flatMap((rate) => [

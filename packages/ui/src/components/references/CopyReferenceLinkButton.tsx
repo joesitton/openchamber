@@ -23,7 +23,7 @@ export const CopyReferenceLinkButton: React.FC<{ url: string; className?: string
                 <TooltipTrigger asChild>
                     <button
                         type="button"
-                        className={cn('inline-flex size-6 shrink-0 items-center justify-center rounded-md hover:text-foreground', REFERENCE_META_TEXT, className)}
+                        className={cn('oc-control-press oc-press-ease inline-flex size-6 shrink-0 items-center justify-center rounded-md hover:text-foreground', REFERENCE_META_TEXT, className)}
                         aria-label={t('references.link.copy')}
                         onClick={() => void copyLink()}
                     >

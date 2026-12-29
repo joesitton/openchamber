@@ -6,6 +6,7 @@ import { refTintStyle } from '@/lib/source-control/prVisualState';
 import { cn } from '@/lib/utils';
 import { GuestRowMarkLines } from './GuestRowMarks';
 import { SidebarRefLinks } from './SidebarRefLinks';
+import { RowMarkLabels } from './rowMarkLabels';
 import type { SessionRefLine } from './useSessionRefLines';
 import { MachineIcon } from '@/components/icon/MachineIcon';
 import type { RowPlace } from '../types';
@@ -15,6 +16,7 @@ type SessionRowTooltipBodyProps = {
   sessionTitle: string;
   updatedLabel: string;
   compactUpdatedLabel: string;
+  marks: React.ReactNode;
   projectLabel: string | null;
   project: TimelineRowProject | null;
   branchLabel: string | null;
@@ -32,6 +34,7 @@ export function SessionRowTooltipBody({
   sessionTitle,
   updatedLabel,
   compactUpdatedLabel,
+  marks,
   projectLabel,
   project,
   branchLabel,
@@ -51,6 +54,9 @@ export function SessionRowTooltipBody({
         <span dir="auto" className="oc-ui-start-align min-w-0 truncate font-medium text-foreground">{sessionTitle}</span>
         <span className="flex-shrink-0 text-muted-foreground" title={updatedLabel}>{compactUpdatedLabel}</span>
       </div>
+      <RowMarkLabels.Provider value="text">
+        <div data-row-card-marks="" className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-muted-foreground empty:hidden">{marks}</div>
+      </RowMarkLabels.Provider>
       {projectLabel ? (
         <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
           {project

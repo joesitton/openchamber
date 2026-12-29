@@ -713,7 +713,7 @@ const SkillsInstalledPage: React.FC = () => {
                       {!isReadOnlySkill && (
                         <Button size="icon"
                           variant="destructive"
-                          className="size-5 flex-shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity"
+                          className="size-5 flex-shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDeleteFile(file.path);

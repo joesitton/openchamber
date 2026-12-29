@@ -38,6 +38,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -227,6 +228,7 @@ export const dict = {
   ...usageStatsI18n.tr,
   ...webSearchI18n.tr,
   ...sessionWarmingI18n.tr,
+  ...contextCompositionI18n.tr,
   ...sessionCostI18n.tr,
   ...connectionHeartbeatI18n.tr,
   ...scheduledTaskProjectsI18n.tr,
@@ -1687,14 +1689,9 @@ export const dict = {
   'contextSidebar.session.untitled': 'Adsız Session',
   'contextSidebar.empty.openSession': 'Bağlamı incelemek için bir session açın.',
   'contextSidebar.section.context': 'Bağlam',
-  'contextSidebar.section.lastAssistantMessage': 'Son Asistan Mesajı',
   'contextSidebar.section.sessionTotals': 'Session Toplamları',
   'contextSidebar.section.rawMessages': 'Ham Mesajlar',
   'contextSidebar.context.percentUsed': '%{percent} kullanıldı',
-  'contextSidebar.breakdown.user': 'Kullanıcı',
-  'contextSidebar.breakdown.assistant': 'Asistan',
-  'contextSidebar.breakdown.toolCalls': 'Araç Çağrıları',
-  'contextSidebar.breakdown.other': 'Sistem ve araçlar',
   'contextSidebar.stats.messages': 'Mesajlar',
   'contextSidebar.stats.user': 'Kullanıcı',
   'contextSidebar.stats.assistant': 'Asistan',
@@ -2553,6 +2550,7 @@ export const dict = {
   'chat.toolPart.background.stoppedLabel': 'durduruldu',
   'chat.toolPart.background.stoppedNotice': 'Sen durdurdun. Ajana bunun bir hata değil, senin durdurman olduğu bildirildi.',
   'chat.toolPart.lspErrors': 'LSP hataları',
+  'chat.toolPart.showAllLines': '{count} satırın tümünü göster',
   'chat.toolPart.moreErrors': '+{count} hata daha',
   'chat.toolPart.moreRows': '+{count} satır daha',
   'chat.toolPart.error': 'Hata:',
@@ -2911,11 +2909,7 @@ export const dict = {
   'numberInput.actions.decreaseAria': 'Değeri azalt',
   'numberInput.actions.increaseAria': 'Değeri artır',
   'goToLineDialog.field.linePlaceholderShort': 'Satır',
-  'goToLineDialog.field.linePlaceholder': 'Satır numarası',
   'goToLineDialog.actions.go': 'Git',
-  'goToLineDialog.helper.editorUnavailable': 'Düzenleyici kullanılamıyor.',
-  'goToLineDialog.helper.currentLineRange': 'Geçerli satır: {current}. Gitmek için 1 ile {max} arasında bir satır numarası yazın.',
-  'goToLineDialog.helper.goToLine': '{line}. satıra git',
   'dialog.common.actions.close': 'Kapat',
   'session.newWorktree.trust.run': 'Çalıştır',
   'session.newWorktree.trust.skip': 'Atla',

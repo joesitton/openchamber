@@ -14,7 +14,7 @@ interface SessionTabsStore {
   ensureTab: (sessionId: string, slotIds?: readonly string[]) => void;
   pinTab: (sessionId: string) => void;
   closeTab: (sessionId: string) => void;
-  closeOtherTabs: (sessionId: string) => void;
+  closeOtherTabs: (sessionId: string, among?: readonly string[]) => void;
   reorderTabs: (activeId: string, overId: string) => void;
   removeTabs: (sessionIds: readonly string[], runtimeKey?: string) => void;
   followSessionMove: (sessionId: string, scope: string, scopePrefix: string, seed: () => readonly string[] | null) => void;
@@ -109,11 +109,13 @@ export const useSessionTabsStore = create<SessionTabsStore>()(
           });
         },
 
-        closeOtherTabs: (sessionId) => {
+        closeOtherTabs: (sessionId, among) => {
           const { tabIds, previewTabId } = get();
           if (!tabIds.includes(sessionId)) return;
-          if (tabIds.length === 1) return;
-          set({ tabIds: [sessionId], previewTabId: previewTabId === sessionId ? sessionId : null });
+          const closing = new Set(among ?? tabIds);
+          const next = tabIds.filter((id) => id === sessionId || !closing.has(id));
+          if (next.length === tabIds.length) return;
+          set({ tabIds: next, previewTabId: previewTabId && next.includes(previewTabId) ? previewTabId : null });
         },
 
         reorderTabs: (activeId, overId) => {

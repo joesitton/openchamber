@@ -121,6 +121,9 @@ test(`a child displayed in A opens ${kind} with owner ${ownerProjectId} through 
     }
     const chip = host.querySelector<HTMLButtonElement>('button[aria-label="#42"]');
     expect(chip).not.toBeNull();
+    // The row's card lists the same links, so the badge opens no second popup.
+    expect(chip?.hasAttribute('data-base-ui-tooltip-trigger')).toBe(false);
+    expect(host.querySelectorAll('[data-session-row-main] [data-base-ui-tooltip-trigger]')).toHaveLength(0);
     await act(async () => chip?.click());
     expect(opened).toEqual([{ url: refUrl, directory }]);
   } finally {

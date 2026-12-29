@@ -64,6 +64,26 @@ test('a patch across many files grows with the rows of files it lists', () => {
     expect(many).toBeGreaterThan(one + 80);
 });
 
+test('an edit that opens by itself counts its shown lines, up to the cap', () => {
+    const edited = (id: string, additions: number) => tool(id, 'edit', { files: [{ file: 'a.ts', additions, deletions: 0 }] });
+    const row = messageRow(rowsOf([
+        assistant('step', [edited('small', 4)]),
+        assistant('large', [edited('big', 1800)]),
+        assistant('answer', [text('done', 'Done.')]),
+    ]), 'step');
+    const large = messageRow(rowsOf([
+        assistant('large', [edited('big', 1800)]),
+        assistant('answer', [text('done', 'Done.')]),
+    ]), 'large');
+    if (row.kind !== 'turn-message' || large.kind !== 'turn-message') throw new Error('Expected message rows');
+    const closed = estimateTimelineRowSize(row, metrics)!;
+    const open = estimateTimelineRowSize({ ...row, openEdits: true }, metrics)!;
+    const openLarge = estimateTimelineRowSize({ ...large, openEdits: true }, metrics)!;
+    expect(open).toBeGreaterThan(closed + 100);
+    expect(openLarge).toBeGreaterThan(open);
+    expect(openLarge).toBeLessThan(700);
+});
+
 test('text grows with its length at the column width', () => {
     const short = estimateTimelineRowSize(messageRow(rowsOf([assistant('a', [tool('t', 'shell')]), assistant('b', [text('x', 'Short.')])]), 'b'), metrics)!;
     const long = estimateTimelineRowSize(messageRow(rowsOf([assistant('a', [tool('t', 'shell')]), assistant('b', [text('x', 'Word '.repeat(400))])]), 'b'), metrics)!;

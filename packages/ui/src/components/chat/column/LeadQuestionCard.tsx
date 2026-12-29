@@ -95,7 +95,7 @@ export const LeadQuestionCard: React.FC<{
             {title}
             <Icon
               name="arrow-down-s"
-              className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover/title:text-foreground', detailsOpen && 'rotate-180')}
+              className={cn('size-4 shrink-0 text-muted-foreground oc-chevron-turn group-hover/title:text-foreground', detailsOpen && 'rotate-180')}
             />
           </button>
         ) : <div className="flex min-w-0">{title}</div>}

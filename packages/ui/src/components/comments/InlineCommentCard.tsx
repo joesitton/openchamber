@@ -16,7 +16,7 @@ interface InlineCommentCardProps {
   forAgent?: boolean;
 }
 
-const HEADER_ACTION_CLASS = 'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[calc(5px*var(--oc-corners,1))] text-muted-foreground transition-colors hover:text-foreground';
+const HEADER_ACTION_CLASS = 'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[calc(5px*var(--oc-corners,1))] text-muted-foreground oc-control-press oc-press-fade hover:text-foreground';
 
 export function InlineCommentCard({
   draft,
@@ -98,7 +98,7 @@ export function InlineCommentCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="mt-1 h-6 w-full justify-start px-0 text-xs text-muted-foreground hover:text-foreground"
+                className="oc-control-still mt-1 h-6 w-full justify-start px-0 text-xs text-muted-foreground hover:text-foreground"
               >
                 {isOpen ? (
                   <>

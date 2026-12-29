@@ -164,6 +164,29 @@ export const SessionSidebarComputerHeading: React.FC<{
   </button>
 );
 
+export const SessionSidebarSessionsHeading: React.FC = () => {
+  const { t } = useI18n();
+  return <div className="-ms-2.5 -me-2 truncate py-1 ps-4 pe-3.5 typography-ui-label font-medium text-muted-foreground">
+    {t('sessions.sidebar.sections.template.recent')}
+  </div>;
+};
+
+export const SessionSidebarFoldersHeading: React.FC<{ onNewFolder: () => void }> = ({ onNewFolder }) => {
+  const { t } = useI18n();
+  const label = t('sessions.sidebar.folders.newFolderTitle');
+  return <div className="relative -ms-2.5 -me-2 truncate py-1 ps-4 pe-10 typography-ui-label font-medium text-muted-foreground">
+    {t('sessions.sidebar.folders.heading')}
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" onClick={onNewFolder} aria-label={label} className="absolute inset-e-0.5 top-1/2 z-10 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none">
+          <Icon name="add" className="h-4 w-4" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
+  </div>;
+};
+
 export const SessionSidebarDateHeading: React.FC<{
   day: TimelineDay | null;
   inset: string | number;

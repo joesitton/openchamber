@@ -356,8 +356,8 @@ export function InlineCommentInput({
                   tabIndex={hasText ? 0 : -1}
                   aria-hidden={!hasText}
                   className={cn(
-                    'shrink-0 text-muted-foreground transition-[opacity,transform,color,background-color] duration-150',
-                    hasText ? 'scale-100 opacity-100' : 'pointer-events-none scale-90 opacity-0',
+                    'shrink-0 text-muted-foreground',
+                    hasText ? 'scale-100 opacity-100' : 'pointer-events-none motion-safe:scale-90 opacity-0',
                     isMobile ? 'size-8' : 'size-7',
                   )}
                   aria-label={t('inlineComment.actions.cancel')}

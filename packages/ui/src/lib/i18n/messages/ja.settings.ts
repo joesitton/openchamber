@@ -2431,6 +2431,8 @@ export const settingsDict = {
   'settings.openchamber.visual.field.keepEarlierRepliesInfo': '新しいバックグラウンド更新に置き換えられた返信を、1 行に折りたたまず全文のまま表示します。',
   'settings.openchamber.visual.field.keepStepNotes': 'ステップ間のテキストを残す',
   'settings.openchamber.visual.field.keepStepNotesInfo': 'エージェントがステップの合間に書いた内容を、作業中も回答後も表示します。コマンドと思考は引き続き折りたたまれます。',
+  'settings.openchamber.visual.field.openEditsWhileWorking': 'エージェントの作業中に編集内容を開く',
+  'settings.openchamber.visual.field.openEditsWhileWorkingInfo': 'エージェントが編集するたびにその内容が開き、開いたままになります。長い編集は最初の 20 行を表示します。',
   'settings.openchamber.visual.field.expandAllSteps': 'すべてのステップを開いたままにする',
   'settings.openchamber.visual.field.expandAllStepsInfo': '各ターンのステップをすべて開いた状態で表示します。ターンの見出しを Alt クリックすると、そのターンだけ同じようになります。',
   'settings.openchamber.visual.field.showTurnChangedFiles': '完了したターンの変更ファイルを表示',

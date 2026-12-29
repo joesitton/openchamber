@@ -4,16 +4,22 @@ import { nodeIdOfLocation } from '@/lib/locations/location';
 import { useNodesStore } from '@/lib/locations/nodes-store';
 import { updateDesktopSettings } from '@/lib/persistence';
 import { getRuntimeKey } from '@/lib/runtime-switch';
-import { ATTENTION_FOCUS_SECTION_ID } from '@/lib/sidebarSections';
+import { ACTIVE_NEEDS_SECTION_ID, ACTIVE_RUNNING_SECTION_ID, ATTENTION_FOCUS_SECTION_ID } from '@/lib/sidebarSections';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { getDeferredSafeStorage } from '@/stores/utils/safeStorage';
 import { z } from 'zod';
 import { machineSidebarsOf } from '../list/machineProjects';
-import { PROJECTS_CAPTION_COLLAPSE_KEY, SIDEBAR_ACTIVITY_KEYS, sidebarSectionActivityKey } from '../sessionSidebarRowModel';
+import { PROJECTS_CAPTION_COLLAPSE_KEY, QUIET_PROJECTS_KEY, SIDEBAR_ACTIVITY_KEYS, sidebarSectionActivityKey } from '../sessionSidebarRowModel';
 import { isSplitByComputer, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
-import { useSidebarSectionsUiStore } from '../sections/sectionActions';
+import { useSidebarSectionsUiStore, type SidebarFocusFilter } from '../sections/sectionActions';
 
-const ATTENTION_FOCUS_ACTIVITY_KEY = sidebarSectionActivityKey(ATTENTION_FOCUS_SECTION_ID);
+const FOCUS_ACTIVITY_KEYS = {
+  attention: [sidebarSectionActivityKey(ATTENTION_FOCUS_SECTION_ID)],
+  active: [sidebarSectionActivityKey(ACTIVE_NEEDS_SECTION_ID), sidebarSectionActivityKey(ACTIVE_RUNNING_SECTION_ID)],
+  pinned: ['pinned'],
+  chats: ['chats'],
+} as const satisfies Record<SidebarFocusFilter, readonly string[]>;
+const UNSAVED_ACTIVITY_KEYS: readonly string[] = [...FOCUS_ACTIVITY_KEYS.attention, ...FOCUS_ACTIVITY_KEYS.active];
 
 const PROJECT_COLLAPSE_STORAGE_KEY = 'oc.sessions.projectCollapse';
 const PENDING_PROJECT_COLLAPSE_STORAGE_KEY = 'oc.sessions.projectCollapse.pending';
@@ -103,12 +109,13 @@ export const useSessionProjectViewState = ({
   const [workExpansion, setWorkExpansion] = React.useState<WorkExpansion>(() => (
     parseWorkExpansion(safeStorage.getItem(WORK_EXPAND_STORAGE_KEY))
   ));
-  const attentionFocus = useSidebarSectionsUiStore((state) => state.focus);
-  const [expandedForFocus, setExpandedForFocus] = React.useState(attentionFocus);
-  if (attentionFocus !== expandedForFocus) {
-    setExpandedForFocus(attentionFocus);
-    if (attentionFocus && collapsedActivities.has(ATTENTION_FOCUS_ACTIVITY_KEY)) {
-      setCollapsedActivities(new Set([...collapsedActivities].filter((key) => key !== ATTENTION_FOCUS_ACTIVITY_KEY)));
+  const focus = useSidebarSectionsUiStore((state) => state.focus);
+  const [expandedForFocus, setExpandedForFocus] = React.useState(focus);
+  if (focus !== expandedForFocus) {
+    setExpandedForFocus(focus);
+    const opened: readonly string[] = focus ? FOCUS_ACTIVITY_KEYS[focus.filter] : [];
+    if (opened.some((key) => collapsedActivities.has(key))) {
+      setCollapsedActivities(new Set([...collapsedActivities].filter((key) => !opened.includes(key))));
     }
   }
   const workExpansionDirty = React.useRef(false);
@@ -189,7 +196,7 @@ export const useSessionProjectViewState = ({
   React.useEffect(() => {
     if (!activityCollapseDirty.current) return;
     try {
-      safeStorage.setItem(ACTIVITY_COLLAPSE_STORAGE_KEY, JSON.stringify(Array.from(collapsedActivities).filter((key) => key !== ATTENTION_FOCUS_ACTIVITY_KEY)));
+      safeStorage.setItem(ACTIVITY_COLLAPSE_STORAGE_KEY, JSON.stringify(Array.from(collapsedActivities).filter((key) => !UNSAVED_ACTIVITY_KEYS.includes(key))));
     } catch {
       // ignored
     }
@@ -215,7 +222,7 @@ export const useSessionProjectViewState = ({
       sections.flatMap((entry) => ((entry.kind === 'custom' ? entry.grouping === 'time' : entry.id === 'chats' || entry.id === 'pinned' || entry.id === 'work')
         ? [sidebarSectionActivityKey(`${nodeId}/${entry.id}`)] : []))
     ));
-    setCollapsedActivities((current) => new Set([...current, ...SIDEBAR_ACTIVITY_KEYS, ...customZoneKeys, ...machineZoneKeys]));
+    setCollapsedActivities((current) => new Set([...[...current].filter((key) => key !== QUIET_PROJECTS_KEY), ...SIDEBAR_ACTIVITY_KEYS, ...customZoneKeys, ...machineZoneKeys]));
     rememberChoiceWhileAwaiting(() => ({ bulk: true, byProject: new Map() }));
     commitCollapsedProjects(new Set(projects.map((project) => project.id)));
   }, [commitCollapsedProjects, projects, rememberChoiceWhileAwaiting]);

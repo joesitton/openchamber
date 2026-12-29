@@ -3,7 +3,7 @@ import { useI18n } from '@/lib/i18n';
 import { useMachines } from '@/hooks/useMachines';
 import type { NodeMark } from '@/lib/locations/nodes-store';
 
-const ROW_CLASS = 'flex min-h-9 min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-[var(--interactive-hover)] focus-visible:bg-[var(--interactive-hover)] focus-visible:outline-none disabled:pointer-events-none disabled:opacity-60';
+const ROW_CLASS = 'oc-row-reach-0.5 flex min-h-9 min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start hover:bg-[var(--interactive-hover)] focus-visible:bg-[var(--interactive-hover)] focus-visible:outline-none disabled:pointer-events-none disabled:opacity-60';
 
 export function MachinePicker({ onPick }: { onPick: (machine: NodeMark) => void }) {
   const { t } = useI18n();

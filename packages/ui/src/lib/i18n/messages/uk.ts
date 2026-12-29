@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -299,6 +300,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.uk,
   ...webSearchI18n.uk,
   ...sessionWarmingI18n.uk,
+  ...contextCompositionI18n.uk,
   ...sessionCostI18n.uk,
   ...connectionHeartbeatI18n.uk,
   ...scheduledTaskProjectsI18n.uk,
@@ -1804,14 +1806,9 @@ export const dict: Record<I18nKey, string> = {
   "contextSidebar.session.untitled": "Сесія без назви",
   "contextSidebar.empty.openSession": "Відкрийте сесію, щоб перевірити контекст.",
   "contextSidebar.section.context": "Контекст",
-  "contextSidebar.section.lastAssistantMessage": "Останнє повідомлення асистента",
   "contextSidebar.section.sessionTotals": "Підсумки сесії",
   "contextSidebar.section.rawMessages": "Необроблені повідомлення",
   "contextSidebar.context.percentUsed": "{percent}% використано",
-  "contextSidebar.breakdown.user": "Користувач",
-  "contextSidebar.breakdown.assistant": "Асистент",
-  "contextSidebar.breakdown.toolCalls": "Виклики інструментів",
-  "contextSidebar.breakdown.other": "Система та інструменти",
   "contextSidebar.stats.messages": "Повідомлення",
   "contextSidebar.stats.user": "Користувач",
   "contextSidebar.stats.assistant": "Асистент",
@@ -2712,6 +2709,7 @@ export const dict: Record<I18nKey, string> = {
   "chat.toolPart.background.stoppedLabel": "зупинено",
   "chat.toolPart.background.stoppedNotice": "Зупинено тобою. Агенту пояснено, що це твоя зупинка, а не помилка.",
   "chat.toolPart.lspErrors": "LSP помилки",
+  "chat.toolPart.showAllLines": "Показати всі рядки: {count}",
   "chat.toolPart.moreErrors": "+ ще помилок: {count}",
   "chat.toolPart.moreRows": "+ ще рядків: {count}",
   "chat.toolPart.error": "Помилка:",
@@ -3085,11 +3083,7 @@ export const dict: Record<I18nKey, string> = {
   "numberInput.actions.decreaseAria": "Зменшити значення",
   "numberInput.actions.increaseAria": "Збільшити значення",
   "goToLineDialog.field.linePlaceholderShort": "рядок",
-  "goToLineDialog.field.linePlaceholder": "Номер рядка",
   "goToLineDialog.actions.go": "Перейти",
-  "goToLineDialog.helper.editorUnavailable": "Редактор недоступний.",
-  "goToLineDialog.helper.currentLineRange": "Поточний рядок: {current}. Введіть номер рядка від 1 до {max}, щоб перейти до нього.",
-  "goToLineDialog.helper.goToLine": "Перейдіть до рядка {line}",
   "dialog.common.actions.close": "Закрити",
   'session.newWorktree.trust.run': 'Запустити',
   'session.newWorktree.trust.skip': 'Пропустити',

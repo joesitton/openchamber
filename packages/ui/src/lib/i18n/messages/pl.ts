@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -289,6 +290,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.pl,
   ...webSearchI18n.pl,
   ...sessionWarmingI18n.pl,
+  ...contextCompositionI18n.pl,
   ...sessionCostI18n.pl,
   ...connectionHeartbeatI18n.pl,
   ...scheduledTaskProjectsI18n.pl,
@@ -1283,12 +1285,8 @@ export const dict: Record<I18nKey, string> = {
   'jsonTreeView.actions.collapseAll': 'Zwiń wszystko',
   'numberInput.actions.decreaseAria': 'Zmniejsz wartość',
   'numberInput.actions.increaseAria': 'Zwiększ wartość',
-  'goToLineDialog.field.linePlaceholder': 'Linia',
   'goToLineDialog.field.linePlaceholderShort': 'Linia',
   'goToLineDialog.actions.go': 'Przejdź',
-  'goToLineDialog.helper.editorUnavailable': 'Edytor niedostępny.',
-  'goToLineDialog.helper.currentLineRange': 'Obecna linia: {current}. Wpisz numer linii między 1 a {max} aby nawigować.',
-  'goToLineDialog.helper.goToLine': 'Przejdź do linii {line}',
   'dialog.common.actions.close': 'Zamknij',
   'session.newWorktree.trust.run': 'Uruchom',
   'session.newWorktree.trust.skip': 'Pomiń',
@@ -1627,6 +1625,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': 'zatrzymane',
   'chat.toolPart.background.stoppedNotice': 'Zatrzymane przez ciebie. Agent wie, że to twoje zatrzymanie, a nie błąd.',
   'chat.toolPart.lspErrors': 'Błędy LSP',
+  'chat.toolPart.showAllLines': 'Pokaż wszystkie wiersze: {count}',
   'chat.toolPart.moreErrors': '+{count} kolejnych błędów',
   'chat.toolPart.moreRows': '+{count} kolejnych wierszy',
   'chat.toolPart.noOutputProduced': 'Brak wygenerowanego wyniku',
@@ -1954,14 +1953,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.actions.copied': 'Skopiowano',
   'contextSidebar.actions.copy': 'Kopiuj',
   'contextSidebar.actions.copyJson': 'Kopiuj JSON',
-  'contextSidebar.breakdown.assistant': 'Asystent',
-  'contextSidebar.breakdown.other': 'System i narzędzia',
-  'contextSidebar.breakdown.toolCalls': 'Wywołania narzędzi',
-  'contextSidebar.breakdown.user': 'Użytkownik',
   'contextSidebar.context.percentUsed': 'Wykorzystano {percent}%',
   'contextSidebar.empty.openSession': 'Otwórz sesję, aby sprawdzić kontekst.',
   'contextSidebar.section.context': 'Kontekst',
-  'contextSidebar.section.lastAssistantMessage': 'Ostatnia wiadomość asystenta',
   'contextSidebar.section.sessionTotals': 'Sumy sesji',
   'contextSidebar.section.rawMessages': 'Surowe wiadomości',
   'contextSidebar.session.untitled': 'Nienazwana sesja',

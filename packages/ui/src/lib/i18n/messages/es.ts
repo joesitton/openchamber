@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -299,6 +300,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.es,
   ...webSearchI18n.es,
   ...sessionWarmingI18n.es,
+  ...contextCompositionI18n.es,
   ...sessionCostI18n.es,
   ...connectionHeartbeatI18n.es,
   ...scheduledTaskProjectsI18n.es,
@@ -1804,14 +1806,9 @@ export const dict: Record<I18nKey, string> = {
   "contextSidebar.session.untitled": "Sesión sin título",
   "contextSidebar.empty.openSession": "Abrir una sesión para inspeccionar el contexto.",
   "contextSidebar.section.context": "Contexto",
-  "contextSidebar.section.lastAssistantMessage": "Último mensaje del asistente",
   "contextSidebar.section.sessionTotals": "Totales de la sesión",
   "contextSidebar.section.rawMessages": "Mensajes brutos",
   "contextSidebar.context.percentUsed": "{percent}% usado",
-  "contextSidebar.breakdown.user": "Usuario",
-  "contextSidebar.breakdown.assistant": "Asistente",
-  "contextSidebar.breakdown.toolCalls": "Llamadas a herramientas",
-  "contextSidebar.breakdown.other": "Sistema y herramientas",
   "contextSidebar.stats.messages": "Mensajes",
   "contextSidebar.stats.user": "Usuario",
   "contextSidebar.stats.assistant": "Asistente",
@@ -2712,6 +2709,7 @@ export const dict: Record<I18nKey, string> = {
   "chat.toolPart.background.stoppedLabel": "detenido",
   "chat.toolPart.background.stoppedNotice": "Lo detuviste tú. Se le indicó al agente que fue una detención tuya, no un fallo.",
   "chat.toolPart.lspErrors": "Errores LSP",
+  "chat.toolPart.showAllLines": "Mostrar las {count} líneas",
   "chat.toolPart.moreErrors": "+{count} errores más",
   "chat.toolPart.moreRows": "+{count} filas más",
   "chat.toolPart.error": "Error:",
@@ -3085,11 +3083,7 @@ export const dict: Record<I18nKey, string> = {
   "numberInput.actions.decreaseAria": "Reducir valor",
   "numberInput.actions.increaseAria": "Aumentar valor",
   "goToLineDialog.field.linePlaceholderShort": "Línea",
-  "goToLineDialog.field.linePlaceholder": "Número de línea",
   "goToLineDialog.actions.go": "Ir",
-  "goToLineDialog.helper.editorUnavailable": "Editor no disponible.",
-  "goToLineDialog.helper.currentLineRange": "Línea actual: {current}. Escribe un número de línea entre 1 y {max} para navegar.",
-  "goToLineDialog.helper.goToLine": "Ir a la línea {line}",
   "dialog.common.actions.close": "Cerrar",
   'session.newWorktree.trust.run': 'Ejecutar',
   'session.newWorktree.trust.skip': 'Omitir',

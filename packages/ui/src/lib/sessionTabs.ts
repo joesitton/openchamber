@@ -6,6 +6,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { isChatDirectoryPath } from '@/lib/chatDirectories';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { sessionTabScopeFor, sessionTabSeedFor } from '@/lib/sessionTabScope';
+import { shownSessionTabIds } from '@/lib/sessionTabView';
 import { usePendingSessionRemovalStore, withoutPendingRemovals } from '@/sync/session-optimistic-edits';
 import type { Session } from '@/lib/opencode/model';
 
@@ -14,10 +15,13 @@ const tabSessionsById = (): Map<string, Session> => new Map(
     .map((session) => [session.id, session] as const),
 );
 
+const renderableTabIds = (sessionsById: ReadonlyMap<string, Session>): string[] => (
+  shownSessionTabIds(useSessionTabsStore.getState().tabIds).filter((id) => sessionsById.has(id))
+);
+
 export const activateSessionTabByIndex = (index: number): boolean => {
-  const { tabIds } = useSessionTabsStore.getState();
   const sessionsById = tabSessionsById();
-  const renderable = tabIds.filter((id) => sessionsById.has(id));
+  const renderable = renderableTabIds(sessionsById);
   const id = renderable.at(index);
   const session = id ? sessionsById.get(id) : null;
   if (!session) return false;
@@ -26,10 +30,9 @@ export const activateSessionTabByIndex = (index: number): boolean => {
 };
 
 export const activateAdjacentSessionTab = (delta: -1 | 1): boolean => {
-  const { tabIds } = useSessionTabsStore.getState();
   const { currentSessionId, setCurrentSession } = useSessionUIStore.getState();
   const sessionsById = tabSessionsById();
-  const renderable = tabIds.filter((id) => sessionsById.has(id));
+  const renderable = renderableTabIds(sessionsById);
   if (!currentSessionId || renderable.length < 2) return false;
   const index = renderable.indexOf(currentSessionId);
   if (index === -1) return false;
@@ -47,7 +50,7 @@ export const closeSessionTabAndActivateNeighbour = (sessionId: string): void => 
   const latestSession = useSessionUIStore.getState();
   if (sessionId === latestSession.currentSessionId) {
     const sessionsById = tabSessionsById();
-    const renderable = tabIds.filter((id) => sessionsById.has(id));
+    const renderable = renderableTabIds(sessionsById);
     const index = renderable.indexOf(sessionId);
     const neighbourId = renderable[index + 1] ?? renderable[index - 1] ?? null;
     const neighbour = neighbourId ? sessionsById.get(neighbourId) : null;
@@ -76,7 +79,8 @@ export const followSessionTabMove = (sessionId: string, destinationDirectory: st
 export const leaveFinishedSessions = (sessionIds: readonly string[], options?: { projectId?: string | null }): void => {
   if (sessionIds.length === 0) return;
   const finished = new Set(sessionIds);
-  const { tabIds, removeTabs } = useSessionTabsStore.getState();
+  const { tabIds: openTabIds, removeTabs } = useSessionTabsStore.getState();
+  const tabIds = shownSessionTabIds(openTabIds);
   const { currentSessionId, setCurrentSession, openNewSessionDraft } = useSessionUIStore.getState();
   if (currentSessionId && finished.has(currentSessionId)) {
     const sessionsById = tabSessionsById();

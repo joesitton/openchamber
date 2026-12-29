@@ -174,7 +174,8 @@ export function ScheduledTasksView({ layout, onLeave }: {
 
   const [selectedProjectID, setSelectedProjectID] = React.useState<string>('');
   const selectedProjectRef = React.useRef<string>('');
-  const pickedProjectRef = React.useRef<{ projectID: string; activeProjectID: string } | null>(null);
+  const [openedFor] = React.useState(() => useUIStore.getState().pageProject.id);
+  const pickedProjectRef = React.useRef<{ projectID: string; activeProjectID: string } | null>(openedFor ? { projectID: openedFor, activeProjectID } : null);
   const listOwnerRef = React.useRef<string>('');
   const [taskRequestGate] = React.useState(createTaskRequestGate);
   const editorOwnerRef = React.useRef<string>('');
@@ -488,6 +489,7 @@ export function ScheduledTasksView({ layout, onLeave }: {
 
   const selectProject = (nextProjectID: string) => {
     pickedProjectRef.current = { projectID: nextProjectID, activeProjectID };
+    useUIStore.getState().setPageProject(nextProjectID);
     selectProjectScope(nextProjectID);
     void reloadTasks(nextProjectID);
   };
@@ -743,5 +745,6 @@ export function ScheduledTasksDialog() {
   const open = useUIStore((state) => state.isScheduledTasksDialogOpen);
   const setOpen = useUIStore((state) => state.setScheduledTasksDialogOpen);
   const leave = React.useCallback(() => setOpen(false), [setOpen]);
-  return open ? <ScheduledTasksView layout="page" onLeave={leave} /> : null;
+  const opened = useUIStore((state) => state.pageProject.opened);
+  return open ? <ScheduledTasksView key={opened} layout="page" onLeave={leave} /> : null;
 }

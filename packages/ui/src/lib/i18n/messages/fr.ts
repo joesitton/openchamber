@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -289,6 +290,7 @@ export const dict: LocaleDictionary = {
   ...usageStatsI18n.fr,
   ...webSearchI18n.fr,
   ...sessionWarmingI18n.fr,
+  ...contextCompositionI18n.fr,
   ...sessionCostI18n.fr,
   ...connectionHeartbeatI18n.fr,
   ...scheduledTaskProjectsI18n.fr,
@@ -1612,14 +1614,9 @@ export const dict: LocaleDictionary = {
   'contextSidebar.session.untitled': 'Session sans titre',
   'contextSidebar.empty.openSession': 'Ouvrez une session pour inspecter le contexte.',
   'contextSidebar.section.context': 'Contexte',
-  'contextSidebar.section.lastAssistantMessage': 'Dernier message de l\'assistant',
   'contextSidebar.section.sessionTotals': 'Totaux de la session',
   'contextSidebar.section.rawMessages': 'Messages bruts',
   'contextSidebar.context.percentUsed': '{percent}% utilisé',
-  'contextSidebar.breakdown.user': 'Utilisateur',
-  'contextSidebar.breakdown.assistant': 'Assistant',
-  'contextSidebar.breakdown.toolCalls': 'Appels d\'outils',
-  'contextSidebar.breakdown.other': 'Système et outils',
   'contextSidebar.stats.messages': 'Messages',
   'contextSidebar.stats.user': 'Utilisateur',
   'contextSidebar.stats.assistant': 'Assistant',
@@ -2465,6 +2462,7 @@ export const dict: LocaleDictionary = {
   'chat.toolPart.background.stoppedLabel': 'arrêtée',
   'chat.toolPart.background.stoppedNotice': 'Arrêtée par vous. L\'agent sait qu\'il s\'agit de votre arrêt, pas d\'un échec.',
   'chat.toolPart.lspErrors': 'Erreurs LSP',
+  'chat.toolPart.showAllLines': 'Afficher les {count} lignes',
   'chat.toolPart.moreErrors': '+ {count} erreurs de plus',
   'chat.toolPart.moreRows': '+{count} lignes de plus',
   'chat.toolPart.error': 'Erreur:',
@@ -2826,11 +2824,7 @@ export const dict: LocaleDictionary = {
   'numberInput.actions.decreaseAria': 'Diminuer la valeur',
   'numberInput.actions.increaseAria': 'Augmenter la valeur',
   'goToLineDialog.field.linePlaceholderShort': 'Ligne',
-  'goToLineDialog.field.linePlaceholder': 'Numéro de ligne',
   'goToLineDialog.actions.go': 'Aller',
-  'goToLineDialog.helper.editorUnavailable': 'Éditeur indisponible.',
-  'goToLineDialog.helper.currentLineRange': 'Ligne actuelle : {current}. Tapez un numéro de ligne compris entre 1 et {max} vers lequel accéder.',
-  'goToLineDialog.helper.goToLine': 'Aller à la ligne {line}',
   'dialog.common.actions.close': 'Fermer',
   'session.newWorktree.trust.run': 'Lancer',
   'session.newWorktree.trust.skip': 'Ignorer',

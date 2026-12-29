@@ -20,7 +20,7 @@ const CARD_CLASS = 'oc-tile flex flex-col rounded-xl p-1 *:shrink-0 [&:not(:firs
 const HEADING_CLASS = 'text-[0.8125rem] font-medium text-[var(--oc-text-intermediate)]';
 const TOUCH_HEADING_CLASS = 'typography-meta font-medium text-[var(--oc-text-intermediate)]';
 const HEADING_HOVER_CLASS = 'group-has-[>[aria-expanded]:hover]/section:text-foreground';
-const CHEVRON_CLASS = cn('shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', HEADING_HOVER_CLASS);
+const CHEVRON_CLASS = cn('shrink-0 text-muted-foreground oc-chevron-turn', HEADING_HOVER_CLASS);
 const SUMMARY_CLASS = 'min-w-0 max-w-[60%] truncate text-end tabular-nums';
 const TITLE_BESIDE_SUMMARY_CLASS = 'max-w-[60%] shrink-0';
 const SUMMARY_DESKTOP_CLASS = 'text-[0.8125rem] text-muted-foreground';
@@ -411,7 +411,9 @@ export const WorkStatusCallout: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 };
 
-export const WorkStatusMeter: React.FC<{ percent: number; color: string; inline?: boolean }> = ({ percent, color, inline = false }) => {
+type MeterSegment = { key: string; share: number; color: string };
+
+export const WorkStatusMeter: React.FC<{ percent: number; color: string; segments?: readonly MeterSegment[]; inline?: boolean }> = ({ percent, color, segments = [], inline = false }) => {
   const touch = React.useContext(WorkStatusTouchContext);
   return (
     <span
@@ -422,17 +424,19 @@ export const WorkStatusMeter: React.FC<{ percent: number; color: string; inline?
       )}
     >
       <span
-        className={cn('block h-full rounded-full', percent > 0 && 'min-w-1')}
-        style={{ width: `${Math.max(0, Math.min(100, percent))}%`, backgroundColor: color }}
-      />
+        className={cn('flex h-full overflow-hidden rounded-full', percent > 0 && 'min-w-1')}
+        style={{ width: `${Math.max(0, Math.min(100, percent))}%`, backgroundColor: segments.length > 0 ? undefined : color }}
+      >
+        {segments.map((segment) => <span key={segment.key} className="h-full" style={{ width: `${segment.share * 100}%`, backgroundColor: segment.color }} />)}
+      </span>
     </span>
   );
 };
 
-export const WorkStatusMeterLabel: React.FC<{ label: string; percent: number; color: string }> = ({ label, percent, color }) => (
+export const WorkStatusMeterLabel: React.FC<{ label: string; percent: number; color: string; segments?: readonly MeterSegment[] }> = ({ label, percent, color, segments }) => (
   <span className="flex min-w-0 items-center gap-2">
     <span className="shrink-0">{label}</span>
-    <WorkStatusMeter inline percent={percent} color={color} />
+    <WorkStatusMeter inline percent={percent} color={color} segments={segments} />
   </span>
 );
 
@@ -447,7 +451,7 @@ export const WorkStatusFoldRow: React.FC<{
       leading={(
         <Icon
           name="arrow-down-s"
-          className={cn('size-[0.8125rem] shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', open && 'rotate-180')}
+          className={cn('size-[0.8125rem] shrink-0 text-muted-foreground oc-chevron-turn', open && 'rotate-180')}
         />
       )}
       muted

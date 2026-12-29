@@ -99,6 +99,15 @@ export function isViewedInCurrentSession(directory: string, sessionId?: string):
   return externallyViewedSessions.has(viewedSessionKey(directory, sessionId))
 }
 
+export function isSessionOnScreen(sessionId: string): boolean {
+  if (sessionId === _activeSession) return true
+  pruneExternallyViewedSessions()
+  for (const key of externallyViewedSessions.keys()) {
+    if (key.endsWith(`\n${sessionId}`)) return true
+  }
+  return false
+}
+
 let viewedSessionWatcherInstalled = false
 
 function ensureViewedSessionWatcher() {

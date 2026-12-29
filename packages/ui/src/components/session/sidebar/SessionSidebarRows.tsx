@@ -28,6 +28,8 @@ import {
   sessionSidebarRowVirtualKey,
 } from './sessionSidebarVirtualization';
 
+const ROWS_DRAWN_AHEAD = 24;
+
 type GhostRow = { row: SessionSidebarRow; nextRow: SessionSidebarRow | undefined; start: number; end: number };
 
 type DisclosureMotion = {
@@ -54,6 +56,7 @@ type Props = {
   projectDivider?: boolean;
   getStickyHeaderHeight?: (scrollElement: HTMLElement) => number;
   heldRowRef?: React.RefObject<SessionSidebarHeldRow | null>;
+  keepsTop?: boolean;
 };
 
 export type SessionSidebarHeldRow = { key: string; offset: number };
@@ -68,6 +71,7 @@ export function SessionSidebarRows({
   scrollRequest = null,
   getStickyHeaderHeight,
   heldRowRef,
+  keepsTop = false,
   projectDivider = true,
 }: Props): React.ReactNode {
   const rows = model.rows;
@@ -119,7 +123,7 @@ export function SessionSidebarRows({
     estimateSize,
     measureElement: measureRow,
     getItemKey,
-    overscan: 8,
+    overscan: ROWS_DRAWN_AHEAD,
     rangeExtractor,
   });
   const virtualItems = virtualizer.getVirtualItems();
@@ -202,7 +206,7 @@ export function SessionSidebarRows({
       if (start !== undefined) virtualizer.scrollToOffset(Math.max(start - held.offset, 0));
       return;
     }
-    if (isSessionSidebarUserChange(last.model, model)) return;
+    if (isSessionSidebarUserChange(last.model, model) || (keepsTop && renderedScrollTop <= 0)) return;
     const inset = getStickyHeaderHeight?.(scrollElement) ?? 0;
     const line = renderedScrollTop + inset;
     const anchor = findSessionSidebarScrollAnchor(last.model.rows, last.items, line, renderedScrollTop + scrollElement.clientHeight, model.rowIndexByKey);
@@ -210,7 +214,7 @@ export function SessionSidebarRows({
     virtualizer.getTotalSize();
     const nextLine = resolveSessionSidebarScrollAnchor(anchor, model.rowIndexByKey, virtualizer.measurementsCache);
     if (nextLine !== null && Math.abs(nextLine - inset - scrollElement.scrollTop) > 0.5) virtualizer.scrollToOffset(Math.max(nextLine - inset, 0));
-  }, [model, scrollElement, virtualizer, renderedScrollTop, getStickyHeaderHeight, heldRowRef]);
+  }, [model, scrollElement, virtualizer, renderedScrollTop, getStickyHeaderHeight, heldRowRef, keepsTop]);
 
   React.useLayoutEffect(() => {
     lastLayoutRef.current = { model, measurements: virtualizer.measurementsCache, items: virtualItems };

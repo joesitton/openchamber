@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -289,6 +290,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.ja,
   ...webSearchI18n.ja,
   ...sessionWarmingI18n.ja,
+  ...contextCompositionI18n.ja,
   ...sessionCostI18n.ja,
   ...connectionHeartbeatI18n.ja,
   ...scheduledTaskProjectsI18n.ja,
@@ -1809,14 +1811,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.session.untitled': '無題のセッション',
   'contextSidebar.empty.openSession': 'セッションを開いてコンテキストを確認します。',
   'contextSidebar.section.context': 'コンテキスト',
-  'contextSidebar.section.lastAssistantMessage': '最後のアシスタントメッセージ',
   'contextSidebar.section.sessionTotals': 'セッション合計',
   'contextSidebar.section.rawMessages': '生メッセージ',
   'contextSidebar.context.percentUsed': '{percent}%使用',
-  'contextSidebar.breakdown.user': 'ユーザー',
-  'contextSidebar.breakdown.assistant': 'アシスタント',
-  'contextSidebar.breakdown.toolCalls': 'ツール呼び出し',
-  'contextSidebar.breakdown.other': 'システムとツール',
   'contextSidebar.stats.messages': 'メッセージ',
   'contextSidebar.stats.user': 'ユーザー',
   'contextSidebar.stats.assistant': 'アシスタント',
@@ -2719,6 +2716,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': '停止済み',
   'chat.toolPart.background.stoppedNotice': 'あなたが停止しました。失敗ではなくユーザーによる停止だとエージェントに伝えています。',
   'chat.toolPart.lspErrors': 'LSPエラー',
+  'chat.toolPart.showAllLines': '全 {count} 行を表示',
   'chat.toolPart.moreErrors': '+{count}件のエラー',
   'chat.toolPart.moreRows': '+{count}行',
   'chat.toolPart.error': 'エラー:',
@@ -3093,11 +3091,7 @@ export const dict: Record<I18nKey, string> = {
   'numberInput.actions.decreaseAria': '値を減らす',
   'numberInput.actions.increaseAria': '値を増やす',
   'goToLineDialog.field.linePlaceholderShort': '行',
-  'goToLineDialog.field.linePlaceholder': '行番号',
   'goToLineDialog.actions.go': '移動',
-  'goToLineDialog.helper.editorUnavailable': 'エディターは利用できません。',
-  'goToLineDialog.helper.currentLineRange': '現在の行: {current}。1から{max}の間の行番号を入力して移動します。',
-  'goToLineDialog.helper.goToLine': '{line}行目に移動',
   'dialog.common.actions.close': '閉じる',
   'session.newWorktree.trust.run': '実行',
   'session.newWorktree.trust.skip': 'スキップ',

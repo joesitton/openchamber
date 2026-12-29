@@ -3,6 +3,7 @@ import { DEFAULT_PIN_LIST } from '@/lib/sidebarSections';
 import { toast } from '@/components/ui';
 import { canArchiveWorktrees, setGitWorktreePinned, setGitWorktreeTitle } from '@/lib/gitApi';
 import { useI18n } from '@/lib/i18n';
+import type { Session } from '@/lib/opencode/model';
 import { getLeadAvatar } from '@/lib/sessionLead';
 import { getSessionPinList } from '@/lib/sessionPins';
 import { getBtwSessionID } from '@/lib/sessionBtwMetadata';
@@ -66,10 +67,11 @@ type Args = {
   group: SessionGroup;
   projectId: string | null;
   collapsed: boolean;
+  soleSession?: Session;
   onNavigate: () => void;
 };
 
-export function useWorktreeWork({ group, projectId, collapsed, onNavigate }: Args) {
+export function useWorktreeWork({ group, projectId, collapsed, soleSession, onNavigate }: Args) {
   const { t } = useI18n();
   const worktree = group.worktree;
   const space = group.space ?? null;
@@ -108,14 +110,15 @@ export function useWorktreeWork({ group, projectId, collapsed, onNavigate }: Arg
   ));
   const chatCovered = useUIStore(isChatCoveredByPage);
   const isCurrent = current !== null && !chatCovered;
-  const selected = isCurrent && (collapsed || (current !== CURRENT_SESSION && !openDraftHasRow));
+  const soleHighlighted = useHighlightedSession((id) => id !== null && id === soleSession?.id);
+  const selected = isCurrent && (collapsed || soleHighlighted || (current !== CURRENT_SESSION && !openDraftHasRow));
   const [finishing, setFinishing] = React.useState(false);
 
   const candidates = group.navigationSessions ?? group.listedSessions ?? group.sessions;
   const latestSession = React.useMemo(() => pickLatestWorkSession(candidates), [candidates]);
   const leadSession = React.useMemo(() => findWorkLead(candidates), [candidates]);
   const leadAvatar = getLeadAvatar(leadSession);
-  const sessionToOpen = leadSession ?? latestSession;
+  const sessionToOpen = soleSession ?? leadSession ?? latestSession;
   const machineBranch = useMachineBranch(machine ? directory : null);
   const title = space
     ? space.taskTitle?.title?.trim() || null

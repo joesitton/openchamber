@@ -38,6 +38,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -288,6 +289,7 @@ export const dict = {
   ...usageStatsI18n.de,
   ...webSearchI18n.de,
   ...sessionWarmingI18n.de,
+  ...contextCompositionI18n.de,
   ...sessionCostI18n.de,
   ...connectionHeartbeatI18n.de,
   ...scheduledTaskProjectsI18n.de,
@@ -1560,14 +1562,9 @@ export const dict = {
   'contextSidebar.session.untitled': 'Unbenannte Sitzung',
   'contextSidebar.empty.openSession': 'Öffnen Sie eine Sitzung, um den Kontext zu prüfen.',
   'contextSidebar.section.context': 'Kontext',
-  'contextSidebar.section.lastAssistantMessage': 'Letzte Assistentennachricht',
   'contextSidebar.section.sessionTotals': 'Sitzung insgesamt',
   'contextSidebar.section.rawMessages': 'Rohmeldungen',
   'contextSidebar.context.percentUsed': '{percent}% verwendet',
-  'contextSidebar.breakdown.user': 'Benutzer',
-  'contextSidebar.breakdown.assistant': 'Assistent',
-  'contextSidebar.breakdown.toolCalls': 'Werkzeugaufrufe',
-  'contextSidebar.breakdown.other': 'System & Werkzeuge',
   'contextSidebar.stats.messages': 'Nachrichten',
   'contextSidebar.stats.user': 'Benutzer',
   'contextSidebar.stats.assistant': 'Assistent',
@@ -2426,6 +2423,7 @@ export const dict = {
   'chat.toolPart.subagent.stop': 'Subagent stoppen',
   'chat.toolPart.subagent.stopFailed': 'Der Subagent konnte nicht gestoppt werden',
   'chat.toolPart.lspErrors': 'LSP-Fehler',
+  'chat.toolPart.showAllLines': 'Alle {count} Zeilen anzeigen',
   'chat.toolPart.moreErrors': '+{count} weitere Fehler',
   'chat.toolPart.moreRows': '+{count} weitere Zeilen',
   'chat.toolPart.error': 'Fehler:',
@@ -2800,11 +2798,7 @@ export const dict = {
   'numberInput.actions.decreaseAria': 'Wert verringern',
   'numberInput.actions.increaseAria': 'Wert erhöhen',
   'goToLineDialog.field.linePlaceholderShort': 'Zeile',
-  'goToLineDialog.field.linePlaceholder': 'Zeilennummer',
   'goToLineDialog.actions.go': 'Gehe zu',
-  'goToLineDialog.helper.editorUnavailable': 'Editor nicht verfügbar.',
-  'goToLineDialog.helper.currentLineRange': 'Aktuelle Zeile: {current}. Geben Sie eine Zeilennummer zwischen 1 und {max} ein, um zur gewünschten Zeile zu navigieren.',
-  'goToLineDialog.helper.goToLine': 'Gehe zu Zeile {line}',
   'dialog.common.actions.close': 'Schließen',
   'session.newWorktree.trust.run': 'Ausführen',
   'session.newWorktree.trust.skip': 'Überspringen',

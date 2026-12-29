@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -1670,14 +1671,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.session.untitled': 'جلسة بلا عنوان',
   'contextSidebar.empty.openSession': 'افتح جلسة لفحص السياق.',
   'contextSidebar.section.context': 'السياق',
-  'contextSidebar.section.lastAssistantMessage': 'آخر رسالة من المساعد',
   'contextSidebar.section.sessionTotals': 'إجماليات الجلسة',
   'contextSidebar.section.rawMessages': 'الرسائل الخام',
   'contextSidebar.context.percentUsed': '{percent}% مستخدم',
-  'contextSidebar.breakdown.user': 'المستخدم',
-  'contextSidebar.breakdown.assistant': 'المساعد',
-  'contextSidebar.breakdown.toolCalls': 'استدعاءات الأدوات',
-  'contextSidebar.breakdown.other': 'النظام والأدوات',
   'contextSidebar.stats.messages': 'الرسائل',
   'contextSidebar.stats.user': 'المستخدم',
   'contextSidebar.stats.assistant': 'المساعد',
@@ -2570,6 +2566,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.subagent.stop': 'إيقاف الوكيل الفرعي',
   'chat.toolPart.subagent.stopFailed': 'تعذّر إيقاف الوكيل الفرعي',
   'chat.toolPart.lspErrors': 'أخطاء LSP',
+  'chat.toolPart.showAllLines': 'عرض كل الأسطر: {count}',
   'chat.toolPart.moreErrors': '+{count} أخطاء أخرى',
   'chat.toolPart.moreRows': '+{count} صفوف أخرى',
   'chat.toolPart.error': 'خطأ:',
@@ -2948,11 +2945,7 @@ export const dict: Record<I18nKey, string> = {
   'numberInput.actions.decreaseAria': 'تقليل القيمة',
   'numberInput.actions.increaseAria': 'زيادة القيمة',
   'goToLineDialog.field.linePlaceholderShort': 'السطر',
-  'goToLineDialog.field.linePlaceholder': 'رقم السطر',
   'goToLineDialog.actions.go': 'انتقال',
-  'goToLineDialog.helper.editorUnavailable': 'المحرر غير متاح.',
-  'goToLineDialog.helper.currentLineRange': 'السطر الحالي: {current}. اكتب رقم سطر بين 1 و{max} للانتقال إليه.',
-  'goToLineDialog.helper.goToLine': 'الانتقال إلى السطر {line}',
   'dialog.common.actions.close': 'إغلاق',
   'session.newWorktree.trust.run': 'تشغيلها',
   'session.newWorktree.trust.title': 'هل تريد تشغيل إجراءات السحب؟',
@@ -3679,6 +3672,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.ar,
   ...webSearchI18n.ar,
   ...sessionWarmingI18n.ar,
+  ...contextCompositionI18n.ar,
   ...sessionCostI18n.ar,
   ...connectionHeartbeatI18n.ar,
   ...scheduledTaskProjectsI18n.ar,

@@ -602,7 +602,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
                 >
                   {t(CATEGORY_LABEL_KEY[target])}
                   <span className="ms-1 text-sm font-normal text-muted-foreground">{entries.length}</span>
-                  <Icon name="arrow-right-s" className="size-4 text-muted-foreground transition-transform group-hover/heading:translate-x-0.5 rtl:group-hover/heading:-translate-x-0.5" />
+                  <Icon name="arrow-right-s" className="size-4 text-muted-foreground transition-transform motion-safe:group-hover/heading:translate-x-0.5 motion-safe:rtl:group-hover/heading:-translate-x-0.5" />
                 </button>
               </h2>
               {renderRows(entries)}

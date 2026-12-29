@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -289,6 +290,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.ko,
   ...webSearchI18n.ko,
   ...sessionWarmingI18n.ko,
+  ...contextCompositionI18n.ko,
   ...sessionCostI18n.ko,
   ...connectionHeartbeatI18n.ko,
   ...scheduledTaskProjectsI18n.ko,
@@ -1813,14 +1815,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.session.untitled': '제목 없는 세션',
   'contextSidebar.empty.openSession': '컨텍스트를 볼 세션을 여세요.',
   'contextSidebar.section.context': '컨텍스트',
-  'contextSidebar.section.lastAssistantMessage': '마지막 어시스턴트 메시지',
   'contextSidebar.section.sessionTotals': '세션 합계',
   'contextSidebar.section.rawMessages': '원본 메시지',
   'contextSidebar.context.percentUsed': '{percent}% 사용됨',
-  'contextSidebar.breakdown.user': '사용자',
-  'contextSidebar.breakdown.assistant': '어시스턴트',
-  'contextSidebar.breakdown.toolCalls': '도구 호출',
-  'contextSidebar.breakdown.other': '시스템 및 도구',
   'contextSidebar.stats.messages': '메시지',
   'contextSidebar.stats.user': '사용자',
   'contextSidebar.stats.assistant': '어시스턴트',
@@ -2720,6 +2717,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': '중지됨',
   'chat.toolPart.background.stoppedNotice': '직접 중지했습니다. 실패가 아니라 사용자가 중지한 것이라고 에이전트에 알렸습니다.',
   'chat.toolPart.lspErrors': 'LSP 오류',
+  'chat.toolPart.showAllLines': '{count}줄 모두 보기',
   'chat.toolPart.moreErrors': '+오류 {count}개 더 보기',
   'chat.toolPart.moreRows': '+행 {count}개 더 보기',
   'chat.toolPart.error': '오류:',
@@ -3094,11 +3092,7 @@ export const dict: Record<I18nKey, string> = {
   'numberInput.actions.decreaseAria': '값 감소',
   'numberInput.actions.increaseAria': '값 증가',
   'goToLineDialog.field.linePlaceholderShort': '줄',
-  'goToLineDialog.field.linePlaceholder': '줄 번호',
   'goToLineDialog.actions.go': '이동',
-  'goToLineDialog.helper.editorUnavailable': '편집기를 사용할 수 없습니다.',
-  'goToLineDialog.helper.currentLineRange': '현재 줄: {current}. 1~{max} 사이의 줄 번호를 입력하세요.',
-  'goToLineDialog.helper.goToLine': '{line}번 줄로 이동',
   'dialog.common.actions.close': '닫기',
   'session.newWorktree.trust.run': '실행',
   'session.newWorktree.trust.skip': '건너뛰기',

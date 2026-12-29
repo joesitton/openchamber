@@ -26,6 +26,7 @@ import { createPartMotions } from './partMotion';
 type PartsInput = {
     slice?: MessageSlice | null;
     rollingPreview?: boolean;
+    openEdits?: boolean;
     parts: readonly Part[];
     messageId: string;
     sessionId: string;
@@ -230,15 +231,17 @@ export function createAssistantParts(content: HTMLDivElement, end: Comment, onSh
                     continue;
                 }
                 if (isExpandableTool(toolName)) {
-                    const props = { part, onShowPopup, animateTailText: false };
+                    const { openEdits } = input;
+                    const props = { part, onShowPopup, animateTailText: false, openEdits };
                     const view = place(`tool:${part.id}`, () => {
                         const tool = createExpandableToolRow(props, context);
-                        return { node: tool.element, tool, part, context, dispose: () => tool.dispose() };
+                        return { node: tool.element, tool, part, context, openEdits, dispose: () => tool.dispose() };
                     });
-                    if (view.part !== part || view.context !== context) {
+                    if (view.part !== part || view.context !== context || view.openEdits !== openEdits) {
                         view.tool.update(props, context);
                         view.part = part;
                         view.context = context;
+                        view.openEdits = openEdits;
                     }
                 } else {
                     const props = { toolName, activities: [{ id: part.id, turnId: '', messageId, partIndex: 0, part, kind: 'tool' as const }], animateTailText: false };

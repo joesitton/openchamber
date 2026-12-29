@@ -310,7 +310,7 @@ export const UsagePage: React.FC = () => {
                         ({models.length})
                       </span>
                     </div>
-                    <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground transition-transform duration-150 group-hover:text-foreground motion-reduce:transition-none', isCollapsed && '-rotate-90 rtl:rotate-90')} />
+                    <Icon name="arrow-down-s" className={cn('size-4 text-muted-foreground oc-chevron-turn group-hover:text-foreground', isCollapsed && '-rotate-90 rtl:rotate-90')} />
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <div className="divide-y divide-[var(--surface-subtle)] mt-1">

@@ -173,8 +173,6 @@ export class RowView {
                 turn: entry.turn,
                 gapBelow: row.gapBelow,
                 sessionPrompt: row.sessionPrompt,
-                animateUserOnMount: this.env.shouldAnimateUserMessage,
-                onUserAnimationConsumed: this.env.onUserAnimationConsumed,
             };
             if (this.content?.kind === 'head') this.content.view.update(input, this.context);
             else this.setContent({ kind: 'head', view: new TurnItemView(input, this.context) });
@@ -199,7 +197,7 @@ export class RowView {
             return;
         }
         if (message.info.role === 'user') {
-            const input = { message, animateUserOnMount: this.env.shouldAnimateUserMessage(message), onUserAnimationConsumed: this.env.onUserAnimationConsumed };
+            const input = { message };
             if (this.content?.kind === 'user') {
                 const { view } = this.content;
                 view.update(input, this.context);

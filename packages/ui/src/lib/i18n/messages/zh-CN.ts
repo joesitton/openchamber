@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -289,6 +290,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n['zh-CN'],
   ...webSearchI18n['zh-CN'],
   ...sessionWarmingI18n['zh-CN'],
+  ...contextCompositionI18n['zh-CN'],
   ...sessionCostI18n['zh-CN'],
   ...connectionHeartbeatI18n['zh-CN'],
   ...scheduledTaskProjectsI18n['zh-CN'],
@@ -1813,14 +1815,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.session.untitled': '未命名会话',
   'contextSidebar.empty.openSession': '请先打开会话以查看上下文。',
   'contextSidebar.section.context': '上下文',
-  'contextSidebar.section.lastAssistantMessage': '最近一条助手消息',
   'contextSidebar.section.sessionTotals': '会话总计',
   'contextSidebar.section.rawMessages': '原始消息',
   'contextSidebar.context.percentUsed': '已使用 {percent}%',
-  'contextSidebar.breakdown.user': '用户',
-  'contextSidebar.breakdown.assistant': '助手',
-  'contextSidebar.breakdown.toolCalls': '工具调用',
-  'contextSidebar.breakdown.other': '系统与工具',
   'contextSidebar.stats.messages': '消息',
   'contextSidebar.stats.user': '用户',
   'contextSidebar.stats.assistant': '助手',
@@ -2720,6 +2717,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': '已停止',
   'chat.toolPart.background.stoppedNotice': '由你停止。已告知智能体这是你的停止操作，而不是失败。',
   'chat.toolPart.lspErrors': 'LSP 错误',
+  'chat.toolPart.showAllLines': '显示全部 {count} 行',
   'chat.toolPart.moreErrors': '+{count} 个更多错误',
   'chat.toolPart.moreRows': '+{count} 行更多',
   'chat.toolPart.error': '错误：',
@@ -3094,11 +3092,7 @@ export const dict: Record<I18nKey, string> = {
   'numberInput.actions.decreaseAria': '减少数值',
   'numberInput.actions.increaseAria': '增加数值',
   'goToLineDialog.field.linePlaceholderShort': '行',
-  'goToLineDialog.field.linePlaceholder': '行号',
   'goToLineDialog.actions.go': '前往',
-  'goToLineDialog.helper.editorUnavailable': '编辑器不可用。',
-  'goToLineDialog.helper.currentLineRange': '当前行：{current}。输入 1 到 {max} 之间的行号进行跳转。',
-  'goToLineDialog.helper.goToLine': '跳转到第 {line} 行',
   'dialog.common.actions.close': '关闭',
   'session.newWorktree.trust.run': '运行',
   'session.newWorktree.trust.skip': '跳过',

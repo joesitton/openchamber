@@ -112,7 +112,7 @@ export function useComposerControls({
 
     const iconSizeClass = isMobile ? 'h-[18px] w-[18px]' : 'h-4 w-4';
 
-    const iconButtonBaseClass = 'oc-control-focus flex cursor-pointer items-center justify-center rounded-md text-[var(--oc-text-intermediate)] outline-none enabled:hover:text-foreground focus-visible:text-foreground data-[popup-open]:text-foreground flex-shrink-0 disabled:cursor-not-allowed';
+    const iconButtonBaseClass = 'oc-control-focus oc-control-press oc-press-ease flex cursor-pointer items-center justify-center rounded-md text-[var(--oc-text-intermediate)] outline-none enabled:hover:text-foreground focus-visible:text-foreground data-[popup-open]:text-foreground flex-shrink-0 disabled:cursor-not-allowed';
 
     const footerIconButtonClass = cn(iconButtonBaseClass, buttonSizeClass);
 

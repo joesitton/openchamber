@@ -617,7 +617,7 @@ export const WalkthroughStream = memo(function WalkthroughStream({
           <Button
             type="button"
             variant="ghost"
-            className="h-auto w-full justify-start gap-2 px-4 py-3"
+            className="oc-control-still h-auto w-full justify-start gap-2 px-4 py-3"
             onClick={() => setUncoveredOpen((open) => !open)}
             aria-expanded={uncoveredOpen}
           >

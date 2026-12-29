@@ -25,7 +25,7 @@ const SPACE_STATE_TEXT = {
   unreachable: 'spaces.row.state.unreachable',
 } satisfies Record<SpaceEntry['state'], I18nKey>;
 
-const ACTION_BUTTON_CLASS = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none';
+const ACTION_BUTTON_CLASS = 'inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus oc-control-press oc-press-ease outline-none';
 
 const CONTEXT_MENU_SLOTS = { Item: ContextMenuItem, Separator: ContextMenuSeparator };
 

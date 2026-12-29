@@ -65,7 +65,7 @@ export const IntegrationCatalogCard: React.FC<IntegrationCatalogCardProps> = ({
         <Icon
           name="arrow-down-s"
           className={cn(
-            'size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out motion-reduce:transition-none',
+            'size-4 shrink-0 text-muted-foreground oc-chevron-turn',
             open && 'rotate-180',
           )}
         />

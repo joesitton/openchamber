@@ -54,7 +54,7 @@ export const SettingsWindow: React.FC<SettingsWindowProps> = ({ open, onOpenChan
         <Dialog.Backdrop
           className={cn(
             'oc-glass-backdrop fixed inset-0 z-50 bg-surface-overlay/60',
-            'transition-opacity duration-150 ease-out',
+            'transition-opacity duration-150 ease-out data-[ending-style]:duration-[var(--oc-motion-popup-exit-duration)]',
             'data-[starting-style]:opacity-0 data-[ending-style]:opacity-0',
           )}
         />
@@ -68,9 +68,9 @@ export const SettingsWindow: React.FC<SettingsWindowProps> = ({ open, onOpenChan
               'w-[90vw] max-w-[1200px] h-[85vh] max-h-[900px]',
               'oc-window-corners oc-modal-shadow overflow-hidden origin-center',
               'bg-background',
-              'transition-all duration-150 ease-out',
-              'data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98]',
-              'data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.98]',
+              'transition-[opacity,scale,filter] duration-150 ease-out data-[ending-style]:duration-[var(--oc-motion-popup-exit-duration)]',
+              'data-[starting-style]:opacity-0 motion-safe:data-[starting-style]:scale-[0.98]',
+              'data-[ending-style]:opacity-0 motion-safe:data-[ending-style]:scale-[0.98]',
               'data-[nested-dialog-open]:brightness-[0.55] dark:data-[nested-dialog-open]:brightness-[0.4]',
             )}
           >

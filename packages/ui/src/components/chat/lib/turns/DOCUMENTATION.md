@@ -73,7 +73,8 @@ height estimates.
   `groupAllKey` entry; the group's own key is the header: `false` closes it,
   also while it runs, and opening it again keeps the `groupAllKey` choice. Once
   the turn stops running the group reads its own key alone, as every finished
-  group does (no entry: closed, `true`: every row).
+  group does (no entry: closed, `true`: every row). An edit group of a turn in
+  `openEditTurns` defaults to every row in both states.
 - A turn still running, or the last turn left without an answer, shows its
   latest six items (a group line with its rows, or a standalone row); a turn
   with an answer or a later turn shows none. What is hidden sits
@@ -123,8 +124,10 @@ height estimates.
   closes the corresponding group or reply.
 - `keepEarlierReplies` folds nothing: replaced turns stay whole, with their
   wake rows.
-- A line is unread when its answer finished after `readVisitBaseline`, the view
-  watermark from before this visit; the visit's own views do not move it.
+- A line is unread when its answer finished after `readVisitBaseline`, the
+  watermark from before this visit: OpenCode's view time or the newest reply
+  this device showed, whichever is later (`sync/DOCUMENTATION.md`, "Viewed
+  sessions and surface attention"). The visit's own views do not move it.
   A tool step's completion time never counts as an answer, even when a new
   prompt starts another turn while the agent is still working.
   The watermark outlives a remount of the list: leaving ends the visit a task
@@ -229,7 +232,7 @@ live preview are gone. A stored `activityRenderMode` is read only as a legacy
 key: `text`, the Expanded mode, becomes `keepEarlierReplies`
 (`parseKeepEarlierReplies` in `lib/settings/parsers.ts`).
 
-Two switches came back on top of the one view, both off by default, because the
+Three switches sit on top of the one view, all off by default, because the
 fold hid things readers used. `keepStepNotes` keeps the text the agent writes
 between its steps: `unifiedRows` pins every depth-0 message row whose parts are
 all text, so those rows stay while the turn runs and after it folds, and calls
@@ -240,9 +243,26 @@ steps, which is what an Alt-click on a turn's header does for one turn:
 reader has not toggled, and a turn they closed stays closed. The raw expansion
 state has no entry for a turn shown open that way, so a click reads what is
 shown (`toggleFromShown`) and asks for a close; a group's header is read from
-its row for the same reason. A mode selector with three choices was asked for
+its row for the same reason. `openEditsWhileWorking` opens edits as the agent
+makes them; see "Why open edits belong to turns seen running". A mode selector with three choices was asked for
 again and declined: the switches change which rows a turn shows, and the view,
 its lines and its scroll rules stay one.
+
+### Why open edits belong to turns seen running
+
+With `openEditsWhileWorking` on, `timeline/useOpenEditTurns.ts` remembers the
+turns this window saw running, and `buildTimelineRows` takes them as
+`openEditTurns`. In those turns an edit group shows every row by default, not
+its latest 7, so an edit does not leave while it is being read, and
+`unifiedRows` pins the group and its rows outside the six-item window and the
+turn's fold, so they stay above the answer. Closing the turn's header or the
+group hides them. Rows carry `openEdits`, and the tool row opens its body from
+that flag (`engine/native/tools/DOCUMENTATION.md`).
+
+The removed "show tools opened by default" option opened every loaded edit at
+once and froze the chat. Turns from history, or that ran while the switch was
+off, never enter the set, so opening a long session draws no diff. The set
+lives in memory: after a reload those turns fold like any other.
 
 ### Why groups split by phase and not only by text
 

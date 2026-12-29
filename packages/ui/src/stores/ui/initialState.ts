@@ -74,6 +74,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'isArchivePageOpen'
   | 'isIntegrationsCatalogOpen'
   | 'archivePageOpenCount'
+  | 'pageProject'
   | 'isUsageStatsPageOpen'
   | 'isSourceBoardOpen'
   | 'isOverviewOpen'
@@ -255,6 +256,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'keepEarlierReplies'
   | 'keepStepNotes'
   | 'expandAllSteps'
+  | 'openEditsWhileWorking'
   | 'timeFormatPreference'
   | 'weekStartPreference'
   | 'desktopWindowControlsPosition'
@@ -339,6 +341,7 @@ export const createInitialUIState = (): Pick<UIStore,
   isArchivePageOpen: false,
   isIntegrationsCatalogOpen: false,
   archivePageOpenCount: 0,
+  pageProject: { id: null, opened: 0 },
   isUsageStatsPageOpen: false,
   isSourceBoardOpen: false,
   isOverviewOpen: false,
@@ -527,6 +530,7 @@ export const createInitialUIState = (): Pick<UIStore,
   keepEarlierReplies: true,
   keepStepNotes: false,
   expandAllSteps: false,
+  openEditsWhileWorking: false,
   timeFormatPreference: 'auto',
   weekStartPreference: 'auto',
   desktopWindowControlsPosition: 'right',

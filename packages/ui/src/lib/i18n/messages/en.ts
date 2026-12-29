@@ -38,6 +38,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -288,6 +289,7 @@ export const dict = {
   ...usageStatsI18n.en,
   ...webSearchI18n.en,
   ...sessionWarmingI18n.en,
+  ...contextCompositionI18n.en,
   ...sessionCostI18n.en,
   ...connectionHeartbeatI18n.en,
   ...scheduledTaskProjectsI18n.en,
@@ -1813,14 +1815,9 @@ export const dict = {
   'contextSidebar.session.untitled': 'Untitled Session',
   'contextSidebar.empty.openSession': 'Open a session to inspect context.',
   'contextSidebar.section.context': 'Context',
-  'contextSidebar.section.lastAssistantMessage': 'Last Assistant Message',
   'contextSidebar.section.sessionTotals': 'Session Totals',
   'contextSidebar.section.rawMessages': 'Raw Messages',
   'contextSidebar.context.percentUsed': '{percent}% used',
-  'contextSidebar.breakdown.user': 'User',
-  'contextSidebar.breakdown.assistant': 'Assistant',
-  'contextSidebar.breakdown.toolCalls': 'Tool Calls',
-  'contextSidebar.breakdown.other': 'System & tools',
   'contextSidebar.stats.messages': 'Messages',
   'contextSidebar.stats.user': 'User',
   'contextSidebar.stats.assistant': 'Assistant',
@@ -2720,6 +2717,7 @@ export const dict = {
   'chat.toolPart.subagent.stop': 'Stop subagent',
   'chat.toolPart.subagent.stopFailed': 'Couldn\'t stop the subagent',
   'chat.toolPart.lspErrors': 'LSP errors',
+  'chat.toolPart.showAllLines': 'Show all {count} lines',
   'chat.toolPart.moreErrors': '+{count} more errors',
   'chat.toolPart.moreRows': '+{count} more rows',
   'chat.toolPart.error': 'Error:',
@@ -3094,11 +3092,7 @@ export const dict = {
   'numberInput.actions.decreaseAria': 'Decrease value',
   'numberInput.actions.increaseAria': 'Increase value',
   'goToLineDialog.field.linePlaceholderShort': 'Line',
-  'goToLineDialog.field.linePlaceholder': 'Line number',
   'goToLineDialog.actions.go': 'Go',
-  'goToLineDialog.helper.editorUnavailable': 'Editor unavailable.',
-  'goToLineDialog.helper.currentLineRange': 'Current Line: {current}. Type a line number between 1 and {max} to navigate to.',
-  'goToLineDialog.helper.goToLine': 'Go to line {line}',
   'dialog.common.actions.close': 'Close',
   'session.newWorktree.trust.run': 'Run',
   'session.newWorktree.trust.skip': 'Skip',

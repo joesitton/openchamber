@@ -18,7 +18,6 @@ import { useChatSurfaceMode } from '@/components/chat/useChatSurfaceMode';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { Icon } from '@/components/icon/Icon';
 import { formatTimestampForDisplay } from '../timeFormat';
-import { FadeInOnReveal } from '../FadeInOnReveal';
 import { MessageSliceContext } from '../messageSliceContext';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
 import { useI18n } from '@/lib/i18n';
@@ -67,17 +66,15 @@ const AssistantErrorContent = ({ text, responseBody, onShowPopup }: {
     responseBody?: string;
     onShowPopup: MessageBodyProps['onShowPopup'];
 }) => (
-    <FadeInOnReveal>
-        <div className="group/assistant-text relative mt-3 max-w-full break-words rounded-2xl bg-[var(--status-info-background)] px-4 py-3 text-base leading-relaxed">
-            <div className="flex items-center gap-3">
-                <Icon name="information" className="size-4 shrink-0 text-[var(--status-info)]" />
-                <div className="min-w-0 flex-1 break-words">
-                    <AssistantErrorText text={text} onShowPopup={onShowPopup} />
-                </div>
+    <div className="group/assistant-text relative mt-3 max-w-full break-words rounded-2xl bg-[var(--status-info-background)] px-4 py-3 text-base leading-relaxed">
+        <div className="flex items-center gap-3">
+            <Icon name="information" className="size-4 shrink-0 text-[var(--status-info)]" />
+            <div className="min-w-0 flex-1 break-words">
+                <AssistantErrorText text={text} onShowPopup={onShowPopup} />
             </div>
-            {responseBody ? <ErrorResponseDetails body={responseBody} className="mt-1 ps-7" /> : null}
         </div>
-    </FadeInOnReveal>
+        {responseBody ? <ErrorResponseDetails body={responseBody} className="mt-1 ps-7" /> : null}
+    </div>
 );
 
 export const AssistantMessageBody = React.memo(({

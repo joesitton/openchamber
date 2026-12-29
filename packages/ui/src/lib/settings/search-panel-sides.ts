@@ -32,6 +32,14 @@ export const PANEL_SIDES_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
   },
   {
+    id: 'appearance.project-switcher',
+    page: 'general',
+    titleKey: 'settings.openchamber.visual.field.projectSwitcher',
+    descriptionKey: 'settings.openchamber.visual.field.projectSwitcherInfo',
+    keywords: ['sidebar', 'projects', 'icons', 'strip', 'row', 'filter', 'sessions'],
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+  },
+  {
     id: 'appearance.sidebar-edge-peek',
     page: 'general',
     titleKey: 'settings.openchamber.visual.field.sidebarEdgePeek',

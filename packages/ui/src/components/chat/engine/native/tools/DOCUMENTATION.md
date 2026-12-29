@@ -26,8 +26,28 @@ expanded body uses the same React component as the React transcript.
 - An expanded body restored from cache mounts immediately. A newly opened body
   joins the same deferred queue as the React rows; closing or disposing the
   row cancels the pending mount.
+- A row with `openEdits` opens a finished edit, write or patch by itself, with
+  no `openchamber:row-expand`, because the reader did nothing. Its body shows
+  the first 20 changed or context lines (`message/parts/cappedEdit.ts`) and a
+  control for the rest. An edit the reader opens, also while it still runs or
+  after closing it, goes in the expansion cache and shows whole. What they
+  closed, or showed whole with the control, is kept in
+  `message/openEditChoices.ts`, so turning the setting off closes only what it
+  opened.
 
 ## Decisions
+
+### Why an edit that opens by itself draws few lines
+
+Laying out the lines costs more than highlighting them: one 1,800-line edit
+opened whole froze the chat for 250 to 300 ms. The patch is cut before it is
+parsed, so its number of lines no longer matters. An edit opened by hand shows
+whole.
+
+The limit counts lines, not characters. The diff library cuts each drawn line
+at 1,000 characters, and a patch over 256 KB is plain text in a scroll box. One
+300 KB line, as in minified code, opened with no task over about 50 ms, so a
+character limit would add a rule without a gain.
 
 ### Why grouped Read buttons are keyed by file path
 

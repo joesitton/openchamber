@@ -38,7 +38,7 @@ export type ReferenceCommentActions = {
 export type ScopedCommentActions = ReferenceCommentActions & { draftScope: string };
 
 const THREAD_ACTION_CLASS = 'px-1.5';
-const COMMENT_MENU_BUTTON_CLASS = 'inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-[opacity,color] hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100';
+const COMMENT_MENU_BUTTON_CLASS = 'inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 oc-control-press oc-press-fade hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100';
 
 const isConversationComment = (comment: ReferenceCommentItem): boolean => (
     comment.id !== undefined && !comment.location && !comment.context

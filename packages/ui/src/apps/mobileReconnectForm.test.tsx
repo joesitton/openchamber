@@ -4,7 +4,8 @@ import { Window } from 'happy-dom';
 import { serveTestHttp } from '@/lib/test-http-server';
 
 test('manual reconnect preserves secure headers through success and password cancellation; Instances can clear them', async () => {
-  const dom = new Window({ url: 'http://localhost' });
+  // A closed sheet stays in the page while it slides away; reduced motion removes it at once.
+  const dom = new Window({ url: 'http://localhost', settings: { device: { prefersReducedMotion: 'reduce' } } });
   const secrets = new Map<string, string>();
   let authenticated = true;
   const received: string[] = [];

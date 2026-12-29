@@ -44,5 +44,6 @@ export function assistantRowInput(row: RenderRow, entry: RenderEntry, env: Timel
         reviewTransferDirection: env.reviewTransferDirection,
         slice: row.slice,
         rollingPreview: row.rollingPreview,
+        openEdits: row.openEdits,
     };
 }

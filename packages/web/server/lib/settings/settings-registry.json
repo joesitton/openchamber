@@ -379,6 +379,10 @@
       "scope": "instance",
       "secret": true
     },
+    "sidebarProjectSwitcher": {
+      "scope": "profile",
+      "perSurface": true
+    },
     "sidebarProjectDisplayMode": {
       "scope": "profile"
     },
@@ -554,6 +558,9 @@
       "scope": "profile"
     },
     "expandAllSteps": {
+      "scope": "profile"
+    },
+    "openEditsWhileWorking": {
       "scope": "profile"
     },
     "showTurnChangedFiles": {

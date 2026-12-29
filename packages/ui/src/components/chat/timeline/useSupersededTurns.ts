@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { isOperatorChildSession } from '@/lib/sessionOperatorChild';
+import { useShownReplies } from '@/hooks/useShownReplies';
 import { useSurfaceAttention } from '@/hooks/useSurfaceAttention';
 import { isSurfaceAttended } from '@/lib/surfaceAttention';
 import { beginSessionVisit, endSessionVisit, endSessionVisitSoon, readVisitBaseline } from '@/sync/session-unread';
@@ -8,7 +9,7 @@ import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { startedReplyCommands } from '@/lib/opencode/reply-command';
 import { useSessionMessagesSelector } from '@/sync/sync-context';
-import { planExchanges } from '../lib/turns/exchanges';
+import { planExchanges, turnAnsweredAt } from '../lib/turns/exchanges';
 import type { SupersededTurns } from '../lib/turns/timelineRows';
 import type { RenderEntry } from './types';
 
@@ -68,6 +69,11 @@ export const useSupersededTurns = (sessionKey: string, directory: string | undef
         witnessedRef.current.turnIds.clear();
         endSessionVisitSoon(sessionKey);
     });
+
+    const lastAnsweredAt = React.useMemo(() => entries.reduce((last, entry) => (
+        entry.kind === 'turn' ? Math.max(last, turnAnsweredAt(entry.turn) ?? 0) : last
+    ), 0), [entries]);
+    useShownReplies(sessionKey, lastAnsweredAt, visit);
 
     const keepEarlierReplies = useUIStore((state) => state.keepEarlierReplies);
     const previousRef = React.useRef<SupersededTurns | null>(null);

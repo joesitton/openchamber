@@ -138,7 +138,7 @@ const ShellRow: React.FC<{
               aria-expanded={expanded}
               aria-controls={expanded ? outputId : undefined}
               className={cn(
-                'typography-meta min-w-0 flex-1 shrink justify-start gap-2 px-0 font-normal normal-case has-[>svg]:px-0',
+                'oc-control-still typography-meta min-w-0 flex-1 shrink justify-start gap-2 px-0 font-normal normal-case has-[>svg]:px-0',
                 wrapsTitle && 'h-auto min-h-8 whitespace-normal',
               )}
             >

@@ -503,6 +503,7 @@ const uiStorePersistOptions = {
     keepEarlierReplies: state.keepEarlierReplies,
     keepStepNotes: state.keepStepNotes,
     expandAllSteps: state.expandAllSteps,
+    openEditsWhileWorking: state.openEditsWhileWorking,
     timeFormatPreference: state.timeFormatPreference,
     weekStartPreference: state.weekStartPreference,
     desktopWindowControlsPosition: state.desktopWindowControlsPosition,
