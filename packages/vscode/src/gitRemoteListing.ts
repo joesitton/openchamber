@@ -5,6 +5,12 @@ export interface GitRemote {
   pushUrl: string;
 }
 
+export function remotesFromGit(result: { stdout: string; stderr: string; exitCode: number }): GitRemote[] {
+  if (result.exitCode === 0) return parseGitRemoteListing(result.stdout);
+  if (/^fatal: not a git repository\b/i.test(result.stderr.trim())) return [];
+  throw new Error(result.stderr.trim() || 'Git could not read the remotes.');
+}
+
 export function parseGitRemoteListing(listing: string): GitRemote[] {
   const urls = new Map<string, { fetch?: string; push?: string }>();
   for (const line of listing.split(/\r?\n/)) {

@@ -2208,6 +2208,170 @@ test('a chip of a file outside the project opens it without waiting for the sear
   expect(view.container.textContent).toContain('No last turn changes to display');
 }, 60_000);
 
+const REMOTES = '/api/git/remotes';
+const NO_REMOTES_TOOLTIP = 'No remotes configured';
+const remoteNamed = (name: string) => ({ name, fetchUrl: `https://example.com/${name}/repo.git`, pushUrl: `https://example.com/${name}/repo.git` });
+const behindOrigin = (): GitStatus => ({ ...status('main'), tracking: 'origin/main', behind: 2 });
+
+// The Git panel over a server that holds every read of the remotes until the test answers it.
+const mountWithHeldRemotes = async (root: string, statuses: Array<[string, GitStatus]>) => {
+  const nested = statuses.map(([directory]) => directory).filter((directory) => directory !== root);
+  const view = await mountGitView({ root, nested, complete: true, statuses, hold: [REMOTES], routes: remoteRoutes(root.slice(1)) });
+  const answerRemotes = async (answer: () => Response) => {
+    await view.until(() => view.held(REMOTES) > 0);
+    await act(async () => { while (view.held(REMOTES) > 0) view.release(REMOTES, answer()); });
+    await view.frames(3);
+  };
+  const syncReady = () => view.until(() => view.button('Sync Changes')?.disabled === false);
+  const syncTooltip = async () => {
+    const label = () => document.querySelector('[data-slot="tooltip-content"][data-open]')?.textContent ?? null;
+    const trigger = view.button('Sync Changes')?.parentElement;
+    await act(async () => {
+      trigger?.dispatchEvent(new window.PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+      trigger?.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true }));
+      trigger?.dispatchEvent(new window.MouseEvent('mouseenter'));
+      trigger?.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true }));
+    });
+    await view.until(() => label() !== null);
+    return label();
+  };
+  const pressSync = async () => {
+    await view.click(view.button('Sync Changes'));
+    await view.until(() => Boolean(document.querySelector('[role="dialog"]')) || view.posted.some((post) => post.route === 'sync'));
+    return { asked: Boolean(document.querySelector('[role="dialog"]')), synced: view.posted.filter((post) => post.route === 'sync').map((post) => post.directory) };
+  };
+  const listedRemotes = async () => {
+    if (!document.querySelector('[role="menu"]')) await view.click(view.button('More sync actions'));
+    await view.frames(3);
+    return [...document.querySelectorAll('[role="menuitem"]')].flatMap((item) => (item.textContent?.startsWith('Fetch from ') ? [item.querySelector('span')?.textContent?.replace('Fetch from ', '')] : []));
+  };
+  return { ...view, answerRemotes, syncReady, syncTooltip, pressSync, listedRemotes };
+};
+
+test('a reopened Git panel still knows the remotes while they are read again', async () => {
+  const root = '/remotes-reopened';
+  const view = await mountWithHeldRemotes(root, [[root, behindOrigin()]]);
+  await view.answerRemotes(() => Response.json([remoteNamed('origin'), remoteNamed('upstream')]));
+  await view.unmount();
+  await view.remount();
+  await view.syncReady();
+  await view.until(() => view.held(REMOTES) > 0);
+
+  expect(await view.syncTooltip()).not.toBe(NO_REMOTES_TOOLTIP);
+  expect(await view.listedRemotes()).toEqual(['origin', 'upstream']);
+}, 60_000);
+
+test('a failed read of the remotes keeps the list the panel had', async () => {
+  const root = '/remotes-failed-again';
+  const view = await mountWithHeldRemotes(root, [[root, behindOrigin()]]);
+  await view.answerRemotes(() => Response.json([remoteNamed('origin'), remoteNamed('upstream')]));
+  await view.unmount();
+  await view.remount();
+  await view.syncReady();
+  await view.answerRemotes(() => Response.json({ error: 'Git took too long' }, { status: 500 }));
+
+  expect(await view.syncTooltip()).not.toBe(NO_REMOTES_TOOLTIP);
+  expect(await view.listedRemotes()).toEqual(['origin', 'upstream']);
+}, 60_000);
+
+test('remotes that could not be read say so, and opening the menu or Retry reads them again', async () => {
+  const root = '/remotes-never-read';
+  const view = await mountWithHeldRemotes(root, [[root, behindOrigin()]]);
+  const fails = () => Response.json({ error: 'Git took too long' }, { status: 500 });
+  const menuSays = (text: string) => document.querySelector('[role="menu"]')?.textContent?.includes(text) === true;
+  await view.syncReady();
+  await view.answerRemotes(fails);
+  expect(await view.syncTooltip()).toBe("Couldn't read the remotes");
+
+  expect(await view.listedRemotes()).toEqual([]);
+  expect(menuSays('Loading remotes…')).toBe(true);
+  await view.answerRemotes(fails);
+  expect(menuSays("Couldn't read the remotes")).toBe(true);
+  await view.click([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes('Retry')));
+  await view.answerRemotes(() => Response.json([remoteNamed('origin')]));
+
+  expect(menuSays("Couldn't read the remotes")).toBe(false);
+  expect(await view.listedRemotes()).toEqual(['origin']);
+}, 60_000);
+
+test('an upstream on none of the remotes is not reported as having no remotes, and Sync asks where to go', async () => {
+  const root = '/remotes-other';
+  const view = await mountWithHeldRemotes(root, [[root, { ...behindOrigin(), tracking: 'gone/main' }]]);
+  await view.syncReady();
+  await view.answerRemotes(() => Response.json([remoteNamed('origin')]));
+
+  expect(await view.syncTooltip()).toBe("This branch's upstream isn't on a configured remote");
+  expect((await view.pressSync()).asked).toBe(true);
+}, 60_000);
+
+test('a removed remote leaves the list at once, also when the list cannot be read again', async () => {
+  const root = '/remotes-removed';
+  const serve = remoteRoutes('remotes-removed');
+  let removed = false;
+  const view = await mountGitView({
+    root, statuses: [[root, behindOrigin()]],
+    routes: (request) => {
+      if (request.url.pathname !== REMOTES) return serve(request);
+      if (request.body.remote) { removed = true; return Response.json({ success: true }); }
+      return removed ? Response.json({ error: 'Git took too long' }, { status: 500 }) : Response.json([remoteNamed('origin'), remoteNamed('upstream')]);
+    },
+  });
+  await view.until(() => view.button('More sync actions')?.disabled === false);
+  await view.click(view.button('More sync actions'));
+  const removal = () => document.querySelector<HTMLElement>('button[aria-label="Remove remote upstream"]');
+  await view.until(() => Boolean(removal()));
+  await view.click(removal());
+  await view.until(() => removal() === null);
+  await view.frames(5);
+
+  expect(removed).toBe(true);
+  if (!document.querySelector('[role="menu"]')) await view.click(view.button('More sync actions'));
+  await view.frames(3);
+  expect(document.querySelector('[role="menu"]')?.textContent).toContain('Fetch from origin');
+  expect(document.querySelector('[role="menu"]')?.textContent).not.toContain('Fetch from upstream');
+}, 60_000);
+
+test('Sync pressed before the remotes are known syncs with the tracked branch and asks nothing', async () => {
+  const root = '/remotes-unknown';
+  const view = await mountWithHeldRemotes(root, [[root, behindOrigin()]]);
+  await view.syncReady();
+  await view.until(() => view.held(REMOTES) > 0);
+
+  expect(await view.pressSync()).toEqual({ asked: false, synced: [root] });
+}, 60_000);
+
+test('remotes that arrive for the repository shown before stay out of the one shown now', async () => {
+  const root = '/remotes-switched';
+  const [api, web] = [`${root}/api`, `${root}/web`];
+  const tracked = (): GitStatus => ({ ...status('main', [changed('README.md')]), tracking: 'origin/main' });
+  const view = await mountWithHeldRemotes(root, [[root, tracked()], [api, tracked()], [web, tracked()]]);
+  await view.until(() => view.repositoryRows().length === 3);
+  await view.answerRemotes(() => Response.json([remoteNamed('origin')]));
+  await view.activate(api);
+  await view.until(() => view.held(REMOTES) === 1);
+  await view.activate(web);
+  await view.until(() => view.held(REMOTES) === 2);
+  expect(view.requests.filter((request) => request.startsWith(REMOTES)).slice(-2)).toEqual([`${REMOTES} /api`, `${REMOTES} /web`]);
+  // Only the read of api, which is no longer shown, answers.
+  await act(async () => view.release(REMOTES, Response.json([remoteNamed('origin'), remoteNamed('apionly')])));
+  await view.frames(3);
+  await view.syncReady();
+
+  expect(view.rowOf(web)?.getAttribute('aria-current')).toBe('true');
+  expect(await view.listedRemotes()).toEqual([]);
+  await view.answerRemotes(() => Response.json([remoteNamed('origin'), remoteNamed('webonly')]));
+  expect(await view.listedRemotes()).toEqual(['origin', 'webonly']);
+}, 60_000);
+
+test('a repository read as having no remotes says so', async () => {
+  const root = '/remotes-none';
+  const view = await mountWithHeldRemotes(root, [[root, behindOrigin()]]);
+  await view.syncReady();
+  await view.answerRemotes(() => Response.json([]));
+
+  expect(await view.syncTooltip()).toBe(NO_REMOTES_TOOLTIP);
+}, 60_000);
+
 test('a chip whose turn diff is empty goes to Changed when the search for repositories fails', async () => {
   const { view, pending, openedFile } = await clickTurnChip('/project-chip-failed-search', []);
   expect(pending()).not.toBeNull();

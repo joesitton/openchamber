@@ -38,6 +38,11 @@ operation contracts belong to the runtime APIs and source-control modules.
   name differs from the local branch. An upstream outside the available
   remotes has no automatic fallback because another destination could expose
   work kept on a local path.
+- Sync does not wait for the list of remotes: the operation checks the upstream
+  with the server. Sync asks for targets at once only when a list that was read
+  lacks the upstream's remote. A list still loading or a failed read never
+  reads as "No remotes configured"; opening the sync menu after a failure
+  reads the list again.
 - A new branch's automatic publish destination comes from its bound identity
   or its sole eligible remote. Inherited fork access permits fetching and
   requires an explicit choice before publication to that fork.

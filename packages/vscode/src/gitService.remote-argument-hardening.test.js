@@ -9,7 +9,7 @@ mock.module('vscode', () => ({
   Uri: { file: (fsPath) => ({ fsPath }) },
 }));
 
-const { createWorktree, deleteRemoteBranch, getWorktreeBootstrapStatus, removeRemote, validateWorktreeCreate } = await import('./gitService.ts?remote-argument-hardening-test');
+const { createWorktree, deleteRemoteBranch, getRemotes, getWorktreeBootstrapStatus, removeRemote, validateWorktreeCreate } = await import('./gitService.ts?remote-argument-hardening-test');
 
 const OPTION_LIKE_REMOTE = '--mirror';
 
@@ -207,6 +207,17 @@ describe('VS Code git remote arguments with option-like names', () => {
       expect(fs.existsSync(markerPath)).toBe(false);
       expect(validation.ok).toBe(false);
     });
+  }, 30_000);
+
+  it('reports a failed read of the remotes instead of an empty list', async () => {
+    if (!canRunGit()) return;
+
+    const { repository } = createRepositoryWithRemote();
+    expect((await getRemotes(repository)).map((entry) => entry.name)).toEqual(['origin']);
+    expect(await getRemotes(createTempDir())).toEqual([]);
+
+    fs.appendFileSync(path.join(repository, '.git', 'config'), '[remote "broken\n');
+    await expect(getRemotes(repository)).rejects.toThrow('config');
   }, 30_000);
 
   it('removes a remote whose name looks like a git option', async () => {
