@@ -222,6 +222,24 @@ test("switching chats never shows the previous agent's tool", async () => {
   expect(shownState()).toBe('think');
 });
 
+test("a command moved to the background takes the main agent's laptop with it at once", async () => {
+  const shownState = () => document.querySelector<HTMLElement>('[data-own-buddy-state]')?.dataset.ownBuddyState;
+  const step: Message = { id: 'step', sessionID: lead.id, role: 'assistant', agent: 'build', providerID: 'test', modelID: 'test', time: { created: 2 } };
+  const call = { id: 'call', callID: 'call', sessionID: lead.id, messageID: step.id, type: 'tool', tool: 'shell' } as const;
+  const main = { id: lead.id, directory };
+  jest.useFakeTimers();
+  await publish({
+    session_status: { lead: { type: 'busy' } },
+    message: { lead: [step] },
+    part: { step: [{ ...call, state: { status: 'running', input: {}, time: { start: 2 } } }] },
+  });
+  await render(<Own session={main} main={main} look={null} chat={null} size="medium" tight={undefined} />);
+  expect(shownState()).toBe('term');
+  await publish({ part: { step: [{ ...call, state: { status: 'completed', input: {}, output: '', metadata: { status: 'running', shellID: 'sh_1' }, time: { start: 2, end: 3 } } }] } });
+  await act(async () => { jest.advanceTimersByTime(1); });
+  expect(shownState()).toBe('think');
+});
+
 test('starting a subagent gives babies to a subagent, never to the main agent', async () => {
   const shownStates = () => [...document.querySelectorAll<HTMLElement>('[data-own-buddy-state]')].map((buddy) => buddy.dataset.ownBuddyState);
   const step = (sessionID: string): Message => ({ id: `${sessionID}-step`, sessionID, role: 'assistant', agent: 'build', providerID: 'test', modelID: 'test', time: { created: 2 } });

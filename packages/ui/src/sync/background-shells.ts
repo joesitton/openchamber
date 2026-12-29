@@ -9,6 +9,7 @@ import { normalizeProjectPath } from '@/lib/projectResolution';
 export type TrackedShell = RunningShell & {
   directory: string;
   background: boolean;
+  seenMoving?: boolean;
 };
 
 export type EndedShellStatus = 'exited' | 'timeout' | 'killed' | 'stopped' | 'unknown';
@@ -209,6 +210,7 @@ export const applyBackgroundShellEvents = (rawDirectory: string, payloads: reado
         background,
       };
       if (title) shell.title = title;
+      if (existing ? existing.seenMoving : background) shell.seenMoving = true;
       touch(shell.id);
       if (sameShell(existing, shell)) continue;
       draft ??= new Map(current());
@@ -263,7 +265,7 @@ export const applyBackgroundShellEvents = (rawDirectory: string, payloads: reado
     }
     if (tracked.background) continue;
     draft ??= new Map(current());
-    draft.set(backgroundedID, { ...tracked, background: true });
+    draft.set(backgroundedID, { ...tracked, background: true, seenMoving: true });
   }
   if (draft) publish(draft, ended.length > 0 ? withEnded(useBackgroundShellsStore.getState().ended, ended) : null);
   for (const [shellID, outcome] of settled) settleWaiters.get(shellID)?.resolve(outcome);
@@ -293,6 +295,7 @@ export const replaceDirectoryShells = (rawDirectory: string, shells: readonly Ru
       background: existing?.background ?? true,
     };
     if (title) shell.title = title;
+    if (existing?.seenMoving) shell.seenMoving = true;
     if (sameShell(existing, shell)) continue;
     draft ??= new Map(state.byId);
     draft.set(shell.id, shell);

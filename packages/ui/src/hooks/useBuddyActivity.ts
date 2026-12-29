@@ -2,6 +2,7 @@ import React from 'react';
 
 import { activityOfTool, type BuddyState, type LatestCall } from '@/components/chat/buddies/buddyState';
 import { readLatestTool } from '@/components/chat/work-status/subagentActivity';
+import { readBackgroundShellID } from '@/lib/opencode/background-shell';
 import type { ToolPart } from '@/lib/opencode/model';
 import { useDirectorySync } from '@/sync/sync-context';
 import type { State } from '@/sync/types';
@@ -9,7 +10,7 @@ import { useShownActivity } from './useShownActivity';
 
 const encodeCall = (part: ToolPart, hidesHelpers: boolean): string => {
   const activity = activityOfTool(part.tool);
-  const call: LatestCall = { id: part.id, activity: hidesHelpers && activity === 'kids' ? 'think' : activity, running: part.state.status === 'running' || part.state.status === 'pending' };
+  const call: LatestCall = { id: part.id, activity: hidesHelpers && activity === 'kids' ? 'think' : activity, running: part.state.status === 'running' || part.state.status === 'pending', handedOver: readBackgroundShellID(part) !== undefined };
   return JSON.stringify(call);
 };
 

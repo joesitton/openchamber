@@ -123,9 +123,10 @@ type Props = {
   chat: HTMLElement | null;
   size: string;
   tight: string | undefined;
+  children?: React.ReactNode;
 };
 
-export const OwnBuddies: React.FC<Props> = ({ session, main, gesture, isNamed, look, keptSpot, chat, size, tight }) => {
+export const OwnBuddies: React.FC<Props> = ({ session, main, gesture, isNamed, look, keptSpot, chat, size, tight, children }) => {
   const inSubagent = session.id !== main.id;
   const mainProps = { main, gesture, isNamed, keptSpot };
   return (
@@ -137,6 +138,7 @@ export const OwnBuddies: React.FC<Props> = ({ session, main, gesture, isNamed, l
     >
       {inSubagent ? <MainBuddyBehind key={main.id} {...mainProps} /> : <PickableBuddy key={main.id} {...mainProps} chat={chat} />}
       {inSubagent && look ? <SubagentBuddy key={session.id} session={session} look={look} /> : null}
+      {children}
     </div>
   );
 };

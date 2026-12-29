@@ -27,7 +27,11 @@ test('background commands strip', { skip: !chrome && 'Set OPENCHAMBER_TEST_CHROM
     import { opencodeClient } from '@/lib/opencode/client';
     import { I18nContext } from '@/lib/i18n/react-context';
     import { dict } from '@/lib/i18n/messages/en';
+    import { useUIStore } from '@/stores/useUIStore';
     import '@/index.css';
+
+    // Where buddies show, commands are laptops on the composer instead.
+    useUIStore.setState({ isMobile: true });
 
     const i18n = { locale: 'en', direction: 'ltr', locales: ['en'], setLocale() {}, label: locale => locale, t: (key, values = {}) => Object.entries(values).reduce((text, [name, value]) => text.replaceAll('{' + name + '}', String(value)), dict[key]) };
     const outputs = new Map();

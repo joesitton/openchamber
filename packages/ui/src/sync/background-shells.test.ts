@@ -196,7 +196,7 @@ describe('ended commands', () => {
     applyBackgroundShellEvents('/repo', [started(shell('sh_1')), settledInBackground('sh_1')]);
     applyBackgroundShellEvents('/repo', [ended('sh_1', { kind: 'exited', status: 'exited', exit: 2 }, 7000)]);
     expect(useBackgroundShellsStore.getState().ended.get('sh_1')).toEqual({
-      ...shell('sh_1'), directory: '/repo', background: true, status: 'exited', exit: 2, endedAt: 7000,
+      ...shell('sh_1'), directory: '/repo', background: true, seenMoving: true, status: 'exited', exit: 2, endedAt: 7000,
     });
   });
 
@@ -336,6 +336,14 @@ describe('background or waited for', () => {
     replaceDirectoryShells('/repo', [shell('sh_waited'), shell('sh_listed')], backgroundShellRevision());
     expect(isBackground('sh_listed')).toBe(true);
     expect(isBackground('sh_waited')).toBe(false);
+  });
+
+  test('a command seen moving stays marked when a list changes its record, a listed one never is', () => {
+    const seenMoving = (id: string) => useBackgroundShellsStore.getState().byId.get(id)?.seenMoving;
+    applyBackgroundShellEvents('/repo', [started(shell('sh_moved')), settledInBackground('sh_moved')]);
+    replaceDirectoryShells('/repo', [{ ...shell('sh_moved'), title: 'New title' }, shell('sh_listed')], backgroundShellRevision());
+    expect(titleOf('sh_moved')).toBe('New title');
+    expect([seenMoving('sh_moved'), seenMoving('sh_listed')]).toEqual([true, undefined]);
   });
 });
 

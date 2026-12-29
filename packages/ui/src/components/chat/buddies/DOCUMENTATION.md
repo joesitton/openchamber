@@ -31,6 +31,18 @@ Change both together.
 - The status text beside the own agent is only for screen readers, because the
   buddy shows the same. A retry countdown and the button that moves work to the
   background stay visible (`hooks/useBuddiesShown.ts`).
+- Each background command of the shown session and its subagents is a little
+  laptop after the own agent (`BackgroundLaptops.tsx`), and `BackgroundShellsStrip`
+  then lists only images and videos. Like the buddies, laptops are gone while the
+  composer is expanded, so the strip lists the commands meanwhile: a command
+  always has one place with a Stop. A laptop shows how its command ended for
+  2.6 s, longer while hovered, focused or open; a stopped one just leaves. Past
+  three, or one in a narrow chat, they fold into a count. An end nobody saw is
+  not replayed, and a laptop hops in once: one that was folded away has lost its
+  hop (`useLaptops.ts`). A command moved to the background takes the buddy's
+  laptop with it, so that one does not linger (`handedOver`).
+- A laptop's screen moves one line per shared clock second, not in a loop,
+  because a dev server can run for days in an idle chat.
 - The main agent's look is one setting for all chats (`mainBuddyKind`,
   `mainBuddyCoat`). `assignLooks` never gives its animal to a subagent, so a
   new pick can change the animals of the team.
@@ -88,8 +100,8 @@ Change both together.
   It never looks like "no swarm". Until a run's first answer, an agent that
   looks done stays hidden: it may be a resting member. A server without the
   route answers with a web page, which means no swarm support, not a failure.
-- The own agent, the pills and the team share one line, in that order. The
-  pills start after the own agent (`--oc-own-buddies-width`). Where the chat is
+- The own agent, its laptops, the pills and the team share one line, in that
+  order. The pills start after the laptops (`--oc-own-buddies-width`). Where the chat is
   too narrow for all, `data-buddies-tight` lifts the pills above the row
   (`styles/design-system.css`).
 - A read-only box drops its top padding where buddies stand, or they would

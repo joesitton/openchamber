@@ -14,6 +14,7 @@ import { useShownAfter } from '@/hooks/useShownAfter';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
+import { BackgroundLaptops } from './BackgroundLaptops';
 import { Buddy } from './Buddy';
 import { CHEER_MS } from './buddyState';
 import { FinishedAgents } from './FinishedAgents';
@@ -21,10 +22,13 @@ import { OwnBuddies } from './OwnBuddies';
 import { gestureOf, towardOf } from './swarmMail';
 import type { KeptSpot } from './throwable';
 import { useBuddyTeam, type BuddyStages } from './useBuddyTeam';
+import { useLaptops } from './useLaptops';
 
 const SIZE_PX = { small: 28, medium: 36, large: 48 } as const;
 const SHOWN = 6;
 const SHOWN_NARROW = 3;
+const LAPTOPS = 3;
+const LAPTOPS_NARROW = 1;
 const COUNT_PX = 32;
 const PILL_NEEDS_PX = 360;
 const PROPS_AWAY_MS = 1_150;
@@ -38,6 +42,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
   const { root, ownLook, buddies: shown, overflow, finished, swarmUnreadable, mail: arrived, dismiss } = useBuddyTeam(
     session.sessionId, session.directory, keptStages, room?.narrow ? SHOWN_NARROW : SHOWN,
   );
+  const laptops = useLaptops(session.sessionId, room?.narrow ? LAPTOPS_NARROW : LAPTOPS);
   const leadState = useOwnBuddyState(root.id ?? '', root.directory, false);
   const { layerRef, mail, phase } = useBuddyMail(root.id, arrived, root.id ? [{ id: root.id, state: leadState }, ...shown] : shown);
   const isSwarmFinished = shown.some(({ cheersWithSwarm }) => cheersWithSwarm);
@@ -52,7 +57,8 @@ const BuddyRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
   const hasFinished = finished.length > 0;
   const onComposer = (beside ? 0 : shown.length) + (hasFinished ? 1 : 0);
   const rowWidth = onComposer * SIZE_PX[size] * 1.5 + (!beside && overflow > 0 ? COUNT_PX : 0) + (hasFinished ? COUNT_PX : 0);
-  const ownWidth = SIZE_PX[size] * (session.sessionId === root.id ? 1.6 : 2.5);
+  const laptopsWidth = laptops.shown.length > 0 ? SIZE_PX[size] * (laptops.shown.length + 0.25) + (laptops.hidden.length > 0 ? COUNT_PX : 0) : 0;
+  const ownWidth = SIZE_PX[size] * (session.sessionId === root.id ? 1.6 : 2.5) + laptopsWidth;
   const tight = room !== null && room.width - rowWidth - ownWidth < PILL_NEEDS_PX ? size : undefined;
   const shownIds = shown.map(({ id }) => id);
   const order = shownIds.join(' ');
@@ -83,7 +89,9 @@ const BuddyRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
               chat={chat}
               size={size}
               tight={tight}
-            />
+            >
+              <BackgroundLaptops {...laptops} session={{ id: session.sessionId, directory: session.directory }} chat={chat} />
+            </OwnBuddies>
           </div>
         </div>
       ) : null}

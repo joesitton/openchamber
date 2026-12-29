@@ -53,12 +53,13 @@ const PROP_STAYS_MS = 3_000;
 const LAPTOP_LINGERS_MS = 2_500;
 
 export type ShownActivity = { activity: BuddyActivity; since: number; callId: string | null };
-export type LatestCall = { id: string; activity: BuddyActivity; running: boolean };
+export type LatestCall = { id: string; activity: BuddyActivity; running: boolean; handedOver?: boolean };
 
 export const planActivity = (shown: ShownActivity, call: LatestCall | null, now: number) => {
   const unseen = call !== null && call.id !== shown.callId;
-  const activity = call && (call.running || unseen) ? call.activity : 'think';
+  const activity = call && !call.handedOver && (call.running || unseen) ? call.activity : 'think';
   if (activity === shown.activity && !unseen) return null;
+  if (call?.handedOver) return { activity, wait: 0 };
   const stays = shown.activity === 'think' || activity === shown.activity ? 0 : PROP_STAYS_MS;
   const isLaptopIdle = activity === 'think' && (shown.activity === 'edit' || shown.activity === 'term');
   return { activity, wait: Math.max(isLaptopIdle ? LAPTOP_LINGERS_MS : 0, shown.since + stays - now) };
