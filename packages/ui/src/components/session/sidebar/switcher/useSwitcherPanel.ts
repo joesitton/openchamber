@@ -8,7 +8,8 @@ export const useSwitcherPanel = (available: boolean, projects: readonly { id: st
   const switcherOn = switcher !== 'off';
   const chosenPlace = useSessionDisplayStore((state) => state.switcherProjectId);
   const showsChats = useSessionDisplayStore((state) => state.showChatsSection);
-  const chosenFilter = useSwitcherFilter();
+  const shownFilter = useSwitcherFilter();
+  const chosenFilter = shownFilter === 'tabs' ? null : shownFilter;
   if (!switcherOn) return { switcherOn, namesPlace: false, place: null, onProject: false, filter: null, panel: undefined };
   const exists = chosenPlace === CHATS_PLACE ? showsChats : projects.some((project) => project.id === chosenPlace);
   const place = exists ? chosenPlace : null;

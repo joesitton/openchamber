@@ -21,7 +21,10 @@ const isOnNestedControl = (tab: Element, target: EventTarget): boolean => {
   return control !== null && control !== tab && tab.contains(control);
 };
 
-export function SessionTabHover({ peek, sessionId, title, shortcut, children }: {
+export type SessionTabHoverSide = 'bottom' | 'left' | 'right';
+
+export function SessionTabHover({ peek, sessionId, title, shortcut, side, children }: {
+  side: SessionTabHoverSide;
   peek: SessionTabPeekControl | null;
   sessionId: string;
   title: string;
@@ -71,7 +74,7 @@ export function SessionTabHover({ peek, sessionId, title, shortcut, children }: 
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="bottom" sideOffset={6} className="max-w-xs text-wrap">
+      <TooltipContent side={side} sideOffset={6} className="max-w-xs text-wrap">
         <span className="flex items-start gap-2">
           <span dir="auto" className="line-clamp-4 min-w-0 wrap-anywhere">{title}</span>
           {shortcut ? <span className="shrink-0 whitespace-nowrap text-muted-foreground">{shortcut}</span> : null}
@@ -81,7 +84,8 @@ export function SessionTabHover({ peek, sessionId, title, shortcut, children }: 
   );
 }
 
-export function SessionTabPeek({ peek, sessions, currentSessionId }: {
+export function SessionTabPeek({ peek, sessions, currentSessionId, side }: {
+  side: SessionTabHoverSide;
   peek: SessionTabPeekControl;
   sessions: readonly Session[];
   currentSessionId: string | null;
@@ -113,7 +117,7 @@ export function SessionTabPeek({ peek, sessions, currentSessionId }: {
         const title = session.title?.trim() || t('sessions.sidebar.session.untitled');
         return (
           <PreviewCard.Portal>
-            <PreviewCard.Positioner side="bottom" align="start" sideOffset={6} collisionPadding={8} className="app-region-no-drag z-50 data-[anchor-hidden]:invisible">
+            <PreviewCard.Positioner side={side} align="start" sideOffset={6} collisionPadding={8} className="app-region-no-drag z-50 data-[anchor-hidden]:invisible">
               <PreviewCard.Popup
                 ref={peek.popupRef}
                 aria-label={title}

@@ -11,6 +11,8 @@ import { useElementSize } from '@/hooks/useElementSize';
 import type { ProjectEntry } from '@/lib/api/types';
 import { useI18n } from '@/lib/i18n';
 import { PROJECT_ICON_MAP, ProjectIconImage, resolveProjectColor } from '@/lib/projectMeta';
+import { useSidebarListsTabs } from '@/lib/sessionTabsPlace';
+import { useTabsFollowSidebar } from '@/lib/sessionTabView';
 import { CHATS_PLACE, type SwitcherFilter } from '@/lib/sidebarSections';
 import { cn, formatDirectoryName } from '@/lib/utils';
 import { isSidebarOnFiles } from '@/lib/workspace/fileTreePlace';
@@ -87,6 +89,13 @@ export const ProjectMarkById: React.FC<{ projectId: string }> = ({ projectId }) 
   return entry ? <ProjectGlyph entry={entry} /> : <Icon name="folder" className="size-4 text-muted-foreground" />;
 };
 
+const usePressedPlace = (place: string | null): string | null | undefined => {
+  const filter = useSwitcherFilter();
+  const followsSidebar = useTabsFollowSidebar();
+  const isOnFiles = useUIStore(isSidebarOnFiles);
+  return filter === 'tabs' && !followsSidebar && !isOnFiles ? undefined : place;
+};
+
 const useShownPlace = (): string | null => {
   const chosen = useSessionDisplayStore((state) => state.switcherProjectId);
   const showsChats = useSessionDisplayStore((state) => state.showChatsSection);
@@ -119,7 +128,7 @@ const ProjectButton: React.FC<{ entry: SwitcherProject; pressed: boolean; side: 
   );
 };
 
-const PlaceButtons: React.FC<{ place: string | null; side: SwitcherSide }> = ({ place, side }) => {
+const PlaceButtons: React.FC<{ place: string | null | undefined; side: SwitcherSide }> = ({ place, side }) => {
   const { t } = useI18n();
   const showsChats = useSessionDisplayStore((state) => state.showChatsSection);
   const chatsMark = useProjectSwitcherStore((state) => state.status.marks.get(CHATS_PLACE));
@@ -140,6 +149,7 @@ const PlaceButtons: React.FC<{ place: string | null; side: SwitcherSide }> = ({ 
 const FilterButtons: React.FC<{ place: string | null; side: SwitcherSide }> = ({ place, side }) => {
   const { t } = useI18n();
   const filter = useSwitcherFilter();
+  const listsTabs = useSidebarListsTabs();
   const listsSessions = !useUIStore(isSidebarOnFiles);
   const showPinned = useSessionDisplayStore((state) => state.showPinnedSection);
   const { needs, running, pinned } = useProjectSwitcherStore((state) => state.status.places.get(place) ?? EMPTY_PLACE_STATUS);
@@ -154,6 +164,11 @@ const FilterButtons: React.FC<{ place: string | null; side: SwitcherSide }> = ({
   };
   return (
     <>
+      {listsTabs ? (
+        <SwitcherButton label={t('sessions.sidebar.switcher.tabs')} {...propsOf('tabs')}>
+          <Icon name="file-copy" className="size-4" />
+        </SwitcherButton>
+      ) : null}
       <SwitcherButton label={activeLabel} {...propsOf('active')}>
         <Icon name="pulse" className="size-4" />
         {needs > 0 ? (
@@ -174,9 +189,11 @@ const FilterButtons: React.FC<{ place: string | null; side: SwitcherSide }> = ({
 
 const PlaceName: React.FC<{ place: string | null; entries: readonly SwitcherProject[] }> = ({ place, entries }) => {
   const { t } = useI18n();
-  const name = place === CHATS_PLACE
+  const showsEveryTab = usePressedPlace(place) === undefined;
+  const placeName = place === CHATS_PLACE
     ? t('sessions.sidebar.activity.chatsTitle')
     : entries.find((entry) => entry.project.id === place)?.label ?? t('sessions.sidebar.header.projectDisplay.all');
+  const name = showsEveryTab ? t('sessions.sidebar.switcher.tabs') : placeName;
   return <span dir="auto" className="min-w-0 flex-1 truncate ps-[5px] text-start typography-ui-label font-medium text-foreground">{name}</span>;
 };
 
@@ -239,17 +256,19 @@ export const ProjectSwitcherRow: React.FC<{ filesActionsRef?: React.Ref<HTMLDivE
   const entries = useSwitcherProjects();
   const quietProjectIds = useProjectSwitcherStore((state) => state.status.quietProjectIds);
   const place = useShownPlace();
+  const pressedPlace = usePressedPlace(place);
+  const filter = useSwitcherFilter();
   const sensors = useRowDragSensors();
   const [rowRef, rowSize] = useElementSize<HTMLDivElement>();
   const { shown, rest } = splitSwitcherRow(entries, quietProjectIds, rowSize, place);
   return (
     <div className="flex shrink-0 flex-col gap-0.5 px-2.5 pb-3 pt-[3px]">
       <div role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="ms-[3px] flex h-7 gap-0.5">
-        <PlaceButtons place={place} side="bottom" />
+        <PlaceButtons place={pressedPlace} side="bottom" />
         <div ref={rowRef} className="flex min-w-0 flex-1 gap-0.5 overflow-hidden">
           <DndContext sensors={sensors} modifiers={ROW_MODIFIERS} onDragEnd={moveProject}>
             <SortableContext items={shown.map((entry) => entry.project.id)} strategy={rectSortingStrategy}>
-              {shown.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === place} side="bottom" />)}
+              {shown.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === pressedPlace} side="bottom" />)}
             </SortableContext>
           </DndContext>
           {rest.length > 0 ? <MoreProjects entries={rest} /> : null}
@@ -259,7 +278,7 @@ export const ProjectSwitcherRow: React.FC<{ filesActionsRef?: React.Ref<HTMLDivE
         <PlaceName place={place} entries={entries} />
         {filesActionsRef ? <div ref={filesActionsRef} className="flex shrink-0" /> : (
           <>
-            {place === CHATS_PLACE ? <NewChatButton /> : null}
+            {place === CHATS_PLACE && filter !== 'tabs' ? <NewChatButton /> : null}
             <FilterButtons place={place} side="bottom" />
           </>
         )}
@@ -272,6 +291,7 @@ export const ProjectSwitcherStrip: React.FC<{ footer: React.ReactNode }> = ({ fo
   const { t } = useI18n();
   const entries = useSwitcherProjects();
   const place = useShownPlace();
+  const pressedPlace = usePressedPlace(place);
   const sensors = useRowDragSensors();
   return (
     <div className="flex w-11 shrink-0 flex-col items-center gap-3 bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] py-2">
@@ -279,10 +299,10 @@ export const ProjectSwitcherStrip: React.FC<{ footer: React.ReactNode }> = ({ fo
         <FilterButtons place={place} side="right" />
       </div>
       <div role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto py-0.5 [scrollbar-width:none]">
-        <PlaceButtons place={place} side="right" />
+        <PlaceButtons place={pressedPlace} side="right" />
         <DndContext sensors={sensors} modifiers={STRIP_MODIFIERS} onDragEnd={moveProject}>
           <SortableContext items={entries.map((entry) => entry.project.id)} strategy={verticalListSortingStrategy}>
-            {entries.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === place} side="right" />)}
+            {entries.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === pressedPlace} side="right" />)}
           </SortableContext>
         </DndContext>
       </div>

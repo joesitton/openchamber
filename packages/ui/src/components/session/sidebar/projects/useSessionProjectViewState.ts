@@ -12,12 +12,13 @@ import { z } from 'zod';
 import { machineSidebarsOf } from '../list/machineProjects';
 import { PROJECTS_CAPTION_COLLAPSE_KEY, QUIET_PROJECTS_KEY, SIDEBAR_ACTIVITY_KEYS, sidebarSectionActivityKey } from '../sessionSidebarRowModel';
 import { isSplitByComputer, resolveProjectSwitcher, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
-import { useSidebarSectionsUiStore, type SidebarFocusFilter } from '../sections/sectionActions';
+import { leaveSidebarTabs, useSidebarSectionsUiStore, type SidebarFocusFilter } from '../sections/sectionActions';
 
 const FOCUS_ACTIVITY_KEYS = {
   attention: [sidebarSectionActivityKey(ATTENTION_FOCUS_SECTION_ID)],
   active: [ACTIVE_NEEDS_SECTION_ID, ACTIVE_RUNNING_SECTION_ID, ACTIVE_RECENT_SECTION_ID].map(sidebarSectionActivityKey),
   pinned: ['pinned'],
+  tabs: [],
 } as const satisfies Record<SidebarFocusFilter, readonly string[]>;
 const UNSAVED_ACTIVITY_KEYS: readonly string[] = [...FOCUS_ACTIVITY_KEYS.attention, ...FOCUS_ACTIVITY_KEYS.active];
 
@@ -210,6 +211,7 @@ export const useSessionProjectViewState = ({
   }, []);
 
   const collapseAll = React.useCallback(() => {
+    leaveSidebarTabs();
     setBulkFold({ expanded: false });
     useSessionFoldersStore.getState().setAllFoldersCollapsed(true);
     ignoreIntersectionUntil.current = Date.now() + 150;
@@ -232,6 +234,7 @@ export const useSessionProjectViewState = ({
   }, [commitCollapsedProjects, projects, rememberChoiceWhileAwaiting]);
 
   const expandAll = React.useCallback(() => {
+    leaveSidebarTabs();
     setBulkFold({ expanded: true });
     useSessionFoldersStore.getState().setAllFoldersCollapsed(false);
     ignoreIntersectionUntil.current = Date.now() + 150;
