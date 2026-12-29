@@ -76,7 +76,6 @@ for (const [name, element] of [['sheet', sheet], ['full-screen page', page]] as 
         await draw(closed);
         const leaving = surface();
         expect(leaving?.inert).toBe(true);
-        expect(leaving?.closest('#mobile-overlay-root, #mobile-surface-root')).toBeNull();
         expect(openDialogs()).toBe(0);
         expect(played.length).toBeGreaterThan(0);
 
@@ -92,6 +91,23 @@ for (const [name, element] of [['sheet', sheet], ['full-screen page', page]] as 
       expect(openDialogs()).toBe(1);
       await act(async () => played.forEach(({ finish }) => finish()));
       expect(document.querySelectorAll('[aria-label="Probe"]').length).toBe(1);
+    });
+
+    test('keeps it over the surface it was opened on and under one opened in its place', async () => {
+      const root = name === 'sheet' ? 'mobile-overlay-root' : 'mobile-surface-root';
+      const order = () => [...document.querySelectorAll(`#${root} > *`)].map((child) => child.getAttribute('aria-label'));
+      const other = (label: string) => (name === 'sheet'
+        ? <MobileOverlayPanel key={label} open title={label} onClose={() => {}}><p>Row</p></MobileOverlayPanel>
+        : <MobileFullscreenSurface key={label} open ariaLabel={label} title={label} onClose={() => {}}><p>Row</p></MobileFullscreenSurface>);
+      await draw([other('Under')]);
+      await draw([other('Under'), <React.Fragment key="probe">{element(true)}</React.Fragment>]);
+      expect(order()).toEqual(['Under', 'Probe']);
+      await draw([other('Under')]);
+      expect(order()).toEqual(['Under', 'Probe']);
+      await draw([other('Under'), other('Next')]);
+      expect(order()).toEqual(['Under', 'Probe', 'Next']);
+      await act(async () => played.forEach(({ finish }) => finish()));
+      expect(order()).toEqual(['Under', 'Next']);
     });
 
     test('removes it at once under reduced motion', async () => {

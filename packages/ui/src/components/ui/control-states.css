@@ -70,11 +70,11 @@
     transition: scale 160ms var(--oc-ease-out), visibility 0s 160ms;
   }
 
-  .oc-control-press:not(.oc-control-still):active {
+  .oc-control-press:not(.oc-control-still, :disabled):active {
     scale: 0.97;
   }
 
-  .oc-control-press:not(.oc-control-still):active::before {
+  .oc-control-press:not(.oc-control-still, :disabled):active::before {
     scale: 1.0309;
     visibility: visible;
     transition-delay: 0s;
