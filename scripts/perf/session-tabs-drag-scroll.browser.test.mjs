@@ -32,15 +32,26 @@ async function createTabsFixture() {
     import { SyncRuntimeContext } from '@/sync/sync-runtime-context';
     import { useSessionTabsStore } from '@/stores/useSessionTabsStore';
     import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
+    import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
+    import { useSessionUIStore } from '@/sync/session-ui-store';
     import '@/index.css';
 
     const directory = '/fixture/project';
     const ids = Array.from({ length: 8 }, (_, index) => 'ses_fixture_' + index);
     useGlobalSessionsStore.setState({
-      activeSessions: ids.map((id, index) => ({ id, title: 'Session ' + (index + 1) + (index === 7 ? ' with a title that is a whole question'.repeat(12) : ''), directory })),
+      activeSessions: ids.map((id, index) => ({ id, title: 'Session ' + (index + 1) + (index === 7 ? ' with a title that is a whole question'.repeat(12) : ''), directory, time: { created: 1, updated: 1 } })),
       hasLoaded: true,
     });
     useSessionTabsStore.setState({ tabIds: ids, previewTabId: null, scope: 'global', sets: {} });
+    window.__resetTabs = () => useSessionTabsStore.setState({ tabIds: ids });
+    window.__setWaiting = (numbers) => useGlobalBlockingRequestsStore.setState({
+      bySession: new Map(numbers.map((number) => [ids[number - 1], { directory, permissions: [{ id: 'per_' + number, sessionID: ids[number - 1], action: 'bash', resources: [] }], forms: [], pages: [] }])),
+    });
+    // The fixture has no server to admit a session, so a test that opens one lets it be selected directly.
+    window.__openWithoutServer = () => useSessionUIStore.setState({ setCurrentSession: (id) => useSessionUIStore.setState({ currentSessionId: id }) });
+    const numberOf = (id) => ids.indexOf(id) + 1;
+    window.__tabNumbers = () => useSessionTabsStore.getState().tabIds.map(numberOf);
+    window.__openNumber = () => numberOf(useSessionUIStore.getState().currentSessionId);
 
     const chartView = { rows: ids.map((_, index) => ({ kind: 'line', id: 'chart-' + index, label: 'CPU', content: { kind: 'chart', values: [10, 20, 30] } })) };
     const realFetch = window.fetch.bind(window);
@@ -680,6 +691,130 @@ test('a status chart value closes when its panel scrolls and returns with the po
   await move(x + 4, y);
   await wait(200);
   assert.equal((await tooltips()).length, 1, 'moving on the chart shows its value again');
+}));
+
+const waitUntil = async (evaluate, expression, what) => {
+  const deadline = Date.now() + 5_000;
+  while (Date.now() < deadline) {
+    if (await evaluate(expression)) return;
+    await wait(50);
+  }
+  assert.fail(`timed out waiting for ${what}`);
+};
+
+test('a waiting tab that is scrolled out of view shows a count on its side, which opens the nearest one', browserTest, () => withFixtureStrip(async ({ evaluate }) => {
+  const alerts = () => evaluate(`Object.fromEntries([...document.querySelectorAll('[data-session-tab-alert]')].map((node) => [node.dataset.sessionTabAlert, node.textContent]))`);
+  const tabLeft = (number) => evaluate(`Math.round(document.querySelector('[data-session-tab="ses_fixture_${number - 1}"]').getBoundingClientRect().left)`);
+  const setScroll = async (left) => {
+    await evaluate(`document.querySelector('.session-tabs-scroll').scrollLeft = ${left}`);
+    await wait(150);
+  };
+  await evaluate('window.__openWithoutServer()');
+  assert.deepEqual(await alerts(), {}, 'nothing waits, nothing shows');
+
+  await setScroll(400);
+  const before = await tabLeft(4);
+  await evaluate('window.__setWaiting([1, 2, 4, 8])');
+  await wait(150);
+  assert.deepEqual(await alerts(), { start: '2', end: '1' }, 'the waiting tab in view is not counted');
+  assert.equal(await tabLeft(4), before, 'the tabs stay where they were when an alert appears before them');
+
+  await evaluate('window.__setWaiting([4, 8])');
+  await wait(150);
+  assert.deepEqual(await alerts(), { end: '1' });
+  assert.equal(await tabLeft(4), before, 'and when it goes');
+
+  await setScroll(10_000);
+  assert.deepEqual(await alerts(), { start: '1' }, 'scrolling a tab into view clears its side');
+
+  await evaluate('window.__setWaiting([1, 2])');
+  await wait(150);
+  await evaluate(`document.querySelector('[data-session-tab-alert="start"]').click()`);
+  await waitUntil(evaluate, 'window.__openNumber() === 2', 'the nearest waiting session to open');
+  await wait(200);
+  assert.deepEqual(await alerts(), { start: '1' }, 'the open session is not counted');
+  const view = await evaluate(`(() => { const box = document.querySelector('.session-tabs-scroll').getBoundingClientRect(); return { left: box.left, right: box.right }; })()`);
+  const opened = await tabLeft(2);
+  assert.ok(opened >= view.left && opened < view.right, `the opened tab is in view: ${opened} in ${JSON.stringify(view)}`);
+}));
+
+test('tabs at the end of the strip stay put when a hidden request is answered', browserTest, () => withFixtureStrip(async ({ evaluate }) => {
+  const lastLeft = () => evaluate(`Math.round(document.querySelector('[data-session-tab="ses_fixture_7"]').getBoundingClientRect().left)`);
+  await evaluate('window.__setWaiting([1, 2])');
+  await evaluate(`document.querySelector('.session-tabs-scroll').scrollLeft = 10000`);
+  await wait(150);
+  const before = await lastLeft();
+  await evaluate('window.__setWaiting([1])');
+  await wait(150);
+  assert.equal(await lastLeft(), before, 'one of two answered');
+  await evaluate('window.__setWaiting([])');
+  await wait(150);
+  assert.equal(await lastLeft(), before, 'the last one answered');
+}));
+
+test('a dragged tab stays under the pointer when a waiting tab scrolls out of view', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const mouse = pointer(page);
+  // While the strip auto-scrolls, a dragged tab trails the pointer by a few pixels, so only where it settles counts.
+  const settlesAt = (x, when) => waitUntil(evaluate, `(() => { const box = document.querySelector('[data-session-tab="ses_fixture_1"]').getBoundingClientRect(); return Math.abs((box.left + box.right) / 2 - ${x}) <= 2; })()`, `the dragged tab to be under the pointer ${when}`);
+  await evaluate('window.__setWaiting([1])');
+  const edge = await evaluate(`Math.round(document.querySelector('.session-tabs-scroll').getBoundingClientRect().right) - 8`);
+  // The offset depended on when the alert appeared between two scroll steps, so one drag can miss it.
+  for (let round = 1; round <= 6; round += 1) {
+    await evaluate(`window.__resetTabs(), document.querySelector('.session-tabs-scroll').scrollLeft = 0`);
+    await wait(400);
+    const from = await tooltipHelpers(page).centerOf(TAB, 1);
+    await mouse.send('mouseMoved', from);
+    await mouse.send('mousePressed', from);
+    const end = await mouse.slide(from, edge - from.x, { held: true });
+    await waitUntil(evaluate, `(() => { const node = document.querySelector('.session-tabs-scroll'); return node.scrollLeft >= node.scrollWidth - node.clientWidth - 1; })()`, 'the strip to scroll to its end');
+    assert.equal(await evaluate(`document.querySelectorAll('[data-session-tab-alert="start"]').length`), 1, 'the alert appears during the drag');
+    await settlesAt(end.x, `at the edge, round ${round}`);
+    const back = await mouse.slide(end, -200, { held: true });
+    await settlesAt(back.x, `after moving back, round ${round}`);
+    await mouse.send('mouseReleased', back);
+  }
+}));
+
+test('the tab list finds a tab by name and reopens a closed one where it was', browserTest, () => withFixtureStrip(async (page) => {
+  const { client, evaluate } = page;
+  const press = async (key, code, text = '') => {
+    await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code, text });
+    await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code });
+  };
+  const openList = async () => {
+    await waitUntil(evaluate, `!document.querySelector('[data-slot="command-input"]')`, 'the previous list to be gone');
+    await pointer(page).click(await tooltipHelpers(page).centerOf('button[aria-label="All tabs"]', 0));
+    await waitUntil(evaluate, `document.activeElement?.matches('[data-slot="command-input"]')`, 'the search field to take focus');
+  };
+  const listed = () => evaluate(`Object.fromEntries([...document.querySelectorAll('[data-slot="command-group"]')].map((group) => [
+    group.querySelector('[cmdk-group-heading]').textContent,
+    [...group.querySelectorAll('[data-slot="command-item"]')].map((item) => item.textContent.slice(0, 9)),
+  ]))`);
+  const names = (...numbers) => numbers.map((number) => `Session ${number}`);
+
+  await evaluate('window.__openWithoutServer()');
+  await pointer(page).click(await tooltipHelpers(page).centerOf(TAB, 2), { button: 'middle' });
+  await evaluate('window.__setWaiting([6])');
+  await openList();
+  assert.deepEqual(await listed(), { 'Needs you': names(6), Quiet: names(1, 2, 4, 5, 7, 8), 'Recently closed': names(3) });
+
+  await client.send('Input.insertText', { text: 'session 7' });
+  await waitUntil(evaluate, `document.querySelectorAll('[data-slot="command-item"]').length === 1`, 'the search to narrow the list');
+  await press('Enter', 13, '\r');
+  await waitUntil(evaluate, 'window.__openNumber() === 7', 'the found session to open');
+
+  await openList();
+  await client.send('Input.insertText', { text: 'session 3' });
+  await waitUntil(evaluate, `document.querySelectorAll('[data-slot="command-item"]').length === 1`, 'the closed tab to be found');
+  await press('Enter', 13, '\r');
+  await waitUntil(evaluate, 'window.__openNumber() === 3', 'the closed session to reopen');
+  assert.deepEqual(await evaluate('window.__tabNumbers()'), [1, 2, 3, 4, 5, 6, 7, 8]);
+
+  await openList();
+  assert.equal((await listed())['Recently closed'], undefined, 'a reopened tab leaves the closed ones');
+  await press('Escape', 27);
+  await waitUntil(evaluate, `!document.querySelector('[data-slot="command-input"]')`, 'Escape to close the list');
 }));
 
 test('a list button tooltip closes when its button scrolls away', browserTest, () => withFixtureStrip(async (page) => {

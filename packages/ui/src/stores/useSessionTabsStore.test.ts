@@ -6,7 +6,7 @@ const state = () => useSessionTabsStore.getState();
 
 describe('useSessionTabsStore', () => {
   beforeEach(() => {
-    useSessionTabsStore.setState({ tabIds: [], previewTabId: null, pinOnOpenIds: [], scope: GLOBAL_SESSION_TAB_SCOPE, sets: {} });
+    useSessionTabsStore.setState({ tabIds: [], previewTabId: null, pinOnOpenIds: [], scope: GLOBAL_SESSION_TAB_SCOPE, sets: {}, closed: [] });
   });
 
   test('opening a session uses the preview tab, replacing the previous preview in place', () => {
@@ -92,6 +92,70 @@ describe('useSessionTabsStore', () => {
     state().removeTabs(['b']);
     expect(state().tabIds).toEqual(['a']);
     expect(state().previewTabId).toBeNull();
+  });
+
+  test('a closed tab reopens kept, where it was', () => {
+    useSessionTabsStore.setState({ tabIds: ['a', 'b', 'c'], previewTabId: 'b' });
+    state().closeTab('b');
+    state().reopenTab('b');
+    expect(state()).toMatchObject({ tabIds: ['a', 'b', 'c'], previewTabId: null, closed: [] });
+  });
+
+  test('a tab whose neighbours are gone too reopens at the end of what is left', () => {
+    useSessionTabsStore.setState({ tabIds: ['a', 'b', 'c'] });
+    state().closeTab('c');
+    state().closeTab('b');
+    expect(state().closed.map(({ id }) => id)).toEqual(['b', 'c']);
+    state().reopenTab('c');
+    expect(state().tabIds).toEqual(['a', 'c']);
+  });
+
+  test('Close other tabs can be taken back one tab at a time, in the old order', () => {
+    useSessionTabsStore.setState({ tabIds: ['a', 'b', 'keep', 'c'] });
+    state().closeOtherTabs('keep');
+    for (const id of state().closed.map((entry) => entry.id)) state().reopenTab(id);
+    expect(state().tabIds).toEqual(['a', 'b', 'keep', 'c']);
+  });
+
+  test('closed tabs belong to the set they were closed in, newest first and once each', () => {
+    useSessionTabsStore.setState({ tabIds: ['a', 'b'] });
+    state().closeTab('a');
+    state().closeTab('b');
+    state().ensureTab('a');
+    state().closeTab('a');
+    expect(state().closed.map(({ id }) => id)).toEqual(['a', 'b']);
+    state().enterScope('wt', () => ['w1']);
+    state().reopenTab('a');
+    expect(state().tabIds).toEqual(['w1']);
+    state().enterScope(GLOBAL_SESSION_TAB_SCOPE, () => []);
+    state().reopenTab('a');
+    expect(state().tabIds).toEqual(['a']);
+  });
+
+  test('a closed tab opened again some other way is no longer a closed tab', () => {
+    useSessionTabsStore.setState({ tabIds: ['a', 'x'], closed: [{ id: 'a', index: 3, scope: 'other' }] });
+    state().closeTab('a');
+    state().ensureTab('a');
+    state().ensureTab('b');
+    expect(state().tabIds).toEqual(['x', 'b']);
+    expect(state().closed).toEqual([{ id: 'a', index: 3, scope: 'other' }]);
+  });
+
+  test('only the last 50 closed tabs are remembered', () => {
+    useSessionTabsStore.setState({ tabIds: Array.from({ length: 60 }, (_, i) => `s${i}`) });
+    state().closeOtherTabs('s59');
+    expect(state().closed).toHaveLength(50);
+    expect(state().closed[0]?.id).toBe('s0');
+  });
+
+  test('a session that is gone or moved to another folder is no longer a closed tab', () => {
+    useSessionTabsStore.setState({ scope: 'a|/repo', tabIds: ['gone', 'moved', 'x'], closed: [{ id: 'gone', index: 0, scope: 'b|/repo' }] });
+    state().closeTab('gone');
+    state().closeTab('moved');
+    state().removeTabs(['gone'], 'a');
+    expect(state().closed).toEqual([{ id: 'moved', index: 0, scope: 'a|/repo' }, { id: 'gone', index: 0, scope: 'b|/repo' }]);
+    state().followSessionMove('moved', 'a|/wt', 'a|', () => []);
+    expect(state().closed.map(({ id }) => id)).toEqual(['gone']);
   });
 
   test('reorderTabs ignores unknown ids', () => {
@@ -261,6 +325,6 @@ describe('useSessionTabsStore', () => {
   test('stored tabs of the one global set carry over', async () => {
     const options = useSessionTabsStore.persist.getOptions();
     const migrated = await options.migrate?.({ tabIds: ['a', 'b'], previewTabId: 'b' }, 0);
-    expect(migrated).toEqual({ tabIds: ['a', 'b'], previewTabId: 'b', scope: GLOBAL_SESSION_TAB_SCOPE, sets: {} });
+    expect(migrated).toEqual({ tabIds: ['a', 'b'], previewTabId: 'b', scope: GLOBAL_SESSION_TAB_SCOPE, sets: {}, closed: [] });
   });
 });
