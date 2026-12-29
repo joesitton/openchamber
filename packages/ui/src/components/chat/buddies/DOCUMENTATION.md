@@ -9,7 +9,10 @@ bubble and the drawings. Session records, status and requests come from sync,
 rows from `work-status/useSubagentRows`, swarm membership from
 `GET /api/swarm-team/:sessionId`.
 
-Not shown on phones, in VS Code, in mini chats or in pinned columns.
+Not shown on phones, in VS Code, in mini chats or in pinned columns. Phones and
+VS Code keep the Subagents section of Work Status instead; where buddies show,
+that section is gone (`work-status/useUnavailableWorkStatusSections.ts`).
+Change both together.
 
 ## Invariants
 

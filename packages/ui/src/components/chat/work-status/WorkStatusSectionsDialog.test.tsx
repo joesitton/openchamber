@@ -157,6 +157,19 @@ describe('section arrangement dialog', () => {
     expect(useUIStore.getState().workStatusHiddenSections).toEqual([]);
   });
 
+  test('Subagents is listed only where no agent buddies show, and keeps its saved place', async () => {
+    expect(order()).not.toContain('subagents');
+    expect(useUIStore.getState().workStatusSectionOrder).toContain('subagents');
+    await act(async () => root.render(null));
+    Object.assign(window, { __VSCODE_CONFIG__: { viewMode: 'sidebar' } });
+    try {
+      await render();
+      expect(order()).toContain('subagents');
+    } finally {
+      Reflect.deleteProperty(window, '__VSCODE_CONFIG__');
+    }
+  });
+
   test('touch requires a hold and commits the same order as mouse dragging', async () => {
     const first = handle(0);
     const touch = (y: number) => new Touch({ identifier: 1, target: first, clientX: 12, clientY: y });
@@ -166,9 +179,9 @@ describe('section arrangement dialog', () => {
     await act(async () => dispatch('touchstart', 18));
     await act(async () => dispatch('touchmove', 90));
     await act(async () => dispatch('touchend', 90));
-    // Workflows are not in this build and the todo tool is off here, so
-    // neither section is listed.
-    expect(order()).toEqual(WORK_STATUS_SECTION_IDS.filter((id) => id !== 'workflows' && id !== 'tasks'));
+    // Workflows are not in this build, the todo tool is off here and agent
+    // buddies stand in for Subagents, so none of the three is listed.
+    expect(order()).toEqual(WORK_STATUS_SECTION_IDS.filter((id) => id !== 'workflows' && id !== 'tasks' && id !== 'subagents'));
     await act(async () => {
       dispatch('touchstart', 18);
       await new Promise((resolve) => setTimeout(resolve, 220));
