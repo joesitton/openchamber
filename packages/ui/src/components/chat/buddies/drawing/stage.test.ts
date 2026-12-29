@@ -59,11 +59,44 @@ const play = (milliseconds: number) => {
   }
 };
 
-const start = (kind: BuddyKind, state: StagedState) => {
+const start = (kind: BuddyKind, state: StagedState, hasHat = false) => {
   host = document.createElement('span');
   document.body.append(host);
-  stage = createBuddyStage(host, { kind, coat: 0, hasHat: false }, 0);
+  stage = createBuddyStage(host, { kind, coat: 0, hasHat }, 0);
   stage.show(state);
+};
+
+const drawnPart = (selector: string): SVGElement => {
+  const part = host.shadowRoot?.querySelector<SVGElement>(selector);
+  if (!part) throw new Error(`Expected ${selector} in the drawing`);
+  return part;
+};
+
+const withReducedMotion = (run: () => void) => {
+  const matchMedia = window.matchMedia.bind(window);
+  const reduced = spyOn(window, 'matchMedia').mockImplementation((query) => Object.defineProperty(matchMedia(query), 'matches', { value: true }));
+  try {
+    run();
+  } finally {
+    reduced.mockRestore();
+  }
+};
+
+type Move = { part: Element; keyframes: Keyframe[]; options: number | KeyframeAnimationOptions | undefined };
+
+const movesDuring = (run: () => void): Move[] => {
+  const moves: Move[] = [];
+  const { animate } = window.Element.prototype;
+  window.Element.prototype.animate = function record(this: Element, keyframes, options) {
+    moves.push({ part: this, keyframes: Array.isArray(keyframes) ? keyframes : [], options });
+    return animate.call(this, keyframes, options);
+  };
+  try {
+    run();
+    return moves;
+  } finally {
+    window.Element.prototype.animate = animate;
+  }
 };
 
 const liftOf = (): number => {
@@ -115,9 +148,7 @@ test('a tail that did not move is not blended when the hidden outline reports no
 });
 
 test('with reduced motion a hovered buddy that works again after failing stays on the ground', () => {
-  const matchMedia = window.matchMedia.bind(window);
-  const reduced = spyOn(window, 'matchMedia').mockImplementation((query) => Object.defineProperty(matchMedia(query), 'matches', { value: true }));
-  try {
+  withReducedMotion(() => {
     start('cat', 'think');
     stage.hover(true);
     stage.show('failed');
@@ -126,10 +157,63 @@ test('with reduced motion a hovered buddy that works again after failing stays o
     expect(liftOf()).toBeCloseTo(0, 1);
     stage.hover(false);
     expect(liftOf()).toBeCloseTo(0, 1);
-  } finally {
-    reduced.mockRestore();
-  }
+  });
 });
+
+const TILTED = 'matrix(0.98, -0.19, 0.19, 0.98, 0, 0)';
+
+test('a new drawing eases its tail once from where the last one held it', () => {
+  start('cat', 'think');
+  drawnPart('.body .tail').style.transform = TILTED;
+  const moves = movesDuring(() => stage.show('term'));
+  const tail = drawnPart('.tail');
+  const blends = moves.filter(({ part }) => part === tail);
+  expect(blends).toHaveLength(1);
+  const [from, to] = blends[0].keyframes;
+  const held = new DOMMatrix(String(from.transform));
+  expect(held.a).toBeCloseTo(0.98, 3);
+  expect(held.b).toBeCloseTo(-0.19, 3);
+  expect(to.transform).toBe('none');
+  expect(blends[0].options).toMatchObject({ composite: 'add' });
+});
+
+test('the head turns towards its work from facing forward', () => {
+  start('cat', 'think');
+  const moves = movesDuring(() => stage.show('term'));
+  const face = drawnPart('.face');
+  expect(moves.filter(({ part }) => part === face).map(({ keyframes }) => keyframes)).toEqual([[{ transform: 'none' }, {}]]);
+});
+
+test('nothing eases in on the first drawing', () => {
+  expect(movesDuring(() => start('cat', 'term'))).toEqual([]);
+});
+
+test('nothing eases between drawings with reduced motion', () => {
+  withReducedMotion(() => {
+    start('cat', 'think');
+    drawnPart('.body .tail').style.transform = TILTED;
+    expect(movesDuring(() => stage.show('term'))).toEqual([]);
+  });
+});
+
+const numbersIn = (element: Element | null | undefined): number[] => (
+  (element?.getAttribute('transform') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? []
+);
+
+for (const { kind, within } of [{ kind: 'cat', within: 0.1 }, { kind: 'frog', within: 3 }] as const) {
+  test(`a failed ${kind}'s hat starts its fall where it was worn`, () => {
+    start(kind, 'think', true);
+    const [wornX, wornY] = numbersIn(drawnPart('.band').closest('g[transform^="translate(20"]'));
+    const tippedBy = kind === 'frog' ? 2.6 : 0;
+    stage.show('failed');
+    const hat = drawnPart('.fallen');
+    const [landsX, landsY] = numbersIn(hat.parentElement);
+    const startOf = (name: string) => Number.parseFloat(hat.style.getPropertyValue(name));
+    expect(Math.abs(landsX + startOf('--hx') - wornX)).toBeLessThan(within);
+    expect(Math.abs(landsY + startOf('--hy') - wornY - tippedBy)).toBeLessThan(within);
+    expect(startOf('--hs')).toBeGreaterThan(1);
+  });
+}
 
 const placeOfFailed = (kind: BuddyKind, lifted: boolean): string => {
   start(kind, 'think');
