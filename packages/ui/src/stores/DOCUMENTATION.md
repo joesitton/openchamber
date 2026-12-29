@@ -624,15 +624,17 @@ server and offers only OpenCode's global warming.
 Work Status panel showed (`packages/web/server/lib/session-todos/DOCUMENTATION.md`).
 An entry is `loading` until the first answer, `off` while OpenCode's
 `todowrite` tool is off in its directory, else `ready`. One read per session at
-a time; a demand during it earns one read after it. A failed read keeps what is
-shown. `sync/session-todos-sync.ts` applies each broadcast list and reads a
+a time; a demand during it earns one read after it, in the directory that demand
+named. A session can open under a guessed directory, so a corrected one reads
+the list again. A failed read keeps what is shown. `sync/session-todos-sync.ts` applies each broadcast list and reads a
 session again when the server announces it with `todos: null` (a revert; its
 location is already running). The sessions of a directory announced with
 `sessionId: null` (its config changed; with no directory as well, OpenCode's
 stream had a gap) and every entry when the control stream reconnects are read
 again only while their Tasks are on screen (`showSessionTodos`): a Work Status
 panel or the mobile Status pane is visible with Tasks enabled in its section
-layout, or the Panel sections dialog is open (so a hidden Tasks section can still
+layout, the header button counts the open session's steps while that panel is
+closed, or the Panel sections dialog is open (so a hidden Tasks section can still
 be discovered and re-enabled). `useLoadSessionTodos` holds that demand and releases it, cancelling a
 pending retry, when the panel closes or Tasks is hidden. Such a re-read that
 arrives during a read queues its follow-up only while the Tasks are still
