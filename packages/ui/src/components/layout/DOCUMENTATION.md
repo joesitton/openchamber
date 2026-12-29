@@ -138,9 +138,12 @@ new-session draft decline it.
   shown. The project icon sits at the start; on hover or keyboard focus the
   close button takes its slot, so the tab reserves no room for a control.
 - While the session or one of its subagents waits for an answer or a
-  permission, only the yellow request icon moves, on the active tab too.
-  The title and rename field stay still. Reduced motion or turning off
-  animated indicators keeps the request icon static, as in the sidebar.
+  permission, the tab is tinted amber and carries the yellow request icon, on
+  the active tab too. A request that arrives shakes its tab once
+  (`useNewRequestShake.ts`), but not the active tab, not for requests already
+  there on load, and not with reduced motion. After that only the icon moves.
+  Reduced motion or turning off animated indicators keeps the icon static, as
+  in the sidebar.
 - A lead session's tab carries the lead's face, the sidebar's lead mark in
   the lead's color (`LeadAvatarIcon`, see the sidebar's *Leads*), between the
   project icon and the title, so the working set shows which of its sessions

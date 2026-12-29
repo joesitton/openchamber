@@ -3053,6 +3053,22 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
     inset 0 0.5px 0 0 rgb(255 255 255 / 0.12),
     inset 0 0 0 0.5px color-mix(in srgb, var(--surface-foreground) 5%, transparent);
 }
+/* A tab whose session waits for the user. */
+.session-tab-slot[data-waiting='true'] .session-tab:not(.session-tab-raised) {
+  color: var(--surface-foreground);
+  background-color: color-mix(in srgb, var(--status-warning) 18%, transparent);
+}
+.session-tab-slot[data-waiting='true'] .session-tab:not(.session-tab-raised):hover {
+  background-color: color-mix(in srgb, var(--status-warning) 26%, transparent);
+}
+/* Outranks the open-tab tone that built-in themes set in lib/theme/themeLook.ts. */
+:root .session-tabs-scroll .session-tab-slot[data-waiting='true'] .session-tab-raised {
+  background-color: color-mix(in srgb, var(--status-warning) 32%, transparent);
+}
+.session-tab-slot[data-waiting='true']:not([data-active='true'])::before,
+.session-tab-slot[data-waiting='true'] + .session-tab-slot::before {
+  display: none;
+}
 .session-row-beside {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-foreground) 28%, transparent);
 }

@@ -26,6 +26,12 @@ export const pendingTabRequest = (
   return result;
 };
 
+export const tabRequestIds = (bySession: ReadonlyMap<string, PendingBlockingRequests>, tabId: string): string[] => (
+  [...bySession].flatMap(([sessionId, { permissions, forms, pages }]) => (
+    belongsToTab(sessionId, tabId) ? [...permissions, ...forms, ...pages].map(({ id }) => id) : []
+  ))
+);
+
 export const useWaitingTabIds = (tabIds: readonly string[]): readonly string[] => {
   const key = useGlobalBlockingRequestsStore((state) => (
     state.bySession.size === 0 ? '' : tabIds.filter((id) => pendingTabRequest(state.bySession, id) !== null).join('\n')
