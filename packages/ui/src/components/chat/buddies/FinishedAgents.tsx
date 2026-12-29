@@ -18,15 +18,21 @@ import type { FinishedBuddy } from './useBuddyTeam';
 type Styles = React.CSSProperties & Record<`--${string}`, string>;
 
 const LINE_STYLE: Styles = { '--size': '24px' };
+const ENDING_KEYS = {
+  failed: 'chat.workStatus.subagent.failed',
+  stopped: 'chat.workflow.agent.stopped',
+  idle: 'chat.buddies.state.idle',
+} as const;
 
 const useTitle = () => {
   const { t } = useI18n();
   return ({ row }: FinishedBuddy): string => row.child.title?.trim() || t('chat.workStatus.subagent.untitled');
 };
 
-const PeekingBuddy: React.FC<{ buddy: FinishedBuddy; hovered: boolean }> = ({ buddy: { look, hasFailed }, hovered }) => {
+const PeekingBuddy: React.FC<{ buddy: FinishedBuddy; hovered: boolean; open: boolean }> = ({ buddy: { look, ending }, hovered, open }) => {
   const paused = React.useContext(ClockPausedContext);
-  const { hostRef } = useBuddyStage({ look, state: hasFailed ? 'failed' : 'rest', hovered: hasFailed && hovered, watching: false });
+  const hasFailed = ending === 'failed';
+  const { hostRef } = useBuddyStage({ look, state: hasFailed ? 'failed' : 'rest', hovered: hasFailed && hovered, watching: false, still: !hovered && !open });
   const style: Styles = { '--sink': `calc(var(--size) * ${peekSink(look.kind).toFixed(3)})` };
   return (
     <span aria-hidden className={cn('oc-buddy-nook', hasFailed ? 'oc-buddy-lying' : 'oc-buddy-peeking')} style={style}>
@@ -37,13 +43,14 @@ const PeekingBuddy: React.FC<{ buddy: FinishedBuddy; hovered: boolean }> = ({ bu
 
 const FinishedLine: React.FC<{ buddy: FinishedBuddy; title: string; autoFocus: boolean; onRead: () => void }> = ({ buddy, title, autoFocus, onRead }) => {
   const { t } = useI18n();
-  const { hostRef } = useBuddyStage({ look: buddy.look, state: buddy.hasFailed ? 'failed' : 'rest', hovered: false, watching: false });
+  const { look, ending, row } = buddy;
+  const { hostRef } = useBuddyStage({ look, state: ending === 'failed' ? 'failed' : 'rest', hovered: false, watching: false, still: true });
   return (
     <button type="button" autoFocus={autoFocus} onClick={onRead} style={LINE_STYLE} className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2 text-start typography-meta hover:bg-interactive-hover">
       <span ref={hostRef} aria-hidden />
       <span dir="auto" className="min-w-0 flex-1 truncate text-foreground">{title}</span>
-      <span className={cn('shrink-0 typography-micro tabular-nums', buddy.hasFailed ? 'text-[var(--status-error)]' : 'text-muted-foreground')}>
-        {buddy.hasFailed ? t('chat.workStatus.subagent.failed') : formatSessionActivityDuration(subagentElapsedMs(buddy.row.child), t)}
+      <span className={cn('shrink-0 typography-micro tabular-nums', ending === 'failed' ? 'text-[var(--status-error)]' : 'text-muted-foreground')}>
+        {ending === 'succeeded' ? formatSessionActivityDuration(subagentElapsedMs(row.child), t) : t(ENDING_KEYS[ending])}
       </span>
     </button>
   );
@@ -66,7 +73,7 @@ export const FinishedAgents: React.FC<Props> = ({ finished, directory, chat, dim
   const [reading, setReading] = React.useState(false);
   const [readId, setReadId] = React.useState<string | null>(null);
   const read = reading ? finished.find(({ id }) => id === readId) : undefined;
-  const peeker = finished.find(({ hasFailed }) => !hasFailed) ?? finished[0];
+  const peeker = finished.find(({ ending }) => ending === 'succeeded') ?? finished[0];
 
   const changeOpen = (next: boolean) => {
     setOpen(next);
@@ -89,14 +96,14 @@ export const FinishedAgents: React.FC<Props> = ({ finished, directory, chat, dim
       >
         <span className="pb-0.5 typography-micro tabular-nums text-muted-foreground">{finished.length}</span>
         <span ref={peekerRef}>
-          <PeekingBuddy key={`${peeker.id}:${peeker.hasFailed}`} buddy={peeker} hovered={hovered} />
+          <PeekingBuddy key={`${peeker.id}:${peeker.ending}`} buddy={peeker} hovered={hovered} open={open} />
         </span>
       </Popover.Trigger>
       <BuddyPopup label={t('chat.buddies.finished')} chat={chat} anchor={peekerRef} sideOffset={18}>
         {read ? (
           <BuddyBubble
             buddy={read}
-            state={read.hasFailed ? 'failed' : 'done'}
+            state={read.ending === 'succeeded' ? 'done' : read.ending}
             title={titleOf(read)}
             directory={sessionReadDirectory(read.id, read.row.child.directory) || directory}
             openSideChat={openSideChat}
@@ -112,7 +119,7 @@ export const FinishedAgents: React.FC<Props> = ({ finished, directory, chat, dim
             <ScrollableOverlay outerClassName="overlay-scrollbar-wrapper--no-gutter -mx-2 mt-1.5 max-h-[190px] w-auto" disableHorizontal>
               {finished.map((buddy) => (
                 <FinishedLine
-                  key={`${buddy.id}:${buddy.hasFailed}`}
+                  key={`${buddy.id}:${buddy.ending}`}
                   buddy={buddy}
                   title={titleOf(buddy)}
                   autoFocus={buddy.id === readId}

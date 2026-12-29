@@ -26,7 +26,7 @@ import type { TeamBuddy } from './useBuddyTeam';
 
 type Props = {
   buddy: TeamBuddy;
-  state: BuddyState;
+  state: BuddyState | 'stopped';
   title: string;
   directory: string | null;
   openSideChat: (sessionId: string, label: string, childDirectory?: string) => void;
@@ -90,6 +90,7 @@ const BubbleLine: React.FC<Pick<Props, 'buddy' | 'state' | 'directory'>> = ({ bu
   if (state === 'queued') return t('chat.buddies.waitsFor', { names: buddy.waitsFor.join(', ') });
   if (state === 'failed') return report || t('chat.workStatus.subagent.failed');
   if (state === 'done') return report || t('chat.workStatus.subagent.done');
+  if (state === 'stopped') return report || t('chat.workflow.agent.stopped');
   if (state === 'idle') return report || t('chat.buddies.state.idle');
   if (state === 'needs') return t('chat.buddies.state.needsYou');
   return <SubagentActivityText childId={buddy.id} directory={directory} identity="" quiet={t('chat.workStatus.subagent.activity.thinking')} />;

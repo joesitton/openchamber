@@ -21,6 +21,7 @@ export type BuddyStage = {
   hover: (on: boolean) => void;
   watch: (on: boolean) => void;
   push: (movedBy: number) => void;
+  still: (on: boolean) => void;
   destroy: () => void;
 };
 
@@ -54,7 +55,17 @@ export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: num
   let hovered = false;
   let watching = false;
   let cancelWait: (() => void) | null = null;
-  const leaveClock = prefersStillness() ? () => {} : joinLoopClock(host, root);
+  let leaveClock: (() => void) | null = null;
+  const setStill = (on: boolean) => {
+    host.toggleAttribute('data-still', on);
+    if (on || prefersStillness()) {
+      leaveClock?.();
+      leaveClock = null;
+    } else {
+      leaveClock ??= joinLoopClock(host, root);
+    }
+  };
+  setStill(false);
 
   const applyPointer = () => {
     if (!pose) return;
@@ -153,8 +164,9 @@ export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: num
     push: (movedBy) => {
       if (pose?.type === 'failed') pose.motion.push(movedBy);
     },
+    still: setStill,
     destroy: () => {
-      leaveClock();
+      leaveClock?.();
       cancelWait?.();
       stopPose();
     },

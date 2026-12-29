@@ -124,8 +124,8 @@ describe('looks and order', () => {
 
   test('puts whoever needs the user at the near end and folds the rest into a count', () => {
     const team = agents.slice(0, 5).map((agent, index) => ({ ...agent, state: index === 4 ? 'needs' as const : 'think' as const }));
-    const { shown, overflow } = arrangeBuddies(team, 3);
+    const { shown, hidden } = arrangeBuddies(team, 3);
     expect(shown.map(({ id }) => id)).toEqual(['s01', 's00', 's04']);
-    expect(overflow).toBe(2);
+    expect(hidden.map(({ id }) => id)).toEqual(['s02', 's03']);
   });
 });

@@ -13,7 +13,6 @@ import { isVSCodeRuntime } from '@/lib/desktop';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
-import { arrangeBuddies } from './buddyState';
 import { Buddy } from './Buddy';
 import { FinishedAgents } from './FinishedAgents';
 import { useBuddyTeam, type BuddyStages } from './useBuddyTeam';
@@ -29,15 +28,16 @@ type Props = { keptStages: React.RefObject<BuddyStages> };
 const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const { t } = useI18n();
   const { session } = useShownSession();
-  const { root, buddies, finished, swarmUnreadable, dismiss } = useBuddyTeam(session.sessionId, session.directory, keptStages);
   const { room, chat, textColumnRef } = useBuddyPlacement();
+  const { root, buddies: shown, overflow, finished, swarmUnreadable, dismiss } = useBuddyTeam(
+    session.sessionId, session.directory, keptStages, room?.narrow ? SHOWN_NARROW : SHOWN,
+  );
   const size = useUIStore((state) => state.buddySize);
   const position = useUIStore((state) => state.buddyPosition);
   const [openId, setOpenId] = React.useState<string | null>(null);
   const reducedMotion = useReducedMotion();
 
   const beside = position !== 'composer' && room?.beside === true;
-  const { shown, overflow } = arrangeBuddies(buddies, room?.narrow ? SHOWN_NARROW : SHOWN);
   const hasFinished = finished.length > 0;
   const onComposer = (beside ? 0 : shown.length) + (hasFinished ? 1 : 0);
   const rowWidth = onComposer * SIZE_PX[size] * 1.5 + (!beside && overflow > 0 ? COUNT_PX : 0) + (hasFinished ? COUNT_PX : 0);
@@ -47,7 +47,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const sized = { '--size': `${SIZE_PX[size]}px` } as React.CSSProperties;
   const aboveComposer = { ...sized, transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' };
   const home = hasFinished ? (
-    <FinishedAgents key={root.id} finished={finished} directory={root.directory} chat={chat} dimmed={buddies.length === 0} />
+    <FinishedAgents key={root.id} finished={finished} directory={root.directory} chat={chat} dimmed={shown.length === 0} />
   ) : null;
 
   return (

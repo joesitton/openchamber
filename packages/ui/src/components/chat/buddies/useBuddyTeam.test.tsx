@@ -69,14 +69,14 @@ afterAll(async () => {
   }
 });
 
-const Team = ({ sessionId, kept }: { sessionId: string; kept: React.RefObject<BuddyStages> }) => {
-  team = modules.useBuddyTeam(sessionId, directory, kept);
+const Team = ({ sessionId, kept, limit }: { sessionId: string; kept: React.RefObject<BuddyStages>; limit: number }) => {
+  team = modules.useBuddyTeam(sessionId, directory, kept, limit);
   return null;
 };
 
-const Slot = ({ sessionId, shown }: { sessionId: string; shown: boolean }) => {
+const Slot = ({ sessionId, shown, limit = 6 }: { sessionId: string; shown: boolean; limit?: number }) => {
   const kept = React.useRef<BuddyStages>(modules.NO_STAGES);
-  return shown ? <Team sessionId={sessionId} kept={kept} /> : null;
+  return shown ? <Team sessionId={sessionId} kept={kept} limit={limit} /> : null;
 };
 
 const sdk = OpenCode.make({ baseUrl: 'http://buddies.test', fetch: () => new Promise<Response>(() => undefined) });
@@ -92,6 +92,7 @@ const outcome = async (value: 'completed' | 'failed') => {
   await act(async () => modules.useGlobalSessionStatusStore.setState({ observedById: new Map([['agent', { directory, outcome: value }]]) }));
 };
 const states = () => team.buddies.map(({ id, state }) => [id, state]);
+const listed = () => team.finished.map(({ id, ending }) => [id, ending]);
 
 beforeEach(async () => {
   pending = [];
@@ -166,28 +167,72 @@ test('a server without the swarm route means no swarm, not a warning', async () 
 });
 
 test('a finished agent is on stage or in the finished list, never both', async () => {
-  const listed = () => team.finished.map(({ id, hasFailed }) => [id, hasFailed]);
   await render(<Slot sessionId="lead" shown />);
   expect(listed()).toEqual([]);
   await outcome('failed');
   expect([states(), listed()]).toEqual([[['agent', 'failed']], []]);
   await act(async () => team.dismiss('agent'));
-  expect([states(), listed()]).toEqual([[], [['agent', true]]]);
+  expect([states(), listed()]).toEqual([[], [['agent', 'failed']]]);
   await publish({ session_status: { agent: { type: 'busy' } } });
   expect([states(), listed()]).toEqual([[['agent', 'think']], []]);
 });
 
-test('agents that ended before the chat was opened are listed newest first, with failures known from their report', async () => {
-  const at = (id: string, idle: number): Session => ({ ...agent, id, title: id, time: { created: 1, updated: idle, idle } });
+test('an agent that finishes behind the count goes straight to the list, a failed one after the next prompt', async () => {
+  const at = (id: string, created: number): Session => ({ ...agent, id, title: id, time: { created, updated: created } });
+  const busy = { type: 'busy' } as const;
+  const idle = { type: 'idle' } as const;
+  await publish({ session: [lead, at('a', 1), at('b', 2), at('c', 3)], session_status: { a: busy, b: busy, c: busy } });
+  await render(<Slot sessionId="lead" shown limit={1} />);
+  expect([states(), team.overflow, listed()]).toEqual([[['a', 'think']], 2, []]);
+
+  await act(async () => modules.useGlobalSessionStatusStore.setState({ observedById: new Map([['c', { directory, outcome: 'failed' }]]) }));
+  await publish({ session_status: { a: busy, b: idle, c: idle } });
+  expect([states(), team.overflow, listed()]).toEqual([[['a', 'think']], 1, [['b', 'succeeded']]]);
+
+  await publish({ message: { lead: [prompt('p1'), prompt('p2')] } });
+  expect([states(), team.overflow, listed()]).toEqual([[['a', 'think']], 0, [['c', 'failed'], ['b', 'succeeded']]]);
+});
+
+test('unloading the messages of the lead is not a new prompt', async () => {
+  await render(<Slot sessionId="lead" shown />);
+  await outcome('failed');
+  await publish({ message: {} });
+  expect(states()).toEqual([['agent', 'failed']]);
+  expect(team.buddies[0].promptedSinceFailure).toBe(false);
+});
+
+test('the list says how an agent ended from its own record, not from what the lead was told', async () => {
+  const ended = (id: string, idle: number, result: Session['outcome']): Session => ({ ...agent, id, title: id, outcome: result, time: { created: 1, updated: idle, idle } });
+  const cancelled: Message = { id: 'report', sessionID: lead.id, role: 'synthetic', time: { created: 2 }, text: 'Cancelled.', metadata: { source: 'subagent', childID: 'cancelled', state: 'error' } };
+  const idle = { type: 'idle' } as const;
+  answer = async () => Response.json({ team: { run: lead.id, members: [{ ...member, session: 'resting' }] } });
+  await publish({
+    session: [lead, ended('unreported', 40, 'failed'), ended('cancelled', 30, 'interrupted'), ended('resting', 20, 'succeeded'), ended('fine', 10, 'succeeded')],
+    session_status: { unreported: idle, cancelled: idle, resting: idle, fine: idle },
+    message: { lead: [prompt('p1'), cancelled] },
+  });
+  await render(<Slot sessionId="lead" shown />);
+  expect(listed()).toEqual([['unreported', 'failed'], ['cancelled', 'stopped'], ['resting', 'idle'], ['fine', 'succeeded']]);
+
+  const { FinishedAgents } = modules;
+  await render(<><Slot sessionId="lead" shown /><FinishedAgents finished={team.finished} directory={directory} chat={null} dimmed /></>);
+  await act(async () => document.querySelector<HTMLButtonElement>('[data-finished-agents]')?.click());
+  const lines = [...document.querySelectorAll('.oc-buddy-bubble button')].map((line) => line.textContent);
+  expect(lines.slice(0, 3)).toEqual(['unreportedFailed', 'cancelledStopped', 'restingIdle']);
+  expect(document.querySelectorAll('.oc-buddy-bubble [data-still]').length).toBe(4);
+});
+
+test('agents that ended before the chat was opened are listed newest first', async () => {
+  const at = (id: string, idle: number, result: Session['outcome']): Session => ({ ...agent, id, title: id, outcome: result, time: { created: 1, updated: idle, idle } });
   const report: Message = { id: 'report', sessionID: lead.id, role: 'synthetic', time: { created: 2 }, text: 'The model stopped answering.', metadata: { source: 'subagent', childID: 'older', state: 'error' } };
   await publish({
-    session: [lead, at('older', 10), at('newer', 20)],
+    session: [lead, at('older', 10, 'failed'), at('newer', 20, 'succeeded')],
     session_status: { older: { type: 'idle' }, newer: { type: 'idle' } },
     message: { lead: [prompt('p1'), report] },
   });
   await render(<Slot sessionId="lead" shown />);
   expect(states()).toEqual([]);
-  expect(team.finished.map(({ id, hasFailed }) => [id, hasFailed])).toEqual([['newer', false], ['older', true]]);
+  expect(listed()).toEqual([['newer', 'succeeded'], ['older', 'failed']]);
 
   const { FinishedAgents } = modules;
   await render(<><Slot sessionId="lead" shown /><FinishedAgents finished={team.finished} directory={directory} chat={null} dimmed /></>);

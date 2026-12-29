@@ -89,5 +89,5 @@ export const arrangeBuddies = <T extends { id: string; created: number; state: B
     || left.created - right.created
     || left.id.localeCompare(right.id)
   ));
-  return { shown: nearestFirst.slice(0, limit).reverse(), overflow: Math.max(0, buddies.length - limit) };
+  return { shown: nearestFirst.slice(0, limit).reverse(), hidden: nearestFirst.slice(limit) };
 };

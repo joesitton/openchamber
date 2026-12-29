@@ -18,11 +18,15 @@ Not shown on phones, in VS Code, in mini chats or in pinned columns.
   parent and by name in its bubble.
 - An agent that has ended is either on stage or in the finished list
   (`FinishedAgents.tsx`), never both. The list belongs to the buddy looking
-  over the composer's edge: the latest agent that succeeded, or the latest one
-  lying down when all of them failed. It stays on the composer also when the
-  others stand left of the chat.
-- Sync forgets which agents failed on a reload, so the list also reads the
-  state in the agent's report.
+  over the composer's edge: the latest agent that succeeded, or simply the
+  latest one when none did, lying down if it failed. It stays on the composer
+  also when the others stand left of the chat.
+- How an agent ended comes from the session record's `outcome`, which survives
+  a reload. The parent's messages do not say it reliably: they can be unloaded,
+  and a cancelled agent is reported as an error. A resting swarm member is
+  listed as idle, because its lead can still wake it.
+- An agent folded into the `+N` count has no drawing to say goodbye, so it
+  goes to the list as soon as it is done.
 - An agent that was already done, failed or resting when the row first saw it
   goes straight to that list, so an old swarm nobody retired leaves no
   sleeping buddies.
@@ -30,7 +34,9 @@ Not shown on phones, in VS Code, in mini chats or in pinned columns.
   open, failed until its bubble was opened or the next message is sent.
 - Who is on stage is kept in `ComposerSlot`, because the row unmounts while
   the composer is expanded or a session loads. A failure also remembers the
-  prompt it happened under, so one sent in the meantime still clears it.
+  prompt it happened under, so one sent in the meantime still clears it. An
+  unknown last prompt is not a new one: sync unloads the lead's messages after
+  a while off screen.
 - The bubble's request does not take the permission shortcuts. The dock shows
   them, and they must answer the request the dock shows.
 - Animal and coat follow the order the team's agents were created in, so a
@@ -61,4 +67,6 @@ reduced motion every state is a readable still.
 
 Endless loops do not run on their own: `loopClock.ts` pauses them and advances
 them together 60 times a second. Left alone they repaint at the display's full
-rate, which doubled their cost on a 120 Hz screen.
+rate, which doubled their cost on a 120 Hz screen. A `still` drawing has no
+loops and stays off the clock. The finished list's lines always are, and its
+peeking buddy is unless hovered or open, so an idle chat repaints nothing.
