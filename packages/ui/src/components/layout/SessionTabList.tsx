@@ -133,14 +133,14 @@ export function SessionTabList({ sessions, currentSessionId, onSelect }: Session
           <button
             type="button"
             aria-label={t('header.sessionTabs.all')}
-            className="app-region-no-drag oc-control-focus inline-flex h-6 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 typography-meta tabular-nums text-muted-foreground oc-control-press oc-press-fade hover:text-foreground data-[popup-open]:text-foreground"
+            className="app-region-no-drag oc-control-focus me-1 inline-flex h-6 min-w-10 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 typography-meta tabular-nums text-muted-foreground oc-control-press oc-press-fade hover:text-foreground data-[popup-open]:text-foreground"
           >
             {sessions.length}
             <Icon name="arrow-down-s" className="size-3.5" />
           </button>
         </DropdownMenuTrigger>
       </HoverTooltip>
-      <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
+      <DropdownMenuContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-0">
         <SessionTabListPanel
           sessions={sessions}
           closed={closed}

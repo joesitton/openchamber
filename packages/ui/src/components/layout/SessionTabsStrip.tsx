@@ -400,6 +400,7 @@ export const SessionTabsStrip: React.FC<{
 
   return (
     <div className="flex h-full min-w-0 flex-1 items-center" role="tablist" aria-label={t('header.sessionTabs.stripAria')}>
+      <SessionTabList sessions={tabSessions} currentSessionId={currentSessionId} onSelect={selectListed} />
       <div role="presentation" className="relative flex min-w-0 flex-initial items-center">
       {/* external: https://github.com/clauderic/dnd-kit/blob/master/packages/core/src/hooks/utilities/useRect.ts dnd-kit re-measures a dragged tab when a child is added to one of its ancestors, so each alert appears inside a holder of its own. */}
       <span className="contents"><SessionTabEdgeAlert side="start" sessions={hiddenSessions(hiddenWaiting.start)} onOpen={selectListed} /></span>
@@ -488,7 +489,6 @@ export const SessionTabsStrip: React.FC<{
           <TooltipLabelWithShortcut label={t('sessions.sidebar.header.actions.newSession')} shortcut={formatShortcutForDisplay(getEffectiveShortcutCombo('new_chat', shortcutOverrides), '')} />
         </TooltipContent>
       </Tooltip>
-      <SessionTabList sessions={tabSessions} currentSessionId={currentSessionId} onSelect={selectListed} />
     </div>
   );
 };
