@@ -77,7 +77,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
     <>
       <div ref={textColumnRef} aria-hidden className="chat-message-column pointer-events-none h-0" />
       {room && root.id && session.sessionId ? (
-        <div ref={registerFloatingPanelClearanceReader} className="pointer-events-none absolute inset-x-0 bottom-full" style={aboveComposer}>
+        <div ref={registerFloatingPanelClearanceReader} className="pointer-events-none absolute inset-x-0 bottom-full" style={aboveComposer} data-buddies-stand="">
           <div className="chat-input-column">
             <OwnBuddies
               session={{ id: session.sessionId, directory: session.directory }}
@@ -107,6 +107,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
           ref={registerFloatingPanelClearanceReader}
           className={cn('pointer-events-none absolute bottom-full', beside ? 'inset-s-3.5 mb-3.5' : 'inset-x-0')}
           style={beside ? sized : aboveComposer}
+          data-buddies-stand=""
         >
           <div className={beside ? undefined : 'chat-input-column'}>
             <div

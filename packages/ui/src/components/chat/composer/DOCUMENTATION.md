@@ -676,7 +676,12 @@ text grow into the band without moving the transcript; persistent session strips
 goals, or queued messages) add to the resting height instead, so sending while one
 is open never triggers a 600 ms tail-spacer jump; growth past 88px
 (`FLOATING_COMPOSER_GROWTH_ALLOWANCE_PX`) pushes the transcript and keeps
-about 16px between the last row and the composer. While the session works,
+about 16px between the last row and the composer. Buddies standing on the
+composer (`[data-buddies-stand]`, chat/buddies) shrink that allowance: the
+spacer never drops below the current height plus the tallest standing row plus
+20px for the thinking bubble over their heads, so a grown composer cannot push a
+buddy into the last line. Buddies beside the chat stand outside the transcript
+and do not count. While the session works,
 the composer gets no growth allowance and the spacer never drops below the
 current height plus the full gap: the floating status row and the live end
 fade sit in that gap, and a composer grown into it left the last line under

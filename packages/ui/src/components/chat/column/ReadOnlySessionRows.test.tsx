@@ -10,6 +10,7 @@ import type { Session } from '@/lib/opencode/model';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { getMessageQueueKey, useMessageQueueStore } from '@/stores/messageQueueStore';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { applyBackgroundShellEvents, resetBackgroundShells } from '@/sync/background-shells';
 import { SyncProvider } from '@/sync/sync-context';
 import { getSyncChildStores } from '@/sync/sync-refs';
@@ -59,6 +60,8 @@ describe('the read-only banner of a session another agent runs', () => {
       IS_REACT_ACT_ENVIRONMENT: true,
     });
     resetBackgroundShells();
+    // Where buddies show, the commands stand beside the main buddy as laptops instead (chat/buddies/BackgroundLaptops.tsx).
+    useUIStore.setState({ isMobile: true });
     useGlobalSessionsStore.setState({ entityById: new Map([['ses_worker', worker]]) });
     useMessageQueueStore.setState({ queuedMessages: {} });
     host = document.createElement('div');
@@ -86,6 +89,7 @@ describe('the read-only banner of a session another agent runs', () => {
     await windowInstance.happyDOM.close();
     resetBackgroundShells();
     useMessageQueueStore.setState({ queuedMessages: {} });
+    useUIStore.setState({ isMobile: false });
   });
 
   const buttons = () => [...host.querySelectorAll('button')].map((button) => button.textContent?.trim());
