@@ -349,6 +349,31 @@ describe('createSpaceEventSources: the queue connection', () => {
     expect(logs).toContain(`[spaces] dropped a lead ${view} change of space ${ID}: space_session_unclaimed`);
   });
 
+  it('passes on a session an agent inside started, only when starter and session are that space\'s', async () => {
+    start();
+    const directory = `/spaces/${ID}/repo`;
+    index.observeHostRecords([{ id: 'host-1' }]);
+    index.acceptSpaceList(OTHER, [{ id: 'other-1', location: { directory: `/spaces/${OTHER}/repo` } }], { complete: true });
+    index.acceptSpaceList(ID, [{ id: 'own-1', location: { directory } }], { complete: true });
+    sources.sync([ID]);
+    expect(await until(() => Boolean(controlStream()))).toBe(true);
+    const write = (payload) => controlStream().write(`data: ${JSON.stringify(payload)}\n\n`);
+    const type = 'openchamber:session-created';
+    const properties = { sessionId: 'new-1', directory, createdAt: 5, promptDispatched: true, dispatchedAsCommand: false, startedBySessionId: 'own-1', startedByDirectory: directory };
+    const created = (extra) => write({ type, properties: { ...properties, ...extra } });
+    created({ startedBySessionId: undefined });
+    created({ startedBySessionId: 'host-1' });
+    created({ startedBySessionId: 'other-1' });
+    created({ startedBySessionId: 'unknown' });
+    created({ startedByDirectory: '/home/me/project' });
+    created({ sessionId: 'host-1' });
+    created({ directory: '/home/me/project' });
+    created({ injected: 'x' });
+    write(queueUpdate('sentinel', directory));
+    expect(await until(() => broadcast.some((event) => event.properties.session?.sessionId === 'sentinel'))).toBe(true);
+    expect(broadcast.filter((event) => event.type === type)).toEqual([{ type, properties }]);
+  });
+
   it('forwards an auto-review change only when the space speaks for both of its sessions', async () => {
     start();
     index.observeHostRecords([{ id: 'host-1' }]);

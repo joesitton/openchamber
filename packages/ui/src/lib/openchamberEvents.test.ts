@@ -306,6 +306,8 @@ describe('openchamber events', () => {
           createdAt: 123,
           promptDispatched: true,
           dispatchedAsCommand: false,
+          startedBySessionId: 'ses_origin',
+          startedByDirectory: '/repo',
         },
       }),
     });
@@ -319,6 +321,8 @@ describe('openchamber events', () => {
         createdAt: 123,
         promptDispatched: true,
         dispatchedAsCommand: false,
+        startedBySessionId: 'ses_origin',
+        startedByDirectory: '/repo',
       },
     ]);
     unsubscribe();

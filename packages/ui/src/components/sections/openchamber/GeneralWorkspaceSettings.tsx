@@ -362,6 +362,8 @@ const PanelsAndLinksSection: React.FC = () => {
   const setSessionTabsEnabled = useUIStore((state) => state.setSessionTabsEnabled);
   const sessionTabsPerWorkspace = useUIStore((state) => state.sessionTabsPerWorkspace);
   const setSessionTabsPerWorkspace = useUIStore((state) => state.setSessionTabsPerWorkspace);
+  const sessionTabsForStartedSessions = useUIStore((state) => state.sessionTabsForStartedSessions);
+  const setSessionTabsForStartedSessions = useUIStore((state) => state.setSessionTabsForStartedSessions);
   const directory = useEffectiveDirectory() ?? '';
   const panelsPerFolder = useUIStore((state) => state.sharedContextPanels === null);
   const setPanelsRememberedPerFolder = useUIStore((state) => state.setPanelsRememberedPerFolder);
@@ -401,6 +403,16 @@ const PanelsAndLinksSection: React.FC = () => {
           label={t(projectSwitcher === 'off' ? 'settings.openchamber.visual.field.sessionTabsPerWorkspace' : 'settings.openchamber.visual.field.sessionTabsFollowSidebar')}
           ariaLabel={t(projectSwitcher === 'off' ? 'settings.openchamber.visual.field.sessionTabsPerWorkspaceAria' : 'settings.openchamber.visual.field.sessionTabsFollowSidebar')}
           info={t(projectSwitcher === 'off' ? 'settings.openchamber.visual.field.sessionTabsPerWorkspaceInfo' : 'settings.openchamber.visual.field.sessionTabsFollowSidebarInfo')}
+          className={SETTINGS_SWITCH_INSET_CLASS}
+        />
+      ) : null}
+      {!isMobile && sessionTabsEnabled ? (
+        <SettingsCheckboxRow
+          checked={sessionTabsForStartedSessions}
+          onChange={setSessionTabsForStartedSessions}
+          label={t('settings.openchamber.visual.field.sessionTabsForStarted')}
+          ariaLabel={t('settings.openchamber.visual.field.sessionTabsForStarted')}
+          info={t('settings.openchamber.visual.field.sessionTabsForStartedInfo')}
           className={SETTINGS_SWITCH_INSET_CLASS}
         />
       ) : null}

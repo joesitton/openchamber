@@ -47,6 +47,7 @@ import { createExtensionSessionLinks } from './extension-session-links.js';
 import { createRegisteredProjectLookup } from './project-paths.js';
 import { withSessionLocation } from './session-location-gate.js';
 import { createSessionWorktreeMover, type SessionMoveWorktree } from './worktree-move.js';
+import { readStarter, type SessionCreatedEvent } from './session-created-event.js';
 import { restoreAfterSend } from './archived-subsessions.js';
 import { createStartDirectoryResolver, type StartDirectoryResult } from './worktree-start-directory.js';
 import { assertExistingBranchAvailable, resolvePullRequestInput, resolveWorktreeInputIn, worktreeFields } from './worktree-input.js';
@@ -148,23 +149,6 @@ export interface SessionServiceDependencies {
   resolveAutoSelection?: ReturnType<typeof createRoutingRuntime>['resolveAutoSelection'] | null;
   isAutoReady?: (() => Promise<boolean>) | null;
   readProjectSetup?: ((projectID: string) => Promise<WorktreeSetupInput>) | null; isOpenCodeDirectoryTrusted?: DirectoryTrustCheck | null;
-}
-
-export interface SessionCreatedEvent {
-  sessionID: string;
-  directory: string;
-  projectID?: string;
-  sourceSessionID?: string;
-  title?: string;
-  worktree?: SessionMoveWorktree;
-  model?: ModelSelection;
-  agent?: string;
-  variant?: string;
-  promptDispatched: boolean;
-  dispatchedAsCommand: boolean;
-  goalEnabled?: boolean;
-  goalTokenBudget?: number;
-  createdAt: number;
 }
 
 interface Selection {
@@ -1210,6 +1194,7 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
           dispatchedAsCommand: dispatch.dispatchedAsCommand,
           createdAt: Date.now(),
         };
+        if (!operatorParentId && !remoteOwner) Object.assign(event, await readStarter(client, asNonEmptyString(payload.promptedBySessionId)));
         if (resolvedDirectory.projectId) event.projectID = resolvedDirectory.projectId;
         if (title) event.title = title;
         if (worktree) event.worktree = worktree;
@@ -1349,6 +1334,7 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
               dispatchedAsCommand: dispatch.dispatchedAsCommand,
               createdAt: Date.now(),
             };
+            Object.assign(event, await readStarter(client, asNonEmptyString(payload.promptedBySessionId)));
             if (title) event.title = title;
             if (dispatch.agent) event.agent = dispatch.agent;
             if (dispatch.variant) event.variant = dispatch.variant;
