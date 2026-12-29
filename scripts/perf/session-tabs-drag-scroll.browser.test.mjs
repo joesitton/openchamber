@@ -17,6 +17,9 @@ async function createTabsFixture() {
     import React from 'react';
     import { createRoot } from 'react-dom/client';
     import { SessionTabsStrip } from '@/components/layout/SessionTabsStrip';
+    import { GuestStatusViewBody } from '@/components/chat/work-status/WorkStatusGuestView';
+    import { HoverTooltip } from '@/components/ui/row-tooltip';
+    import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
     import { ThemeSystemProvider } from '@/contexts/ThemeSystemContext';
     import { I18nProvider } from '@/lib/i18n';
     import { SyncRuntimeContext } from '@/sync/sync-runtime-context';
@@ -32,14 +35,41 @@ async function createTabsFixture() {
     });
     useSessionTabsStore.setState({ tabIds: ids, previewTabId: null, scope: 'global', sets: {} });
 
+    const chartView = { rows: ids.map((_, index) => ({ kind: 'line', id: 'chart-' + index, label: 'CPU', content: { kind: 'chart', values: [10, 20, 30] } })) };
+    const realFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => (String(input?.url ?? input).includes('/api/guests/monitor/service/request')
+      ? Response.json({ status: 200, body: JSON.stringify(chartView) })
+      : realFetch(input, init));
+    const ignoreControls = () => {};
+
     createRoot(document.getElementById('root')).render(
       <I18nProvider>
         <ThemeSystemProvider>
-          <SyncRuntimeContext.Provider value={{ runtimeKey: 'fixture' }}>
-            <div className="app-region-drag" style={{ height: 40, width: 560 }}>
-              <SessionTabsStrip renderMenu={() => null}>active session</SessionTabsStrip>
-            </div>
-          </SyncRuntimeContext.Provider>
+          <TooltipProvider skipDelayDuration={150}>
+            <SyncRuntimeContext.Provider value={{ runtimeKey: 'fixture' }}>
+              <div className="app-region-drag" style={{ height: 40, width: 560, marginLeft: 220 }}>
+                <SessionTabsStrip renderMenu={() => null}>active session</SessionTabsStrip>
+              </div>
+              <div className="fixture-list" style={{ height: 120, width: 120, marginTop: 60, overflowY: 'auto' }}>
+                {ids.map((id, index) => (
+                  <HoverTooltip key={id} label={'Row ' + (index + 1)}>
+                    <button type="button" style={{ display: 'block', height: 40, width: 100 }}>{index + 1}</button>
+                  </HoverTooltip>
+                ))}
+              </div>
+              <div className="fixture-instant-list" style={{ position: 'absolute', left: 300, top: 100, height: 120, width: 120, overflowY: 'auto' }}>
+                {ids.map((id, index) => (
+                  <Tooltip key={id} delayDuration={0}>
+                    <TooltipTrigger asChild><button type="button" style={{ display: 'block', height: 40, width: 100 }}>{index + 1}</button></TooltipTrigger>
+                    <TooltipContent>{'Chip ' + (index + 1)}</TooltipContent>
+                  </Tooltip>
+                ))}
+              </div>
+              <div className="fixture-charts" style={{ position: 'absolute', left: 500, top: 100, height: 120, width: 240, overflowY: 'auto' }}>
+                <GuestStatusViewBody guestId="monitor" source={{ path: '/status', interval: 60_000 }} directory={null} sessionId={null} onStatusControls={ignoreControls} />
+              </div>
+            </SyncRuntimeContext.Provider>
+          </TooltipProvider>
         </ThemeSystemProvider>
       </I18nProvider>,
     );
@@ -242,4 +272,167 @@ test('the overflowing desktop tab strip has no window-drag region that would swa
     return found;
   })()`);
   assert.deepEqual(drags, []);
+}));
+
+const POINTER_REST_MS = 700;
+
+const tooltipHelpers = ({ client, evaluate }) => {
+  const visible = `[...document.querySelectorAll('[data-slot=tooltip-content]')]
+    .filter((tip) => !tip.hasAttribute('data-ending-style') && getComputedStyle(tip).visibility !== 'hidden')
+    .map((tip) => tip.textContent)`;
+  return {
+    tooltips: () => evaluate(visible),
+    move: (x, y, buttons = 0) => client.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: buttons ? 'left' : 'none', buttons, pointerType: 'mouse' }),
+    centerOf: (selector, index) => evaluate(`(() => {
+      const box = document.querySelectorAll(${JSON.stringify(selector)})[${index}].getBoundingClientRect();
+      return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
+    })()`),
+    /** Scrolls without a pause, the way a trackpad does, and returns every tooltip shown once the content had moved. */
+    scrollAndWatch: async (selector, { x, y, xDistance = 0, yDistance = 0 }) => {
+      await evaluate(`(() => {
+        const scroller = document.querySelector(${JSON.stringify(selector)});
+        const at = () => scroller.scrollLeft + scroller.scrollTop;
+        const start = at();
+        window.__shown = new Set();
+        window.__watching = true;
+        let movedAt = null;
+        const watch = () => {
+          if (movedAt === null && at() !== start) movedAt = performance.now();
+          // A busy machine scrolls far in one frame, so allow time and not distance for the tooltip to close.
+          if (movedAt !== null && performance.now() - movedAt > 100) for (const tip of ${visible}) window.__shown.add(tip);
+          if (window.__watching) requestAnimationFrame(watch);
+        };
+        watch();
+      })()`);
+      await client.send('Input.synthesizeScrollGesture', { x, y, xDistance, yDistance, speed: 300, gestureSourceType: 'mouse' });
+      const shown = await evaluate('window.__watching = false, [...window.__shown]');
+      const scrolled = await evaluate(`(() => { const scroller = document.querySelector(${JSON.stringify(selector)}); return scroller.scrollLeft + scroller.scrollTop; })()`);
+      return { shown, scrolled };
+    },
+  };
+};
+
+/**
+ * The browser reports the pointer leaving a tab only once a continuous scroll
+ * ends, so the tooltip used to follow its tab out of the strip and over the
+ * sidebar.
+ */
+test('a tab tooltip closes when its tab scrolls away and the next one waits for the pointer', browserTest, () => withFixtureStrip(async (page) => {
+  const { tooltips, move, centerOf, scrollAndWatch } = tooltipHelpers(page);
+  const { x, y } = await centerOf('[data-session-tab] [role=tab]', 1);
+  await move(x - 4, y);
+  await move(x, y);
+  await wait(POINTER_REST_MS);
+  assert.match((await tooltips()).join(), /^Session 2/, 'a resting pointer opens the tooltip');
+
+  const { shown, scrolled } = await scrollAndWatch('.session-tabs-scroll', { x, y, xDistance: -400 });
+  assert.ok(scrolled > 300, `the strip scrolled: ${scrolled}`);
+  assert.deepEqual(shown, [], 'no tooltip rides along or flashes while the tabs scroll');
+
+  await wait(POINTER_REST_MS);
+  assert.deepEqual(await tooltips(), [], 'the tab that arrived under a still pointer opens nothing');
+
+  await move(x + 4, y);
+  await wait(POINTER_REST_MS);
+  const [opened] = await tooltips();
+  assert.match(opened ?? '', /^Session [3-8]/, 'moving the pointer opens the tooltip of the tab now under it');
+
+  const neighbour = await page.evaluate(`document.elementFromPoint(${x + 4}, ${y}).closest('[data-session-tab]').nextElementSibling.getBoundingClientRect().left`);
+  await move(Math.round(neighbour) + 60, y);
+  await wait(150);
+  const next = await tooltips();
+  assert.equal(next.length, 1);
+  assert.notEqual(next[0], opened, 'a neighbour still opens at once');
+}));
+
+test('a tab tooltip opened by keyboard focus survives the reveal scroll and hides with its tab', browserTest, () => withFixtureStrip(async (page) => {
+  const { tooltips, move, scrollAndWatch } = tooltipHelpers(page);
+  await move(700, 280);
+  const strip = await page.evaluate(`(() => { const box = document.querySelector('.session-tabs-scroll').getBoundingClientRect(); return { x: Math.round(box.left + 200), y: Math.round(box.top + 14) }; })()`);
+  await page.evaluate(`document.querySelectorAll('[data-session-tab] [role=tab]')[6].focus({ focusVisible: true })`);
+  await wait(300);
+  assert.ok(await page.evaluate(`document.querySelector('.session-tabs-scroll').scrollLeft`) > 0, 'focus scrolled the tab into view');
+  assert.match((await tooltips()).join(), /^Session 7/);
+
+  await scrollAndWatch('.session-tabs-scroll', { ...strip, xDistance: 1200 });
+  await wait(200);
+  assert.deepEqual(await tooltips(), [], 'the tooltip hides while its tab is out of view');
+
+  await scrollAndWatch('.session-tabs-scroll', { ...strip, xDistance: -1200 });
+  await wait(200);
+  assert.match((await tooltips()).join(), /^Session 7/, 'and shows again with its tab');
+}));
+
+test('a tab tooltip opens after a move made right after the scroll', browserTest, () => withFixtureStrip(async (page) => {
+  const { tooltips, move, centerOf, scrollAndWatch } = tooltipHelpers(page);
+  const { x, y } = await centerOf('[data-session-tab] [role=tab]', 1);
+  await move(x - 4, y);
+  await move(x, y);
+  await wait(POINTER_REST_MS);
+  await scrollAndWatch('.session-tabs-scroll', { x, y, xDistance: -182 });
+  await move(x + 4, y);
+  await wait(POINTER_REST_MS);
+  assert.match((await tooltips()).join(), /^Session 3/);
+}));
+
+test('a tooltip without a delay opens once the pointer moves after a scroll, and not after a press', browserTest, () => withFixtureStrip(async (page) => {
+  const { tooltips, move, centerOf, scrollAndWatch } = tooltipHelpers(page);
+  const { x, y } = await centerOf('.fixture-instant-list button', 1);
+  await move(x - 4, y);
+  await move(x, y);
+  await wait(200);
+  assert.deepEqual(await tooltips(), ['Chip 2']);
+  const { shown } = await scrollAndWatch('.fixture-instant-list', { x, y, yDistance: -80 });
+  assert.deepEqual(shown, []);
+  await wait(POINTER_REST_MS);
+  assert.deepEqual(await tooltips(), []);
+  await move(x + 4, y);
+  await wait(200);
+  assert.deepEqual(await tooltips(), ['Chip 4']);
+
+  await scrollAndWatch('.fixture-instant-list', { x: x + 4, y, yDistance: -80 });
+  await wait(POINTER_REST_MS);
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await page.client.send('Input.dispatchMouseEvent', { type, x: x + 4, y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1, pointerType: 'mouse' });
+  }
+  await move(x, y);
+  await wait(200);
+  assert.deepEqual(await tooltips(), [], 'a pressed button does not open its tooltip on the next move');
+}));
+
+test('a status chart value closes when its panel scrolls and returns with the pointer', browserTest, () => withFixtureStrip(async (page) => {
+  const { tooltips, move, centerOf } = tooltipHelpers(page);
+  const charts = '.fixture-charts svg[viewBox="0 0 100 16"]';
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline && !(await page.evaluate(`document.querySelectorAll('${charts}').length`))) await wait(50);
+  assert.ok(await page.evaluate(`document.querySelectorAll('${charts}').length`), `the fixture draws its charts: ${await page.evaluate(`document.querySelector('.fixture-charts').textContent`)}`);
+  const { x, y } = await centerOf(charts, 3);
+  await move(x - 4, y);
+  await move(x, y);
+  await wait(200);
+  assert.equal((await tooltips()).length, 1, 'the chart shows the value under the pointer');
+  // The chart stays under the pointer, so only the scroll can close its value and no late mouseleave can.
+  await page.evaluate(`document.querySelector('.fixture-charts').scrollTop = 5`);
+  await wait(300);
+  assert.deepEqual(await tooltips(), [], 'the scroll closes the value');
+  await move(x + 4, y);
+  await wait(200);
+  assert.equal((await tooltips()).length, 1, 'moving on the chart shows its value again');
+}));
+
+test('a list button tooltip closes when its button scrolls away', browserTest, () => withFixtureStrip(async (page) => {
+  const { tooltips, move, centerOf, scrollAndWatch } = tooltipHelpers(page);
+  const { x, y } = await centerOf('.fixture-list button', 1);
+  await move(x - 4, y);
+  await move(x, y);
+  await wait(POINTER_REST_MS);
+  assert.deepEqual(await tooltips(), ['Row 2']);
+  const { shown, scrolled } = await scrollAndWatch('.fixture-list', { x, y, yDistance: -180 });
+  assert.ok(scrolled > 150, `the list scrolled: ${scrolled}`);
+  assert.deepEqual(shown, []);
+  await wait(POINTER_REST_MS);
+  assert.deepEqual(await tooltips(), [], 'the button that arrived under a still pointer opens nothing');
+  await move(x + 4, y);
+  await wait(POINTER_REST_MS);
+  assert.match((await tooltips()).join(), /^Row [5-8]$/, 'moving the pointer opens the tooltip of the button now under it');
 }));

@@ -39,7 +39,7 @@ const HeaderContextUsageComponent: React.FC<{ buttonClassName: string }> = ({ bu
   const contextShown = useUIStore((state) => directoryKey !== ''
     && shownContextModes(state.contextPanelByDirectory[directoryKey], state.contextSurfaceZones).has('context'));
   const cardShowsContext = useUIStore((state) => state.workStatusPanelVisible
-    && !state.workStatusHiddenSections.includes('session'));
+    && !state.workStatusHiddenSections.includes('context'));
 
   if (!sessionId || !fill || cardShowsContext) {
     return null;

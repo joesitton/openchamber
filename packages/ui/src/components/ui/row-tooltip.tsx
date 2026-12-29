@@ -2,6 +2,7 @@ import React from 'react';
 import { flushSync } from 'react-dom';
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useCloseWhenScrolledAway } from '@/hooks/useCloseWhenScrolledAway';
 import { LINKED_EVENTS, useDelegatedTooltipAnchor, useHoverTooltipAnchor, useLinkedTrigger, type LinkedProps } from '@/hooks/useRowTooltip';
 
 export function DelegatedTooltip({ containerRef, sideOffset = 6, className }: {
@@ -36,7 +37,8 @@ export function HoverTooltip({ label, side = 'top', sideOffset = 6, className, c
   className?: string;
   children: React.ReactElement<HoverTargetProps>;
 }) {
-  const { anchor, close, enter, focus } = useHoverTooltipAnchor();
+  const { anchor, hovered, close, enter, focus } = useHoverTooltipAnchor();
+  useCloseWhenScrolledAway(hovered ? anchor : null, close);
 
   const child = children.props;
   const trigger = React.cloneElement(children, {

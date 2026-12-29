@@ -7,13 +7,7 @@ import type { ContextCategoryId, ContextRequest } from '@/lib/opencode/session-c
 import { cn } from '@/lib/utils';
 import { CONTEXT_CATEGORIES } from './contextCategories';
 import { groupRequests, layoutMap, type ContextComposition, type ContextRequestBar, type ContextRow } from './contextComposition';
-
-const formatTokens = (tokens: number): string => formatCompactNumber(Math.round(tokens));
-
-const formatShare = (share: number): string => {
-  if (share < 0.001) return '<0.1%';
-  return share < 0.01 ? `${(share * 100).toFixed(1)}%` : `${Math.round(share * 100)}%`;
-};
+import { formatShare, formatTokens } from './contextFormat';
 
 const SectionTitle: React.FC<{ children: React.ReactNode; end?: React.ReactNode }> = ({ children, end }) => (
   <div className="mb-1.5 mt-5 flex items-center justify-between gap-3 typography-micro text-muted-foreground">
