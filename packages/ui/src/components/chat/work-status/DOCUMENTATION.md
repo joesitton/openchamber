@@ -79,8 +79,10 @@ own data fetching and reconciliation; Work status owns its column width.
 - Row values keep their width while labels truncate, so long names cannot hide
   the reading. The panel is 300 px whatever the text size, so a section title
   keeps up to 60% of its heading while the summary truncates. The Context
-  heading moves its figures to a second line instead (`wrapSummary`), because a
-  cut-off cost reads as a smaller one. Authored names and titles use automatic direction, branches and
+  heading keeps its figures whole and moves them to a second line only when they
+  do not fit beside the title (`wrapSummary`), as with large text, because a
+  cut-off cost reads as a smaller one. The keep-warm switch is the only control
+  in that heading, which leaves the figures their room. Authored names and titles use automatic direction, branches and
   paths use left-to-right direction, and translated labels follow the interface.
   Numeric values retain their own direction in RTL layouts.
 - Row actions sit above a stretched, explicitly named row button. Nested buttons
@@ -399,8 +401,7 @@ replaced the drawer's MCP tab: the MCP section carries the same switches.
 - **Rows go where the phone can show them.** The rows read
   `useMobileAppActions`: Branch and Changes switch to the drawer's Changes tab,
   PR and Checks open the PR on the issues and PRs board by its link, and the
-  Context panel button and the project's app and run controls are absent, since they
-  need a desktop host. A row that opens something outside the drawer (a
+  project's app and run controls are absent, since they need a desktop host. A row that opens something outside the drawer (a
   subagent's session, a pinned message, the board) closes the drawer through
   `LeaveWorkStatusContext`; the desktop card provides none. A Context sources
   link an extension opens in its workspace tab stays in the drawer, on that tab.
@@ -413,7 +414,7 @@ replaced the drawer's MCP tab: the MCP section carries the same switches.
   context itself is MCP: its switch moves from the icon column to the row's
   end, full size, where a phone puts a switch.
 - The sections dialog opens from a button in the drawer's tab row, shown while
-  this tab is open, rather than over the first heading as on the card.
+  this tab is open, rather than at the end of the list as on the card.
 - Sections mount only while the tab is on screen, so a closed drawer holds no
   subscriptions.
 
@@ -879,13 +880,11 @@ a body portal, so an unmarked press on one reads as an outside click and closes
 the card before the item's action runs. A menu added to the panel later has to
 carry the marker too.
 
-The first line of the first rendered card reserves space on its right for the
-panel's settings button: its heading, or its first row when the card has no
-caption (Goal and Project). The scroller selects the first actual section
-DOM node, so hidden and empty sections do not claim that space, and only that
-line is inset, leaving the rows under it at full width. Heading summaries
-truncate within a bounded share of the available width so project names and
-usage summaries cannot push actions under settings.
+The desktop card's Choose sections button, which opens this dialog, closes the
+card list at its end side and scrolls with it. Over the corner of the first
+card it read as that card's own control and took width from its heading. With
+every section hidden, the same button sits under the empty state's text: it
+stays mounted, so closing the dialog can return keyboard focus to it.
 
 ## Extension sections
 
@@ -993,11 +992,20 @@ on the sidebar's duration and curve (`LAYOUT_ANIMATION_MS` and
 `LAYOUT_ANIMATION_EASING`; zero when `layoutAnimations` is off). It stays
 mounted wherever it could ever show, so the fade has something to animate;
 its content is dropped once the fade finishes. A card whose sections all
-reported nothing gives its column back. When it is shown again the presence
-count starts optimistic, as on first mount, so the column is not given back
-for the frames before the sections report.
+reported nothing gives its column back.
 
-An empty card is a border around a settings icon, which reads as a fault. Each
+A section reports a card, nothing to show, or still waiting for the first
+answer it needs. While no section has a card and one is waiting, the panel
+keeps the state it had: closing on the first "nothing" and reopening when data
+arrives would resize the chat twice. Freshly mounted content starts open
+(`useWorkStatusPresence.ts`). A failed read must end the wait, or a lone
+settings button would stay for as long as the failure does. Sections that read
+the session record (Goal, Recap, Pinned) also wait for that record's own read
+(`sync/session-record-reads.ts`): it runs beside the message read, and messages
+can arrive first. With every section hidden the list is not mounted, so sections
+shown again report afresh.
+
+A panel with no cards is a lone settings button, which reads as a fault. Each
 section decides for itself that it has nothing to say, so they report through
 `presenceContext.ts` and the panel collapses when none rendered. Deriving that
 at the panel level would mean duplicating every data source the sections read.
@@ -1203,7 +1211,6 @@ Rows that name something the app can already show are buttons:
 
 | Row | Opens |
 |---|---|
-| Context heading button | the context overview (`openContextOverview`), same destination as the rail's Context surface |
 | Changes | working-tree diff (`openContextPanelTab`, `diffScope: 'working'`, no target path) |
 | Branch | git surface (`openContextSurface(dir, 'git')`) |
 | Pull request, Checks | The Tracker's branch tab (`openContextPanelTab(dir, { mode: 'pr' })`) |

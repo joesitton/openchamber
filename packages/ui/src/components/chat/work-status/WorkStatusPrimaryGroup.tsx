@@ -37,7 +37,9 @@ import { resolvePrRowTarget } from './prRowTarget';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { openExternalUrl } from '@/lib/url';
 import { DiffCount } from '@/components/ui/diff-count';
+import { useSession } from '@/sync/sync-context';
 import { useWorkStatusGoalObjective } from './goalObjective';
+import { useSessionRecordPending } from './useSessionPending';
 import { WORK_STATUS_SECTION_LABEL_KEYS } from './sections';
 
 type Props = {
@@ -64,7 +66,7 @@ export const WorkStatusPrimaryGroup: React.FC<Props> = ({ sessionId, directory, 
 
   const draftSpace = useDraftRemoteTarget();
   const repositoryDirectory = sessionId ? directory : panelContentDirectory(draftSpace, directory);
-  const { gitDirectory } = useNestedGitDirectory(repositoryDirectory, { enabled: showRepository });
+  const { gitDirectory, rootIsGitRepo, repositoriesKnown } = useNestedGitDirectory(repositoryDirectory, { enabled: showRepository });
 
   const gitStatus = useGitStore(
     React.useCallback(
@@ -74,6 +76,7 @@ export const WorkStatusPrimaryGroup: React.FC<Props> = ({ sessionId, directory, 
   );
 
   const worktreeCreationPending = useWorktreeBootstrapPending(gitDirectory);
+  const [checkedGitDirectory, setCheckedGitDirectory] = React.useState<string | null>(null);
   const [postBootstrapRefreshDirectory, setPostBootstrapRefreshDirectory] = React.useState<string | null>(null);
   const awaitingPostBootstrapStatus = postBootstrapRefreshDirectory !== null
     && postBootstrapRefreshDirectory === gitDirectory;
@@ -84,8 +87,14 @@ export const WorkStatusPrimaryGroup: React.FC<Props> = ({ sessionId, directory, 
       setPostBootstrapRefreshDirectory(gitDirectory);
       return;
     }
+    let cancelled = false;
+    const cancel = () => {
+      cancelled = true;
+    };
+    const markChecked = () => {
+      if (!cancelled) setCheckedGitDirectory(gitDirectory);
+    };
     if (awaitingPostBootstrapStatus) {
-      let cancelled = false;
       void runBackgroundNetworkTask(() => fetchStatus(gitDirectory, git, {
         force: true,
         silent: true,
@@ -96,12 +105,11 @@ export const WorkStatusPrimaryGroup: React.FC<Props> = ({ sessionId, directory, 
             setPostBootstrapRefreshDirectory((current) => (current === gitDirectory ? null : current));
           }
         })
-        .catch(() => undefined);
-      return () => {
-        cancelled = true;
-      };
+        .catch(markChecked);
+      return cancel;
     }
-    void runBackgroundNetworkTask(() => ensureStatus(gitDirectory, git));
+    void runBackgroundNetworkTask(() => ensureStatus(gitDirectory, git)).finally(markChecked);
+    return cancel;
   }, [gitDirectory, git, ensureStatus, fetchStatus, showRepository, worktreeCreationPending, awaitingPostBootstrapStatus]);
 
   React.useEffect(() => {
@@ -194,7 +202,19 @@ export const WorkStatusPrimaryGroup: React.FC<Props> = ({ sessionId, directory, 
   const hasSession = showSession && hasGoal;
   const hasRepository = showRepository && Boolean(spaceName || machineName || branch || changed || prSummary || attentionLabel);
 
-  useReportWorkStatusPresence('session-repository', hasSession || hasRepository);
+  const session = useSession(sessionId ?? '', directory ?? undefined);
+  const recordPending = useSessionRecordPending(sessionId, directory, session !== undefined);
+  const rootIsPlainFolder = rootIsGitRepo === false && gitDirectory === repositoryDirectory;
+  const repositoryPending = showRepository && Boolean(gitDirectory) && (
+    worktreeCreationPending
+    || (rootIsPlainFolder ? !repositoriesKnown : !gitStatus && checkedGitDirectory !== gitDirectory)
+  );
+
+  useReportWorkStatusPresence(
+    'session-repository',
+    hasSession || hasRepository,
+    repositoryPending || (showSession && recordPending),
+  );
 
   const prChecks = prSummary?.checks && prSummary.checks.total > 0 ? prSummary.checks : null;
   const repositoryRows = (

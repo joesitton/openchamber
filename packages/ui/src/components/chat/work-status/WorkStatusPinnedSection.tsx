@@ -12,6 +12,7 @@ import { WorkStatusRow, WorkStatusRowFold, WorkStatusSection } from './WorkStatu
 import { usePinnedMessageLabels } from '@/hooks/usePinnedMessageLabels';
 import { useLeaveWorkStatus } from './leaveWorkStatus';
 import { useReportWorkStatusPresence } from './presenceContext';
+import { useSessionRecordPending } from './useSessionPending';
 
 type Props = {
   sessionId: string | null;
@@ -63,7 +64,8 @@ export const WorkStatusPinnedSection: React.FC<Props> = ({ sessionId, directory 
     () => null,
   );
 
-  useReportWorkStatusPresence('pinned', pinned.length > 0);
+  const recordPending = useSessionRecordPending(sessionId, directory, session !== undefined);
+  useReportWorkStatusPresence('pinned', pinned.length > 0, recordPending);
 
   if (pinned.length === 0) return null;
 

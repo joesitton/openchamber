@@ -7,6 +7,7 @@ import { I18nProvider } from '@/lib/i18n';
 import type { Message, Session } from '@/lib/opencode/model';
 import * as contextReport from '@/lib/opencode/session-context-report';
 import type { ContextCategoryId, SessionContextReport } from '@/lib/opencode/session-context-report';
+import { useSessionWarmingStore } from '@/stores/useSessionWarmingStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { ChildStoreManager } from '@/sync/child-store';
 import { SessionMessageLoader } from '@/sync/session-message-loader';
@@ -41,7 +42,6 @@ let system: SyncSystem;
 let restoreGlobals: () => void;
 let read: ReturnType<typeof spyOn<typeof contextReport, 'readSessionContextReport'>>;
 const previousExpanded = useUIStore.getState().workStatusExpandedSections;
-const previousOpen = useUIStore.getState().openContextOverview;
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -84,7 +84,8 @@ afterEach(async () => {
   await act(async () => root.unmount());
   jest.useRealTimers();
   read.mockRestore();
-  useUIStore.setState({ workStatusExpandedSections: previousExpanded, openContextOverview: previousOpen });
+  useUIStore.setState({ workStatusExpandedSections: previousExpanded });
+  useSessionWarmingStore.getState().reset();
   system.messageLoader.dispose();
   system.childStores.disposeAll();
   await browser.happyDOM.close();
@@ -154,13 +155,13 @@ test('open, it keeps its height on a session switch until the new sizes arrive',
   expect(card()?.style.height).toBe('');
 });
 
-test('its panel button opens the Context panel without unfolding the section', async () => {
-  const opened: string[] = [];
-  useUIStore.setState({ openContextOverview: (target) => { opened.push(target); } });
-  await render('opens', [measured]);
-  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Open context panel"]')?.click());
-  expect(opened).toEqual([directory]);
-  expect(heading()?.getAttribute('aria-expanded')).toBe('false');
+test('its heading carries only the keep-warm switch beside the title', async () => {
+  const headingButtons = () => [...container.querySelectorAll('[data-work-status-heading] button:not([aria-expanded])')]
+    .map((button) => button.getAttribute('aria-label'));
+  await render('buttons', [measured]);
+  expect(headingButtons()).toEqual([]);
+  await act(async () => useSessionWarmingStore.setState({ enabled: true }));
+  expect(headingButtons()).toEqual(['Keep this session warm']);
 });
 
 test('nothing shows before the first reply, and a compaction shows a dash without sizes', async () => {
