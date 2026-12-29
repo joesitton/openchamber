@@ -52,7 +52,6 @@ export function nearestKeptAnchor<S extends AnchorSlot>(previous: readonly S[], 
         if (kept.has(previous[back].key)) above = { slot: previous[back], offset };
     }
     if (!below || (above && above.offset + above.slot.height > 0)) return above;
-    // No kept row was on screen: holding one at its old offset would show rows far from the reader's.
     return { slot: below.slot, offset: viewport / 2 };
 }
 

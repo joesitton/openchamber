@@ -96,6 +96,10 @@ Markdown, image export, follow stops, the scroll spy) keep working unchanged.
   rows filled the screen, the next kept row moves to its middle: held at its
   old offset, it threw a reader among open edits thousands of pixels up when
   the chat narrowed and the edits closed (`openEditsWhileWorking` on `auto`).
+  On screen means above the composer and the panel docked on it
+  (`uncoveredHeight`): a row that starts behind them is not visible. The cover
+  is read through the footer's tail spacer (`data-tail-reserve`), because a side
+  chat panel in the same column has no spacer and nothing covers it.
 - While the reader scrolls up, the anchor is the last row that starts inside
   the viewport (`anchorAtBottom`), and 150 ms after the last scroll event it
   steps back to the row at the top. Rows enter at the top on the way up, and a

@@ -20,7 +20,7 @@ Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, writab
 let root: Root;
 let wide: boolean | undefined;
 const Box = () => {
-    const [ref, isWide] = useWidthAtLeast<HTMLDivElement>(560, 560);
+    const [ref, isWide] = useWidthAtLeast<HTMLDivElement>(560, 520);
     wide = isWide;
     return <div ref={(node) => {
         if (!node) return;
@@ -33,14 +33,18 @@ const resizeTo = (next: number) => act(async () => { width = next; resize(); });
 beforeEach(() => { root = createRoot(document.createElement('div')); });
 afterEach(async () => { await act(async () => root.unmount()); });
 
-test('follows the width at the limit', async () => {
-    width = 560;
+test('turns wide at the upper limit and narrow only below the lower one', async () => {
+    width = 559;
     await act(async () => root.render(<Box />));
-    expect(wide).toBe(true);
-    await resizeTo(559);
     expect(wide).toBe(false);
     await resizeTo(560);
     expect(wide).toBe(true);
+    await resizeTo(520);
+    expect(wide).toBe(true);
+    await resizeTo(519);
+    expect(wide).toBe(false);
+    await resizeTo(559);
+    expect(wide).toBe(false);
 });
 
 test('an element hidden after it was wide still counts as wide', async () => {

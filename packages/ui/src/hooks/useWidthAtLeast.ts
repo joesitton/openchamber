@@ -6,8 +6,8 @@ export function useWidthAtLeast<T extends HTMLElement>(enterPx: number, leavePx:
     if (!element) return;
     const measure = () => {
       const { width } = element.getBoundingClientRect();
-      // A hidden element measures 0, which says nothing about its room.
-      if (width <= 0) return;
+      const hidden = width <= 0;
+      if (hidden) return;
       setWide((previous) => (previous ? width >= leavePx : width >= enterPx));
     };
     measure();

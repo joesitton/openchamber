@@ -9,7 +9,6 @@ const chatEnumSettingsSchema = z.object({
   fileEditorKeymap: z.string().trim().pipe(z.enum(['default', 'vim'])).catch(undefined),
   buddySize: z.enum(['small', 'medium', 'large']).optional().catch(undefined),
   buddyPosition: z.enum(['automatic', 'composer', 'left']).optional().catch(undefined),
-  // It was a switch first, so stored documents and older clients still send a boolean.
   openEditsWhileWorking: z.union([
     z.enum(['off', 'auto', 'always']),
     z.boolean().transform((on): 'always' | 'off' => (on ? 'always' : 'off')),

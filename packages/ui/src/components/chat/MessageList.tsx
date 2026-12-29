@@ -43,6 +43,7 @@ import type {
 export type { MessageListHandle } from './timeline/types';
 
 const OPEN_EDITS_MIN_CHAT_WIDTH = 560;
+const CLOSE_EDITS_BELOW_CHAT_WIDTH = 520;
 
 interface MessageListProps {
     sessionKey: string;
@@ -114,7 +115,7 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
         directory,
         retryOverlay,
     );
-    const [measureWidth, wideEnoughForEdits] = useWidthAtLeast<HTMLDivElement>(OPEN_EDITS_MIN_CHAT_WIDTH, OPEN_EDITS_MIN_CHAT_WIDTH);
+    const [measureWidth, wideEnoughForEdits] = useWidthAtLeast<HTMLDivElement>(OPEN_EDITS_MIN_CHAT_WIDTH, CLOSE_EDITS_BELOW_CHAT_WIDTH);
     const { allEntries, trailingStreamingEntry, rows, stickyRowIndices, unreadSince, expandedTurns } = useTimelineRows(sessionKey, displayMessages, {
         showTurnChangedFiles,
         showReasoningTraces,

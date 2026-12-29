@@ -259,9 +259,10 @@ turn's fold, so they stay above the answer. Closing the turn's header or the
 group hides them. Rows carry `openEdits`, and the tool row opens its body from
 that flag (`engine/native/tools/DOCUMENTATION.md`).
 
-On `auto` the hook hands out no turns while that chat is under 560 px wide
-(`OPEN_EDITS_MIN_CHAT_WIDTH` in `MessageList.tsx`), so its edits close and the
-turns fold as usual. Each chat measures its own transcript, so a side chat can
+On `auto` the hook hands out no turns while that chat is narrow, so its edits
+close and the turns fold as usual. A chat becomes wide at 560 px and narrow
+below 520 px (the two limits in `MessageList.tsx`), so dragging a panel near one
+width does not close and reopen every edit. Each chat measures its own transcript, so a side chat can
 be narrow beside a wide one. Turns are still remembered meanwhile, and widening
 opens their edits again. An edit the reader opened by hand stays open.
 

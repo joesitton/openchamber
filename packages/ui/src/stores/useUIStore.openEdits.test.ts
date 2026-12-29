@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { useUIStore } from './useUIStore';
+import { useUIStore, type OpenEditsMode } from './useUIStore';
 
 const originalOptions = useUIStore.persist.getOptions();
 const originalState = useUIStore.getState();
@@ -8,10 +8,11 @@ afterEach(() => {
   useUIStore.setState(originalState, true);
 });
 
-const rehydrate = async (version: number, openEditsWhileWorking: unknown) => {
-  const stored: object = { ...useUIStore.getInitialState(), openEditsWhileWorking };
+type StoredOpenEdits = OpenEditsMode | boolean | undefined;
+
+const rehydrate = async (version: number, openEditsWhileWorking: StoredOpenEdits) => {
   useUIStore.persist.setOptions({ storage: {
-    getItem: () => ({ version, state: stored }),
+    getItem: () => ({ version, state: { ...useUIStore.getInitialState(), openEditsWhileWorking } }),
     setItem: () => undefined,
     removeItem: () => undefined,
   } });
