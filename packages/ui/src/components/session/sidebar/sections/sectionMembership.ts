@@ -7,6 +7,7 @@ import {
   type SidebarSectionEntry,
   type SidebarSectionFilter,
   type SidebarWorkFacts,
+  type SwitcherPanel,
 } from '@/lib/sidebarSections';
 import type { SidebarWorkRef } from '../works/sidebarWorks';
 
@@ -29,19 +30,21 @@ export const resolveVisibleSidebarSections = ({
   keepPinnedInPlace,
   customSections,
   pages,
+  panel,
 }: {
   sections: readonly SidebarSectionEntry[];
   hiddenSections: readonly string[];
   draft: CustomSidebarSection | null;
   draftIsNew: boolean;
-  focus?: CustomSidebarSection | null;
+  focus?: readonly CustomSidebarSection[] | null;
   show: Readonly<Record<Exclude<BuiltinSidebarSectionId, 'projects' | 'pages'>, boolean>>;
   keepWorkInPlace: boolean;
   keepPinnedInPlace: boolean;
   customSections: boolean;
   pages: boolean;
+  panel?: SwitcherPanel;
 }): VisibleSidebarSection[] => {
-  if (customSections && focus) return [{ kind: 'custom', section: focus, preview: false, focus: true }];
+  if (customSections && focus) return focus.map((section) => ({ kind: 'custom', section, preview: false, focus: true }));
   const entries: SidebarSectionEntry[] = [...sections];
   if (customSections && draft && draftIsNew) {
     const pinnedIndex = entries.findIndex((entry) => entry.kind === 'builtin' && entry.id === 'pinned');
@@ -52,17 +55,21 @@ export const resolveVisibleSidebarSections = ({
     if (entry.kind === 'builtin') {
       switch (entry.id) {
         case 'pages': return pages && !hidden.has('pages') ? [{ kind: 'pages' }] : [];
-        case 'chats': return show.chats ? [{ kind: 'chats' }] : [];
-        case 'pinned': return show.pinned ? [{ kind: 'pinned', claims: !keepPinnedInPlace }] : [];
-        case 'work': return show.work ? [{ kind: 'work', claims: !keepWorkInPlace }] : [];
-        case 'projects': return [{ kind: 'projects' }];
+        case 'chats': return show.chats && (!panel || panel === 'chats') ? [{ kind: 'chats' }] : [];
+        case 'pinned': return show.pinned && (!panel || panel === 'pinned') ? [{ kind: 'pinned', claims: !panel && !keepPinnedInPlace }] : [];
+        case 'work': return show.work && !panel ? [{ kind: 'work', claims: !keepWorkInPlace }] : [];
+        case 'projects': return !panel || panel === 'projects' ? [{ kind: 'projects' }] : [];
       }
     }
     if (!customSections) return [];
     if (draft && draft.id === entry.id) return [{ kind: 'custom', section: draft, preview: true }];
-    return hidden.has(entry.id) ? [] : [{ kind: 'custom', section: entry, preview: false }];
+    if (hidden.has(entry.id)) return [];
+    if (!panel || (panel === 'projects' && entry.grouping === 'project')) return [{ kind: 'custom', section: entry, preview: false }];
+    return panel === 'pinned' && isPinListSection(entry) ? [{ kind: 'custom', section: { ...entry, claims: false }, preview: false }] : [];
   });
 };
+
+export const isPinListSection = ({ filter, grouping }: CustomSidebarSection): boolean => grouping === 'time' && filter.pins.length > 0 && !filter.pins.includes(DEFAULT_PIN_LIST);
 
 type SidebarSectionMembership = {
   pinned: readonly SidebarWorkRef[];

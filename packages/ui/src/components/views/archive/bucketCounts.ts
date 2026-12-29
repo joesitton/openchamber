@@ -8,6 +8,13 @@ type BucketEntry = {
   kind: 'project' | 'space' | 'other';
 };
 
+export type ArchiveBucket = BucketEntry & {
+  label: string;
+  directory: string;
+  projectId?: string;
+  sessions: Session[];
+};
+
 type OwnerSources = {
   ownership: Pick<SessionOwnershipIndex, 'bySessionId'>;
   ownershipCandidates: readonly Session[];

@@ -35,7 +35,7 @@ import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useGitStore } from '@/stores/useGitStore';
 import { useUIStore } from '@/stores/useUIStore';
-import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { resolveProjectSwitcher, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { resolveProjectForSessionDirectory, normalizeProjectPath } from '@/lib/projectResolution';
 import { isSessionDirectoryAdmitted } from '@/sync/session-admission-rule';
 import { CHAT_DRAFT_PROJECT_ID, isChatDirectoryPath } from '@/lib/chatDirectories';
@@ -304,7 +304,7 @@ const buildSnapshot = (instanceName: string, includeTray: boolean): TraySnapshot
   const shownSections: Sections = {
     chats: display.showChatsSection,
     pinned: display.showPinnedSection,
-    work: useUIStore.getState().sessionWorkEnabled && display.showWorkSection,
+    work: useUIStore.getState().sessionWorkEnabled && display.showWorkSection && resolveProjectSwitcher(display) === 'off',
   };
   const visibleSections = resolveVisibleSidebarSections({
     sections: display.sections,
@@ -559,6 +559,7 @@ export const useTraySync = (): void => {
       if (state.showChatsSection !== previous.showChatsSection
         || state.showPinnedSection !== previous.showPinnedSection
         || state.showWorkSection !== previous.showWorkSection
+        || state.projectSwitcher !== previous.projectSwitcher
         || state.sections !== previous.sections
         || state.hiddenSections !== previous.hiddenSections) {
         scheduleFlush();

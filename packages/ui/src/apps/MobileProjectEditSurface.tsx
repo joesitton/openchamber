@@ -87,7 +87,7 @@ const WorktreeRow: React.FC<{
       <button
         type="button"
         disabled={removing}
-        className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-[var(--error-text)] active:text-[var(--error-text)] disabled:invisible"
+        className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground oc-control-press oc-press-fade hover:text-[var(--error-text)] active:text-[var(--error-text)] disabled:invisible"
         aria-label={t('mobile.projectEdit.deleteWorktreeAria', { label })}
         onClick={onDelete}
         style={{ touchAction: 'manipulation' }}

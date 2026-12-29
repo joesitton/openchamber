@@ -348,8 +348,7 @@ export const CommitListPanel: React.FC<CommitListPanelProps> = ({
                             onFocused?.();
                           } : undefined}
                           className={cn(
-                            'oc-control-focus flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2.5 py-2 text-start outline-none transition-colors',
-                            graph && 'relative',
+                            'oc-control-focus oc-row-reach-0.5 flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2.5 py-2 text-start outline-none',
                             matches && !matches.has(entry) && '[&>div]:opacity-40 hover:[&>div]:opacity-100',
                             isSelected
                               ? 'bg-[var(--interactive-selection)]/45 text-foreground'

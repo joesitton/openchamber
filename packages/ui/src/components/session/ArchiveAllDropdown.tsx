@@ -22,7 +22,7 @@ const ArchiveAllDropdown: React.FC<ArchiveAllDropdownProps> = ({ onArchiveAll })
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md p-2 text-muted-foreground transition-colors hover:text-foreground data-[popup-open]:text-foreground"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md p-2 text-muted-foreground oc-control-press oc-press-fade hover:text-foreground data-[popup-open]:text-foreground"
               aria-label={t('vscodeLayout.actions.archiveAllAria')}
             >
               <Icon name="archive" className="h-5 w-5" />

@@ -5,6 +5,7 @@ import { useI18n } from '@/lib/i18n';
 import { nodeIdOfLocation } from '@/lib/locations/location';
 import { useNodeMark, type NodeMark } from '@/lib/locations/nodes-store';
 import { cn } from '@/lib/utils';
+import { RowMarkTooltip } from '../sessions/RowMarkTooltip';
 import { UnderMachineContext } from './underMachine';
 import { REACH_TEXT } from './useMachineActionUnavailable';
 
@@ -31,9 +32,11 @@ export const MachineStatusMark: React.FC<{ nodeId: string }> = ({ nodeId }) => {
   const [line] = useMachineStatusLines(nodeId);
   if (!line) return null;
   return (
-    <span className={cn('inline-flex flex-shrink-0 items-center', TONE_CLASS[line.tone])} aria-label={line.text} role="img">
-      <Icon name={line.tone === 'error' ? 'error-warning' : 'alert'} className="h-3 w-3" />
-    </span>
+    <RowMarkTooltip label={line.text}>
+      <span className={cn('inline-flex flex-shrink-0 items-center', TONE_CLASS[line.tone])} aria-label={line.text} role="img">
+        <Icon name={line.tone === 'error' ? 'error-warning' : 'alert'} className="h-3 w-3" />
+      </span>
+    </RowMarkTooltip>
   );
 };
 
@@ -49,14 +52,4 @@ export const ProjectMachineMark: React.FC<{ directory: string | undefined; class
       <MachineStatusMark nodeId={nodeId} />
     </span>
   );
-};
-
-export const MachineStatusLines: React.FC<{ nodeId: string }> = ({ nodeId }) => {
-  const lines = useMachineStatusLines(nodeId);
-  return lines.map((line) => (
-    <div key={line.text} className={cn('flex min-w-0 items-center gap-1.5', TONE_CLASS[line.tone])}>
-      <Icon name={line.tone === 'error' ? 'error-warning' : 'alert'} className="h-3 w-3 flex-shrink-0" />
-      <span className="min-w-0">{line.text}</span>
-    </div>
-  ));
 };

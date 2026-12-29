@@ -61,7 +61,7 @@ test('an empty detailed line disappears and returns when metadata arrives', asyn
     { prBadge: <span>Issue #1</span> },
     { badges: <span>Permission required</span> },
     { badges: <span>Question waiting</span> },
-    { leadToggle: <button>Expand</button> },
+    { leadToggle: <button>Expand</button>, badges: <span>Question waiting</span> },
   ]) {
     await act(async () => renderRow(false, false, overrides));
     expect(document.querySelector('.h-4')).not.toBeNull();
@@ -70,13 +70,17 @@ test('an empty detailed line disappears and returns when metadata arrives', asyn
   }
   await act(async () => renderRow(false, true));
   expect(document.querySelector('div.h-4')).not.toBeNull();
+  // A chevron alone gets no line of its own: it moves to the title's.
+  await act(async () => renderRow(false, false, { leadToggle: <button>Expand</button> }));
+  expect(document.querySelector('.h-4')).toBeNull();
+  expect(document.querySelector('.h-5 button')?.textContent).toBe('Expand');
 });
 
-test('covered row metadata stays invisible while its menu is open and returns when closed', async () => {
+test('covered row metadata hides while its menu is open and returns when closed, and a kept timer always shows', async () => {
   const utilities = await compile('@tailwind utilities;');
   const stylesheet = document.createElement('style');
   document.head.append(stylesheet);
-  for (const open of [false, true, false]) {
+  for (const [open, keepsTime] of [[false, false], [true, false], [true, true], [false, false]]) {
     const layout = resolveSessionRowActionLayout({
       isVSCode: false, alwaysShowActions: false, archivedBucket: false,
       mobileVariant: false, canTrackWork: false, isTimelineRow: true,
@@ -85,6 +89,7 @@ test('covered row metadata stays invisible while its menu is open and returns wh
     stylesheet.textContent = utilities.build(layout.coveredMetaFadeClass.split(' '));
     await act(async () => renderRow(true, false, {
       timeSlot: <span data-duration>1m</span>,
+      keepsTime,
       hideMetaOnHoverClass: layout.coveredMetaFadeClass,
     }));
     const duration = document.querySelector('[data-duration]');
@@ -94,7 +99,7 @@ test('covered row metadata stays invisible while its menu is open and returns wh
       const value = window.getComputedStyle(node).opacity || '1';
       opacity *= parseFloat(value) / (value.endsWith('%') ? 100 : 1);
     }
-    expect(opacity).toBe(open ? 0 : 1);
+    expect(opacity).toBe(open && !keepsTime ? 0 : 1);
   }
 });
 
@@ -119,9 +124,9 @@ test('an extension mark opens no second line and rides in the first line until s
   expect(document.querySelector('.h-5 [data-mark]')).toBeNull();
   expect(document.querySelectorAll('[data-mark]')).toHaveLength(1);
 
-  // Right after the PR badge and before the host's own attention marks, on both row forms.
+  // Before the host's own attention marks on both row forms. A two-line row has the PR up front, after the branch.
   await act(async () => renderRow(false, false, slots));
-  expect(order(document.querySelector('.h-4'))).toEqual(['goal', 'pr', 'marks', 'badges']);
+  expect(order(document.querySelector('.h-4'))).toEqual(['pr', 'goal', 'marks', 'badges']);
   expect(order(document.querySelector('.h-5'))).toEqual([]);
   await act(async () => renderRow(true, false, slots));
   expect(order(document.body)).toEqual(['goal', 'pr', 'marks', 'badges']);

@@ -8,6 +8,8 @@ import { I18nProvider } from '@/lib/i18n';
 import type { MultiRunSummary } from '@/lib/multirun/runs';
 import { useUIStore } from '@/stores/useUIStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
+import { setSideSessionId } from '@/components/layout/rightSlot';
+import { RunSidebarRow } from './RunSidebarRow';
 import { useRunWork } from './useRunWork';
 
 const run: MultiRunSummary = {
@@ -47,6 +49,49 @@ test('a run row keeps the selection for its own overview and gives it up to any 
   } finally {
     await act(async () => root.unmount());
     useUIStore.setState(initialUI, true);
+    useSessionUIStore.setState(initialSessionUI, true);
+    await win.happyDOM.close();
+  }
+});
+
+test('a folded run row is outlined while the side panel shows one of its sessions, and gives way to the main chat', async () => {
+  const win = new Window({ url: 'http://localhost' });
+  const globals = {
+    window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage,
+    Node: win.Node, Element: win.Element, HTMLElement: win.HTMLElement, Event: win.Event, CustomEvent: win.CustomEvent,
+    getComputedStyle: win.getComputedStyle.bind(win), ResizeObserver: win.ResizeObserver,
+    requestAnimationFrame: win.requestAnimationFrame.bind(win), cancelAnimationFrame: win.cancelAnimationFrame.bind(win),
+    IS_REACT_ACT_ENVIRONMENT: true,
+  };
+  for (const [key, value] of Object.entries(globals)) Object.defineProperty(globalThis, key, { configurable: true, value });
+  const initialSessionUI = useSessionUIStore.getState();
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const show = (expanded: boolean) => act(async () => root.render(
+    <I18nProvider>
+      <RunSidebarRow
+        run={run} depth={0} laneNodes={[]} blockingSessionIds={[]} detailed={false} projectId={null} projectLabel={null} mixed={false}
+        expansionKey="run-a" expanded={expanded} alwaysShowActions={false} toggleParent={() => undefined}
+      />
+    </I18nProvider>,
+  ));
+  const outlined = () => container.querySelector('.session-row-beside') !== null;
+  try {
+    await show(false);
+    expect(outlined()).toBe(false);
+    await act(async () => setSideSessionId('ses_lane_2'));
+    expect(outlined()).toBe(true);
+    await show(true);
+    expect(outlined()).toBe(false);
+    await show(false);
+    await act(async () => useSessionUIStore.setState({ currentSessionId: 'ses_lane_1' }));
+    expect(outlined()).toBe(false);
+  } finally {
+    await act(async () => {
+      setSideSessionId(null);
+      root.unmount();
+    });
     useSessionUIStore.setState(initialSessionUI, true);
     await win.happyDOM.close();
   }

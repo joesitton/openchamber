@@ -36,6 +36,7 @@ import { useSessionFoldersStore } from '@/stores/useSessionFoldersStore';
 
 type FolderScope = { scopeKey: string; directory: string | null };
 import { useOpenTrackerItem } from '@/components/sourceBoard/openTrackerItem';
+import { SessionRowRefLabel } from '../sessions/SessionRowPrBadge';
 import { SIDEBAR_REF_TOOLTIP_CLOSE_DELAY_MS, SidebarRefLinks } from '../sessions/SidebarRefLinks';
 import { useGroupRefs } from './useGroupRefs';
 import { useI18n } from '@/lib/i18n';
@@ -524,16 +525,8 @@ function SessionGroupSectionBase(props: SessionGroupSectionProps): React.ReactNo
     [collectGroupSessions, sourceGroupNodes],
   );
 
-  const {
-    prSummary: groupPrSummary,
-    prColor: groupPrColor,
-    prStatusLabel: groupPrStatusLabel,
-    prReference: groupPrReference,
-    prLabel: groupPrLabel,
-    prLinks: groupPrLinks,
-    issueItems: groupIssueItems,
-    primaryIssue: primaryGroupIssue,
-  } = useGroupRefs(group, allGroupSessions, !hideGroupLabel);
+  const { prColor: groupPrColor, lines: groupRefLines } = useGroupRefs(group, allGroupSessions, !hideGroupLabel);
+  const primaryGroupRef = groupRefLines[0];
 
   const folderSessionsForDeleteById = React.useMemo(() => {
     if (!group.isArchivedBucket) return new Map<string, Session[]>();
@@ -873,7 +866,7 @@ function SessionGroupSectionBase(props: SessionGroupSectionProps): React.ReactNo
   return (
     <><div className="oc-group">
       <div className={cn('group/gh relative flex items-start justify-between gap-1 py-1 min-w-0 rounded-md', 'cursor-pointer')}>
-      <Tooltip disabled={groupPrSummary ? !groupPrStatusLabel : !primaryGroupIssue}>
+      <Tooltip disabled={!primaryGroupRef}>
       <TooltipTrigger asChild closeDelay={SIDEBAR_REF_TOOLTIP_CLOSE_DELAY_MS}>
       <div
         className="min-w-0 flex-1"
@@ -920,41 +913,22 @@ function SessionGroupSectionBase(props: SessionGroupSectionProps): React.ReactNo
                     {group.label}
                   </span>
                   {groupActivityIndicator}
-                  {groupPrSummary ? (
+                  {primaryGroupRef ? (
                     <button
                       type="button"
-                      className={cn('ms-auto flex-shrink-0 rounded text-[0.72rem] font-medium leading-none text-muted-foreground enabled:hover:text-foreground oc-control-focus outline-none disabled:cursor-default', headerCoveredFadeClass)}
-                      disabled={!groupPrSummary.url}
-                      aria-label={groupPrLabel}
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onKeyDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        if (groupPrSummary.url) openTrackerItem(groupPrSummary.url, boardDirectory, event);
-                      }}
-                    >
-                      {groupPrReference}
-                    </button>
-                  ) : primaryGroupIssue ? (
-                    <button
-                      type="button"
-                      className={cn(
-                        'ms-auto inline-flex flex-shrink-0 items-center gap-1 rounded text-[0.72rem] font-medium leading-none hover:text-foreground oc-control-focus outline-none',
-                        'text-muted-foreground',
-                        headerCoveredFadeClass,
-                      )}
-                      aria-label={groupIssueItems.map((item) => item.text).join(', ')}
+                      className={cn('ms-auto inline-flex flex-shrink-0 items-center gap-1 rounded text-[0.72rem] font-medium leading-none text-muted-foreground enabled:hover:text-foreground oc-control-focus outline-none disabled:cursor-default', headerCoveredFadeClass)}
+                      disabled={!primaryGroupRef.url}
+                      aria-label={groupRefLines.map((line) => line.text).join(', ')}
                       onPointerDown={(event) => event.stopPropagation()}
                       onKeyDown={(event) => event.stopPropagation()}
                       onClick={(event) => {
                         event.stopPropagation();
                         if (event.target instanceof Element && event.target.closest('[data-ref-more]')) return;
-                        openTrackerItem(primaryGroupIssue.url, boardDirectory, event);
+                        if (primaryGroupRef.url) openTrackerItem(primaryGroupRef.url, boardDirectory, event);
                       }}
                     >
-                      <Icon name={primaryGroupIssue.icon} className={cn('h-3 w-3', primaryGroupIssue.color && 'oc-ref-tint')} style={primaryGroupIssue.color ? refTintStyle(primaryGroupIssue.color) : undefined} />
-                      {primaryGroupIssue.label}
-                      {groupIssueItems.length > 1 ? <span data-ref-more className="text-muted-foreground">+{groupIssueItems.length - 1}</span> : null}
+                      {groupPrColor ? null : <Icon name={primaryGroupRef.icon} className={cn('h-3 w-3', primaryGroupRef.color && 'oc-ref-tint')} style={primaryGroupRef.color ? refTintStyle(primaryGroupRef.color) : undefined} />}
+                      <SessionRowRefLabel primaryRef={primaryGroupRef} count={groupRefLines.length} />
                     </button>
                   ) : null}
                 </span>
@@ -983,13 +957,9 @@ function SessionGroupSectionBase(props: SessionGroupSectionProps): React.ReactNo
         </div>
       </div>
       </TooltipTrigger>
-      {groupPrLinks.length > 0 ? (
+      {primaryGroupRef ? (
         <TooltipContent side="right" sideOffset={8} className="max-w-xs">
-          <SidebarRefLinks items={groupPrLinks} directory={boardDirectory} />
-        </TooltipContent>
-      ) : !groupPrSummary && primaryGroupIssue ? (
-        <TooltipContent side="right" sideOffset={8} className="max-w-xs">
-          <SidebarRefLinks items={groupIssueItems} directory={boardDirectory} />
+          <SidebarRefLinks items={groupRefLines} directory={boardDirectory} />
         </TooltipContent>
       ) : null}
       </Tooltip>

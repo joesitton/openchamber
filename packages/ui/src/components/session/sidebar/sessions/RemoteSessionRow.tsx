@@ -62,7 +62,7 @@ export function RemoteSessionRow({ row, renderRow, onOpened }: Props): React.Rea
         open();
       }}
       className={cn(
-        'my-0.5 flex min-w-0 select-none items-center gap-1.5 rounded-md py-[5px] pe-2.5 oc-control-focus outline-none',
+        'oc-row-reach-1 my-0.5 flex min-w-0 select-none items-center gap-1.5 rounded-md py-[5px] pe-2.5 oc-control-focus outline-none',
         reachable ? 'cursor-pointer hover:bg-interactive-hover/60' : 'cursor-default',
         selected && 'oc-selected session-row-raised text-interactive-selection-foreground',
       )}

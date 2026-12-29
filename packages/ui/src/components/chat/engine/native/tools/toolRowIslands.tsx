@@ -46,7 +46,9 @@ export function ToolControllerIsland({ controller, Content, ...props }: ToolRowC
     }
 }
 
-export function ExpandedToolIsland({ part, scriptSource, directory, onToggle, onShowPopup, presentation, headerActionsSlot }: {
+export function ExpandedToolIsland({ part, scriptSource, directory, onToggle, onShowPopup, presentation, headerActionsSlot, editLineLimit, onShowWholeEdit }: {
+    editLineLimit?: number;
+    onShowWholeEdit?: () => void;
     scriptSource?: ToolRowContentProps['part'];
     part: ToolRowContentProps['part'];
     directory: string;
@@ -67,6 +69,8 @@ export function ExpandedToolIsland({ part, scriptSource, directory, onToggle, on
         presentation={presentation}
         headerActionsSlot={headerActionsSlot}
         delegateHeaderTooltips
+        editLineLimit={editLineLimit}
+        onShowWholeEdit={onShowWholeEdit}
         onToggle={onToggle}
         completion={completion}
     />;

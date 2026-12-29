@@ -264,7 +264,7 @@ describe('stale client project registry writes', () => {
 
       // Ordinary write from the stale client sends no removedProjectIds and keeps `third`.
       useProjectsStore.getState().renameProject(first.id, 'Alpha');
-      useProjectsStore.getState().reorderProjects(0, 1);
+      useProjectsStore.getState().moveProject(first.id, second.id);
       const renameFlush = updateDesktopSettings({ lightThemeId: 'flush-1' });
       jest.advanceTimersByTime(200);
       expect(await renameFlush).toEqual({ ok: true });

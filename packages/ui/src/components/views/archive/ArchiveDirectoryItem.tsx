@@ -23,7 +23,7 @@ export function ArchiveDirectoryItem({ label, count, isSelected, onSelect, fullP
         onClick={onSelect}
         title={fromDeletedSpace ? t('spaces.archive.groupTitle', { name: label }) : fullPath}
         className={cn(
-          'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start typography-ui-label oc-control-focus outline-none',
+          'oc-row-reach-0.5 flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-start typography-ui-label oc-control-focus outline-none',
           isSelected
             ? 'bg-interactive-selection text-foreground'
             : 'text-muted-foreground hover:bg-interactive-hover/50 hover:text-foreground',

@@ -150,7 +150,7 @@ export function DesktopWindowChoices({ choices, ...options }: ConnectionOptions 
           <span className="block typography-meta text-muted-foreground">{t('desktopHostSwitcher.status.authRequired')}</span>
         </span>
       </button>
-      <button type="button" className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+      <button type="button" className="size-7 inline-flex items-center justify-center rounded-md text-muted-foreground oc-control-press oc-press-fade hover:text-foreground"
         aria-label={t('desktopHostSwitcher.actions.openInNewWindowAria')}
         onClick={() => void connect({ choice, newWindow: true })}><Icon name="window" className="size-4" /></button>
     </div>

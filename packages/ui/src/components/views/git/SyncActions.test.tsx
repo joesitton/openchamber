@@ -43,9 +43,11 @@ test('the sync menu offers a pull from the tracking remote and blocks it over tr
       <SyncActions
         syncAction={null}
         remotes={[upstream, origin]}
+        remotesRead="ready"
+        onRefreshRemotes={async () => {}}
         onFetch={(remote) => calls.push(`fetch:${remote.name}`)}
         onPull={(remote) => calls.push(`pull:${remote.name}`)}
-        onSync={(remote) => calls.push(`sync:${remote.name}`)}
+        onSync={() => calls.push('sync')}
         onPublish={() => calls.push('publish')}
         onChooseSyncTargets={() => calls.push('choose')}
         currentBranch="main"
@@ -109,7 +111,7 @@ test('a branch without upstream reads Publish, a contributor fork worktree reads
     <I18nProvider>
       <SyncActions
         syncAction={null}
-        remotes={[origin]}
+        remotes={[origin]} remotesRead="ready" onRefreshRemotes={async () => {}}
         onFetch={() => {}}
         onPull={() => {}}
         onSync={() => {}}
@@ -148,7 +150,7 @@ test('a detached HEAD shows no counts', async () => {
       <I18nProvider>
         <SyncActions
           syncAction={null}
-          remotes={[origin]}
+          remotes={[origin]} remotesRead="ready" onRefreshRemotes={async () => {}}
           onFetch={() => {}}
           onPull={() => {}}
           onSync={() => {}}
@@ -183,7 +185,7 @@ test('a narrow Git panel hides the word before the counts', async () => {
     <I18nProvider>
       <SyncActions
         syncAction={null}
-        remotes={[origin]}
+        remotes={[origin]} remotesRead="ready" onRefreshRemotes={async () => {}}
         onFetch={() => {}}
         onPull={() => {}}
         onSync={() => {}}

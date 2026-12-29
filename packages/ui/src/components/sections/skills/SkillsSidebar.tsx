@@ -220,9 +220,10 @@ export const SkillsSidebar: React.FC<SkillsSidebarProps> = ({ onItemSelect }) =>
   const groupedProjectSkills = useMemo(() => groupSkillsByFolder(projectSkills), [projectSkills]);
   const groupedUserSkills = useMemo(() => groupSkillsByFolder(userSkills), [userSkills]);
 
-  const renderSkill = (skill: DiscoveredSkill) => (
+  const renderSkill = (skill: DiscoveredSkill, grouped: boolean) => (
     <SkillListItem
       key={skill.name}
+      grouped={grouped}
       skill={skill}
       off={offReason(skill)}
       isSelected={selectedSkillName === skill.name}
@@ -283,10 +284,10 @@ export const SkillsSidebar: React.FC<SkillsSidebarProps> = ({ onItemSelect }) =>
                     count={groupSkills.length}
                     storageKey="project-skills"
                   >
-                    {groupSkills.map(renderSkill)}
+                    {groupSkills.map((skill) => renderSkill(skill, true))}
                   </SidebarGroup>
                 ))}
-                {groupedProjectSkills.ungrouped.map(renderSkill)}
+                {groupedProjectSkills.ungrouped.map((skill) => renderSkill(skill, false))}
               </>
             )}
 
@@ -302,10 +303,10 @@ export const SkillsSidebar: React.FC<SkillsSidebarProps> = ({ onItemSelect }) =>
                     count={groupSkills.length}
                     storageKey="user-skills"
                   >
-                    {groupSkills.map(renderSkill)}
+                    {groupSkills.map((skill) => renderSkill(skill, true))}
                   </SidebarGroup>
                 ))}
-                {groupedUserSkills.ungrouped.map(renderSkill)}
+                {groupedUserSkills.ungrouped.map((skill) => renderSkill(skill, false))}
               </>
             )}
           </>
@@ -381,6 +382,7 @@ type SkillOffReason = 'switch' | 'policy' | null;
 
 interface SkillListItemProps {
   skill: DiscoveredSkill;
+  grouped: boolean;
   off: SkillOffReason;
   isSelected: boolean;
   onSelect: () => void;
@@ -393,6 +395,7 @@ interface SkillListItemProps {
 
 const SkillListItem: React.FC<SkillListItemProps> = ({
   skill,
+  grouped,
   off,
   isSelected,
   onSelect,
@@ -427,7 +430,7 @@ const SkillListItem: React.FC<SkillListItemProps> = ({
   );
   return (
     <ContextMenu open={!isBuiltIn && isContextMenuOpen} onOpenChange={setIsContextMenuOpen}>
-      <ContextMenuTrigger render={<div className={cn('group relative flex items-center rounded-md px-1.5 py-1 transition-all duration-200 select-none', isSelected ? 'bg-interactive-selection' : 'hover:bg-interactive-hover')} onContextMenu={!isMobile && !isBuiltIn ? (e) => { e.preventDefault(); setIsContextMenuOpen(true); } : undefined} />}>
+      <ContextMenuTrigger render={<div className={cn('group flex items-center rounded-md px-1.5 py-1 select-none', grouped ? 'oc-row-reach-0.5' : 'oc-row-reach-1', isSelected ? 'bg-interactive-selection' : 'hover:bg-interactive-hover')} onContextMenu={!isMobile && !isBuiltIn ? (e) => { e.preventDefault(); setIsContextMenuOpen(true); } : undefined} />}>
       <div className="flex min-w-0 flex-1 items-center">
         <button
           onClick={onSelect}
@@ -458,7 +461,7 @@ const SkillListItem: React.FC<SkillListItemProps> = ({
           <DropdownMenuTrigger asChild>
             <Button size="icon"
               variant="ghost"
-              className="size-6 flex-shrink-0 -me-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 pointer-fine:hidden"
+              className="size-6 flex-shrink-0 -me-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 pointer-fine:hidden"
             >
               <Icon name="more" className="h-3.5 w-3.5" />
             </Button>

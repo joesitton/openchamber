@@ -56,7 +56,7 @@ const GuestPanelContent = lazyWithChunkRecovery(() => import('@/components/layou
 const DRAWER_ROOT_ID = 'mobile-surface-root';
 const ENTER_DELAY_MS = 16;
 const ENTER_DURATION_MS = 320;
-const DRAWER_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const DRAWER_EASING = 'var(--oc-ease-out)';
 
 export const MobileWorkspaceDrawer: React.FC<{
   open: boolean;
@@ -415,7 +415,7 @@ export const MobileWorkspaceDrawer: React.FC<{
       aria-modal="true"
       aria-label={t('mobile.header.openWorkspaceAria')}
       aria-hidden={!open}
-      className="oc-keyboard-inset-surface oc-bottom-safe-surface oc-side-safe-area oc-window-top fixed inset-0 z-50 flex flex-col bg-background text-foreground"
+      className="oc-keyboard-inset-surface oc-bottom-safe-surface oc-side-safe-area oc-window-top fixed inset-0 z-50 flex flex-col bg-background text-foreground motion-reduce:transition-none!"
       style={{
         paddingTop: 'var(--oc-safe-area-top, 0px)',
         transform: entered ? 'none' : direction === 'rtl' ? 'translateX(-100%)' : 'translateX(100%)',

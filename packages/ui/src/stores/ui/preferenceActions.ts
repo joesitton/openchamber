@@ -65,6 +65,8 @@ export const createPreferenceActions: UIStoreSlice<
   | 'setShowTerminalQuickKeysOnDesktop'
   | 'setSessionTabsEnabled'
   | 'setSessionTabsPerWorkspace'
+  | 'setSessionTabsForStartedSessions'
+  | 'setSessionTabPeekEnabled'
   | 'setAlwaysShowScrollbars'
   | 'setMobileKeepScreenAwake'
   | 'setQuestionsInChat'
@@ -86,6 +88,7 @@ export const createPreferenceActions: UIStoreSlice<
   | 'setKeepEarlierReplies'
   | 'setKeepStepNotes'
   | 'setExpandAllSteps'
+  | 'setOpenEditsWhileWorking'
   | 'setTimeFormatPreference'
   | 'setWeekStartPreference'
   | 'setDesktopWindowControlsPosition'
@@ -363,6 +366,14 @@ export const createPreferenceActions: UIStoreSlice<
     set({ sessionTabsPerWorkspace: value });
   },
 
+  setSessionTabsForStartedSessions: (value) => {
+    set({ sessionTabsForStartedSessions: value });
+  },
+
+  setSessionTabPeekEnabled: (value) => {
+    set({ sessionTabPeekEnabled: value });
+  },
+
   setAlwaysShowScrollbars: (value) => {
     set({ alwaysShowScrollbars: value });
   },
@@ -441,6 +452,13 @@ export const createPreferenceActions: UIStoreSlice<
 
   setExpandAllSteps: (value) => {
     set({ expandAllSteps: value });
+  },
+
+  setOpenEditsWhileWorking: (value) => {
+    set((state) => ({
+      openEditsWhileWorking: value,
+      lastOpenEditsMode: value !== 'off' ? value : state.openEditsWhileWorking !== 'off' ? state.openEditsWhileWorking : state.lastOpenEditsMode,
+    }));
   },
 
   setShowTurnChangedFiles: (value) => {

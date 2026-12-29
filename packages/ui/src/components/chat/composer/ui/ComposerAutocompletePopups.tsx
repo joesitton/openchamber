@@ -1,6 +1,5 @@
 
 import React from 'react';
-import { AnimatePresence } from 'motion/react';
 
 import { EmojiAutocomplete, type EmojiAutocompleteHandle } from '@/components/emoji/EmojiAutocomplete';
 import { CommandAutocomplete, type CommandAutocompleteHandle, type CommandInfo } from '../../CommandAutocomplete';
@@ -10,7 +9,6 @@ import { SkillAutocomplete, type SkillAutocompleteHandle } from '../../SkillAuto
 import { SnippetAutocomplete, type SnippetAutocompleteHandle } from '../../SnippetAutocomplete';
 import type { Session } from '@/lib/opencode/model';
 import type { AutocompleteKind } from '../language/triggers';
-import { GlassPopupMotion } from './GlassPopupMotion';
 
 export interface AutocompleteOverlayPosition {
     top: number;
@@ -61,14 +59,11 @@ interface ComposerAutocompletePopupsProps {
 
 function ComposerAutocompletePopupsView(props: ComposerAutocompletePopupsProps) {
     const { open } = props;
+    if (!open) return null;
     return (
-        <AnimatePresence>
-            {open ? (
-                <GlassPopupMotion key={open} pace="brief" className="absolute inset-x-0 top-0 z-[100] h-0 origin-top-left rtl:origin-top-right">
-                    <AutocompletePopup {...props} open={open} />
-                </GlassPopupMotion>
-            ) : null}
-        </AnimatePresence>
+        <div className="absolute inset-x-0 top-0 z-[100] h-0">
+            <AutocompletePopup {...props} open={open} />
+        </div>
     );
 }
 

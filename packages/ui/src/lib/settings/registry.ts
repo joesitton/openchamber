@@ -13,7 +13,6 @@ import { selectionQuickRepliesFromApprovalText, selectionQuickRepliesSchema, typ
 import { LIVE_BROWSER_TABS_MAX, LIVE_BROWSER_TABS_MIN } from '@/lib/browser/liveTabs';
 import { normalizeMobileKeyboardMode } from '@/lib/mobileKeyboardMode';
 import { isTerminalShell } from '@/lib/terminalShell';
-import { sanitizeWorkStatusHiddenSections, sanitizeWorkStatusSectionOrder } from '@/components/chat/work-status/sections';
 import { useInputHistoryStore } from '@/stores/useInputHistoryStore';
 import { useMessageQueueStore } from '@/stores/messageQueueStore';
 import { readMcpSwitchRuntimeOnly, writeMcpSwitchRuntimeOnly } from '@/stores/useMcpSwitchModeStore';
@@ -47,6 +46,7 @@ import {
   parseNullableTrimmedPath,
   parseNullableTrimmedString,
   parseOneOf,
+  parseOpenEditsMode,
   parsePositiveInteger,
   parseProjects,
   parsePwaAppName,
@@ -70,10 +70,12 @@ import {
   type SkillCatalogConfig,
   type UsageModelGroups,
 } from './parsers';
+import { BUDDY_FIELDS } from './buddyFields';
 import { CHANGES_VIEW_FIELDS } from './changesViewFields';
 import { REFERENCE_PREVIEW_DISPLAY_FIELDS } from './referencePreviewDisplayFields';
 import { SESSION_COST_FIELDS } from './sessionCostFields';
 import { createSidebarFields } from './sidebarFields';
+import { createWorkStatusFields } from './workStatusFields';
 
 type SettingsScope = 'instance' | 'profile' | 'device';
 export type SettingsSurface = 'web' | 'desktop' | 'vscode' | 'mobile';
@@ -155,7 +157,6 @@ const parseSelectionQuickReplies: SettingsParser<SelectionQuickReply[]> = (value
   if (parsed.success && (parsed.data.length > 0 || (Array.isArray(value) && value.length === 0))) return parsed.data;
   return selectionQuickRepliesFromApprovalText(raw.selectionApprovalText);
 };
-const parseWorkStatusHiddenSections: SettingsParser<string[]> = mapParser(fromSchema(z.array(z.unknown())), (value) => sanitizeWorkStatusHiddenSections(value));
 const parseLargeTextPasteBehavior: SettingsParser<LargeTextPasteBehavior> = parseOneOf(['ask', 'attach', 'inline', 'inline-double-paste']);
 const parseDocumentAttachBehavior: SettingsParser<DocumentAttachBehavior> = parseOneOf(['ask', 'save', 'convert']);
 const parseImageExportTarget: SettingsParser<ImageExportTarget> = parseOneOf(['file', 'clipboard', 'both']);
@@ -339,43 +340,7 @@ export const SETTINGS_REGISTRY = {
 
   ...createSidebarFields(field),
 
-  workStatusSectionOrder: field({
-    scope: 'profile',
-    parse: mapParser(parseStringList, sanitizeWorkStatusSectionOrder),
-    ui: uiStore('workStatusSectionOrder', (value, snapshot) => {
-      const explicit = snapshot.workStatusSectionOrderExplicit === true;
-      useUIStore.setState({
-        workStatusSectionOrder: sanitizeWorkStatusSectionOrder(value, explicit),
-        workStatusSectionOrderExplicit: explicit,
-      });
-    }),
-  }),
-  workStatusSectionOrderExplicit: field({
-    scope: 'profile',
-    parse: parseBoolean,
-    ui: uiStore('workStatusSectionOrderExplicit', (value) => useUIStore.setState({ workStatusSectionOrderExplicit: value })),
-  }),
-  workStatusPanelEnabled: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('workStatusPanelEnabled', (v) => useUIStore.getState().setWorkStatusPanelEnabled(v)) }),
-  workStatusHiddenSections: field({
-    scope: 'profile',
-    parse: parseWorkStatusHiddenSections,
-    ui: {
-      read: () => useUIStore.getState().workStatusHiddenSections,
-      write: (value, snapshot) => {
-        const explicit = snapshot.workStatusHiddenSectionsExplicit === true;
-        useUIStore.setState({
-          workStatusHiddenSections: sanitizeWorkStatusHiddenSections(value, explicit),
-          workStatusHiddenSectionsExplicit: explicit,
-        });
-      },
-      autoSave: true,
-    },
-  }),
-  workStatusHiddenSectionsExplicit: field({
-    scope: 'profile',
-    parse: parseBoolean,
-    ui: uiStore('workStatusHiddenSectionsExplicit', () => undefined),
-  }),
+  ...createWorkStatusFields(field),
 
   showReasoningTraces: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('showReasoningTraces', (v) => useUIStore.getState().setShowReasoningTraces(v)) }),
   collapsibleThinkingBlocks: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('collapsibleThinkingBlocks', (v) => useUIStore.getState().setCollapsibleThinkingBlocks(v)) }),
@@ -402,6 +367,7 @@ export const SETTINGS_REGISTRY = {
   keepEarlierReplies: field({ scope: 'profile', parse: parseKeepEarlierReplies, ui: uiStore('keepEarlierReplies', (v) => useUIStore.getState().setKeepEarlierReplies(v)) }),
   keepStepNotes: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('keepStepNotes', (v) => useUIStore.getState().setKeepStepNotes(v)) }),
   expandAllSteps: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('expandAllSteps', (v) => useUIStore.getState().setExpandAllSteps(v)) }),
+  openEditsWhileWorking: field({ scope: 'profile', parse: parseOpenEditsMode, ui: uiStore('openEditsWhileWorking', (v) => useUIStore.getState().setOpenEditsWhileWorking(v)) }),
   showTurnChangedFiles: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('showTurnChangedFiles', (v) => useUIStore.getState().setShowTurnChangedFiles(v)) }),
   toolJsonViewMode: field({ scope: 'profile', parse: parseOneOf(['summary', 'formatted', 'raw']), ui: uiStore('toolJsonViewMode', (v) => useUIStore.getState().setToolJsonViewMode(v)) }),
   timeFormatPreference: field({ scope: 'profile', parse: parseOneOf(['auto', '12h', '24h']), ui: uiStore('timeFormatPreference', (v) => useUIStore.getState().setTimeFormatPreference(v)) }),
@@ -412,6 +378,7 @@ export const SETTINGS_REGISTRY = {
   diffHideWhitespace: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('diffHideWhitespace', (v) => useUIStore.getState().setDiffHideWhitespace(v)) }),
   ...REFERENCE_PREVIEW_DISPLAY_FIELDS,
   ...CHANGES_VIEW_FIELDS,
+  ...BUDDY_FIELDS,
   gitmojiEnabled: field({ scope: 'profile', parse: parseBoolean }),
   defaultFileViewerPreview: field({ scope: 'profile', parse: parseBoolean }),
   directoryShowHidden: field({
@@ -443,6 +410,8 @@ export const SETTINGS_REGISTRY = {
   autoCreateWorktree: field({ scope: 'profile', parse: parseBoolean }),
   sessionTabsEnabled: field({ scope: 'profile', surfaces: ['web', 'desktop', 'vscode'], parse: parseBoolean, ui: uiStore('sessionTabsEnabled', (v) => useUIStore.getState().setSessionTabsEnabled(v)) }),
   sessionTabsPerWorkspace: field({ scope: 'profile', surfaces: ['web', 'desktop'], parse: parseBoolean, ui: uiStore('sessionTabsPerWorkspace', (v) => useUIStore.getState().setSessionTabsPerWorkspace(v)) }),
+  sessionTabsForStartedSessions: field({ scope: 'profile', surfaces: ['web', 'desktop'], parse: parseBoolean, ui: uiStore('sessionTabsForStartedSessions', (v) => useUIStore.getState().setSessionTabsForStartedSessions(v)) }),
+  sessionTabPeekEnabled: field({ scope: 'profile', surfaces: ['web', 'desktop'], parse: parseBoolean, ui: uiStore('sessionTabPeekEnabled', (v) => useUIStore.getState().setSessionTabPeekEnabled(v)) }),
   allowPromptingSubagentSessions: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('allowPromptingSubagentSessions', (v) => useUIStore.getState().setAllowPromptingSubagentSessions(v)) }),
 
   inputSpellcheckEnabled: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('inputSpellcheckEnabled', (v) => useUIStore.getState().setInputSpellcheckEnabled(v)) }),
@@ -674,6 +643,7 @@ export const LOCAL_DEVICE_KEYS = [
   'alwaysShowScrollbars',
   'mobileKeepScreenAwake',
   'questionsInChat',
+  'lastOpenEditsMode',
   'agentMemoryViewedAt',
   'lastSelectedModelOrigin',
 ] as const;

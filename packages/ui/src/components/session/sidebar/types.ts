@@ -42,4 +42,4 @@ export type SessionGroup = {
   navigationSessions?: SessionNode[];
 };
 
-export type WorktreePin = { directory: string; list: string };
+export type WorktreePin = { directory: string; list: string; at: number };

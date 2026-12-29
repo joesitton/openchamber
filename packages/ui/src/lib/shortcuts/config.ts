@@ -257,6 +257,12 @@ const SHORTCUT_GROUPS = {
       settingsLabelKey: 'settings.openchamber.keyboardShortcuts.action.toggle_sidebar_files.label',
     },
     {
+      id: 'next_waiting_session',
+      defaultBinding: 'mod+k w',
+      customizable: true,
+      settingsLabelKey: 'settings.openchamber.keyboardShortcuts.action.next_waiting_session.label',
+    },
+    {
       id: 'toggle_work_status',
       defaultBinding: 'mod+alt+b',
       customizable: true,
@@ -276,12 +282,24 @@ const SHORTCUT_GROUPS = {
         'settings.openchamber.keyboardShortcuts.action.toggle_prompt_navigator.label',
     },
     {
+      id: 'toggle_live_edits',
+      defaultBinding: 'mod+k d',
+      customizable: true,
+      settingsLabelKey: 'settings.openchamber.keyboardShortcuts.action.toggle_live_edits.label',
+    },
+    {
       id: 'switch_session_tab',
       defaultBinding: 'mod',
       prefixStyle: true,
       customizable: true,
       settingsLabelKey:
         'settings.openchamber.keyboardShortcuts.action.switch_session_tab.label',
+    },
+    {
+      id: 'reopen_session_tab',
+      defaultBinding: UNASSIGNED_SHORTCUT,
+      customizable: true,
+      settingsLabelKey: 'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label',
     },
     {
       id: 'switch_context_surface',

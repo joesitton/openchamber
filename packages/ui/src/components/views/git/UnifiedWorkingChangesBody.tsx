@@ -452,7 +452,7 @@ export const UnifiedWorkingChangesBody: React.FC<UnifiedWorkingChangesBodyProps>
           type="button"
           onClick={() => toggleGroup(group.id)}
           aria-expanded={!isCollapsed}
-          className={cn('oc-control-focus group flex min-w-0 items-center gap-1.5 rounded-sm px-1 py-0.5 text-start outline-none transition-colors hover:text-foreground', nested ? 'text-muted-foreground' : 'text-[var(--oc-text-intermediate)]')}
+          className={cn('oc-control-focus group flex min-w-0 items-center gap-1.5 rounded-sm px-1 py-0.5 text-start outline-none hover:text-foreground', nested ? 'text-muted-foreground' : 'text-[var(--oc-text-intermediate)]')}
         >
           <span className={cn('min-w-0 truncate font-medium', nested ? 'typography-micro' : 'typography-ui-label')}>
             {group.title}
@@ -460,7 +460,7 @@ export const UnifiedWorkingChangesBody: React.FC<UnifiedWorkingChangesBodyProps>
           <span className="typography-micro tabular-nums text-muted-foreground">{paths.length}</span>
           <Icon
             name="arrow-down-s"
-            className={cn('size-3.5 shrink-0 text-muted-foreground transition-[rotate,color] group-hover:text-foreground', isCollapsed && '-rotate-90 rtl:rotate-90')}
+            className={cn('size-3.5 shrink-0 text-muted-foreground oc-chevron-turn group-hover:text-foreground', isCollapsed && '-rotate-90 rtl:rotate-90')}
           />
         </button>
       </div>

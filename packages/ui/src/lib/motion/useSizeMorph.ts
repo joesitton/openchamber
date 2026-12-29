@@ -6,7 +6,7 @@ type MorphAxis = 'width' | 'height';
 
 const LAYOUT_ATTRIBUTES = ['class', 'style'];
 
-const readMotionVariable = (name: string): string => (
+export const readMotionVariable = (name: string): string => (
   getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 );
 

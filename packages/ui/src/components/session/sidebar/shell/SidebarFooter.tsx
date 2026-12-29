@@ -19,6 +19,8 @@ type Props = {
   onOpenUpdate: () => void;
   showRuntimeButtons?: boolean;
   showUpdateButton?: boolean;
+  namesRemoteOnly?: boolean;
+  pages?: React.ReactNode;
 };
 
 const footerButtonClassName = 'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none';
@@ -72,11 +74,47 @@ function UpdateIndicator({ label, open }: { label: string; open: () => void }) {
   </>;
 }
 
+export function SidebarStripFooter({ onOpenSettings, showUpdateButton }: Pick<Props, 'onOpenSettings'> & { showUpdateButton: boolean }): React.ReactNode {
+  const { t } = useI18n();
+  const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
+  const counting = useUpdateStore((state) => state.idlePhase === 'counting');
+  const cancelIdleInstall = useUpdateStore((state) => state.cancelIdleInstall);
+  const settings = t('sessions.sidebar.footer.actions.settings');
+  const label = showUpdateButton ? `${settings} · ${t('sessions.sidebar.footer.actions.update')}` : settings;
+  return <>
+    {counting && <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" className={cn(footerButtonClassName, 'size-7')} onClick={cancelIdleInstall} aria-label={t('updateDialog.cancelRestart')}>
+          <Icon name="close" className="size-4" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="right">{t('updateDialog.cancelRestart')}</TooltipContent>
+    </Tooltip>}
+    <DesktopInstanceMenu name="never" className={cn(footerButtonClassName, 'size-7')} />
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          onClick={showUpdateButton ? () => useUIStore.getState().openSettingsAt('about') : onOpenSettings}
+          className={cn(footerButtonClassName, 'relative size-7')}
+          aria-label={label}
+        >
+          <Icon name="settings-3" className="size-4" />
+          {showUpdateButton ? <span aria-hidden="true" className="absolute inset-e-0.5 top-0.5 size-2 rounded-full bg-[var(--status-info)] ring-2 ring-sidebar" /> : null}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="right" sideOffset={4}><TooltipLabelWithShortcut label={label} shortcut={formatShortcutForDisplay(getEffectiveShortcutCombo('open_settings', shortcutOverrides), '')} /></TooltipContent>
+    </Tooltip>
+  </>;
+}
+
 export function SidebarFooter({
   onOpenSettings,
   onOpenUpdate,
   showRuntimeButtons = true,
   showUpdateButton = true,
+  namesRemoteOnly = false,
+  pages = null,
 }: Props): React.ReactNode {
   const { t } = useI18n();
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
@@ -89,7 +127,8 @@ export function SidebarFooter({
   const updateLabel = isDesktopRemote ? t('sessions.sidebar.footer.actions.updateApp') : t('sessions.sidebar.footer.actions.update');
 
   return (
-    <div className="flex shrink-0 items-center justify-start gap-1 px-2.5 py-2">
+    <div className={cn('flex shrink-0 items-center justify-start gap-1 px-2.5', pages ? 'py-1.5' : 'py-2')}>
+      {pages}
       {showRuntimeButtons ? (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -102,7 +141,7 @@ export function SidebarFooter({
       ) : null}
       {showUpdateButton && <UpdateIndicator label={updateLabel} open={onOpenUpdate} />}
       {showRuntimeButtons ? (
-        <DesktopInstanceMenu className="ms-auto inline-flex h-6 min-w-0 max-w-[12rem] items-center gap-1.5 rounded-md px-2 text-muted-foreground hover:text-foreground oc-control-focus outline-none" />
+        <DesktopInstanceMenu name={namesRemoteOnly ? 'remote' : 'always'} className="ms-auto inline-flex h-6 min-w-0 max-w-[12rem] items-center gap-1.5 rounded-md px-2 text-muted-foreground hover:text-foreground oc-control-focus outline-none" />
       ) : null}
     </div>
   );

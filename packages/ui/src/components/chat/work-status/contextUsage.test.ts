@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { computeContextUsage, computeLastReplyCacheHit, computeSessionTokenTotals, DEFAULT_CONTEXT_LIMIT } from './contextUsage';
+import { computeContextUsage, computeLastReplyCacheHit, computeSessionTokenTotals, contextEpoch, contextFillVersion, DEFAULT_CONTEXT_LIMIT } from './contextUsage';
 
 const assistant = (tokens: Record<string, unknown>, id = 'msg') => ({ id, role: 'assistant', tokens });
 
@@ -134,6 +134,30 @@ describe('computeLastReplyCacheHit', () => {
     ]);
     expect(result).toBeNull();
     expect(computeLastReplyCacheHit([])).toBeNull();
+  });
+});
+
+describe('contextFillVersion', () => {
+  test('changes with each reply that reports tokens and with a finished compaction, and only then', () => {
+    const first = assistant({ input: 100 }, 'first');
+    const answered = contextFillVersion([first]);
+    expect(contextFillVersion([])).toBeNull();
+    // A reply still streaming reports nothing yet, and a failed compaction left the window as it was.
+    expect(contextFillVersion([first, assistant({}, 'streaming')])).toBe(answered);
+    expect(contextFillVersion([first, { ...compaction({ input: 50 }), status: 'failed' }])).toBe(answered);
+    expect(contextFillVersion([first, assistant({ input: 200 }, 'second')])).not.toBe(answered);
+    expect(contextFillVersion([first, compaction({ input: 50 })])).not.toBe(answered);
+  });
+});
+
+describe('contextEpoch', () => {
+  test('is the last finished compaction, and stays the same for the replies after it', () => {
+    const before = assistant({ input: 100 }, 'before');
+    const summary = compaction({ input: 50 }, 'summary');
+    expect(contextEpoch([before])).toBe('');
+    expect(contextEpoch([before, summary])).toBe('summary');
+    expect(contextEpoch([before, summary, assistant({ input: 20 }, 'after')])).toBe('summary');
+    expect(contextEpoch([before, summary, { ...compaction({}, 'broken'), status: 'failed' }])).toBe('summary');
   });
 });
 

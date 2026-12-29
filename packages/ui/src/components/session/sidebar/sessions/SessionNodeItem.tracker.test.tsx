@@ -29,10 +29,7 @@ mock.module('@/components/sourceBoard/boardRepository', () => ({
 mock.module('./useSessionRefLines', () => ({
   useSessionRefLines: () => {
     rowRenders += 1;
-    return {
-      refLines: [{ key: 'ref', label: '#42', text: '#42', title: null, url: refUrl, icon: 'git-pull-request' } satisfies SessionRefLine],
-      branchPrIconColor: null,
-    };
+    return [{ key: 'ref', label: '#42', text: '#42', title: null, url: refUrl, icon: 'git-pull-request' } satisfies SessionRefLine];
   },
 }));
 const sync = await import('@/sync/use-sync');
@@ -121,6 +118,9 @@ test(`a child displayed in A opens ${kind} with owner ${ownerProjectId} through 
     }
     const chip = host.querySelector<HTMLButtonElement>('button[aria-label="#42"]');
     expect(chip).not.toBeNull();
+    // The row has no card, so the badge's own tooltip lists the links.
+    expect(chip?.hasAttribute('data-base-ui-tooltip-trigger')).toBe(true);
+    expect(host.querySelectorAll('[data-session-row-main] [data-base-ui-tooltip-trigger]')).toHaveLength(1);
     await act(async () => chip?.click());
     expect(opened).toEqual([{ url: refUrl, directory }]);
   } finally {

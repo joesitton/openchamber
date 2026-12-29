@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -62,6 +63,7 @@ import { enterpriseAgentPolicyI18n } from './enterprise-agent-policy.i18n';
 import { openchamberToolsLayoutI18n } from './openchamber-tools-layout.i18n';
 import { openchamberToolOutputI18n } from './openchamber-tool-output.i18n';
 import { opencodeToolOutputI18n } from './opencode-tool-output.i18n';
+import { agentBuddiesI18n } from './agent-buddies.i18n';
 import { agentStatusI18n } from './agent-status.i18n';
 import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
@@ -97,6 +99,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -662,6 +665,17 @@ export const dict: Record<I18nKey, string> = {
   'header.sourceControl.accountsTitle': 'حسابات {provider}',
   'header.sessionTabs.closeTab': 'إغلاق علامة التبويب',
   'header.sessionTabs.closeOtherTabs': 'إغلاق علامات التبويب الأخرى',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'إعادة فتح علامة التبويب المغلقة',
+  'header.sessionTabs.all': 'كل علامات التبويب',
+  'header.sessionTabs.search': 'البحث في علامات التبويب',
+  'header.sessionTabs.noMatch': 'لا توجد علامة تبويب مطابقة',
+  'header.sessionTabs.hiddenWaiting': 'بانتظار رد: {titles}',
+  'header.sessionTabs.group.waiting': 'بانتظار رد',
+  'header.sessionTabs.group.unread': 'انتهت ولم تُقرأ',
+  'header.sessionTabs.group.working': 'قيد العمل',
+  'header.sessionTabs.group.quiet': 'بلا نشاط',
+  'header.sessionTabs.group.closed': 'أُغلقت مؤخرًا',
+  'header.sessionTabs.peek.loadFailed': 'تعذّر تحميل آخر الرسائل.',
   'sessions.switcher.empty': 'لا توجد جلسات حديثة',
   'sessions.switcher.draftTitle': 'جلسة جديدة',
   'sessions.sidebar.updateCheck.errorTitle': 'تعذّر التحقق من وجود تحديثات',
@@ -1134,6 +1148,9 @@ export const dict: Record<I18nKey, string> = {
   'gitView.sync.commitOrStashTooltip': 'أودِع تغييراتك أو خزّنها مؤقتًا قبل المزامنة',
   'gitView.sync.moreActionsAria': 'مزيد من إجراءات المزامنة',
   'gitView.sync.noRemoteTooltip': 'لم تُهيأ مستودعات بعيدة',
+  'gitView.sync.remotesLoading': 'جارٍ تحميل المستودعات البعيدة…',
+  'gitView.sync.remotesFailed': 'تعذرت قراءة المستودعات البعيدة',
+  'gitView.sync.upstreamNotConfigured': 'فرع upstream لهذا الفرع ليس في أي مستودع بعيد مُهيأ',
   'gitView.sync.pull': 'سحب',
   'gitView.sync.pullRebase': 'سحب (rebase)',
   'gitView.sync.push': 'دفع',
@@ -1669,14 +1686,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.session.untitled': 'جلسة بلا عنوان',
   'contextSidebar.empty.openSession': 'افتح جلسة لفحص السياق.',
   'contextSidebar.section.context': 'السياق',
-  'contextSidebar.section.lastAssistantMessage': 'آخر رسالة من المساعد',
   'contextSidebar.section.sessionTotals': 'إجماليات الجلسة',
   'contextSidebar.section.rawMessages': 'الرسائل الخام',
   'contextSidebar.context.percentUsed': '{percent}% مستخدم',
-  'contextSidebar.breakdown.user': 'المستخدم',
-  'contextSidebar.breakdown.assistant': 'المساعد',
-  'contextSidebar.breakdown.toolCalls': 'استدعاءات الأدوات',
-  'contextSidebar.breakdown.other': 'النظام والأدوات',
   'contextSidebar.stats.messages': 'الرسائل',
   'contextSidebar.stats.user': 'المستخدم',
   'contextSidebar.stats.assistant': 'المساعد',
@@ -2569,6 +2581,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.subagent.stop': 'إيقاف الوكيل الفرعي',
   'chat.toolPart.subagent.stopFailed': 'تعذّر إيقاف الوكيل الفرعي',
   'chat.toolPart.lspErrors': 'أخطاء LSP',
+  'chat.toolPart.showAllLines': 'عرض كل الأسطر: {count}',
   'chat.toolPart.moreErrors': '+{count} أخطاء أخرى',
   'chat.toolPart.moreRows': '+{count} صفوف أخرى',
   'chat.toolPart.error': 'خطأ:',
@@ -2947,11 +2960,7 @@ export const dict: Record<I18nKey, string> = {
   'numberInput.actions.decreaseAria': 'تقليل القيمة',
   'numberInput.actions.increaseAria': 'زيادة القيمة',
   'goToLineDialog.field.linePlaceholderShort': 'السطر',
-  'goToLineDialog.field.linePlaceholder': 'رقم السطر',
   'goToLineDialog.actions.go': 'انتقال',
-  'goToLineDialog.helper.editorUnavailable': 'المحرر غير متاح.',
-  'goToLineDialog.helper.currentLineRange': 'السطر الحالي: {current}. اكتب رقم سطر بين 1 و{max} للانتقال إليه.',
-  'goToLineDialog.helper.goToLine': 'الانتقال إلى السطر {line}',
   'dialog.common.actions.close': 'إغلاق',
   'session.newWorktree.trust.run': 'تشغيلها',
   'session.newWorktree.trust.title': 'هل تريد تشغيل إجراءات السحب؟',
@@ -3678,6 +3687,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.ar,
   ...webSearchI18n.ar,
   ...sessionWarmingI18n.ar,
+  ...contextCompositionI18n.ar,
   ...sessionCostI18n.ar,
   ...connectionHeartbeatI18n.ar,
   ...scheduledTaskProjectsI18n.ar,
@@ -3701,6 +3711,7 @@ export const dict: Record<I18nKey, string> = {
   ...openchamberToolsLayoutI18n.ar,
   ...openchamberToolOutputI18n.ar,
   ...opencodeToolOutputI18n.ar,
+  ...agentBuddiesI18n.ar,
   ...agentStatusI18n.ar,
   ...androidWidgetsI18n.ar,
   ...snippetsI18n.ar,
@@ -3734,6 +3745,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['ar'],
   ...gitRepositoriesI18n['ar'],
   ...contextWindowI18n['ar'],
+  ...chatViewPillI18n['ar'],
   ...usageHistoryI18n['ar'],
   ...markdownOutlineI18n['ar'],
   ...markdownGithubI18n['ar'],

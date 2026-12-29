@@ -14,6 +14,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { isOperatorChildSession } from '@/lib/sessionOperatorChild';
 import { EMPTY_STATIC_ENTRY_MESSAGES, EMPTY_UNGROUPED_MESSAGE_IDS } from './emptyCollections';
+import { useOpenEditTurns } from './useOpenEditTurns';
 import { useSentQuoteMarks } from './useSentQuoteMarks';
 import type { RenderEntry, RenderRow } from './types';
 
@@ -27,9 +28,10 @@ export const useTimelineRows = (
         sessionIsWorking: boolean;
         directory?: string;
         turnExpansion: Map<string, boolean>;
+        wideEnoughForEdits: boolean;
     },
 ) => {
-    const { showTurnChangedFiles, showReasoningTraces, stickyUserHeader, sessionIsWorking, directory, turnExpansion } = options;
+    const { showTurnChangedFiles, showReasoningTraces, stickyUserHeader, sessionIsWorking, directory, turnExpansion, wideEnoughForEdits } = options;
     const { projection, staticTurns, streamingTurn, waitingTurns } = useTurnRecords(displayMessages, {
         sessionKey,
         showTurnChangedFiles,
@@ -133,6 +135,9 @@ export const useTimelineRows = (
         return filledExpansionRef.current ?? turnExpansion;
     }, [allEntries, expandAllSteps, turnExpansion]);
 
+    const openEditsWhileWorking = useUIStore((state) => state.openEditsWhileWorking);
+    const openEditTurns = useOpenEditTurns(openEditsWhileWorking, wideEnoughForEdits, trailingTurnAwaitsAnswer ? streamingTurn?.turnId : undefined, projection.lastTurnId ?? undefined);
+
     const previousRowsRef = React.useRef<RenderRow[]>([]);
     const rows = React.useMemo(() => streamPerfMeasure('ui.message_list.render_rows_ms', () => {
         const next = buildTimelineRows(allEntries, {
@@ -142,10 +147,11 @@ export const useTimelineRows = (
             expandedTurns,
             showReasoningTraces,
             keepNotes: keepStepNotes,
+            openEditTurns,
         }, previousRowsRef.current);
         previousRowsRef.current = next;
         return next;
-    }), [allEntries, expandedTurns, keepStepNotes, sessionIsWorking, showReasoningTraces, superseded]);
+    }), [allEntries, expandedTurns, keepStepNotes, openEditTurns, sessionIsWorking, showReasoningTraces, superseded]);
 
     const stickyRowIndices = React.useMemo(() => {
         if (!stickyUserHeader) return undefined;

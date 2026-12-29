@@ -82,7 +82,7 @@ const CategoryRow: React.FC<{
           aria-expanded={expanded}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1.5 text-start [&_svg]:hover:text-foreground oc-control-focus outline-none"
         >
-          <Icon name="arrow-down-s" className={cn('size-4 flex-shrink-0 text-muted-foreground transition-[color,transform] duration-150 motion-reduce:transition-none', !expanded && '-rotate-90 rtl:rotate-90')} />
+          <Icon name="arrow-down-s" className={cn('size-4 flex-shrink-0 text-muted-foreground oc-chevron-turn', !expanded && '-rotate-90 rtl:rotate-90')} />
           <span className="typography-ui-label font-medium text-foreground truncate">{category.name || category.id}</span>
           <span className="typography-meta text-muted-foreground truncate">{summary}</span>
         </button>

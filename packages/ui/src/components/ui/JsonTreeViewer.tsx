@@ -154,7 +154,7 @@ const JsonRow = React.memo(
           >
             <Icon
               name="arrow-right-s"
-              className={cn('size-3.5 transition-transform', isExpanded && 'rotate-90')}
+              className={cn('size-3.5 oc-chevron-turn', isExpanded && 'rotate-90')}
             />
           </button>
         ) : spacer}

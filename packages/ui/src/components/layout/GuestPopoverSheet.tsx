@@ -21,7 +21,7 @@ export const GuestPopoverSheet: React.FC<GuestPopoverSheetProps> = ({ height, la
   }, [ownerFrame]);
   return (
     <MobileOverlayPanel open title={label} onClose={onClose} scrollContent={false}>
-      <div data-guest-popover-overlay className="min-h-0 w-full max-h-full overflow-hidden" style={{ height }}>
+      <div data-guest-popover-overlay className="relative min-h-0 w-full max-h-full overflow-hidden" style={{ height }}>
         {children}
       </div>
     </MobileOverlayPanel>

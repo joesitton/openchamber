@@ -32,7 +32,9 @@ import { useProjectRepoStatus } from './sidebar/projects/useProjectRepoStatus';
 import { ProjectEditDialog } from '@/components/layout/ProjectEditDialog';
 import { UpdateDialog } from '@/components/ui/UpdateDialog';
 import { SidebarHeader } from './sidebar/shell/SidebarHeader';
-import { SidebarFooter } from './sidebar/shell/SidebarFooter';
+import { SwitcherLayout } from './sidebar/switcher/SwitcherLayout';
+import { ProjectSwitcherRow } from './sidebar/switcher/ProjectSwitcher';
+import { useProjectSwitcher } from './sidebar/switcher/projectSwitcherState';
 import { SidebarViews } from './sidebar/shell/SidebarViews';
 import { SidebarSearchEmptyState } from './sidebar/shell/SidebarSearchEmptyState';
 import { SessionProjectCollection } from './sidebar/list/SessionProjectCollection';
@@ -48,7 +50,7 @@ import {
 import { getProjectWorktreeDiscovery } from '@/lib/worktrees/worktreeTopologyRefresh';
 import type { WorktreeMetadata } from '@/types/worktree';
 import { checkIsGitRepository } from '@/lib/gitApi';
-import { resolveSidebarGrouping, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { resolveProjectSortOrder, resolveSidebarGrouping, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { normalizePath } from './sidebar/utils';
 import { recordWorktreesSeen } from './sidebar/projects/worktreeFirstSeen';
 import { useWorktreeTopologyEvents } from '@/hooks/useWorktreeTopologyEvents';
@@ -160,7 +162,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
   const removeProject = useProjectsStore((state) => state.removeProject);
   const setActiveProjectIdOnly = useProjectsStore((state) => state.setActiveProjectIdOnly);
   const updateProjectMeta = useProjectsStore((state) => state.updateProjectMeta);
-  const reorderProjects = useProjectsStore((state) => state.reorderProjects);
+  const moveProject = useProjectsStore((state) => state.moveProject);
 
   const setSettingsDialogOpen = useUIStore((state) => state.setSettingsDialogOpen);
   const setSessionSwitcherOpen = useUIStore((state) => state.setSessionSwitcherOpen);
@@ -466,8 +468,8 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
   }
 
   const showArchivedSessions = useSessionDisplayStore((state) => state.showArchivedSessions);
-  const storedProjectSortOrder = useSessionDisplayStore((state) => state.projectSortOrder);
-  const projectSortOrder = storedProjectSortOrder;
+  const switcher = useProjectSwitcher(!isVSCode && !mobileVariant);
+  const projectSortOrder = useSessionDisplayStore(resolveProjectSortOrder);
   const manualProjectOrder = useProjectsStore((state) => state.manualProjectOrder);
 
   const sidebarRenderSources = {
@@ -561,14 +563,14 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
       void updateDesktopSettings({ sidebarDetailedZoneRows: next });
     },
     toggle_list_grouping: () => {
-      if (isVSCode || !isVisible) return false;
+      if (isVSCode || !isVisible || switcher !== 'off') return false;
       const store = useSessionDisplayStore.getState();
       const next = resolveSidebarGrouping(store) === 'time' ? 'project' : 'time';
       store.setSidebarGrouping(next);
       void updateDesktopSettings({ sidebarGrouping: next });
     },
     toggle_project_display: () => {
-      if (isVSCode || !isVisible) return false;
+      if (isVSCode || !isVisible || switcher !== 'off') return false;
       const store = useSessionDisplayStore.getState();
       if (resolveSidebarGrouping(store) === 'time') return false;
       const next = store.projectDisplayMode === 'single' ? 'all' : 'single';
@@ -576,7 +578,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
       void updateDesktopSettings({ sidebarProjectDisplayMode: next });
     },
     cycle_project_sort: () => {
-      if (isVSCode || !isVisible) return false;
+      if (isVSCode || !isVisible || switcher !== 'off') return false;
       const store = useSessionDisplayStore.getState();
       if (resolveSidebarGrouping(store) === 'time') return false;
       const order = ['manual', 'a-z', 'z-a', 'date-added', 'recent'] as const;
@@ -696,7 +698,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
         },
         openProjectEditDialog: setEditingProjectDialogId,
         removeProject,
-        reorderProjects,
+        moveProject,
         startSessionWorktreeMenuLoad: handleSessionWorktreeMenuLoad,
         initialActiveSessionByProject,
         persistActiveSessionByProject,
@@ -714,8 +716,13 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
         mobileVariant ? '' : 'bg-transparent',
       )}
     >
+      <SwitcherLayout
+        switcher={switcher}
+        footer={{ onOpenSettings: handleOpenSettings, onOpenUpdate: handleOpenUpdateDialog, showRuntimeButtons: !isVSCode, showUpdateButton: showSidebarUpdateButton }}
+      >
       <SidebarViews files={filesView} showsFiles={showsFiles}>
       <SidebarHeader
+        projectSwitcher={switcher !== 'off'}
         hideDirectoryControls={hideDirectoryControls}
         showProjectDisplayControls={!isVSCode}
         showSectionControls={!isVSCode}
@@ -734,16 +741,11 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
         collapseAll={projectView.actions.collapseAll}
         expandAll={projectView.actions.expandAll}
       />
+      {switcher === 'row' && !(filesView && showsFiles) ? <ProjectSwitcherRow /> : null}
 
       {collection}
       </SidebarViews>
-
-      <SidebarFooter
-        onOpenSettings={handleOpenSettings}
-        onOpenUpdate={handleOpenUpdateDialog}
-        showRuntimeButtons={!isVSCode}
-        showUpdateButton={showSidebarUpdateButton}
-      />
+      </SwitcherLayout>
 
       <UpdateDialog
         open={updateDialogOpen}

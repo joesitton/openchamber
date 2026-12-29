@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { useAgentStatusLabel } from '@/hooks/useAgentStatusLabel';
 import { useAssistantStatus } from '@/hooks/useAssistantStatus';
 import { useBackgroundSessionWork } from '@/hooks/useBackgroundSessionWork';
+import { useBuddiesShown } from '@/hooks/useBuddiesShown';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { getProviderModelDisplayName } from '@/lib/modelDisplay';
 import { BackgroundWorkButton } from './BackgroundWorkButton';
@@ -46,17 +47,18 @@ const WorkingPillBody: React.FC<{ onClick: () => void }> = ({ onClick }) => {
         return getProviderModelDisplayName(provider, activeModel.modelId) || null;
     }, [activeModel, providers]);
 
+    const besideBuddy = useBuddiesShown();
     const label = useAgentStatusLabel(working.isWorking ? working.status : null, modelName);
     if (!label) return <ScrollAction onClick={onClick} />;
 
     return (
         <>
             <ScrollAction onClick={onClick}>
-                <span className={cn('-ms-px flex min-w-0 items-center', working.canBackground ? 'pe-1' : 'pe-2')}>
+                {besideBuddy ? null : <span className={cn('-ms-px flex min-w-0 items-center', working.canBackground ? 'pe-1' : 'pe-2')}>
                     <ShimmerText className="min-w-0 truncate text-[0.8125rem] leading-5 text-muted-foreground">
                         {label}
                     </ShimmerText>
-                </span>
+                </span>}
             </ScrollAction>
             {working.canBackground ? <BackgroundWorkButton onClick={backgroundWork} className="me-0.5 h-6 w-6" /> : null}
         </>
@@ -74,12 +76,12 @@ const ScrollToBottomButton: React.FC<ScrollToBottomButtonProps> = ({ visible, wo
         <div
             ref={registerFloatingPanelClearanceReader}
             className={cn(
-                'pointer-events-none absolute bottom-full inset-x-0 mb-2 transition-opacity duration-100',
+                'pointer-events-none absolute bottom-full inset-x-0 mb-[calc(0.5rem+var(--oc-buddy-row-height,0px))] transition-opacity duration-100',
                 visible ? 'opacity-100' : 'opacity-0',
             )}
             style={{ transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' }}
         >
-            <div className="chat-input-column">
+            <div className="chat-input-column flex justify-center">
                 <div className="inline-flex max-w-full rounded-full shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.10)] dark:shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.35)]">
                 <div
                     className={cn(

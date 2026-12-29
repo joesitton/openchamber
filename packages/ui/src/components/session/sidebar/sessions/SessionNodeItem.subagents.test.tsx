@@ -224,7 +224,7 @@ test('a one-line row keeps its badge out of what hides under the hover actions, 
   useSessionDisplayStore.setState({ showSubagentSessions: false });
   await render(rowProps());
   const restingActions = host.querySelector('[data-session-row] > .absolute.z-10');
-  expect(restingActions?.className).toContain('inset-e-1');
+  expect(restingActions?.className).toContain('inset-e-[calc(0.25rem*var(--padding-scale,1)+var(--oc-timer-room,0px))]');
 
   await askPermissionOn('/project-a', 'ses_subagent');
   const badge = host.querySelector<HTMLElement>(PERMISSION_BADGE);

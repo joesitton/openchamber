@@ -1,6 +1,7 @@
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { useScrollToMachineCheckout } from '@/hooks/useMachineCheckoutNavigation';
+import { useSidebarRowSlide } from '@/hooks/useSidebarRowSlide';
 import { defaultRangeExtractor, measureElement, useVirtualizer, type VirtualItem, type Virtualizer } from '@tanstack/react-virtual';
 import type { SessionSidebarRow, SessionSidebarRowModel } from './sessionSidebarRowModel';
 import { SessionTreeGuides } from './sessions/SessionTreeGuides';
@@ -28,6 +29,8 @@ import {
   sessionSidebarRowVirtualKey,
 } from './sessionSidebarVirtualization';
 
+const ROWS_DRAWN_AHEAD = 24;
+
 type GhostRow = { row: SessionSidebarRow; nextRow: SessionSidebarRow | undefined; start: number; end: number };
 
 type DisclosureMotion = {
@@ -54,6 +57,8 @@ type Props = {
   projectDivider?: boolean;
   getStickyHeaderHeight?: (scrollElement: HTMLElement) => number;
   heldRowRef?: React.RefObject<SessionSidebarHeldRow | null>;
+  keepsTop?: boolean;
+  listKey?: string | null;
 };
 
 export type SessionSidebarHeldRow = { key: string; offset: number };
@@ -68,9 +73,11 @@ export function SessionSidebarRows({
   scrollRequest = null,
   getStickyHeaderHeight,
   heldRowRef,
+  keepsTop = false,
   projectDivider = true,
+  listKey = null,
 }: Props): React.ReactNode {
-  const rows = model.rows;
+  const { rows, search } = model;
   const getScrollElement = React.useCallback(() => scrollElement, [scrollElement]);
   const measuredHeightByKeyRef = React.useRef(new Map<string, number>());
   const measuredGapBySpacingRef = React.useRef(new Map<string, number>());
@@ -119,7 +126,7 @@ export function SessionSidebarRows({
     estimateSize,
     measureElement: measureRow,
     getItemKey,
-    overscan: 8,
+    overscan: ROWS_DRAWN_AHEAD,
     rangeExtractor,
   });
   const virtualItems = virtualizer.getVirtualItems();
@@ -143,15 +150,24 @@ export function SessionSidebarRows({
   const containerRef = React.useRef<HTMLDivElement>(null);
   const lastLayoutRef = React.useRef<{
     model: SessionSidebarRowModel;
+    listKey: string | null;
     measurements: readonly VirtualItem[];
     items: readonly VirtualItem[];
   } | null>(null);
 
+  const startSlide = useSidebarRowSlide(containerRef, scrollElement);
   React.useLayoutEffect(() => {
     const last = lastLayoutRef.current;
-    if (!last || last.model.rows === rows || !scrollElement || prefersReducedMotion() || heldRowRef?.current) return;
+    if (!last || last.model.rows === rows || !scrollElement || heldRowRef?.current) return;
+    const reducedMotion = prefersReducedMotion();
     const disclosure = findSessionSidebarDisclosure(last.model.rows, rows);
-    if (!disclosure) return;
+    if (!disclosure) {
+      if (last.listKey === listKey && !last.model.search && !search) {
+        startSlide({ previousRows: last.model.rows, rows, previousMeasurements: last.measurements, scrollTop: scrollElement.scrollTop, reducedMotion });
+      }
+      return;
+    }
+    if (reducedMotion) return;
     const before = last.measurements;
     const after = virtualizer.measurementsCache;
     const headerBefore = before[disclosure.previousHeaderIndex];
@@ -183,7 +199,7 @@ export function SessionSidebarRows({
     }
     motionIdRef.current += 1;
     setMotion({ id: motionIdRef.current, revealKeys, ghosts, followingIndex, from, to, slidingIndexes });
-  }, [rows, scrollElement, virtualizer, heldRowRef]);
+  }, [rows, scrollElement, virtualizer, heldRowRef, listKey, search, startSlide]);
 
   React.useLayoutEffect(() => {
     const last = lastLayoutRef.current;
@@ -202,7 +218,7 @@ export function SessionSidebarRows({
       if (start !== undefined) virtualizer.scrollToOffset(Math.max(start - held.offset, 0));
       return;
     }
-    if (isSessionSidebarUserChange(last.model, model)) return;
+    if (isSessionSidebarUserChange(last.model, model) || (keepsTop && renderedScrollTop <= 0)) return;
     const inset = getStickyHeaderHeight?.(scrollElement) ?? 0;
     const line = renderedScrollTop + inset;
     const anchor = findSessionSidebarScrollAnchor(last.model.rows, last.items, line, renderedScrollTop + scrollElement.clientHeight, model.rowIndexByKey);
@@ -210,10 +226,10 @@ export function SessionSidebarRows({
     virtualizer.getTotalSize();
     const nextLine = resolveSessionSidebarScrollAnchor(anchor, model.rowIndexByKey, virtualizer.measurementsCache);
     if (nextLine !== null && Math.abs(nextLine - inset - scrollElement.scrollTop) > 0.5) virtualizer.scrollToOffset(Math.max(nextLine - inset, 0));
-  }, [model, scrollElement, virtualizer, renderedScrollTop, getStickyHeaderHeight, heldRowRef]);
+  }, [model, scrollElement, virtualizer, renderedScrollTop, getStickyHeaderHeight, heldRowRef, keepsTop]);
 
   React.useLayoutEffect(() => {
-    lastLayoutRef.current = { model, measurements: virtualizer.measurementsCache, items: virtualItems };
+    lastLayoutRef.current = { model, listKey, measurements: virtualizer.measurementsCache, items: virtualItems };
   });
 
   React.useLayoutEffect(() => {

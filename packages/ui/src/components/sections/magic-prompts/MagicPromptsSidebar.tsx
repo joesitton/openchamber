@@ -82,7 +82,7 @@ export const MagicPromptsSidebar: React.FC<MagicPromptsSidebarProps> = ({ onItem
                     onItemSelect?.();
                   }}
                   className={cn(
-                    'flex w-full items-center rounded-md px-2 py-1.5 text-start transition-colors',
+                    'oc-row-reach-1 flex w-full items-center rounded-md px-2 py-1.5 text-start',
                     selected ? 'bg-interactive-selection text-foreground' : 'text-foreground hover:bg-interactive-hover'
                   )}
                 >

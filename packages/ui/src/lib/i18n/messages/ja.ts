@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -62,6 +63,7 @@ import { enterpriseAgentPolicyI18n } from './enterprise-agent-policy.i18n';
 import { openchamberToolsLayoutI18n } from './openchamber-tools-layout.i18n';
 import { openchamberToolOutputI18n } from './openchamber-tool-output.i18n';
 import { opencodeToolOutputI18n } from './opencode-tool-output.i18n';
+import { agentBuddiesI18n } from './agent-buddies.i18n';
 import { agentStatusI18n } from './agent-status.i18n';
 import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
@@ -97,6 +99,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -288,6 +291,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.ja,
   ...webSearchI18n.ja,
   ...sessionWarmingI18n.ja,
+  ...contextCompositionI18n.ja,
   ...sessionCostI18n.ja,
   ...connectionHeartbeatI18n.ja,
   ...scheduledTaskProjectsI18n.ja,
@@ -311,6 +315,7 @@ export const dict: Record<I18nKey, string> = {
   ...openchamberToolsLayoutI18n.ja,
   ...openchamberToolOutputI18n.ja,
   ...opencodeToolOutputI18n.ja,
+  ...agentBuddiesI18n.ja,
   ...agentStatusI18n.ja,
   ...androidWidgetsI18n.ja,
   ...snippetsI18n.ja,
@@ -344,6 +349,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['ja'],
   ...gitRepositoriesI18n['ja'],
   ...contextWindowI18n['ja'],
+  ...chatViewPillI18n['ja'],
   ...usageHistoryI18n['ja'],
   ...markdownOutlineI18n['ja'],
   ...markdownGithubI18n['ja'],
@@ -787,6 +793,17 @@ export const dict: Record<I18nKey, string> = {
   'header.sourceControl.accountsTitle': '{provider}アカウント',
   'header.sessionTabs.closeTab': 'タブを閉じる',
   'header.sessionTabs.closeOtherTabs': '他のタブを閉じる',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': '閉じたタブを開き直す',
+  'header.sessionTabs.all': 'すべてのタブ',
+  'header.sessionTabs.search': 'タブを検索',
+  'header.sessionTabs.noMatch': '一致するタブはありません',
+  'header.sessionTabs.hiddenWaiting': '回答待ち: {titles}',
+  'header.sessionTabs.group.waiting': '回答待ち',
+  'header.sessionTabs.group.unread': '完了・未読',
+  'header.sessionTabs.group.working': '作業中',
+  'header.sessionTabs.group.quiet': '動きなし',
+  'header.sessionTabs.group.closed': '最近閉じたタブ',
+  'header.sessionTabs.peek.loadFailed': '最後のメッセージを読み込めませんでした。',
   'sessions.switcher.empty': '最近のセッションはありません',
   'sessions.switcher.draftTitle': '新しいセッション',
   'sessions.sidebar.updateCheck.errorTitle': '更新の確認に失敗しました',
@@ -1256,6 +1273,9 @@ export const dict: Record<I18nKey, string> = {
   'gitView.sync.commitOrStashTooltip': '同期する前に変更をコミットまたはスタッシュしてください',
   'gitView.sync.moreActionsAria': 'その他の同期アクション',
   'gitView.sync.noRemoteTooltip': 'リモートが設定されていません',
+  'gitView.sync.remotesLoading': 'リモートを読み込み中…',
+  'gitView.sync.remotesFailed': 'リモートを読み取れませんでした',
+  'gitView.sync.upstreamNotConfigured': 'このブランチの upstream は設定済みのリモートにありません',
   'gitView.sync.pull': 'プル',
   'gitView.sync.pullRebase': 'プル（リベース）',
   'gitView.sync.push': 'プッシュ',
@@ -1807,14 +1827,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.session.untitled': '無題のセッション',
   'contextSidebar.empty.openSession': 'セッションを開いてコンテキストを確認します。',
   'contextSidebar.section.context': 'コンテキスト',
-  'contextSidebar.section.lastAssistantMessage': '最後のアシスタントメッセージ',
   'contextSidebar.section.sessionTotals': 'セッション合計',
   'contextSidebar.section.rawMessages': '生メッセージ',
   'contextSidebar.context.percentUsed': '{percent}%使用',
-  'contextSidebar.breakdown.user': 'ユーザー',
-  'contextSidebar.breakdown.assistant': 'アシスタント',
-  'contextSidebar.breakdown.toolCalls': 'ツール呼び出し',
-  'contextSidebar.breakdown.other': 'システムとツール',
   'contextSidebar.stats.messages': 'メッセージ',
   'contextSidebar.stats.user': 'ユーザー',
   'contextSidebar.stats.assistant': 'アシスタント',
@@ -2717,6 +2732,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': '停止済み',
   'chat.toolPart.background.stoppedNotice': 'あなたが停止しました。失敗ではなくユーザーによる停止だとエージェントに伝えています。',
   'chat.toolPart.lspErrors': 'LSPエラー',
+  'chat.toolPart.showAllLines': '全 {count} 行を表示',
   'chat.toolPart.moreErrors': '+{count}件のエラー',
   'chat.toolPart.moreRows': '+{count}行',
   'chat.toolPart.error': 'エラー:',
@@ -3091,11 +3107,7 @@ export const dict: Record<I18nKey, string> = {
   'numberInput.actions.decreaseAria': '値を減らす',
   'numberInput.actions.increaseAria': '値を増やす',
   'goToLineDialog.field.linePlaceholderShort': '行',
-  'goToLineDialog.field.linePlaceholder': '行番号',
   'goToLineDialog.actions.go': '移動',
-  'goToLineDialog.helper.editorUnavailable': 'エディターは利用できません。',
-  'goToLineDialog.helper.currentLineRange': '現在の行: {current}。1から{max}の間の行番号を入力して移動します。',
-  'goToLineDialog.helper.goToLine': '{line}行目に移動',
   'dialog.common.actions.close': '閉じる',
   'session.newWorktree.trust.run': '実行',
   'session.newWorktree.trust.skip': 'スキップ',

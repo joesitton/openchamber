@@ -1,4 +1,5 @@
 
+import { resolveUsageTone } from '@/lib/quota';
 import { computeCacheHitRate, findLatestContextFill, type ContextFillMessage } from '@/stores/utils/tokenUtils';
 
 type WorkStatusContextUsage =
@@ -23,6 +24,25 @@ export const computeContextUsage = (
   if (fill.state === 'compacted') return { state: 'compacted', limit };
 
   return { state: 'measured', totalTokens: fill.totalTokens, limit, percent: (fill.totalTokens / limit) * 100 };
+};
+
+export const usageToneColor = (percent: number): string | undefined => {
+  const tone = resolveUsageTone(Math.round(percent));
+  if (tone === 'critical') return 'var(--status-error)';
+  return tone === 'warn' ? 'var(--status-warning)' : undefined;
+};
+
+export const contextEpoch = (messages: readonly ContextFillMessage[]): string => {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.role === 'compaction' && message.status === 'completed' && !message.error) return message.id ?? '';
+  }
+  return '';
+};
+
+export const contextFillVersion = (messages: readonly ContextFillMessage[]): string | null => {
+  const fill = findLatestContextFill(messages);
+  return fill ? `${fill.state}:${messages[fill.index]?.id ?? fill.index}` : null;
 };
 
 export const computeLastReplyCacheHit = (messages: readonly ContextFillMessage[]): number | null => {

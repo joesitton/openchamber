@@ -4,6 +4,7 @@ import { Window } from 'happy-dom';
 import {
     publishComposerInsets,
     publishFloatingPanelClearance,
+    readComposerCover,
     registerComposerInsetReader,
     registerFloatingPanelClearanceReader,
     withdrawComposerInsets,
@@ -165,6 +166,18 @@ describe('composer inset readers', () => {
 
         expect(spacer.style.getPropertyValue('--chat-floating-panel-clearance')).toBe('40px');
         expect(spacer.style.getPropertyValue('--chat-composer-tail-inset')).toBe('');
+    });
+
+    test('the covered height is the composer plus the panel docked above it, and nothing once both are gone', () => {
+        expect(readComposerCover(spacer)).toBe(0);
+        publishComposerInsets(column, { inset: 118, tailInset: 198 });
+        expect(readComposerCover(spacer)).toBe(118);
+        publishFloatingPanelClearance(column, { clearance: 44, tailReserve: 296 });
+        expect(readComposerCover(spacer)).toBe(162);
+
+        withdrawComposerInsets(column);
+        withdrawFloatingPanelClearance(column);
+        expect(readComposerCover(spacer)).toBe(0);
     });
 
     test('a reader registered twice keeps following until both let go', () => {

@@ -15,14 +15,14 @@ const withFirstChild = (node: SessionNode, showSubagentSessions: boolean): reado
 
 const COLLAPSED_SECTION_MEMBERS = 10;
 
-type RetainOptions = { temporary?: boolean; showSubagentSessions?: boolean; liveSectionKeys?: ReadonlySet<string> };
+type RetainOptions = { temporary?: boolean; showSubagentSessions?: boolean; flatList?: boolean; liveSectionKeys?: ReadonlySet<string> };
 
 const rowSessionIds = (row: SessionSidebarRow, showSubagentSessions: boolean): readonly string[] => {
   switch (row.kind) {
     case 'session': return withFirstChild(row.node, showSubagentSessions);
     case 'run': return row.laneNodes.map((node) => node.session.id);
     case 'folder-header': return row.nodes.map((node) => node.session.id);
-    case 'group-header': return row.allSessions.slice(0, 1).map((session) => session.id);
+    case 'group-header': return row.sole ? withFirstChild(row.sole.node, showSubagentSessions) : row.allSessions.slice(0, 1).map((session) => session.id);
     case 'show-control': return row.more ? row.hiddenNodes.slice(0, 1).map((node) => node.session.id) : [];
     default: return [];
   }
@@ -46,10 +46,16 @@ const sidebarRowSessionIds = (model: SessionSidebarRowModel, showSubagentSession
   model.rows.flatMap((row) => [...rowSessionIds(row, showSubagentSessions), ...collapsedSectionMembers(row, liveSectionKeys)]),
 )];
 
-const sidebarChildrenRequest = (model: SessionSidebarRowModel, showSubagentSessions: boolean): SidebarChildrenRequest => {
+export const sidebarChildrenRequest = (model: SessionSidebarRowModel, showSubagentSessions: boolean, flatList = false): SidebarChildrenRequest => {
+  if (flatList) return { expanded: [], collapsed: [], listed: (session) => isListedChildSession(session, false), filterKey: 'no-subagents', everyWorker: true };
   const expanded: string[] = [];
   const collapsed: { id: string; archived: boolean }[] = [];
   for (const row of model.rows) {
+    if (row.kind === 'group-header' && row.sole) {
+      const { id } = row.sole.node.session;
+      if (row.collapsed) collapsed.push({ id, archived: false });
+      else expanded.push(id);
+    }
     if (row.kind !== 'session') continue;
     if (row.expanded === true) expanded.push(row.node.session.id);
     else collapsed.push({ id: row.node.session.id, archived: row.archived });
@@ -60,7 +66,7 @@ const sidebarChildrenRequest = (model: SessionSidebarRowModel, showSubagentSessi
 export const retainSidebarRows = (model: SessionSidebarRowModel, options: RetainOptions = {}): SessionSidebarRowModel => {
   if (model.search || options.temporary) return model;
   const ids = sidebarRowSessionIds(model, options.showSubagentSessions ?? true, options.liveSectionKeys ?? new Set());
-  requestSidebarChildren(sidebarChildrenRequest(model, options.showSubagentSessions ?? true));
+  requestSidebarChildren(sidebarChildrenRequest(model, options.showSubagentSessions ?? true, options.flatList));
   if (setSidebarRetainedSessionIds(ids)) persistSidebarProjection();
   return model;
 };

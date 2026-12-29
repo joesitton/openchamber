@@ -99,7 +99,6 @@ const registerList = value => {
 };
 const rowContext = {
     sessionIsWorking: false, turnExpansion: new Map(), onToggleTurnActivity: noop,
-    shouldAnimateUserMessage: () => false, onUserAnimationConsumed: noop,
     streamingTailKey: null, liveTail: createLiveTailStore(), activeStreamingMessageId: null, activeStreamingPhase: null,
 };
 const hub = new IslandHub();
@@ -334,6 +333,48 @@ function App() {
             key, before: Math.round(before), openShift: Math.round(openShift), closeShift: Math.round(closeShift),
             pendingShift: Math.round(referenceTop() - referenceBefore), pendingWrites: writes - 1,
         };
+    };
+    // A row above the screen is built in idle time, and the list's anchor
+    // steps to the top row (the rest timer, or a press) before the resize
+    // observer reports the height the row took. The step must not take that
+    // change for the reader's place. The press comes right after the build,
+    // in the same task, so the order does not depend on timing. On touch the
+    // next scroll comes before the rest timer, so a correction still waits as
+    // a transform when the press lands.
+    window.runIdleSettleScenario = () => idleSettleScenario().catch(error => ({ error: String(error) }));
+    const idleSettleScenario = async () => {
+        await frames(40);
+        const touch = params.get('touch') === 'true';
+        document.documentElement.classList.toggle('mobile-pointer', touch);
+        const scroller = list.getScrollableNode();
+        const userScroll = top => {
+            scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -150, bubbles: true }));
+            scroller.scrollTop = top;
+        };
+        scroller.scrollTop = scroller.scrollHeight;
+        await frames(10);
+        const viewTop = () => scroller.getBoundingClientRect().top;
+        const rows = () => [...scroller.querySelectorAll('[data-turn-row]')];
+        let presses = 0;
+        let pending = 0;
+        const builds = new MutationObserver(() => {
+            presses += 1;
+            if (scroller.firstElementChild.style.transform) pending += 1;
+            press(scroller, rows()[0].dataset.turnRow);
+        });
+        builds.observe(scroller, { subtree: true, attributes: true, attributeFilter: ['data-row-built'] });
+        const shifts = [];
+        for (let i = 0; i < 20; i++) {
+            const reference = rows().find(node => node.getBoundingClientRect().bottom > viewTop() + 1).dataset.turnRow;
+            const read = () => scroller.querySelector('[data-turn-row="' + reference + '"]').getBoundingClientRect().top - viewTop();
+            const before = read();
+            userScroll(scroller.scrollTop - 200);
+            await frames(touch ? 4 : 12);
+            await new Promise(resolve => setTimeout(resolve, 30));
+            shifts.push(Math.round(read() - before - 200));
+        }
+        builds.disconnect();
+        return { presses, pending, shifts, maxShift: Math.max(...shifts.map(Math.abs)) };
     };
     // A long fold: a header opens rows taller than three viewports below it;
     // the reader scrolls into them and back up to the header, then closes it.
@@ -592,6 +633,19 @@ try {
         assert.deepEqual(exceptions, [], 'No browser runtime errors');
         assert.equal(shrink.error, undefined, 'The shrink scenario ran');
         assert.ok(Math.abs(shrink.shift) <= 1, `Rows shrinking above the reader near the end moved the reader's row by ${shrink.shift}px`);
+    }
+    for (const touch of [false, true]) {
+        const loaded = client.once('Page.loadEventFired');
+        await client.send('Page.navigate', { url: `${origin}?period=5&step=137&touch=${touch}` });
+        await loaded;
+        for (let attempt = 0; attempt < 100 && !(await evaluateValue(client, 'typeof window.runIdleSettleScenario === "function"')); attempt++) await wait(100);
+        const settle = await evaluateValue(client, 'window.runIdleSettleScenario()');
+        console.log(JSON.stringify({ idleSettle: true, touch, ...settle }));
+        assert.deepEqual(exceptions, [], 'No browser runtime errors');
+        assert.equal(settle.error, undefined, 'The idle settle scenario ran');
+        assert.ok(settle.presses > 0, 'Rows were built while the reader scrolled up');
+        assert.equal(settle.pending > 0, touch, 'Only on touch a correction waits while a press lands');
+        assert.ok(settle.maxShift <= 1, `Rows built above the screen moved the reader's row by ${settle.maxShift}px`);
     }
     for (const navigation of [false, true]) {
         const loaded = client.once('Page.loadEventFired');

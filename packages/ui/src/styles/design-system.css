@@ -111,6 +111,11 @@
     --oc-motion-popup-duration: 251ms;
     --oc-motion-popup-easing: linear(0, 0.0186, 0.0657, 0.1307, 0.2056, 0.2848, 0.364, 0.4406, 0.5127, 0.5791, 0.6394, 0.6933, 0.741, 0.7828, 0.819, 0.8501, 0.8767, 0.8992, 0.9182, 0.9341, 0.9473, 0.9581, 0.9671, 0.9743, 0.9802, 0.9849, 0.9887, 0.9917, 0.994, 0.9958, 0.9972, 0.9982, 1);
     --oc-motion-popup-exit-duration: 110ms;
+    /* Fast at once, then settling: the app's ease-out for anything that
+       enters, leaves or answers a press. */
+    --oc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    /* Sheets and full-screen surfaces on phones, like iOS drawers. */
+    --oc-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     --oc-motion-layout-duration: 294ms;
     --oc-motion-layout-easing: linear(0, 0.0344, 0.1145, 0.2151, 0.3209, 0.423, 0.5166, 0.5995, 0.6712, 0.7322, 0.7832, 0.8255, 0.8602, 0.8885, 0.9114, 0.9298, 0.9445, 0.9563, 0.9657, 0.9731, 0.9789, 0.9835, 0.9872, 0.99, 0.9922, 0.994, 0.9953, 0.9964, 0.9972, 0.9978, 0.9983, 0.9987, 1);
 
@@ -906,7 +911,7 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
 
 .oc-popup-motion[data-ending-style] {
   transition-duration: var(--oc-motion-popup-exit-duration);
-  transition-timing-function: ease-in;
+  transition-timing-function: var(--oc-ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -914,6 +919,357 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
     transition-property: opacity;
   }
 }
+}
+
+/* A chat too narrow for the buddies beside the status and scroll-to-bottom
+   pills (chat/buddies/AgentBuddies.tsx) lifts the pills above the row. */
+.oc-composer-riders:has([data-buddies-tight='small']) {
+  --oc-buddy-row-height: 34px;
+}
+
+.oc-composer-riders:has([data-buddies-tight='medium']) {
+  --oc-buddy-row-height: 44px;
+}
+
+.oc-composer-riders:has([data-buddies-tight='large']) {
+  --oc-buddy-row-height: 58px;
+}
+
+/* A swarm's names stand above the row (chat/buddies/BuddyName.tsx). */
+.oc-composer-riders:has([data-buddies-tight='small']):has([data-buddies-named]) {
+  --oc-buddy-row-height: 58px;
+}
+
+.oc-composer-riders:has([data-buddies-tight='medium']):has([data-buddies-named]) {
+  --oc-buddy-row-height: 70px;
+}
+
+.oc-composer-riders:has([data-buddies-tight='large']):has([data-buddies-named]) {
+  --oc-buddy-row-height: 88px;
+}
+
+/* The chat's own agent stands at the composer's start
+   (chat/buddies/OwnBuddies.tsx). The pills start after it, and the status loses
+   its chip so a retry countdown reads as that buddy's words. Lifted pills start
+   at the edge and keep the chip, because they can reach the transcript's last
+   line. */
+.oc-composer-riders:has([data-own-buddies='small']) {
+  --oc-own-size: 28px;
+}
+
+.oc-composer-riders:has([data-own-buddies='medium']) {
+  --oc-own-size: 36px;
+}
+
+.oc-composer-riders:has([data-own-buddies='large']) {
+  --oc-own-size: 48px;
+}
+
+/* Its background commands stand after it (chat/buddies/BackgroundLaptops.tsx). */
+.oc-composer-riders:has([data-laptops='1']) {
+  --oc-laptops-width: calc(var(--oc-own-size) * 1.25);
+}
+
+.oc-composer-riders:has([data-laptops='2']) {
+  --oc-laptops-width: calc(var(--oc-own-size) * 2.25);
+}
+
+.oc-composer-riders:has([data-laptops='3']) {
+  --oc-laptops-width: calc(var(--oc-own-size) * 3.25);
+}
+
+.oc-composer-riders:has([data-laptops-folded]) {
+  --oc-laptops-count-width: 32px;
+}
+
+.oc-composer-riders:has([data-own-buddies]:not([data-buddies-tight])) {
+  --oc-own-buddies-width: calc(12px + var(--oc-own-size) * 1.6 + var(--oc-laptops-width, 0px) + var(--oc-laptops-count-width, 0px));
+}
+
+.oc-composer-riders:has([data-with-main]:not([data-buddies-tight])) {
+  --oc-own-buddies-width: calc(12px + var(--oc-own-size) * 2.5 + var(--oc-laptops-width, 0px) + var(--oc-laptops-count-width, 0px));
+}
+
+.oc-composer-riders:has([data-own-buddies]:not([data-buddies-tight])) [data-status-pill] {
+  background-color: transparent;
+}
+
+/* The main agent's place on the composer (chat/buddies/throwable.ts). The ring
+   marks it while the buddy is held or stands elsewhere. */
+.oc-buddy-slot {
+  position: relative;
+}
+
+.oc-buddy-slot > button {
+  display: block;
+  transform-origin: 50% 58%;
+}
+
+.oc-buddy-slot[data-away] > button {
+  z-index: 1;
+}
+
+.oc-buddy-slot[data-held] > button {
+  cursor: grabbing;
+}
+
+.oc-buddy-slot [data-buddy-id] {
+  transform-origin: 50% 92%;
+}
+
+.oc-buddy-slot::after {
+  content: '';
+  position: absolute;
+  inset-inline: 4%;
+  bottom: 0;
+  height: calc(var(--size) * 0.19);
+  border: 1.5px dashed var(--muted-foreground);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.oc-buddy-slot[data-away]::after {
+  opacity: 0.55;
+}
+
+.oc-buddy-slot[data-near-home]::after {
+  border-style: solid;
+  border-color: var(--primary);
+  opacity: 1;
+}
+
+/* One background command (chat/buddies/BackgroundLaptops.tsx). It hops over
+   from the main agent, shows how it ended and folds shut. */
+.oc-laptop {
+  --ahead: 1;
+  display: block;
+  flex: none;
+  width: calc(var(--size) * 0.8);
+  border-radius: 6px;
+  transform-origin: 50% 100%;
+  transition: translate 0.15s, opacity 0.16s;
+}
+
+.oc-laptop:dir(rtl) {
+  --ahead: -1;
+}
+
+.oc-laptop:is(:hover, [aria-expanded='true']) {
+  translate: 0 -2px;
+}
+
+.oc-laptop[data-arrives] {
+  animation: oc-laptop-arrives 0.64s;
+}
+
+.oc-laptop:is([data-laptop='good'], [data-laptop='bad']) {
+  animation: oc-laptop-ends 0.45s ease-out;
+}
+
+.oc-laptop[data-leaving] {
+  opacity: 0;
+  transition-delay: 0s, 0.26s;
+}
+
+.oc-laptop > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* index.css forces the fill of every shape inside a button, for icons. */
+.oc-laptop .shell {
+  fill: #8a9fb9 !important;
+}
+
+.oc-laptop .deck {
+  fill: #667587 !important;
+}
+
+.oc-laptop .screen {
+  fill: #1d2029 !important;
+}
+
+.oc-laptop .lines rect {
+  fill: #9aa1b0 !important;
+}
+
+.oc-laptop .lines .prompt {
+  fill: #8fd460 !important;
+}
+
+.oc-laptop .lid {
+  transform-origin: 15px 17.4px;
+  transition: transform 0.3s cubic-bezier(0.5, 0, 0.8, 0.5);
+}
+
+.oc-laptop[data-leaving] .lid {
+  transform: scaleY(0.06);
+}
+
+.oc-laptop :is(.result, .tick, .cross) {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.oc-laptop :is(.tick, .cross) {
+  fill: none !important;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.oc-laptop[data-laptop='good'] .result {
+  fill: #3f9142 !important;
+}
+
+.oc-laptop[data-laptop='bad'] .result {
+  fill: #c8463c !important;
+}
+
+.oc-laptop[data-laptop='good'] :is(.result, .tick),
+.oc-laptop[data-laptop='bad'] :is(.result, .cross) {
+  opacity: 1;
+}
+
+@keyframes oc-laptop-arrives {
+  0% {
+    transform: translate(calc(var(--place) * var(--size) * -1 * var(--ahead)), calc(var(--size) * -0.15)) rotate(calc(8deg * var(--ahead))) scale(0.55, 0.72);
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+  }
+  45% {
+    transform: translate(calc(var(--place) * var(--size) * -0.45 * var(--ahead)), -22px) rotate(calc(-5deg * var(--ahead))) scale(0.9);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
+  }
+  78% {
+    transform: scale(1.1, 0.84);
+    animation-timing-function: ease-out;
+  }
+  90% {
+    transform: scale(0.97, 1.05);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes oc-laptop-ends {
+  35% {
+    transform: translateY(-5px) scale(0.96, 1.06);
+  }
+  70% {
+    transform: scale(1.07, 0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-laptop,
+  .oc-laptop .lid {
+    animation: none !important;
+    transition: none;
+  }
+
+  .oc-laptop .lines {
+    transform: none !important;
+  }
+}
+
+/* The buddy looking over the composer's edge for the finished agents
+   (chat/buddies/FinishedAgents.tsx). The clip hides what is below the edge. */
+.oc-buddy-nook {
+  display: block;
+  width: var(--size);
+}
+
+.oc-buddy-peeking {
+  clip-path: inset(-60px -20px 0);
+}
+
+.oc-buddy-peeking > span {
+  transform: translateY(var(--sink));
+  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+  animation: oc-buddy-rise 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.oc-buddy-home:is(:hover, :focus-visible) .oc-buddy-peeking > span {
+  transform: translateY(calc(var(--sink) - 4px));
+}
+
+.oc-buddy-lying > span {
+  animation: oc-buddy-appear 0.3s;
+}
+
+@keyframes oc-buddy-rise {
+  from { transform: translateY(calc(var(--size) * 1.2)); }
+}
+
+@keyframes oc-buddy-appear {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-buddy-nook > span {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* An agent buddy's bubble (chat/buddies/BuddyPopup.tsx). Opaque, because glass
+   would show a seam where the arrow overlaps the popup. */
+.oc-buddy-bubble {
+  --foreground: var(--surface-elevated-foreground);
+  --oc-buddy-bubble-fill: color-mix(in srgb, var(--surface-foreground) 7%, var(--surface-background));
+  --oc-buddy-bubble-edge: color-mix(in srgb, var(--surface-foreground) 14%, var(--surface-background));
+  color: var(--foreground);
+  background-color: var(--oc-buddy-bubble-fill);
+  box-shadow: 0 0 0 1px var(--oc-buddy-bubble-edge), 0 12px 32px rgb(0 0 0 / 0.3);
+  transform-origin: var(--transform-origin);
+  transition: opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1), transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.oc-buddy-bubble:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+}
+
+.oc-buddy-bubble:not([data-side='top'], [data-side='bottom']):is([data-starting-style], [data-ending-style]) {
+  transform: scale(0.97);
+}
+
+.oc-buddy-bubble-arrow {
+  width: 11px;
+  height: 11px;
+  background-color: var(--oc-buddy-bubble-fill);
+  transform: rotate(45deg);
+}
+
+.oc-buddy-bubble-arrow[data-side='top'] {
+  bottom: -5.5px;
+  box-shadow: 1px 1px 0 var(--oc-buddy-bubble-edge);
+}
+
+.oc-buddy-bubble-arrow[data-side='bottom'] {
+  top: -5.5px;
+  box-shadow: -1px -1px 0 var(--oc-buddy-bubble-edge);
+}
+
+.oc-buddy-bubble-arrow:is([data-side='right'], [data-side='inline-end']:dir(ltr), [data-side='inline-start']:dir(rtl)) {
+  left: -5.5px;
+  box-shadow: -1px 1px 0 var(--oc-buddy-bubble-edge);
+}
+
+.oc-buddy-bubble-arrow:is([data-side='left'], [data-side='inline-start']:dir(ltr), [data-side='inline-end']:dir(rtl)) {
+  right: -5.5px;
+  box-shadow: 1px -1px 0 var(--oc-buddy-bubble-edge);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-buddy-bubble {
+    transition: none;
+  }
 }
 
 /* A control easing into a new width (lib/motion/useSizeMorph.ts) clips its
@@ -943,6 +1299,52 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   .oc-status-reveal {
     transition: none;
   }
+}
+
+/* A disclosure's chevron. The caller sets the angle with a rotate-* class,
+   which writes the `rotate` property, so a transition on `transform` alone
+   would not move it. Its colour changes at once, with the heading's. */
+@layer components {
+.oc-chevron-turn {
+  transition: rotate 150ms var(--oc-ease-out);
+}
+
+/* For oc-control-press on a plain <button>: eases the press, which is timed
+   with the hit area in control-states.css. oc-press-fade also fades colour and
+   opacity. A transition-* utility beside either one makes the press jump. */
+.oc-press-ease,
+.oc-press-fade {
+  position: relative;
+  transition: scale 160ms var(--oc-ease-out);
+}
+
+.oc-press-fade {
+  transition:
+    scale 160ms var(--oc-ease-out),
+    color 150ms var(--default-transition-timing-function),
+    background-color 150ms var(--default-transition-timing-function),
+    opacity 150ms var(--default-transition-timing-function);
+}
+
+/* The fill of a usage or progress bar, inside a track that clips it. It is as
+   wide as the track and slides, which costs no layout. The caller sets
+   --oc-bar-share, from 0 to 1, on the fill itself. */
+.oc-bar-slide {
+  width: 100%;
+  translate: calc((var(--oc-bar-share, 0) - 1) * 100%) 0;
+  transition: translate 200ms var(--oc-ease-out), background-color 200ms ease;
+}
+
+.oc-bar-slide:dir(rtl) {
+  translate: calc((1 - var(--oc-bar-share, 0)) * 100%) 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-chevron-turn,
+  .oc-bar-slide {
+    transition: none;
+  }
+}
 }
 
 /* A modal window (dialogs, the command palette, Settings) lifts off the

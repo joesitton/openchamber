@@ -46,7 +46,7 @@ const ResultCard: React.FC<{ result: WebSearchResult }> = ({ result }) => {
         <li>
             <ChatExternalLink
                 href={result.url}
-                className="group flex min-w-0 gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-interactive-hover/30"
+                className="group oc-row-reach-0.5 flex min-w-0 gap-2 rounded-lg px-2 py-1.5 hover:bg-interactive-hover/30"
             >
                 <span className="mt-1 flex size-3.5 shrink-0 items-center justify-center">
                     <SiteIcon url={result.url} />

@@ -48,8 +48,8 @@ function DialogPortal({
 
 const DialogOverlay = React.forwardRef<
   HTMLDivElement,
-  React.ComponentPropsWithoutRef<typeof BaseDialog.Backdrop>
->(({ className, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof BaseDialog.Backdrop> & { instant?: boolean }
+>(({ className, instant = false, ...props }, ref) => {
   React.useEffect(() => {
     openDialogCount += 1;
     document.documentElement.classList.add('oc-dialog-open');
@@ -67,8 +67,8 @@ const DialogOverlay = React.forwardRef<
       data-slot="dialog-overlay"
       className={cn(
         "oc-glass-backdrop fixed inset-0 z-50 bg-surface-overlay/60",
-        "transition-opacity duration-[var(--oc-motion-popup-duration)] ease-out data-[ending-style]:duration-[var(--oc-motion-popup-exit-duration)] motion-reduce:transition-none",
-        "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
+        !instant && "transition-opacity duration-[var(--oc-motion-popup-duration)] ease-out data-[ending-style]:duration-[var(--oc-motion-popup-exit-duration)] motion-reduce:transition-none",
+        !instant && "data-[starting-style]:opacity-0 data-[ending-style]:opacity-0",
         className
       )}
       {...props}
@@ -82,6 +82,7 @@ type DialogContentProps = Omit<React.ComponentProps<typeof BaseDialog.Popup>, "c
   backdropProps?: React.ComponentProps<typeof DialogOverlay>
   layerClassName?: string
   fullWindow?: boolean
+  instant?: boolean
   children?: React.ReactNode
 }
 
@@ -98,6 +99,7 @@ function DialogContent({
   backdropProps,
   layerClassName,
   fullWindow = false,
+  instant = false,
   ref,
   initialFocus,
   ...props
@@ -123,7 +125,7 @@ function DialogContent({
 
   return (
     <DialogPortal>
-      <DialogOverlay className="rounded-none" {...backdropProps} />
+      <DialogOverlay className="rounded-none" instant={instant} {...backdropProps} />
       <div data-slot="dialog-layer" data-sheet={bottomSheet ? '' : undefined} data-keyboard-rider={heldToTop ? undefined : bottomSheet ? '1' : '0.5'} className={cn("oc-keyboard-inset-surface fixed inset-0 z-50 flex items-center justify-center pointer-events-none p-4", layerClassName)}>
         <BaseDialog.Popup
           ref={setPopupRef}
@@ -134,10 +136,12 @@ function DialogContent({
             "relative pointer-events-auto outline-none flex flex-col w-full max-w-lg max-h-full gap-4 p-5 oc-modal-shadow overflow-y-auto overlay-scrollbar-target origin-center",
             "bg-background",
             !fullWindow && "oc-window-corners pwa-dialog-content forced-colors:border",
-            "transition-[opacity,scale,filter] duration-[var(--oc-motion-popup-duration)] ease-[cubic-bezier(0.26,0.2,0.13,1)] motion-reduce:transition-none",
-            "data-[ending-style]:duration-[var(--oc-motion-popup-exit-duration)] data-[ending-style]:ease-out",
-            "data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98]",
-            "data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.98]",
+            !instant && [
+              "transition-[opacity,scale,filter] duration-[var(--oc-motion-popup-duration)] ease-[cubic-bezier(0.26,0.2,0.13,1)] motion-reduce:transition-none",
+              "data-[ending-style]:duration-[var(--oc-motion-popup-exit-duration)] data-[ending-style]:ease-out",
+              "data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98]",
+              "data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.98]",
+            ],
             "data-[nested-dialog-open]:brightness-[0.55] dark:data-[nested-dialog-open]:brightness-[0.4]",
             className
           )}
@@ -147,7 +151,7 @@ function DialogContent({
         {showCloseButton && (
           <BaseDialog.Close
             data-slot="dialog-close"
-            className="oc-control-focus absolute top-3 inset-e-3 z-10 inline-flex size-7 items-center justify-center rounded-md transition-colors disabled:pointer-events-none text-muted-foreground hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="oc-control-focus absolute top-3 inset-e-3 z-10 inline-flex size-7 items-center justify-center rounded-md oc-control-press oc-press-fade disabled:pointer-events-none text-muted-foreground hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <Icon name="close"/>
             <span className="sr-only">{t('dialog.common.actions.close')}</span>

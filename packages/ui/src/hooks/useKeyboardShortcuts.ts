@@ -8,7 +8,7 @@ import { isTerminalAltGraphText } from '@/lib/ghostty/keyboardOwnership';
 import { getTerminalFocusOwner, isTerminalEventTarget } from '@/lib/terminalFocus';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import { activateAdjacentSessionTab, activateSessionTabByIndex, closeSessionTabAndActivateNeighbour } from '@/lib/sessionTabs';
+import { activateAdjacentSessionTab, activateSessionTabByIndex, closeSessionTabAndActivateNeighbour, reopenClosedSessionTab } from '@/lib/sessionTabs';
 import { navigateSessionHistory } from '@/lib/sessionNavigationHistory';
 import { useSelectionStore } from '@/sync/selection-store';
 import { normalizeContextPanelDirectoryKey, useUIStore } from '@/stores/useUIStore';
@@ -51,6 +51,8 @@ import { useGuestsStore } from '@/lib/guests/store';
 import { getVisibleContextRailSurfaces, type ContextSurfaceId } from '@/lib/surfaces/registry';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
+import { resolveGlobalSessionDirectory, useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
+import { nextWaitingSession, useProjectSwitcherStore } from '@/components/session/sidebar/switcher/projectSwitcherState';
 import { hasConnectedSourceControlAccount, useSourceControlAuthStore } from '@/stores/useSourceControlAuthStore';
 import { isSubagentsSurfaceShown } from '@/components/chat/subagents/panel';
 import { isWorkflowsSurfaceShown } from '@/lib/workflows/panel';
@@ -275,6 +277,10 @@ export const useKeyboardShortcuts = () => {
         closeSessionTabAndActivateNeighbour(currentSessionId);
       }
     },
+    reopen_session_tab: () => {
+      if (isVSCodeRuntime() || !useUIStore.getState().sessionTabsEnabled) return false;
+      return reopenClosedSessionTab() ? undefined : false;
+    },
     new_chat: () => {
       guardGuestPageLeave(() => {
         useUIStore.getState().setSessionSwitcherOpen(false);
@@ -325,6 +331,13 @@ export const useKeyboardShortcuts = () => {
       const state = useUIStore.getState();
       if (isVSCodeRuntime() || !isTreeInSidebar(state)) return false;
       state.toggleSidebarFiles();
+    },
+    next_waiting_session: () => {
+      const sessions = useSessionUIStore.getState();
+      const next = nextWaitingSession(useProjectSwitcherStore.getState().status.needs, sessions.currentSessionId);
+      if (!next) return false;
+      const session = useGlobalSessionsStore.getState().entityById.get(next);
+      void sessions.setCurrentSession(next, session ? resolveGlobalSessionDirectory(session) : null);
     },
     focus_input: () => {
       focusChatInput();

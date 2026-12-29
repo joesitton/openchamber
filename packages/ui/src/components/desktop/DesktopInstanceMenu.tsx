@@ -22,22 +22,24 @@ import { useI18n } from '@/lib/i18n';
 import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo } from '@/lib/shortcuts';
 import { getUpdateCheckErrorMessage } from '@/lib/updateCheckError';
+import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
 import { checkConnectedServerForUpdates } from '@/stores/useUpdateStore';
 
 type Props = {
   className?: string;
+  name?: 'always' | 'remote' | 'never';
 };
 
-export function DesktopInstanceMenu({ className }: Props): React.ReactNode {
+export function DesktopInstanceMenu({ className, name }: Props): React.ReactNode {
   const [isDesktopApp] = React.useState(() => isDesktopShell());
   if (!isDesktopApp) {
     return null;
   }
-  return <DesktopInstanceMenuContent className={className} />;
+  return <DesktopInstanceMenuContent className={className} name={name} />;
 }
 
-function DesktopInstanceMenuContent({ className }: Props): React.ReactNode {
+function DesktopInstanceMenuContent({ className, name = 'always' }: Props): React.ReactNode {
   const { t } = useI18n();
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
   const [open, setOpen] = React.useState(false);
@@ -164,14 +166,16 @@ function DesktopInstanceMenuContent({ className }: Props): React.ReactNode {
               <button
                 type="button"
                 aria-label={t('header.services.openWithCurrent', { current: shownLabel })}
-                className={className}
+                className={cn(className, name !== 'always' && !currentInstanceIsLocal && 'text-foreground')}
               >
                 <MachineIcon nodeId={null} className="h-4 w-4 shrink-0" />
-                <span className="truncate typography-ui-label">{shownLabel}</span>
+                {name === 'always' || (name === 'remote' && !currentInstanceIsLocal)
+                  ? <span className="truncate typography-ui-label">{shownLabel}</span>
+                  : null}
               </button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
-          <TooltipContent side="top" sideOffset={4}>
+          <TooltipContent side={name === 'never' ? 'right' : 'top'} sideOffset={4}>
             <p>
               {t('header.services.tooltip.currentInstance', {
                 current: shownLabel,
@@ -181,7 +185,7 @@ function DesktopInstanceMenuContent({ className }: Props): React.ReactNode {
           </TooltipContent>
         </Tooltip>
         <DropdownMenuContent
-          side="top"
+          side={name === 'never' ? 'right' : 'top'}
           align="end"
           className="w-[min(23rem,calc(100vw-2rem))] max-h-[min(75vh,var(--available-height))] overflow-y-auto p-0"
         >

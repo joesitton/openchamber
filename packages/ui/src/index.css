@@ -96,9 +96,11 @@
    masked element sits --oc-actions-inset from its nearest @container's start
    edge; the actions reach --oc-actions-reserve in from that container's end
    edge. Both are rem at the default density: the buttons and offsets they
-   describe are spacing tokens, so they also scale with --padding-scale. */
+   describe are spacing tokens, so they also scale with --padding-scale.
+   A running timer stays readable at the row's end: the row sets
+   --oc-timer-room to its width, and the actions sit before it. */
 @utility oc-actions-mask {
-  --oc-actions-edge: calc(100cqw - (var(--oc-actions-inset, 0px) + var(--oc-actions-reserve, 0px)) * var(--padding-scale, 1));
+  --oc-actions-edge: calc(100cqw - (var(--oc-actions-inset, 0px) + var(--oc-actions-reserve, 0px)) * var(--padding-scale, 1) - var(--oc-timer-room, 0px));
   mask-image: linear-gradient(var(--oc-to-inline-end), #000 calc(var(--oc-actions-edge) - 0.875rem), transparent calc(var(--oc-actions-edge) - 0.125rem));
 
   /* A title whose own direction differs from the interface (dir="auto") starts
@@ -107,7 +109,7 @@
   &:where(:root[dir="rtl"] *):dir(ltr),
   &:where(:root:not([dir="rtl"]) *):dir(rtl) {
     mask-image: none;
-    padding-inline-start: calc(var(--oc-actions-reserve, 0px) * var(--padding-scale, 1));
+    padding-inline-start: calc(var(--oc-actions-reserve, 0px) * var(--padding-scale, 1) + var(--oc-timer-room, 0px));
   }
 }
 
@@ -150,9 +152,6 @@
 
 @utility oc-file-tree-row {
   min-width: max-content;
-  transition-property: color, background-color, --oc-file-tree-row-fill;
-  transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 
   &:focus-visible {
     --oc-file-tree-row-focus: var(--interactive-hover);
@@ -218,6 +217,25 @@
       animation-timeline: scroll(nearest inline);
       animation-range: calc(100% - 1rem) 100%;
     }
+  }
+}
+
+/* Hover rows with space between them. The row also answers the pointer over the
+   space above it, so the highlight never drops out between two rows. The number
+   is the list's own gap: oc-row-reach-0.5 in a gap-0.5 or space-y-0.5 list. It
+   reaches up only, because an area past the last row would lengthen the scroll.
+   It sits behind the row's content, so buttons inside the row keep their clicks.
+   A row that clips its overflow vertically cuts it off. */
+@utility oc-row-reach-* {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(--value(number) * -0.25rem * var(--padding-scale, 1)) 0;
+    z-index: -1;
   }
 }
 
@@ -680,6 +698,36 @@ div[data-chat-input-footer="true"] {
   bottom: 0;
   height: min(var(--scroll-shadow-size), 50%);
   background-image: linear-gradient(to bottom, transparent, var(--scroll-fade-surface));
+}
+
+/* The session list pins a section header at its top (CrossfadeZoneHeaders sets
+   its height), and rows fade out right below it. */
+.oc-sidebar-scroller ~ .scroll-fade-band--top {
+  top: var(--oc-pinned-header-height, 0px);
+  height: 24px;
+}
+
+/* In the see-through window no single colour is behind the list, so the bands
+   draw nothing there. A mask fades the rows and leaves the header whole. */
+.oc-glass-workspace [data-left-sidebar] .oc-sidebar-scroller[data-top-scroll="true"],
+.oc-glass-workspace [data-left-sidebar] .oc-sidebar-scroller[data-top-bottom-scroll="true"] {
+  --oc-list-fade-top: 24px;
+  mask-image: linear-gradient(
+    to bottom,
+    #000 var(--oc-pinned-header-height, 0px),
+    transparent var(--oc-pinned-header-height, 0px),
+    #000 calc(var(--oc-pinned-header-height, 0px) + var(--oc-list-fade-top)),
+    #000 calc(100% - var(--oc-list-fade-end, 0px)),
+    transparent calc(100% + 1px)
+  );
+}
+
+.oc-glass-workspace [data-left-sidebar] .oc-sidebar-scroller[data-top-bottom-scroll="true"] {
+  --oc-list-fade-end: 40px;
+}
+
+.oc-glass-workspace [data-left-sidebar] .oc-sidebar-scroller[data-bottom-scroll="true"] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
 }
 
 /* A horizontal scroller's bands stand at its inline edges. Its `left` and
@@ -1176,7 +1224,7 @@ html:not(.dark) .chat-scroll {
 }
 
 /* A text field's suggestion list (components/inline-picker), portalled with
-   fixed coordinates: the composer's pickers' motion, a fade with a short rise,
+   fixed coordinates: the composer panels' motion, a fade with a short rise,
    played on the list itself, since a moving wrapper would carry a fixed list
    with it. `translate` composes with the list's own placement. */
 @keyframes oc-inline-picker-in {
@@ -1207,7 +1255,7 @@ html:not(.dark) .chat-scroll {
    then keeps a composited layer per bar. */
 .oc-bar-grow {
   transform-origin: left center;
-  animation: oc-bar-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation: oc-bar-grow 300ms var(--oc-ease-out) backwards;
 }
 
 [dir="rtl"] .oc-bar-grow {
@@ -1616,33 +1664,33 @@ diffs-container {
   /* Decelerating ease with no overshoot: the indicator settles rather than
      bouncing back at the end of its travel. */
   transition:
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 280ms var(--oc-ease-out),
+    width 260ms var(--oc-ease-out),
+    height 260ms var(--oc-ease-out);
 }
 
 /* Non-composited variant (left/top-positioned indicator, see
    nonCompositedIndicator in sortable-tabs-strip): same travel curve. */
 .pill-tabs__indicator--is-animated-layout {
   transition:
-    left 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    top 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    left 280ms var(--oc-ease-out),
+    top 260ms var(--oc-ease-out),
+    width 260ms var(--oc-ease-out),
+    height 260ms var(--oc-ease-out);
 }
 
 /* Underline indicator shares the pill's travel curve so both tab styles feel
    like the same control. */
 .underline-tabs__indicator--is-animated {
   transition:
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 280ms var(--oc-ease-out),
+    width 260ms var(--oc-ease-out);
 }
 
 .pill-tabs__button {
-  transition-property: color, transform;
+  transition-property: transform;
   transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-timing-function: var(--oc-ease-out);
 }
 
 .pill-tabs__button:active {
@@ -3005,10 +3053,17 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
     inset 0 0.5px 0 0 rgb(255 255 255 / 0.12),
     inset 0 0 0 0.5px color-mix(in srgb, var(--surface-foreground) 5%, transparent);
 }
+.session-row-beside {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-foreground) 28%, transparent);
+}
 @media (forced-colors: active) {
   .session-tab-raised,
   .session-row-raised {
     outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+  .session-row-beside {
+    outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
 }

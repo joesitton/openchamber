@@ -19,7 +19,6 @@ import { optimisticSend, patchSessionMetadata, waitForConnectionOrThrow } from '
 import { useSelectionStore } from '@/sync/selection-store';
 import { resolveSendSelection, useSessionUIStore } from '@/sync/session-ui-store';
 import { getSyncMessages, getSyncParts, getSyncSessionStatus, getSyncSessions, registerSessionDirectory } from '@/sync/sync-refs';
-import { markPendingUserSendAnimation } from '@/lib/userSendAnimation';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { syncSessionKnowledge } from '@/lib/sessionKnowledgeApi';
 
@@ -157,7 +156,6 @@ const sendPlainMessage = async (
     selection.saveAgentModelVariantForSession(sessionID, resolved.agent, resolved.providerID, resolved.modelID, resolved.variant);
   }
   await syncSessionKnowledge(directory, sessionID, undefined, runtimeKey);
-  markPendingUserSendAnimation(sessionID);
   await optimisticSend({
     runtimeKey,
     sessionId: sessionID,

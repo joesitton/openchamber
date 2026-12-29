@@ -10,7 +10,8 @@ import { TimelineProjectIcon, TimelineProjectName } from '../sessions/SessionTim
 import { useTimelineRowProject } from '../sessions/useTimelineRowProject';
 import { useZoneProjectNames } from '../sessions/useZoneProjectNames';
 import { isRowBoxClick } from '../sessions/rowBoxClick';
-import { sessionDetailedRowPaddingLeft, sessionTreeRowPaddingLeft } from '../sessions/sessionTreeGeometry';
+import { useRowIndent } from '../sessions/rowProjectMark';
+import { sessionTreeRowPaddingLeft } from '../sessions/sessionTreeGeometry';
 import { useSessionDraftRow } from './useSessionDraftRow';
 
 type Props = {
@@ -30,6 +31,7 @@ export function SessionDraftRow({ draft, projectId, depth, detailed: detailedReq
     if (mobileVariant) setSessionSwitcherOpen(false);
   });
   const project = useTimelineRowProject(detailedRequested && mixed, projectId);
+  const { detailedPaddingInlineStart } = useRowIndent(depth);
   const projectNamed = useZoneProjectNames();
   const branch = useGitBranchLabel(detailedRequested ? draft.directory : null);
   const detailed = detailedRequested && Boolean(project || branch || (firstLine && attachmentCount > 0));
@@ -40,12 +42,12 @@ export function SessionDraftRow({ draft, projectId, depth, detailed: detailedReq
 
   return (
     <div
-      style={{ paddingInlineStart: detailed ? sessionDetailedRowPaddingLeft(depth) : sessionTreeRowPaddingLeft(depth) }}
+      style={{ paddingInlineStart: detailed ? detailedPaddingInlineStart : sessionTreeRowPaddingLeft(depth) }}
       onClick={(event) => {
         if (isRowBoxClick(event)) open();
       }}
       className={cn(
-        'group/draft relative my-0.5 flex cursor-pointer select-none rounded-md pe-2.5',
+        'group/draft oc-row-reach-1 my-0.5 flex cursor-pointer select-none rounded-md pe-2.5',
         detailed ? 'py-1.5' : 'py-[5px]',
         detailed ? 'flex-col gap-px' : 'items-center gap-1.5',
         selected ? 'oc-selected text-interactive-selection-foreground' : 'hover:bg-interactive-hover/60',

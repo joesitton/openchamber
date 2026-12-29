@@ -63,9 +63,8 @@ export function useSessionRowContext({
     ? machineBranch ?? storedBranch
     : readsLiveBranch ? namedBranch(liveBranch || storedBranch) : storedBranch;
   const machineName = branchPlace === 'machine' ? secondaryMeta?.machineName ?? null : null;
-  const { refLines, branchPrIconColor } = useSessionRefLines(session, node.worktree, isVSCode);
+  const refLines = useSessionRefLines(session, node.worktree, isVSCode);
   const primaryRef = refLines[0] ?? null;
-  const moreRefCount = Math.max(0, refLines.length - 1);
   const guestMarks = useSessionRowGuestMarks({
     shown: !isVSCode,
     sessionId: session.id,
@@ -83,9 +82,7 @@ export function useSessionRowContext({
     branchPlace,
     machineName,
     refLines,
-    branchPrIconColor,
     primaryRef,
-    moreRefCount,
     guestMarks,
   };
 }

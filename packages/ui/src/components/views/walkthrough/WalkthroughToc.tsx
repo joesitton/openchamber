@@ -61,7 +61,7 @@ const TocStop = ({
         onClick={onSelect}
         aria-current={isActive ? 'step' : undefined}
         className={cn(
-          'oc-control-focus flex w-full flex-col gap-1 rounded-md px-2 text-start transition-colors',
+          'oc-control-focus oc-row-reach-0.5 flex w-full flex-col gap-1 rounded-md px-2 text-start',
           page ? 'min-h-11 justify-center py-2' : 'py-1.5',
           isActive ? 'bg-interactive-selection text-interactive-selection-foreground' : 'hover:bg-interactive-hover'
         )}

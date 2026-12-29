@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -62,6 +63,7 @@ import { enterpriseAgentPolicyI18n } from './enterprise-agent-policy.i18n';
 import { openchamberToolsLayoutI18n } from './openchamber-tools-layout.i18n';
 import { openchamberToolOutputI18n } from './openchamber-tool-output.i18n';
 import { opencodeToolOutputI18n } from './opencode-tool-output.i18n';
+import { agentBuddiesI18n } from './agent-buddies.i18n';
 import { agentStatusI18n } from './agent-status.i18n';
 import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
@@ -97,6 +99,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -298,6 +301,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n['pt-BR'],
   ...webSearchI18n['pt-BR'],
   ...sessionWarmingI18n['pt-BR'],
+  ...contextCompositionI18n['pt-BR'],
   ...sessionCostI18n['pt-BR'],
   ...connectionHeartbeatI18n['pt-BR'],
   ...scheduledTaskProjectsI18n['pt-BR'],
@@ -321,6 +325,7 @@ export const dict: Record<I18nKey, string> = {
   ...openchamberToolsLayoutI18n['pt-BR'],
   ...openchamberToolOutputI18n['pt-BR'],
   ...opencodeToolOutputI18n['pt-BR'],
+  ...agentBuddiesI18n['pt-BR'],
   ...agentStatusI18n['pt-BR'],
   ...androidWidgetsI18n['pt-BR'],
   ...snippetsI18n['pt-BR'],
@@ -354,6 +359,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['pt-BR'],
   ...gitRepositoriesI18n['pt-BR'],
   ...contextWindowI18n['pt-BR'],
+  ...chatViewPillI18n['pt-BR'],
   ...usageHistoryI18n['pt-BR'],
   ...markdownOutlineI18n['pt-BR'],
   ...markdownGithubI18n['pt-BR'],
@@ -791,6 +797,17 @@ export const dict: Record<I18nKey, string> = {
   "header.sessionTabs.stripAria": "Sessões abertas",
   "header.sessionTabs.closeTab": "Fechar aba",
   "header.sessionTabs.closeOtherTabs": "Fechar outras abas",
+  "settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label": "Reabrir aba fechada",
+  "header.sessionTabs.all": "Todas as abas",
+  "header.sessionTabs.search": "Buscar abas",
+  "header.sessionTabs.noMatch": "Nenhuma aba corresponde",
+  "header.sessionTabs.hiddenWaiting": "Aguarda resposta: {titles}",
+  "header.sessionTabs.group.waiting": "Aguarda resposta",
+  "header.sessionTabs.group.unread": "Concluído, não lido",
+  "header.sessionTabs.group.working": "Em andamento",
+  "header.sessionTabs.group.quiet": "Sem atividade",
+  "header.sessionTabs.group.closed": "Fechadas recentemente",
+  "header.sessionTabs.peek.loadFailed": "Não foi possível carregar as últimas mensagens.",
   "sessions.switcher.empty": "Nenhuma sessão recente",
   "sessions.switcher.draftTitle": "Nova sessão",
   "sessions.sidebar.updateCheck.errorTitle": "Não foi possível verificar atualizações",
@@ -1254,6 +1271,9 @@ export const dict: Record<I18nKey, string> = {
   "gitView.sync.commitOrStashTooltip": "Faça commit ou stash das alterações antes de sincronizar",
   "gitView.sync.moreActionsAria": "Mais ações de sincronização",
   "gitView.sync.noRemoteTooltip": "Nenhum remoto configurado",
+  "gitView.sync.remotesLoading": "Carregando remotos…",
+  "gitView.sync.remotesFailed": "Não foi possível ler os remotos",
+  "gitView.sync.upstreamNotConfigured": "O upstream deste branch não está em nenhum remoto configurado",
   "gitView.sync.pull": "Pull",
   "gitView.sync.pullRebase": "Pull (rebase)",
   "gitView.sync.push": "Push",
@@ -1802,14 +1822,9 @@ export const dict: Record<I18nKey, string> = {
   "contextSidebar.session.untitled": "Sessão sem título",
   "contextSidebar.empty.openSession": "Abrir uma sessão para inspecionar o contexto.",
   "contextSidebar.section.context": "Contexto",
-  "contextSidebar.section.lastAssistantMessage": "Última mensagem do assistente",
   "contextSidebar.section.sessionTotals": "Totais da sessão",
   "contextSidebar.section.rawMessages": "Mensagens brutas",
   "contextSidebar.context.percentUsed": "{percent}% usado",
-  "contextSidebar.breakdown.user": "Usuário",
-  "contextSidebar.breakdown.assistant": "Assistente",
-  "contextSidebar.breakdown.toolCalls": "Chamadas de ferramentas",
-  "contextSidebar.breakdown.other": "Sistema e ferramentas",
   "contextSidebar.stats.messages": "Mensagens",
   "contextSidebar.stats.user": "Usuário",
   "contextSidebar.stats.assistant": "Assistente",
@@ -2710,6 +2725,7 @@ export const dict: Record<I18nKey, string> = {
   "chat.toolPart.background.stoppedLabel": "parado",
   "chat.toolPart.background.stoppedNotice": "Parado por você. O agente foi avisado de que foi uma parada sua, não uma falha.",
   "chat.toolPart.lspErrors": "Erros LSP",
+  "chat.toolPart.showAllLines": "Mostrar todas as {count} linhas",
   "chat.toolPart.moreErrors": "+{count} erros a mais",
   "chat.toolPart.moreRows": "+{count} linhas a mais",
   "chat.toolPart.error": "Erro:",
@@ -3083,11 +3099,7 @@ export const dict: Record<I18nKey, string> = {
   "numberInput.actions.decreaseAria": "Reduzir valor",
   "numberInput.actions.increaseAria": "Aumentar valor",
   "goToLineDialog.field.linePlaceholderShort": "Linha",
-  "goToLineDialog.field.linePlaceholder": "Número da linha",
   "goToLineDialog.actions.go": "Ir",
-  "goToLineDialog.helper.editorUnavailable": "Editor não disponível.",
-  "goToLineDialog.helper.currentLineRange": "Linha atual: {current}. Digite um número de linha entre 1 e {max} para navegar.",
-  "goToLineDialog.helper.goToLine": "Ir à linha {line}",
   "dialog.common.actions.close": "Fechar",
   'session.newWorktree.trust.run': 'Executar',
   'session.newWorktree.trust.skip': 'Pular',

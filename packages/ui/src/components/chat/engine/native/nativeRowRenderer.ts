@@ -31,8 +31,6 @@ export class NativeRowRenderer implements RowRenderer {
             && env.scrollToBottom === previousEnv.scrollToBottom
             && env.turnExpansion === previousEnv.turnExpansion
             && env.onToggleTurnActivity === previousEnv.onToggleTurnActivity
-            && env.shouldAnimateUserMessage === previousEnv.shouldAnimateUserMessage
-            && env.onUserAnimationConsumed === previousEnv.onUserAnimationConsumed
             && env.reviewTransferDirection === previousEnv.reviewTransferDirection;
         this.env = env;
         this.source = context;

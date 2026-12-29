@@ -20,6 +20,8 @@ import { fenceUiBlocks } from '../../../uiBlocks/taggedBlocks';
 import { useProgramCheck } from '../../../uiBlocks/useUiBlockComponent';
 import { HoverTooltip } from '@/components/ui/row-tooltip';
 import { useI18n } from '@/lib/i18n';
+import { formatCount } from '@/lib/i18n/intl';
+import { capEditMetadata, capText, wholeEntryOf } from '../cappedEdit';
 import { extractFirstChangedLineFromDiff, getDiffPatchEntries, getToolFallbackDiff, type DiffPatchEntry } from '../toolDiffUtils';
 import { getToolDiffPreviewText, isToolDiffPreviewOversized } from '../toolDiffPreview';
 import { useStreamingTextThrottle } from '../../../hooks/useStreamingTextThrottle';
@@ -65,6 +67,8 @@ interface ToolExpandedContentProps {
     presentation: GuestToolRule | null;
     headerActionsSlot: HTMLElement | null;
     delegateHeaderTooltips?: boolean;
+    editLineLimit?: number;
+    onShowWholeEdit?: () => void;
 }
 
 const OVERSIZED_PATCH_HUNK = /^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/m;
@@ -78,6 +82,8 @@ export const ToolExpandedContent: React.FC<ToolExpandedContentProps> = React.mem
     presentation,
     headerActionsSlot,
     delegateHeaderTooltips,
+    editLineLimit,
+    onShowWholeEdit,
 }) => {
     const { t } = useI18n();
     const isExecute = isExecuteTool(source.tool);
@@ -91,7 +97,12 @@ export const ToolExpandedContent: React.FC<ToolExpandedContentProps> = React.mem
     const defaultDiffViewMode = useDefaultDiffViewMode();
     const [diffViewMode, setDiffViewMode] = React.useState<DiffViewMode>(defaultDiffViewMode);
     const stateWithData = state as ToolStateWithMetadata;
-    const metadata = stateWithData.metadata;
+    const wholeMetadata = stateWithData.metadata;
+    const metadataCap = React.useMemo(
+        () => (editLineLimit !== undefined && isFileChangeTool(part.tool) ? capEditMetadata(wholeMetadata, editLineLimit) : null),
+        [editLineLimit, part.tool, wholeMetadata],
+    );
+    const metadata = metadataCap?.metadata ?? wholeMetadata;
     const input = stateWithData.input;
     const rawOutput = getToolOutput(part.tool, stateWithData.output, metadata?.output, state.status);
     const hasStringOutput = typeof rawOutput === 'string' && rawOutput.length > 0;
@@ -139,11 +150,11 @@ export const ToolExpandedContent: React.FC<ToolExpandedContentProps> = React.mem
         [isExecute, metadata],
     );
     const diagnosticSection = React.useMemo(
-        () => getToolDiagnosticSection(part.tool, input, metadata, currentDirectory),
-        [currentDirectory, input, metadata, part.tool],
+        () => getToolDiagnosticSection(part.tool, input, wholeMetadata, currentDirectory),
+        [currentDirectory, input, part.tool, wholeMetadata],
     );
 
-    const inputTextContent = React.useMemo(() => {
+    const wholeInputText = React.useMemo(() => {
         if (hideToolInputPreview || !input || typeof input !== 'object' || Object.keys(input).length === 0) {
             return '';
         }
@@ -158,6 +169,11 @@ export const ToolExpandedContent: React.FC<ToolExpandedContentProps> = React.mem
 
         return formatInputForDisplay(input, part.tool);
     }, [hideToolInputPreview, input, part.tool]);
+    const inputTextCap = React.useMemo(
+        () => (editLineLimit !== undefined && isWriteTool(part.tool) ? capText(wholeInputText, editLineLimit) : null),
+        [editLineLimit, part.tool, wholeInputText],
+    );
+    const inputTextContent = inputTextCap?.text ?? wholeInputText;
     const hasInputText = inputTextContent.trim().length > 0;
     const webSearchOutput = React.useMemo(
         () => (isWebSearchTool(part.tool) && state.status === 'completed' && hasStringOutput ? parseWebSearchOutput(outputString) : null),
@@ -215,7 +231,10 @@ export const ToolExpandedContent: React.FC<ToolExpandedContentProps> = React.mem
             const line = extractFirstChangedLineFromDiff(entry.patch);
             const absolutePath = getEntryAbsolutePath(entry);
             if (runtime?.editor && runtime.runtime.isVSCode) {
-                void runtime.editor.openDiff('', absolutePath, `${getRelativePath(absolutePath, currentDirectory)} (changes)`, { line, patch: entry.patch });
+                const wholeEntry = metadataCap
+                    ? wholeEntryOf(entry, getDiffPatchEntries(wholeMetadata, getToolFallbackDiff(wholeMetadata), (path) => getRelativePath(path, currentDirectory)))
+                    : entry;
+                void runtime.editor.openDiff('', absolutePath, `${getRelativePath(absolutePath, currentDirectory)} (changes)`, { line, patch: wholeEntry.patch });
                 return;
             }
             const store = useUIStore.getState();
@@ -521,6 +540,7 @@ export const ToolExpandedContent: React.FC<ToolExpandedContentProps> = React.mem
     const resultDrawsReportedPatch = isFileChangeTool(part.tool)
         && diffEntries.some((entry) => entry.renderMode === 'diff' || (isToolDiffPreviewOversized(entry.patch) && OVERSIZED_PATCH_HUNK.test(getToolDiffPreviewText(entry.patch))));
     const hidesWriteInputPreview = isWriteLikeTool && shouldRenderResult && !guestReplacesResult && resultDrawsReportedPatch;
+    const cutLines = (hidesWriteInputPreview ? null : inputTextCap?.totalLines) ?? metadataCap?.totalLines;
 
     if (isExecute) {
         return <>
@@ -581,6 +601,10 @@ export const ToolExpandedContent: React.FC<ToolExpandedContentProps> = React.mem
                             {renderResultContent()}
                         </div>
                     )}
+
+                    {cutLines !== undefined && onShowWholeEdit ? (
+                        <QuietAction label={t('chat.toolPart.showAllLines', { count: formatCount(cutLines) })} onClick={onShowWholeEdit} />
+                    ) : null}
 
                     {state.status === 'error' && 'error' in state && (
                         <div>

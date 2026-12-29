@@ -10,7 +10,7 @@ import type { SessionNodeRenderExtras } from './sessionNodeItemUtils';
 import { useSessionActions } from './useSessionActions';
 import { collectParentIdDescendantIds } from './sessionSubtreeActions';
 import { useSessionFoldersStore } from '@/stores/useSessionFoldersStore';
-import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { listsSubagentSessions, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { SessionDeleteConfirmDialog, type DeleteSessionConfirmState } from '../shell/ConfirmDialogs';
 import { streamPerfCount } from '@/stores/utils/streamDebug';
@@ -28,6 +28,7 @@ type Context = {
   renderContext?: SessionSidebarRenderContext;
   detailed?: boolean;
   repeat?: boolean;
+  nested?: boolean;
   rowKey?: string;
   dragKey?: string;
 };
@@ -80,6 +81,7 @@ function SessionTreeItemComponent({
   renderContext = 'project',
   detailed = false,
   repeat = false,
+  nested = false,
   rowKey,
   dragKey,
   renderExtras,
@@ -142,7 +144,7 @@ function SessionTreeItemComponent({
     setEditTitle,
   });
   const childRenderExtrasFor = renderExtras?.childRenderExtrasFor;
-  const showSubagentSessions = useSessionDisplayStore((state) => state.showSubagentSessions);
+  const showSubagentSessions = useSessionDisplayStore(listsSubagentSessions);
   const childContext: Context = {
     groupDirectory: node.session.directory ?? groupDirectory,
     projectId,
@@ -186,6 +188,7 @@ function SessionTreeItemComponent({
       renderContext={renderContext}
       detailed={detailed}
       repeat={repeat}
+      nested={nested}
       rowKey={effectiveRowKey}
       dragKey={dragKey ?? rowKey ?? node.session.id}
       subtreeContainsEditing={renderExtras?.subtreeContainsEditing ?? EMPTY_SUBTREE_CONTAINS_EDITING}
@@ -263,7 +266,7 @@ const areSessionTreeItemPropsEqual = (prev: SessionTreeItemProps, next: SessionT
   if (!isSameWorktreePin(prev.worktreePin, next.worktreePin)) return false;
   const scalarKeys = [
     'depth', 'ownsWork', 'groupDirectory', 'projectId', 'folderOwnerKey', 'ownerProjectId', 'selectionScopeKey', 'archivedBucket',
-    'renderContext', 'detailed', 'repeat', 'rowKey', 'dragKey', 'renderChildren',
+    'renderContext', 'detailed', 'repeat', 'nested', 'rowKey', 'dragKey', 'renderChildren',
     'editingId', 'editingRowKey', 'editTitle', 'openSidebarMenuKey',
     'mobileVariant', 'alwaysShowActions', 'allowReselect',
     'pinnedSessionIds', 'expandedParents',

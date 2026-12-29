@@ -1,5 +1,8 @@
 import type { Session } from '@/lib/opencode/model';
 import { nodeIdOfLocation } from '@/lib/locations/location';
+import { isChatDirectoryPath } from '@/lib/chatDirectories';
+import type { RemoteSessionsByScope } from '@/lib/sessionFolders/remoteSessions';
+import { CHATS_PLACE } from '@/lib/sidebarSections';
 import type { SessionDraft } from '@/stores/useSessionDraftsStore';
 import type { ProjectSection } from '../projects/sessionProjectRender';
 import { isPathWithinProject, normalizePath } from '../utils';
@@ -45,8 +48,29 @@ export const collectZoneWorks = (
   return { pinned, pinnedWorktrees, work: membership.work };
 };
 
+type SectionCandidates = Record<'pinned' | 'work' | 'all', readonly SidebarWorkRef[]>;
+
+export const candidatesInPlace = ({ pinned, work, all }: SectionCandidates, place: string) => {
+  const inPlace = (ref: SidebarWorkRef): boolean => (
+    place === CHATS_PLACE ? ref.kind === 'session' && ref.chat === true : ref.projectId === place
+  );
+  return { pinned: pinned.filter(inPlace), work: work.filter(inPlace), all: all.filter(inPlace) };
+};
+
+export const remoteSessionsInPlace = (
+  remote: RemoteSessionsByScope | undefined,
+  place: string | null,
+  sections: readonly ProjectSection[],
+): RemoteSessionsByScope | undefined => {
+  if (!remote || place === null) return remote;
+  if (place === CHATS_PLACE) return new Map([...remote].filter(([scopeKey]) => isChatDirectoryPath(scopeKey)));
+  const groups = sections.find((section) => section.project.id === place)?.groups ?? [];
+  const scopeKeys = new Set(groups.flatMap((group) => [group.folderScopeKey, ...(group.folderScopes ?? []).map((scope) => scope.scopeKey)]));
+  return new Map([...remote].filter(([scopeKey]) => scopeKeys.has(scopeKey)));
+};
+
 export const collectMovedRows = (
-  candidates: Record<'pinned' | 'work' | 'all', readonly SidebarWorkRef[]>,
+  candidates: SectionCandidates,
   claimedKeys: ReadonlySet<string>,
 ) => {
   const sessionIds: string[] = [];

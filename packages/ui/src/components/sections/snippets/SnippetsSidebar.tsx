@@ -108,7 +108,7 @@ export const SnippetsSidebar: React.FC<SnippetsSidebarProps> = ({ onItemSelect }
             </div>
             {group.snippets.map((snippet) => (
               <ContextMenu key={`${snippet.source}:${snippet.filePath}`} open={rightClickMenuName === snippet.name} onOpenChange={(open) => setRightClickMenuName(open ? snippet.name : null)}>
-                <ContextMenuTrigger render={<div className={cn('group relative flex items-center rounded-md px-1.5 py-1 transition-all duration-200 select-none', selectedSnippetName === snippet.name ? 'bg-interactive-selection' : 'hover:bg-interactive-hover')} onContextMenu={(event) => { event.preventDefault(); setRightClickMenuName(snippet.name); }} />}>
+                <ContextMenuTrigger render={<div className={cn('group oc-row-reach-1 flex items-center rounded-md px-1.5 py-1 select-none', selectedSnippetName === snippet.name ? 'bg-interactive-selection' : 'hover:bg-interactive-hover')} onContextMenu={(event) => { event.preventDefault(); setRightClickMenuName(snippet.name); }} />}>
                 <button onClick={() => handleSelect(snippet.name)} className="flex min-w-0 flex-1 flex-col gap-0 rounded-sm text-start oc-control-focus outline-none">
                   <span className="typography-ui-label font-normal truncate text-foreground">#{snippet.name}</span>
                   <div className="typography-micro text-muted-foreground oc-truncate leading-tight">
@@ -117,7 +117,7 @@ export const SnippetsSidebar: React.FC<SnippetsSidebarProps> = ({ onItemSelect }
                 </button>
                 <DropdownMenu open={openMenuName === snippet.name} onOpenChange={(open) => { if (open) setRightClickMenuName(null); setOpenMenuName(open ? snippet.name : null); }}>
                   <DropdownMenuTrigger asChild>
-                    <Button size="icon" variant="ghost" className="size-6 flex-shrink-0 -me-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 pointer-fine:hidden" aria-label={t('settings.snippets.sidebar.actions.more', { name: snippet.name })}>
+                    <Button size="icon" variant="ghost" className="size-6 flex-shrink-0 -me-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 pointer-fine:hidden" aria-label={t('settings.snippets.sidebar.actions.more', { name: snippet.name })}>
                       <Icon name="more" className="h-3.5 w-3.5" />
                     </Button>
                   </DropdownMenuTrigger>

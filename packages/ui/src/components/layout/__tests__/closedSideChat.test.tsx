@@ -138,6 +138,16 @@ test('a closed side chat keeps its transcript but nothing that takes keys, focus
   expect(text('side')).toBe('half a thought');
 }), 60_000);
 
+test('the sidebar is told which session the side chat shows, only while it shows', () => withSideChat(async ({ toggle, close, settle }) => {
+  const { useRightSlotStore } = await import('../rightSlot');
+  expect(useRightSlotStore.getState().sideSessionId).toBe(SIDE);
+  await act(async () => close());
+  await settle();
+  expect(useRightSlotStore.getState().sideSessionId).toBeNull();
+  await toggle();
+  expect(useRightSlotStore.getState().sideSessionId).toBe(SIDE);
+}), 60_000);
+
 test('a side chat draft moves to the main chat and back when its session is opened there', () => withSideChat(async ({ side, text, type, toggle, close, settle }) => {
   const { useSessionUIStore } = await import('@/sync/session-ui-store');
   // A busy main column shows the new session up to 300 ms after the switch.

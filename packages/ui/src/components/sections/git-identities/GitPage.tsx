@@ -284,7 +284,7 @@ const IdentityRow: React.FC<IdentityRowProps> = ({
               'group flex cursor-pointer items-center justify-between gap-3',
               isMobile
                 ? 'min-h-11 rounded-md px-0 py-1.5 active:bg-interactive-hover'
-                : 'px-4 py-2.5 transition-colors hover:bg-[var(--interactive-hover)]/30',
+                : 'px-4 py-2.5 hover:bg-[var(--interactive-hover)]/30',
               !isMobile && hasBorder && 'border-b border-[var(--surface-subtle)]',
             )}
             onClick={onEdit}
@@ -328,7 +328,7 @@ const IdentityRow: React.FC<IdentityRowProps> = ({
           <Button
             size="icon"
             variant="ghost"
-            className={cn('shrink-0 opacity-100 transition-opacity pointer-fine:hidden', isMobile ? 'size-9' : 'h-6 w-6 md:opacity-0 md:group-hover:opacity-100')}
+            className={cn('shrink-0 opacity-100 pointer-fine:hidden', isMobile ? 'size-9' : 'h-6 w-6 md:opacity-0 md:group-hover:opacity-100')}
             onClick={(e) => e.stopPropagation()}
           >
             <Icon name="more" className={isMobile ? 'size-4' : 'h-3.5 w-3.5'} />

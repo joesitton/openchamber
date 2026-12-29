@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n';
 import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import {
+  activeFocusSections,
   attentionFocusSection,
   createSidebarSectionId,
   EMPTY_SIDEBAR_SECTION_FILTER,
@@ -15,6 +16,7 @@ import {
   type CustomSidebarSection,
   type SidebarPinList,
   type SidebarSectionEntry,
+  type SwitcherFilter,
 } from '@/lib/sidebarSections';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { nextSidebarPageOrder } from '../pages/sidebarPageOrder';
@@ -30,7 +32,7 @@ type SidebarSectionsUiState = {
   draftMatchCount: number | null;
   pinListRequest: PinListRequest | null;
   pinToRequest: PinToRequest | null;
-  focus: { filter: 'attention' } | null;
+  focus: { filter: SidebarFocusFilter } | null;
 };
 
 export const useSidebarSectionsUiStore = create<SidebarSectionsUiState>(() => ({
@@ -44,12 +46,24 @@ export const useSidebarSectionsUiStore = create<SidebarSectionsUiState>(() => ({
   focus: null,
 }));
 
+export type SidebarFocusFilter = 'attention' | SwitcherFilter;
+
 export const useSidebarSectionsView = () => {
   const { t } = useI18n();
   const { draft, draftIsNew, focus } = useSidebarSectionsUiStore(useShallow((state) => ({ draft: state.draft, draftIsNew: state.draftIsNew, focus: state.focus })));
   const focusPending = useGlobalSessionsStore((state): 'loading' | 'failed' | undefined => (state.hasLoaded ? undefined : state.status === 'error' ? 'failed' : 'loading'));
-  const focusSection = React.useMemo(() => (focus ? attentionFocusSection(t('sessions.sidebar.sections.template.waiting')) : null), [focus, t]);
-  return { draft, draftIsNew, focus: focusSection, focusPending };
+  const focusSections = React.useMemo((): readonly CustomSidebarSection[] | null => {
+    if (focus?.filter === 'attention') return [attentionFocusSection(t('sessions.sidebar.sections.template.waiting'))];
+    if (focus?.filter === 'active') return activeFocusSections({ needs: t('sessions.sidebar.switcher.needsYou'), running: t('sessions.sidebar.sections.template.running'), recent: t('sessions.sidebar.sections.template.recent') });
+    return null;
+  }, [focus, t]);
+  return { draft, draftIsNew, focus: focusSections, focusPending };
+};
+
+export const useSwitcherFilter = (): SwitcherFilter | null => {
+  const filter = useSidebarSectionsUiStore((state) => state.focus?.filter ?? null);
+  const showsPinned = useSessionDisplayStore((state) => state.showPinnedSection);
+  return filter === 'active' || (filter === 'pinned' && showsPinned) ? filter : null;
 };
 
 export const openSectionsManager = (): void => useSidebarSectionsUiStore.setState({ managerOpen: true });
@@ -58,7 +72,7 @@ export const openSidebarPagesList = (): void => useSidebarSectionsUiStore.setSta
 export const closeSidebarPagesList = (): void => useSidebarSectionsUiStore.setState({ pagesListOpen: false });
 export const editSection = (section: CustomSidebarSection, isNew: boolean): void => useSidebarSectionsUiStore.setState({ managerOpen: true, pagesListOpen: false, draft: section, draftIsNew: isNew });
 export const updateSectionDraft = (draft: CustomSidebarSection): void => useSidebarSectionsUiStore.setState({ draft });
-export const focusSidebarSection = (filter: 'attention'): void => useSidebarSectionsUiStore.setState({ focus: { filter } });
+export const focusSidebarSection = (filter: SidebarFocusFilter): void => useSidebarSectionsUiStore.setState({ focus: { filter } });
 export const clearSidebarFocus = (): void => {
   if (useSidebarSectionsUiStore.getState().focus) useSidebarSectionsUiStore.setState({ focus: null });
 };
@@ -102,6 +116,28 @@ export const setSidebarPageHidden = (id: string, hidden: boolean): void => {
   const next = hidden ? [...store.hiddenPages, id] : store.hiddenPages.filter((entry) => entry !== id);
   store.setHiddenPages(next);
   void updateDesktopSettings({ sidebarHiddenPages: useSessionDisplayStore.getState().hiddenPages });
+};
+
+export const setSwitcherPageShown = (id: string, shown: boolean, pageIds: readonly string[]): void => {
+  if (!useSessionDisplayStore.getState().hiddenSections.includes('pages')) {
+    setSidebarPageHidden(id, !shown);
+    return;
+  }
+  if (!shown) return;
+  const store = useSessionDisplayStore.getState();
+  store.setHiddenPages([...new Set([...store.hiddenPages, ...pageIds])].filter((entry) => entry !== id));
+  void updateDesktopSettings({ sidebarHiddenPages: useSessionDisplayStore.getState().hiddenPages });
+  setSidebarSectionHidden('pages', false);
+};
+
+export const setChatsShown = (shown: boolean): void => {
+  useSessionDisplayStore.getState().setShowChatsSection(shown);
+  void updateDesktopSettings({ sidebarShowChatsSection: shown });
+};
+
+export const setPinnedShown = (shown: boolean): void => {
+  useSessionDisplayStore.getState().setShowPinnedSection(shown);
+  void updateDesktopSettings({ sidebarShowPinnedSection: shown });
 };
 
 export const canAddSidebarSection = (sections: readonly SidebarSectionEntry[]): boolean => (

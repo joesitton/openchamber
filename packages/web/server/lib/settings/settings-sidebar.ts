@@ -8,6 +8,7 @@ import type { SanitizedSettings, SettingsDocument } from './settings-helpers.js'
 const SIDEBAR_BUILTIN_SECTION_IDS = ['pages', 'chats', 'pinned', 'work', 'projects'];
 const SIDEBAR_SECTIONS_STORED_MAX = 24 + SIDEBAR_BUILTIN_SECTION_IDS.length;
 const sidebarSectionNameSchema = z.string().trim().min(1).transform((value) => value.slice(0, 60));
+const sidebarProjectSwitcherSchema = z.enum(['row', 'strip', 'off']);
 const sidebarPageIds = sidebarStringList(z.string().trim().min(1).max(128));
 const sidebarSectionSchema = z.union([
   z.object({ kind: z.literal('builtin'), id: z.enum(SIDEBAR_BUILTIN_SECTION_IDS) }),
@@ -77,5 +78,11 @@ export const sanitizeSidebarSettings = (candidate: SettingsDocument, result: San
   for (const key of ['sidebarPageOrder', 'sidebarHiddenPages'] as const) {
     if (Array.isArray(candidate[key])) result[key] = sidebarPageIds.parse(candidate[key]);
   }
+  for (const key of ['sidebarSessionBatchSize', 'sidebarProjectSessionBatchSize'] as const) {
+    const size = z.number().safeParse(candidate[key]);
+    if (size.success) result[key] = Math.max(3, Math.min(50, Math.round(size.data)));
+  }
+  const switcher = sidebarProjectSwitcherSchema.safeParse(candidate.sidebarProjectSwitcher);
+  if (switcher.success) result.sidebarProjectSwitcher = switcher.data;
   if (isBoolean(candidate.sidebarEdgePeekEnabled)) result.sidebarEdgePeekEnabled = candidate.sidebarEdgePeekEnabled;
 };

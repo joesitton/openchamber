@@ -15,7 +15,7 @@ export const SettingsSidebarItem: React.FC<SettingsSidebarItemProps> = ({
   icon,
 }) => {
   const rowClassName = cn(
-    'group relative flex items-center rounded-md px-1.5 py-0.5 transition-colors duration-150',
+    'group oc-row-reach-0.5 flex items-center rounded-md px-1.5 py-0.5',
     selected
       ? 'oc-selected'
       : 'hover:bg-interactive-hover'

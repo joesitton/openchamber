@@ -504,8 +504,14 @@ host switcher, a mobile instance switch). Four rules hold that:
   has a directory, and it is recorded.
 
 `useSessionTabsStore` keeps the header's working sets of session tabs on the
-device. With "Separate tabs for each project, worktree and space" off there is
-one set, `global`. With it on each project root, worktree, isolated space and
+device. With `sessionTabsPerWorkspace` off there is one set, `global`. With it
+on and the project switcher in use the set is still `global`, and the strip
+shows the part of it the sidebar's choice covers (`lib/sessionTabView.ts`): the
+picked project's tabs with its worktrees and spaces, chat tabs under Chats, all
+of them under All, and always the open session's. The Active and Pinned filters
+do not change the tabs. Shortcuts,
+closing a tab and Close other tabs act on the shown tabs only. With the
+switcher off (`projectSwitcher`) each project root, worktree, isolated space and
 the chats get their own, keyed by instance and folder
 (`lib/sessionTabScope.ts`), so switching servers never mixes their tabs and
 another browser keeps its own sets (tabs are what one window looks at;
@@ -529,7 +535,20 @@ when the destination was never shown. Before the global session list has
 loaded, a destination never shown stays unseen, as in the strip, and its first
 visit seeds it with the moved session among the rest. Without it the folder the session left
 kept showing its tab, because the strip renders any tab whose session exists.
-The global set is left alone, since it is the other setting's. Version 1 moved the version-0 single
+The global set is left alone, since it is the other setting's.
+`closed` remembers the last 50 tabs the user closed, with the set and place each
+had, newest first. Close other tabs adds its tabs in bar order, so reopening them
+one by one restores that order. Only tabs of the shown set can be reopened. A
+session that is gone, moved out of that set's folder or opened again in it is
+forgotten; a preview
+tab replaced by the next one was not closed and is not remembered.
+A session an agent starts joins its starter's set pinned (`addStartedTab`),
+after the starter's tab and those it started before, with the ones they started
+in turn, or at the end when the starter has no tab. A starter missing from the
+loaded list, such as a subagent, is placed by the folder the event names. A set never shown is seeded first, and stays unseen before
+the session list has loaded. Who started which tab (`startedBy`) is kept in
+memory only, so after a reload the next one goes right beside the starter.
+Version 1 moved the version-0 single
 set into the global scope. How the strip itself looks and behaves is in
 `components/layout/DOCUMENTATION.md`.
 
@@ -619,15 +638,17 @@ server and offers only OpenCode's global warming.
 Work Status panel showed (`packages/web/server/lib/session-todos/DOCUMENTATION.md`).
 An entry is `loading` until the first answer, `off` while OpenCode's
 `todowrite` tool is off in its directory, else `ready`. One read per session at
-a time; a demand during it earns one read after it. A failed read keeps what is
-shown. `sync/session-todos-sync.ts` applies each broadcast list and reads a
+a time; a demand during it earns one read after it, in the directory that demand
+named. A session can open under a guessed directory, so a corrected one reads
+the list again. A failed read keeps what is shown. `sync/session-todos-sync.ts` applies each broadcast list and reads a
 session again when the server announces it with `todos: null` (a revert; its
 location is already running). The sessions of a directory announced with
 `sessionId: null` (its config changed; with no directory as well, OpenCode's
 stream had a gap) and every entry when the control stream reconnects are read
 again only while their Tasks are on screen (`showSessionTodos`): a Work Status
 panel or the mobile Status pane is visible with Tasks enabled in its section
-layout, or the Panel sections dialog is open (so a hidden Tasks section can still
+layout, the header button counts the open session's steps while that panel is
+closed, or the Panel sections dialog is open (so a hidden Tasks section can still
 be discovered and re-enabled). `useLoadSessionTodos` holds that demand and releases it, cancelling a
 pending retry, when the panel closes or Tasks is hidden. Such a re-read that
 arrives during a read queues its follow-up only while the Tasks are still
@@ -1208,6 +1229,8 @@ Surfaces with `recheckOnOpen` force discovery for both the project root and the 
 With nothing selected, the resolution flow used to auto-select the first discovered repository. For a folder that is not a repository but contains tool installs, discovery's first entry is a dot-directory (`~/.oh-my-zsh`, `~/.cache/...`), so opening a home directory attached the git surfaces to an unrelated repository the user never chose (#5357). Auto-select now takes the first candidate whose path carries no dot-segment, and picks nothing when every candidate is hidden: a repository under a dot-directory is tooling that happens to contain a `.git`, never the repository the user opened the folder for. Discovery and the picker are unchanged — hidden repositories are still listed and can be selected by hand — so the only thing given up is a guess. A wrapper folder with one visible checkout keeps opening straight into it. The rejected alternative was a global or per-project switch to disable nested discovery: it answers the same complaint with a setting every user would have to understand, while the picker already offers the choice this one would. The home directory itself is never searched (`discoversNestedRepos`): a project there exists to hold chats outside any project, the repositories under `~` are installs and unrelated checkouts, and the walk is slow, so its git surfaces show the plain not-a-repository state.
 
 Diff prefetch admits at most two outstanding transport requests per runtime and directory across overlapping batches. Its 15-second deadline stops waiting for a result; it does not cancel server work. A timed-out request retains its path and concurrency slot until the transport settles, including across cache resets, so later batches cannot repeat it or exceed the limit. Saturated prefetch skips further work instead of queueing retries. Late timed-out results never enter the cache, and successful or rejected transport completion releases capacity. Duplicate or saturated demand does not invalidate a batch already running. The Git view schedules prefetch only while active; explicit file opens remain independent of background prefetch capacity.
+
+`useGitRemotesStore.ts` remembers the last list of remotes that was read, per runtime and directory, for as long as the app runs. A failed read keeps the list and marks it `failed`; `list: null` means the remotes are unknown, so only an empty list without `failed` means the repository has no remotes. Reading again after a failure turns an empty list back into `null`. Keys carry the runtime, so an answer that arrives after a server switch stays with the server that was asked and the store needs no reset. A newer read or `dropRemovedRemote()` outdates the reads still out, which may list a remote that is gone. `views/git/useRepositoryRemotes.ts` is its reader: it reads the list when a Git panel becomes active, after a fetch, pull, sync, publish or remote removal, and when the sync menu opens after a failure.
 
 `useGitIdentitiesStore.ts` owns the active runtime's author profile inventory, global author summary, default author, and temporary selection. Runtime endpoint reset clears all of them synchronously. Every load and mutation captures the runtime key and store generation before awaiting; profile mutations also carry per-profile generations, so a completion from another runtime or an older same-ID edit cannot publish. Profile responses pass the shared strict public DTO parser and cannot contain legacy authentication fields. In VS Code the webview adapter keeps profiles in webview memory for the lifetime of the view; neither the store nor the extension host persists them.
 

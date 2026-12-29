@@ -78,7 +78,7 @@ export const PullRequestListPanel: React.FC<{
                   } : undefined}
                   aria-current={isSelected ? 'true' : undefined}
                   className={cn(
-                    'oc-control-focus flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2.5 py-2 text-start outline-none transition-colors',
+                    'oc-control-focus oc-row-reach-0.5 flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2.5 py-2 text-start outline-none',
                     isSelected
                       ? 'bg-[var(--interactive-selection)]/45 text-foreground'
                       : 'text-foreground/85 hover:bg-[var(--interactive-hover)]/60 hover:text-foreground',

@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -62,6 +63,7 @@ import { enterpriseAgentPolicyI18n } from './enterprise-agent-policy.i18n';
 import { openchamberToolsLayoutI18n } from './openchamber-tools-layout.i18n';
 import { openchamberToolOutputI18n } from './openchamber-tool-output.i18n';
 import { opencodeToolOutputI18n } from './opencode-tool-output.i18n';
+import { agentBuddiesI18n } from './agent-buddies.i18n';
 import { agentStatusI18n } from './agent-status.i18n';
 import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
@@ -97,6 +99,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -288,6 +291,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.pl,
   ...webSearchI18n.pl,
   ...sessionWarmingI18n.pl,
+  ...contextCompositionI18n.pl,
   ...sessionCostI18n.pl,
   ...connectionHeartbeatI18n.pl,
   ...scheduledTaskProjectsI18n.pl,
@@ -311,6 +315,7 @@ export const dict: Record<I18nKey, string> = {
   ...openchamberToolsLayoutI18n.pl,
   ...openchamberToolOutputI18n.pl,
   ...opencodeToolOutputI18n.pl,
+  ...agentBuddiesI18n.pl,
   ...agentStatusI18n.pl,
   ...androidWidgetsI18n.pl,
   ...snippetsI18n.pl,
@@ -344,6 +349,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['pl'],
   ...gitRepositoriesI18n['pl'],
   ...contextWindowI18n['pl'],
+  ...chatViewPillI18n['pl'],
   ...usageHistoryI18n['pl'],
   ...markdownOutlineI18n['pl'],
   ...markdownGithubI18n['pl'],
@@ -624,6 +630,17 @@ export const dict: Record<I18nKey, string> = {
   'header.sourceControl.connectedWithLogin': '{provider}: {login}',
   'header.sessionTabs.closeTab': 'Zamknij kartę',
   'header.sessionTabs.closeOtherTabs': 'Zamknij pozostałe karty',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'Otwórz ponownie zamkniętą kartę',
+  'header.sessionTabs.all': 'Wszystkie karty',
+  'header.sessionTabs.search': 'Szukaj kart',
+  'header.sessionTabs.noMatch': 'Brak pasujących kart',
+  'header.sessionTabs.hiddenWaiting': 'Czeka na odpowiedź: {titles}',
+  'header.sessionTabs.group.waiting': 'Czeka na odpowiedź',
+  'header.sessionTabs.group.unread': 'Zakończone, nieprzeczytane',
+  'header.sessionTabs.group.working': 'W toku',
+  'header.sessionTabs.group.quiet': 'Bez aktywności',
+  'header.sessionTabs.group.closed': 'Ostatnio zamknięte',
+  'header.sessionTabs.peek.loadFailed': 'Nie udało się wczytać ostatnich wiadomości.',
   'sessions.switcher.empty': 'Brak ostatnich sesji',
   'sessions.switcher.draftTitle': 'Nowa sesja',
   'sessions.sidebar.updateCheck.errorTitle': 'Nie udało się sprawdzić aktualizacji',
@@ -1281,12 +1298,8 @@ export const dict: Record<I18nKey, string> = {
   'jsonTreeView.actions.collapseAll': 'Zwiń wszystko',
   'numberInput.actions.decreaseAria': 'Zmniejsz wartość',
   'numberInput.actions.increaseAria': 'Zwiększ wartość',
-  'goToLineDialog.field.linePlaceholder': 'Linia',
   'goToLineDialog.field.linePlaceholderShort': 'Linia',
   'goToLineDialog.actions.go': 'Przejdź',
-  'goToLineDialog.helper.editorUnavailable': 'Edytor niedostępny.',
-  'goToLineDialog.helper.currentLineRange': 'Obecna linia: {current}. Wpisz numer linii między 1 a {max} aby nawigować.',
-  'goToLineDialog.helper.goToLine': 'Przejdź do linii {line}',
   'dialog.common.actions.close': 'Zamknij',
   'session.newWorktree.trust.run': 'Uruchom',
   'session.newWorktree.trust.skip': 'Pomiń',
@@ -1625,6 +1638,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': 'zatrzymane',
   'chat.toolPart.background.stoppedNotice': 'Zatrzymane przez ciebie. Agent wie, że to twoje zatrzymanie, a nie błąd.',
   'chat.toolPart.lspErrors': 'Błędy LSP',
+  'chat.toolPart.showAllLines': 'Pokaż wszystkie wiersze: {count}',
   'chat.toolPart.moreErrors': '+{count} kolejnych błędów',
   'chat.toolPart.moreRows': '+{count} kolejnych wierszy',
   'chat.toolPart.noOutputProduced': 'Brak wygenerowanego wyniku',
@@ -1952,14 +1966,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.actions.copied': 'Skopiowano',
   'contextSidebar.actions.copy': 'Kopiuj',
   'contextSidebar.actions.copyJson': 'Kopiuj JSON',
-  'contextSidebar.breakdown.assistant': 'Asystent',
-  'contextSidebar.breakdown.other': 'System i narzędzia',
-  'contextSidebar.breakdown.toolCalls': 'Wywołania narzędzi',
-  'contextSidebar.breakdown.user': 'Użytkownik',
   'contextSidebar.context.percentUsed': 'Wykorzystano {percent}%',
   'contextSidebar.empty.openSession': 'Otwórz sesję, aby sprawdzić kontekst.',
   'contextSidebar.section.context': 'Kontekst',
-  'contextSidebar.section.lastAssistantMessage': 'Ostatnia wiadomość asystenta',
   'contextSidebar.section.sessionTotals': 'Sumy sesji',
   'contextSidebar.section.rawMessages': 'Surowe wiadomości',
   'contextSidebar.session.untitled': 'Nienazwana sesja',
@@ -3341,6 +3350,9 @@ export const dict: Record<I18nKey, string> = {
   'gitView.sync.commitOrStashTooltip': 'Zacommituj lub schowaj zmiany przed synchronizacją.',
   'gitView.sync.moreActionsAria': 'Więcej akcji synchronizacji',
   'gitView.sync.noRemoteTooltip': 'Brak skonfigurowanego zdalnego repozytorium.',
+  'gitView.sync.remotesLoading': 'Wczytywanie zdalnych repozytoriów…',
+  'gitView.sync.remotesFailed': 'Nie udało się odczytać zdalnych repozytoriów',
+  'gitView.sync.upstreamNotConfigured': 'Upstream tej gałęzi nie znajduje się w żadnym skonfigurowanym zdalnym repozytorium',
   'gitView.sync.sync': 'Synchronizuj',
   'gitView.sync.syncChanges': 'Synchronizuj zmiany',
   'gitView.sync.syncChangesTooltip': 'Pobierz i wypchnij najnowsze zmiany.',

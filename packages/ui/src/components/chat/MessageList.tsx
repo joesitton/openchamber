@@ -1,7 +1,6 @@
 import React from 'react';
 
 import { useUIStore } from '@/stores/useUIStore';
-import { FadeInDisabledProvider } from './message/FadeInOnReveal';
 import { streamPerfCount, streamPerfMark } from '@/stores/utils/streamDebug';
 import type { StreamPhase } from './message/types';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
@@ -14,11 +13,11 @@ import { useTurnExpansion } from './timeline/useTurnExpansion';
 import { useDisplayMessages } from './timeline/useDisplayMessages';
 import { useTimelineRows } from './timeline/useTimelineRows';
 import { useApprovalFooter } from './timeline/useApprovalFooter';
-import { useUserSendAnimation } from './timeline/useUserSendAnimation';
 import { useTimelineRowIndexes } from './timeline/useTimelineRowIndexes';
 import { useFoldMotion } from '@/hooks/useFoldMotion';
 import { useScrollHoverPause } from '@/hooks/useScrollHoverPause';
 import { useUnattendedTitles } from '@/hooks/useUnattendedTitles';
+import { useWideEnoughForEdits } from '@/hooks/useWideEnoughForEdits';
 import { findUnreadReplyRow } from './lib/turns/unreadReply';
 import { toggleFromShown } from './lib/turns/stepExpansion';
 import { useMessageListHandle } from './timeline/useMessageListHandle';
@@ -113,6 +112,7 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
         directory,
         retryOverlay,
     );
+    const [measureWidth, wideEnoughForEdits] = useWideEnoughForEdits();
     const { allEntries, trailingStreamingEntry, rows, stickyRowIndices, unreadSince, expandedTurns } = useTimelineRows(sessionKey, displayMessages, {
         showTurnChangedFiles,
         showReasoningTraces,
@@ -120,13 +120,13 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
         sessionIsWorking,
         directory,
         turnExpansion,
+        wideEnoughForEdits,
     });
     const footerWithApprovals = useApprovalFooter(sessionKey, directory, baseDisplayMessages, trailingStreamingEntry, listFooter);
 
     const [liveTail] = React.useState(createLiveTailStore);
     const listRef = React.useRef<TimelineListHandle | null>(null);
     const motionRef = React.useRef<((intent: RowsMotionIntent) => void) | null>(null);
-    const { shouldAnimateUserMessage, onUserAnimationConsumed } = useUserSendAnimation(sessionKey, messages);
 
     const indexes = useTimelineRowIndexes(rows, allEntries);
     const expandedTurnsRef = React.useRef(expandedTurns);
@@ -147,8 +147,6 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
         scrollToBottom: stableScrollToBottom,
         turnExpansion: expandedTurns,
         onToggleTurnActivity: toggleWithMotion,
-        shouldAnimateUserMessage,
-        onUserAnimationConsumed,
         reviewTransferDirection,
         streamingTailKey: trailingStreamingEntry?.key ?? null,
         liveTail,
@@ -159,10 +157,8 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
         activeStreamingMessageId,
         activeStreamingPhase,
         liveTail,
-        onUserAnimationConsumed,
         reviewTransferDirection,
         sessionIsWorking,
-        shouldAnimateUserMessage,
         stableScrollToBottom,
         toggleWithMotion,
         trailingStreamingEntry?.key,
@@ -200,12 +196,12 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
     });
 
     return (
-        <FadeInDisabledProvider disabled>
+        <>
             <RowsSnapshot rows={rows} onBeforeChange={captureSelfClosing} />
             <LiveTailSource entry={trailingStreamingEntry} directory={directory}
                 showTurnChangedFiles={showTurnChangedFiles} store={liveTail} />
             <div ref={transcript.setScroller} {...scrollContainerProps} data-transcript="">
-                <div className="oc-transcript-content">
+                <div ref={measureWidth} className="oc-transcript-content">
                     <div ref={transcript.setHeader}>{listHeader}</div>
                     <div ref={transcript.setList} />
                     <div ref={transcript.setFooter} data-list-row="footer">{footerWithApprovals}</div>
@@ -216,7 +212,7 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
                 <DelegatedTooltip containerRef={tooltipRoot} />
                 <TranscriptSelectionMenu scroller={transcript.scroller} sessionKey={sessionKey} />
             </div>
-        </FadeInDisabledProvider>
+        </>
     );
 });
 

@@ -18,5 +18,6 @@ export const readChildLinks = async (): Promise<Map<string, ChildLink> | null> =
     directory: entry.directory,
     archived: entry.archived,
     linked: LINKED_KINDS.has(entry.kind ?? ""),
+    worker: entry.kind === "operator-child",
   }]))
 }

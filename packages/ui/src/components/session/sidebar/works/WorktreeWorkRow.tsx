@@ -26,11 +26,11 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { LeadAvatarIcon } from '@/components/session/LeadAvatarIcon';
 import { LeadAppearanceMenuItem } from '../sessions/HandToLeadMenu';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { DeferredTooltip } from '@/components/ui/row-tooltip';
 import { FileTreeChevron } from '@/components/views/files/FileTreeRowParts';
 import { handleSessionRenameKeyDown } from '@/components/session/sessionRenameKeyboard';
-import { useOpenTrackerItem } from '@/components/sourceBoard/openTrackerItem';
+import { SessionRowPrBadge } from '../sessions/SessionRowPrBadge';
 import { useShiftKeyHeld } from '@/hooks/useShiftKeyHeld';
 import { useI18n } from '@/lib/i18n';
 import { SessionReadShortcut } from '@/components/session/SessionReadMenuItem';
@@ -41,9 +41,12 @@ import { useSessionFoldersStore } from '@/stores/useSessionFoldersStore';
 import { DirectoryActionIndicator } from '../sessions/DirectoryActionIndicator';
 import { CollapsedActivityIndicator } from '../sessions/collapsedActivityIndicator';
 import { SessionActivityDuration } from '@/components/session/SessionActivityDuration';
-import { SIDEBAR_REF_TOOLTIP_CLOSE_DELAY_MS, SidebarRefLinks } from '../sessions/SidebarRefLinks';
+import { sessionTimerRoom } from '@/components/session/sessionActivityDurationFormat';
+import { ROW_ACTIONS_INSET_CLASS } from '../sessions/sessionRowLayout';
 import { RowMarkTooltip } from '../sessions/RowMarkTooltip';
-import { GuestRowMarkLines, GuestRowMarks } from '../sessions/GuestRowMarks';
+import { useLeadingProject, useRowIndent } from '../sessions/rowProjectMark';
+import { SessionTreeChevron, TitleWithToggle } from '../sessions/SessionRowChevrons';
+import { GuestRowMarks } from '../sessions/GuestRowMarks';
 import { useWorkRowGuestMarks } from '../sessions/useRowGuestMarks';
 import type { RowGuestMark } from '@/lib/guests/marks';
 import { openGuestSurface } from '@/lib/guests/open-surface';
@@ -53,15 +56,16 @@ import { pluginModeFromId } from '@/lib/surfaces/modes';
 import { isRowBoxClick } from '../sessions/rowBoxClick';
 import { TimelineProjectIcon, TimelineProjectName } from '../sessions/SessionTimelineRowBody';
 import { useZoneProjectNames } from '../sessions/useZoneProjectNames';
-import { sessionDetailedRowPaddingLeft, sessionTreeRowPaddingLeft } from '../sessions/sessionTreeGeometry';
+import { sessionTreeRowPaddingLeft } from '../sessions/sessionTreeGeometry';
+import type { Session } from '@/lib/opencode/model';
 import type { SessionGroup } from '../types';
 import { normalizePath } from '../utils';
 import { useWorktreeWork } from './useWorktreeWork';
 import { requestNewFolder } from '../folders/newFolderRequest';
 import { worktreeFolderMemberId } from './sidebarWorks';
 import { SpaceMenuItems } from '@/components/session/spaces/SpaceActions';
-import { SpaceStatusLines, SpaceStatusMark } from '@/components/session/spaces/SpaceStatus';
-import { MachineStatusLines, MachineStatusMark } from './MachineStatus';
+import { SpaceStatusMark } from '@/components/session/spaces/SpaceStatus';
+import { MachineStatusMark } from './MachineStatus';
 import { UnderMachineContext } from './underMachine';
 import { MenuAvailability } from '@/components/ui/menu-availability';
 
@@ -101,6 +105,7 @@ type Props = {
   inPinnedZone: boolean;
   collapsed: boolean;
   empty: boolean;
+  soleSession?: Session;
   alwaysShowActions: boolean;
   mobileVariant: boolean;
   onToggle: (groupKey: string) => void;
@@ -118,18 +123,19 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     inPinnedZone,
     collapsed,
     empty,
+    soleSession,
     alwaysShowActions,
     mobileVariant,
     onToggle,
     setSessionSwitcherOpen,
   } = props;
   const { t } = useI18n();
-  const openTrackerItem = useOpenTrackerItem();
   const shiftHeld = useShiftKeyHeld();
   const work = useWorktreeWork({
     group,
     projectId,
     collapsed,
+    soleSession,
     onNavigate: () => {
       if (mobileVariant) setSessionSwitcherOpen(false);
     },
@@ -140,7 +146,10 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     runningSessionId, durationSessionId,
   } = work;
   const projectNamed = useZoneProjectNames();
-  const namesProject = mixed && projectNamed && project !== null && project !== undefined;
+  const leadingProject = useLeadingProject({ applies: mixed && depth === 0, detailed, projectId: project?.id ?? projectId, label: projectLabel });
+  const { togglesAfterTitle, detailedPaddingInlineStart } = useRowIndent(depth);
+  const linesProject = mixed && !leadingProject;
+  const namesProject = linesProject && projectNamed && project !== null && project !== undefined;
   const lineName = namesProject && secondName === title ? null : secondName;
   const guestMarks = useWorkRowGuestMarks({ space: Boolean(space) || Boolean(group.machine), projectId: project?.id ?? projectId ?? null, projectPath: project?.path ?? null, directory, branch });
   const openGuestMark = (mark: RowGuestMark): void => {
@@ -230,8 +239,8 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
   ) : (
     <Icon
       name="worktree"
-      className={cn(className, 'flex-shrink-0', refs.prColor ? 'oc-ref-tint' : 'text-muted-foreground')}
-      style={refs.prColor ? refTintStyle(refs.prColor) : undefined}
+      className={cn(className, 'flex-shrink-0', refs.prColor && !detailed ? 'oc-ref-tint' : 'text-muted-foreground')}
+      style={refs.prColor && !detailed ? refTintStyle(refs.prColor) : undefined}
       aria-hidden={false}
       role="img"
       aria-label={t('sessions.sidebar.work.worktreeMark')}
@@ -242,7 +251,12 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     : null;
   const markBox = (key: string, mark: React.ReactNode) => mark ? <span key={key} className="inline-flex size-3.5 flex-shrink-0 items-center justify-center">{mark}</span> : null;
   const [slotMark = null, ...marksAfterSlot] = [markBox('lead', leadFace), markBox('machine', machineMark('size-3')), markBox('work', workMark('size-3'))].filter((mark) => mark !== null);
-  const chevron = expandable ? (
+  const togglesInFront = expandable && !togglesAfterTitle;
+  const treeChevron = expandable
+    ? <SessionTreeChevron expanded={expanded} onToggle={() => onToggle(groupKey)} label={expanded ? t('sessions.sidebar.group.collapseAria', { label }) : t('sessions.sidebar.group.expandAria', { label })} />
+    : null;
+  const titleToggle = togglesAfterTitle ? treeChevron : null;
+  const chevron = togglesInFront ? (
     <span
       role="button"
       tabIndex={0}
@@ -266,10 +280,10 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
       <FileTreeChevron expanded={expanded} />
     </span>
   ) : null;
-  const leadIcon = mixed && project
+  const leadIcon = linesProject && project
     ? <TimelineProjectIcon project={project} label={namesProject ? null : projectLabel} />
     : workMark('h-3 w-3');
-  const lead = expandable ? (
+  const lead = togglesInFront ? (
     <span className="relative inline-flex size-3 flex-shrink-0 items-center justify-center">
       <span className={cn('inline-flex', alwaysShowActions ? 'opacity-0' : 'group-hover/work:opacity-0 group-has-[:focus-visible]/work:opacity-0')}>{leadIcon}</span>
       <span
@@ -298,41 +312,25 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
   ) : leadIcon;
   const slot = (
     <span className="relative inline-flex size-3.5 flex-shrink-0 items-center justify-center">
-      <span className={cn('inline-flex items-center justify-center', expandable && !alwaysShowActions && 'group-hover/work:opacity-0 group-has-[:focus-visible]/work:opacity-0')}>{slotMark}</span>
+      <span className={cn('inline-flex items-center justify-center', togglesInFront && !alwaysShowActions && 'group-hover/work:opacity-0 group-has-[:focus-visible]/work:opacity-0')}>{slotMark}</span>
       {chevron}
     </span>
   );
-  const refMark = refs.prSummary
-    ? space ? { icon: 'git-pull-request' as const, color: refs.prColor, label: refs.prLabel ?? refs.prReference, text: refs.prReference, url: refs.prSummary.url } : null
-    : refs.primaryIssue
-      ? { icon: refs.primaryIssue.icon, color: refs.primaryIssue.color, label: refs.issueItems.map((item) => item.text).join(', '), text: refs.primaryIssue.label, url: refs.primaryIssue.url }
-      : null;
-  const ref = refMark ? (
-    <RowMarkTooltip label={refMark.label}>
-      <button
-        type="button"
-        className="inline-flex flex-shrink-0 items-center gap-0.5 rounded typography-micro text-muted-foreground oc-control-focus outline-none disabled:cursor-default"
-        disabled={!refMark.url}
-        aria-label={refMark.label}
-        onPointerDown={(event) => event.stopPropagation()}
-        onKeyDown={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          if (refMark.url) openTrackerItem(refMark.url, project?.path ?? group.directory ?? null, event);
-        }}
-      >
-        <Icon name={refMark.icon} className={cn('h-3 w-3', refMark.color && 'oc-ref-tint')} style={refMark.color ? refTintStyle(refMark.color) : undefined} />
-        {detailed && refMark.text ? <span className="leading-none tabular-nums">{refMark.text}</span> : null}
-      </button>
-    </RowMarkTooltip>
+  const ref = refs.lines[0] && (space || detailed || !refs.prColor) ? (
+    <SessionRowPrBadge primaryRef={refs.lines[0]} refLines={refs.lines} isOneLineTimelineRow={!detailed} trackerDirectory={project?.path ?? group.directory ?? null} />
   ) : null;
-  const tooltipLinks = refs.prSummary ? refs.prLinks : refs.issueItems;
   const hasWorkAction = workAction;
   const showMenuButton = alwaysShowActions;
   const hoverButtons = (hasWorkAction ? 1 : 0) + (shiftArchive || canNewChat ? 1 : 0) + (showMenuButton ? 1 : 0);
   const actionsReserve = [undefined, '[--oc-actions-reserve:0.625rem]', '[--oc-actions-reserve:1.75rem]', '[--oc-actions-reserve:2.875rem]'][hoverButtons];
   const hideOnHover = alwaysShowActions || hoverButtons === 0 ? undefined : 'group-hover/work:opacity-0 group-has-[:focus-visible]/work:opacity-0';
   const maskOnHover = alwaysShowActions || hoverButtons === 0 ? undefined : 'group-hover/work:oc-actions-mask group-has-[:focus-visible]/work:oc-actions-mask';
+  const keepsTimer = Boolean(durationSessionId && runningSessionId) && !alwaysShowActions;
+  // SAFETY: a custom property the hover actions and the title's fade read.
+  const rowStyle = {
+    paddingInlineStart: leadingProject ? leadingProject.paddingInlineStart : detailed ? detailedPaddingInlineStart : sessionTreeRowPaddingLeft(depth),
+    ...(keepsTimer ? { '--oc-timer-room': sessionTimerRoom(t) } : null),
+  } as React.CSSProperties;
   const actionButtonClass = cn(
     'inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none',
     alwaysShowActions ? 'h-6 w-6' : 'h-4 w-4',
@@ -420,6 +418,11 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
       </> : null}
     </MenuAvailability>
   );
+  const titleToneClass = selected
+    ? 'font-medium text-interactive-selection-foreground'
+    : activityState === 'unread' || activityState === 'permission' || activityState === 'form'
+      ? 'font-semibold text-foreground'
+      : activityState === 'active' ? 'text-foreground' : 'oc-title-rest';
   const titleNode = renaming ? (
     <form
       className="flex min-w-0 flex-1 items-center gap-1"
@@ -458,46 +461,42 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     </form>
   ) : (<>
     {detailed ? leadFace : null}
-    <span
+    {titleToggle ? <TitleWithToggle title={label} titleClassName={titleToneClass} toggle={titleToggle} /> : <span
       dir="auto"
       className={cn(
         'oc-ui-start-align min-w-0 flex-1 truncate',
         'typography-ui-label',
         detailed && workLead && '[--oc-actions-inset:1rem]',
-        selected
-          ? 'font-medium text-interactive-selection-foreground'
-          : activityState === 'unread' || activityState === 'permission' || activityState === 'form'
-            ? 'font-semibold text-foreground'
-            : activityState === 'active' ? 'text-foreground' : 'oc-title-rest',
+        titleToneClass,
         maskOnHover,
       )}
     >
       {label}
-    </span>
+    </span>}
   </>);
 
   return (
     <ContextMenu disabled={renaming}>
     <ContextMenuTrigger render={<div className={cn(worktreeRemoving && 'opacity-60')} aria-busy={worktreeRemoving || undefined} />}>
       <div
-        style={{ paddingInlineStart: detailed ? sessionDetailedRowPaddingLeft(depth) : sessionTreeRowPaddingLeft(depth) }}
+        style={rowStyle}
         onClick={(event) => {
           if (isRowBoxClick(event)) openWork(event);
         }}
         className={cn(
-          'group/work relative my-0.5 flex cursor-pointer select-none rounded-md pe-2.5',
+          'group/work oc-row-reach-1 my-0.5 flex cursor-pointer select-none rounded-md pe-2.5',
           detailed ? 'py-1.5' : 'py-[5px]',
           detailed ? 'flex-col gap-px' : 'items-center gap-1.5',
           selected ? 'oc-selected' : 'hover:bg-interactive-hover/60',
+          work.showsSideSession && 'session-row-beside',
         )}
       >
+        {leadingProject?.mark}
         <div className={cn('flex w-full min-w-0 flex-1 items-center gap-1.5', detailed && 'h-5')}>
         {detailed ? null : <>
           {slot}
           {marksAfterSlot}
         </>}
-        <Tooltip>
-          <TooltipTrigger asChild closeDelay={SIDEBAR_REF_TOOLTIP_CLOSE_DELAY_MS}>
             <div
               role="button"
               tabIndex={0}
@@ -515,7 +514,8 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
               }}
             >
               {titleNode}
-              <span className={cn('ms-auto flex flex-shrink-0 items-center gap-1', renaming && 'hidden', alwaysShowActions ? (hasWorkAction ? 'pe-20' : 'pe-14') : hideOnHover)}>
+              <span className={cn('ms-auto flex flex-shrink-0 items-center gap-1', renaming && 'hidden', alwaysShowActions && (hasWorkAction ? 'pe-20' : 'pe-14'))}>
+                <span className={cn('flex flex-shrink-0 items-center gap-1 empty:hidden', hideOnHover)}>
                 {group.worktree?.worktreeStatus === 'missing' ? (
                   <span className="inline-flex items-center text-status-warning" title={t('sessions.sidebar.group.worktreeMissing')} aria-label={t('sessions.sidebar.group.worktreeMissing')}>
                     <Icon name="alert" className="h-3 w-3" />
@@ -528,46 +528,12 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
                 {detailed ? null : marks}
                 {group.directory ? <DirectoryActionIndicator directory={group.directory} /> : null}
                 {stateMark ? <span className="inline-flex">{stateMark}</span> : null}
+                </span>
                 {durationSessionId ? (
-                  <SessionActivityDuration sessionId={durationSessionId} running={Boolean(runningSessionId)} className="typography-micro" />
+                  <SessionActivityDuration sessionId={durationSessionId} running={Boolean(runningSessionId)} className={cn('typography-micro', !keepsTimer && hideOnHover)} />
                 ) : null}
               </span>
             </div>
-          </TooltipTrigger>
-          <TooltipContent side="right" sideOffset={8} className="max-w-xs text-start">
-            <div className="flex min-w-44 flex-col gap-1.5 text-start text-xs">
-              <span dir="auto" className="oc-ui-start-align min-w-0 truncate font-medium text-foreground">{title ?? label}</span>
-              {projectLabel ? (
-                <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-                  <Icon name="folder" className="h-3 w-3 flex-shrink-0" />
-                  <span className="min-w-0 truncate">{projectLabel}</span>
-                </div>
-              ) : null}
-              {branch && branch !== (title ?? label) ? (
-                <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-                  <Icon name="git-branch" className="h-3 w-3 flex-shrink-0" />
-                  <span className="min-w-0 truncate">{branch}</span>
-                </div>
-              ) : null}
-              {spaceName && spaceName !== (title ?? label) ? (
-                <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-                  <Icon name="instance" className="h-3 w-3 flex-shrink-0" />
-                  <span className="min-w-0 truncate">{spaceName}</span>
-                </div>
-              ) : null}
-              {machineLocation ? (
-                <div className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-                  <MachineIcon nodeId={machineLocation.nodeId} className="h-3 w-3 flex-shrink-0" />
-                  <span dir="auto" className="min-w-0 truncate">{machineLocation.name}</span>
-                </div>
-              ) : null}
-              {machineLocation ? <MachineStatusLines nodeId={machineLocation.nodeId} /> : null}
-              {tooltipLinks.length > 0 ? <SidebarRefLinks items={tooltipLinks} directory={project?.path ?? group.directory ?? null} /> : null}
-              {guestMarks.length > 0 ? <GuestRowMarkLines marks={guestMarks} /> : null}
-              {space ? <SpaceStatusLines spaceId={space.id} /> : null}
-            </div>
-          </TooltipContent>
-        </Tooltip>
         </div>
         {detailed ? (
           <div className="flex h-4 w-full min-w-0 items-center gap-1">
@@ -576,16 +542,21 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
             </RowMarkTooltip> : null}
             {lead}
             {namesProject ? <TimelineProjectName project={project} fallback={projectLabel} separated={false} /> : null}
-            {mixed && project && space ? workMark('h-3 w-3') : null}
-            {mixed && project && !space && lineName && lineName === branch ? workMark('h-3 w-3') : null}
+            {linesProject && project && space ? workMark('h-3 w-3') : null}
+            {linesProject && project && !space && lineName && lineName === branch ? workMark('h-3 w-3') : null}
             {lineName ? (
               <span dir="auto" className="min-w-0 truncate typography-micro text-muted-foreground">{lineName}</span>
             ) : null}
-            <span className="ms-auto flex flex-shrink-0 items-center gap-1">{ref}{marks}</span>
+            {ref ? <>
+              {lineName ? <span aria-hidden="true" className="flex-shrink-0 typography-micro text-muted-foreground/50">·</span> : null}
+              {ref}
+            </> : null}
+            <span className="ms-auto flex flex-shrink-0 items-center gap-1">{marks}</span>
           </div>
         ) : null}
         <div className={cn(
-          'absolute inset-e-1 z-10 flex items-center gap-0.5',
+          'absolute z-10 flex items-center gap-0.5',
+          ROW_ACTIONS_INSET_CLASS,
           detailed ? 'top-1.5 h-5' : 'top-1/2 -translate-y-1/2',
           renaming && 'hidden',
           alwaysShowActions ? 'opacity-100' : 'opacity-0 group-hover/work:opacity-100 group-has-[:focus-visible]/work:opacity-100 has-[[data-popup-open]]:opacity-100',

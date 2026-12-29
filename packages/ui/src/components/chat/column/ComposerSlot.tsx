@@ -15,6 +15,9 @@ import { useSessionUIStore } from '@/sync/session-ui-store';
 import { registerFloatingPanelClearanceReader } from '@/components/chat/composer/state/composerInsetReaders';
 import ScrollToBottomButton from '../components/ScrollToBottomButton';
 import { StatusRowContainer } from '../StatusRowContainer';
+import { AgentBuddies } from '../buddies/AgentBuddies';
+import type { KeptSpot } from '../buddies/throwable';
+import { NO_STAGES, type BuddyStages } from '../buddies/useBuddyTeam';
 import { ChatInput } from '../ChatInput';
 import { ConversationContext } from '@/components/dictation/ConversationContext';
 import { BackgroundConversation, VoiceDestination } from './BackgroundConversation';
@@ -41,7 +44,9 @@ const ComposerRiders: React.FC<{
     onResumeToLatest: () => void;
     userOwnsScroll: boolean;
     onStatusOverlayNode: (node: HTMLDivElement | null) => void;
-}> = ({ showScrollToBottom, sessionIsWorking, onResumeToLatest, userOwnsScroll, onStatusOverlayNode }) => (
+    buddyStages: React.RefObject<BuddyStages>;
+    buddySpot: KeptSpot;
+}> = ({ showScrollToBottom, sessionIsWorking, onResumeToLatest, userOwnsScroll, onStatusOverlayNode, buddyStages, buddySpot }) => (
     <div className="oc-composer-riders absolute bottom-full inset-x-0" data-composer-riders="true">
         <ScrollToBottomButton
             visible={showScrollToBottom}
@@ -51,7 +56,7 @@ const ComposerRiders: React.FC<{
         <div
             ref={registerFloatingPanelClearanceReader}
             className={cn(
-                'pointer-events-none absolute bottom-full inset-x-0 mb-2 transition-opacity duration-100',
+                'pointer-events-none absolute bottom-full inset-x-0 mb-[calc(0.5rem+var(--oc-buddy-row-height,0px))] transition-opacity duration-100',
                 userOwnsScroll && 'opacity-0',
             )}
             style={{ transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' }}
@@ -60,7 +65,7 @@ const ComposerRiders: React.FC<{
                 <div
                     ref={onStatusOverlayNode}
                     className={cn(
-                        '[&:not(:has(*))]:hidden',
+                        'ms-[var(--oc-own-buddies-width,0px)] [&:not(:has(*))]:hidden',
                         userOwnsScroll ? 'pointer-events-none' : 'pointer-events-auto',
                     )}
                 >
@@ -70,6 +75,7 @@ const ComposerRiders: React.FC<{
                 </div>
             </div>
         </div>
+        <AgentBuddies keptStages={buddyStages} keptSpot={buddySpot} />
     </div>
 );
 
@@ -178,6 +184,8 @@ export const ComposerSlot: React.FC<{
     scrollToBottomOnSend,
 }) => {
     const recordingSlot = React.useId();
+    const buddyStages = React.useRef<BuddyStages>(NO_STAGES);
+    const buddySpot = React.useRef(0);
     const { pinned } = useChatColumnActions();
     const paneClosing = React.useContext(ZoneClosingContext);
     const present = !pinned || active || paneClosing;
@@ -210,6 +218,8 @@ export const ComposerSlot: React.FC<{
                         onResumeToLatest={onResumeToLatest}
                         userOwnsScroll={userOwnsScroll}
                         onStatusOverlayNode={onStatusOverlayNode}
+                        buddyStages={buddyStages}
+                        buddySpot={buddySpot}
                     />
                 </PauseClock>
             )}

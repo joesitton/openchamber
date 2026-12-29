@@ -9,6 +9,10 @@ export const registerZoneHeaderHost = (slot: Element, host: Element): (() => voi
   };
 };
 
+export const isInZoneHeaderOf = (element: Element, target: Element): boolean => (
+  [...element.querySelectorAll(`[${ZONE_HEADER_SLOT_ATTRIBUTE}]`)].some((slot) => hostBySlot.get(slot)?.contains(target))
+);
+
 export const fillStuckZoneHeaders = (original: Element, copy: Element): void => {
   const selector = `[${ZONE_HEADER_SLOT_ATTRIBUTE}]`;
   const copies = copy.querySelectorAll(selector);

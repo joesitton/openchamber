@@ -77,7 +77,7 @@ const UsageProviderFold: React.FC<React.PropsWithChildren<{
         ariaLabel={foldable ? undefined : ariaLabel}
         expanded={foldable ? expanded : undefined}
         controlsId={foldable ? bodyId : undefined}
-        value={foldable && (expanded || !glance) ? <Icon name="arrow-right-s" className={cn(touch ? 'size-3.5' : 'size-[0.8125rem]', 'text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', expanded && 'rotate-90 rtl:-rotate-90')} /> : undefined}
+        value={foldable && (expanded || !glance) ? <Icon name="arrow-right-s" className={cn(touch ? 'size-3.5' : 'size-[0.8125rem]', 'text-muted-foreground oc-chevron-turn', expanded && 'rotate-90 rtl:-rotate-90')} /> : undefined}
       />
       {foldable ? <div id={bodyId} hidden={!expanded} className="oc-status-reveal">{children}</div> : null}
     </div>
@@ -199,6 +199,7 @@ export const WorkStatusUsageSection: React.FC<{ visible?: boolean; directory: st
   const isLoading = useQuotaScope(machine, (scope) => scope.isLoading);
   const loadedRuntimeKey = useQuotaScope(machine, (scope) => scope.loadedRuntimeKey);
   const stale = useQuotaScope(machine, (scope) => scope.unavailable !== null);
+  const failed = useQuotaScope(machine, (scope) => scope.error !== null);
   const dropdownProviderIds = useQuotaDropdownProviderIds(machine);
   const fetchQuotas = useQuotaStore((state) => state.fetchQuotas);
   const currentProviderId = useConfigStore((state) => state.currentProviderId);
@@ -227,7 +228,11 @@ export const WorkStatusUsageSection: React.FC<{ visible?: boolean; directory: st
     preloadProviderLogos(groups.map((group) => group.providerId).filter((id) => !isExtensionQuotaProviderId(id)));
   }, [groups]);
 
-  useReportWorkStatusPresence('usage', showAccounts || canOpenParkedAccounts || groups.length > 0);
+  useReportWorkStatusPresence(
+    'usage',
+    showAccounts || canOpenParkedAccounts || groups.length > 0,
+    visible && loadedRuntimeKey === null && !failed && !stale,
+  );
 
   if (!showAccounts && groups.length === 0) {
     return canOpenParkedAccounts ? (

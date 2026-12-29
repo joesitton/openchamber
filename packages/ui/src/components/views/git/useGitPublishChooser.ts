@@ -33,6 +33,9 @@ export const obviousPublishTargets = (context: GitPublishContext): GitPublishTar
   return home ? { push: { remoteName: home.name, ref: `refs/heads/${branch}` } } : null;
 };
 
+export const syncsWithUpstream = ({ status, targets }: Pick<GitPublishSelection, 'status' | 'targets'>): boolean =>
+  targets.fetch !== undefined && status.tracking === `${targets.fetch.remoteName}/${targets.fetch.ref.slice('refs/heads/'.length)}`;
+
 export function useGitPublishChooser({ directory, branch, chooseContributor }: {
   directory: string | null | undefined;
   branch: string | undefined;
@@ -132,7 +135,7 @@ export function useGitPublishChooser({ directory, branch, chooseContributor }: {
 
     let selection: GitPublishSelection;
     const previous = confirmed.current?.directory === directory ? confirmed.current : null;
-    if (!options.forceChoose && previous && (action === 'push' || previous.targets.fetch)) {
+    if (!options.forceChoose && previous && (action === 'push' || syncsWithUpstream(previous))) {
       confirmed.current = null;
       const current = await validateGitPublishSelection({ selection: previous, git, sourceControl, allowNewCommit: true });
       selection = { ...current, action, targets: previous.targets };

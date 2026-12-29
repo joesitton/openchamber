@@ -40,7 +40,7 @@ const scrollParent = (element: HTMLElement): HTMLElement | null => {
   return null;
 };
 
-function useNearMedia(enabled: boolean, inScroller = false) {
+function useNearMedia(enabled: boolean) {
   const ref = React.useRef<HTMLElement | null>(null);
   const setRef = React.useCallback((node: HTMLElement | null) => { ref.current = node; }, []);
   const [near, setNear] = React.useState(false);
@@ -50,10 +50,10 @@ function useNearMedia(enabled: boolean, inScroller = false) {
     if (!Observer) { setNear(true); return; }
     const observer = new Observer((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) { setNear(true); observer.disconnect(); }
-    }, inScroller ? { root: scrollParent(ref.current), rootMargin: '100% 0px' } : { rootMargin: '200px' });
+    }, { root: scrollParent(ref.current), rootMargin: '100% 0px' });
     observer.observe(ref.current);
     return () => observer.disconnect();
-  }, [enabled, inScroller]);
+  }, [enabled]);
   return { ref, setRef, near: !enabled || near };
 }
 
@@ -200,7 +200,7 @@ function OwnedImage({
   const assistant = context?.mode === 'assistant';
   const documentMode = context?.mode === 'document';
   const pictureNear = React.useContext(PictureNearContext);
-  const { ref, setRef, near: ownNear } = useNearMedia(assistant || documentMode && pictureNear === null, documentMode);
+  const { ref, setRef, near: ownNear } = useNearMedia(assistant || documentMode && pictureNear === null);
   const near = pictureNear ?? ownNear;
   const owner = context?.owner;
   const gallery = assistant && Boolean(context?.onShowPopup) && !linked;
@@ -284,7 +284,7 @@ function OwnedImage({
       {url && gallery && (
         <Button
           variant="ghost"
-          className={cn('block h-auto max-w-full overflow-hidden rounded-lg bg-muted/10 p-0 cursor-zoom-in', !drawn && 'hidden')}
+          className={cn('oc-control-still block h-auto max-w-full overflow-hidden rounded-lg bg-muted/10 p-0 cursor-zoom-in', !drawn && 'hidden')}
           aria-label={name}
           data-oc-media-gallery="true"
           onClick={(event) => {
@@ -329,7 +329,7 @@ function useResolvedSrcset(srcSet: string | undefined, active: boolean): string 
 
 export function MarkdownPicture({ node: _node, children, ...props }: React.ComponentProps<'picture'> & NodeProps) {
   const documentMode = useMarkdownMedia()?.mode === 'document';
-  const { setRef, near } = useNearMedia(documentMode, true);
+  const { setRef, near } = useNearMedia(documentMode);
   return <picture {...props} ref={setRef}><PictureNearContext.Provider value={documentMode ? near : null}>{children}</PictureNearContext.Provider></picture>;
 }
 
@@ -410,7 +410,7 @@ function VideoPlayer({ sources, ...props }: VideoProps & { sources: string[] }) 
   const linked = React.useContext(MarkdownMediaLinkContext);
   const remote = remoteSource(source);
   const documentMode = context?.mode === 'document';
-  const { setRef, near } = useNearMedia(!remote && (context?.mode === 'assistant' || documentMode && runtimeAssetsNeedFetch()), documentMode);
+  const { setRef, near } = useNearMedia(!remote && (context?.mode === 'assistant' || documentMode && runtimeAssetsNeedFetch()));
   React.useEffect(() => !remote ? owner?.register(source) : undefined, [owner, source, remote]);
   const active = Boolean(context && !remote && !linked && near && (context.mode !== 'assistant' || context.settled));
   const { url, failed, fail, retry, limit } = useMediaSource(source, active, true);

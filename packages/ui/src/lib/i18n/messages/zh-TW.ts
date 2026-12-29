@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -62,6 +63,7 @@ import { enterpriseAgentPolicyI18n } from './enterprise-agent-policy.i18n';
 import { openchamberToolsLayoutI18n } from './openchamber-tools-layout.i18n';
 import { openchamberToolOutputI18n } from './openchamber-tool-output.i18n';
 import { opencodeToolOutputI18n } from './opencode-tool-output.i18n';
+import { agentBuddiesI18n } from './agent-buddies.i18n';
 import { agentStatusI18n } from './agent-status.i18n';
 import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
@@ -97,6 +99,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -288,6 +291,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n['zh-TW'],
   ...webSearchI18n['zh-TW'],
   ...sessionWarmingI18n['zh-TW'],
+  ...contextCompositionI18n['zh-TW'],
   ...sessionCostI18n['zh-TW'],
   ...connectionHeartbeatI18n['zh-TW'],
   ...scheduledTaskProjectsI18n['zh-TW'],
@@ -311,6 +315,7 @@ export const dict: Record<I18nKey, string> = {
   ...openchamberToolsLayoutI18n['zh-TW'],
   ...openchamberToolOutputI18n['zh-TW'],
   ...opencodeToolOutputI18n['zh-TW'],
+  ...agentBuddiesI18n['zh-TW'],
   ...agentStatusI18n['zh-TW'],
   ...androidWidgetsI18n['zh-TW'],
   ...snippetsI18n['zh-TW'],
@@ -344,6 +349,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['zh-TW'],
   ...gitRepositoriesI18n['zh-TW'],
   ...contextWindowI18n['zh-TW'],
+  ...chatViewPillI18n['zh-TW'],
   ...usageHistoryI18n['zh-TW'],
   ...markdownOutlineI18n['zh-TW'],
   ...markdownGithubI18n['zh-TW'],
@@ -807,6 +813,17 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.stripAria': '開啟的會話',
   'header.sessionTabs.closeTab': '關閉分頁',
   'header.sessionTabs.closeOtherTabs': '關閉其他分頁',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': '重新開啟已關閉的分頁',
+  'header.sessionTabs.all': '所有分頁',
+  'header.sessionTabs.search': '搜尋分頁',
+  'header.sessionTabs.noMatch': '沒有符合的分頁',
+  'header.sessionTabs.hiddenWaiting': '等待回覆：{titles}',
+  'header.sessionTabs.group.waiting': '等待回覆',
+  'header.sessionTabs.group.unread': '已完成，未讀',
+  'header.sessionTabs.group.working': '進行中',
+  'header.sessionTabs.group.quiet': '無活動',
+  'header.sessionTabs.group.closed': '最近關閉',
+  'header.sessionTabs.peek.loadFailed': '無法載入最後幾則訊息。',
   'sessions.switcher.empty': '沒有最近會話',
   'sessions.switcher.draftTitle': '新會話',
   'sessions.sidebar.updateCheck.errorTitle': '檢查更新失敗',
@@ -1279,6 +1296,9 @@ export const dict: Record<I18nKey, string> = {
   'gitView.sync.commitOrStashTooltip': '同步前請先提交或 Stash 你的變更',
   'gitView.sync.moreActionsAria': '更多同步操作',
   'gitView.sync.noRemoteTooltip': '未設定遠端',
+  'gitView.sync.remotesLoading': '正在載入遠端…',
+  'gitView.sync.remotesFailed': '無法讀取遠端',
+  'gitView.sync.upstreamNotConfigured': '此分支的上游不在任何已設定的遠端中',
   'gitView.sync.pull': 'Pull',
   'gitView.sync.pullRebase': 'Pull (Rebase)',
   'gitView.sync.push': 'Push',
@@ -1828,14 +1848,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.session.untitled': '未命名會話',
   'contextSidebar.empty.openSession': '請先開啟會話以查看上下文。',
   'contextSidebar.section.context': '上下文',
-  'contextSidebar.section.lastAssistantMessage': '最近一條助理訊息',
   'contextSidebar.section.sessionTotals': '會話總計',
   'contextSidebar.section.rawMessages': '原始訊息',
   'contextSidebar.context.percentUsed': '已使用 {percent}%',
-  'contextSidebar.breakdown.user': '使用者',
-  'contextSidebar.breakdown.assistant': '助理',
-  'contextSidebar.breakdown.toolCalls': '工具呼叫',
-  'contextSidebar.breakdown.other': '系統與工具',
   'contextSidebar.stats.messages': '訊息',
   'contextSidebar.stats.user': '使用者',
   'contextSidebar.stats.assistant': '助理',
@@ -2729,6 +2744,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': '已停止',
   'chat.toolPart.background.stoppedNotice': '由你停止。已告知代理程式這是你的停止操作，而非失敗。',
   'chat.toolPart.lspErrors': 'LSP 錯誤',
+  'chat.toolPart.showAllLines': '顯示全部 {count} 行',
   'chat.toolPart.moreErrors': '+{count} 個更多錯誤',
   'chat.toolPart.moreRows': '+{count} 行更多',
   'chat.toolPart.error': '錯誤：',
@@ -3100,11 +3116,7 @@ export const dict: Record<I18nKey, string> = {
   'numberInput.actions.decreaseAria': '減少數值',
   'numberInput.actions.increaseAria': '增加數值',
   'goToLineDialog.field.linePlaceholderShort': '行',
-  'goToLineDialog.field.linePlaceholder': '行號',
   'goToLineDialog.actions.go': '前往',
-  'goToLineDialog.helper.editorUnavailable': '編輯器無法使用。',
-  'goToLineDialog.helper.currentLineRange': '目前行：{current}。輸入 1 到 {max} 之間的行號進行跳轉。',
-  'goToLineDialog.helper.goToLine': '跳轉到第 {line} 行',
   'dialog.common.actions.close': '關閉',
   'session.newWorktree.trust.run': '執行',
   'session.newWorktree.trust.skip': '略過',

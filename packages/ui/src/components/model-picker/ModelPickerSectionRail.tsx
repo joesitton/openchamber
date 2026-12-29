@@ -77,7 +77,7 @@ const RailButtonGlyph: React.FC<{
       <ProviderLogo
         providerId={section.providerId}
         alt=""
-        className={cn('size-4 transition-opacity', isActive ? 'opacity-100' : 'opacity-70 group-hover/rail:opacity-100')}
+        className={cn('size-4', isActive ? 'opacity-100' : 'opacity-70 group-hover/rail:opacity-100')}
       />
     ) : null}
     {subLabel ? (
@@ -120,7 +120,7 @@ const SortableRailButton: React.FC<{
       }}
       onClick={onSelect}
       className={cn(
-        'oc-control-focus group/rail relative outline-none flex w-8 shrink-0 flex-col items-center justify-center rounded-md cursor-pointer select-none touch-none transition-colors',
+        'oc-control-focus group/rail relative outline-none flex w-8 shrink-0 flex-col items-center justify-center rounded-md cursor-pointer select-none touch-none',
         subLabel ? 'h-9 gap-0.5' : 'h-8',
         isActive
           ? 'bg-interactive-selection text-interactive-selection-foreground'
@@ -204,7 +204,7 @@ export const ModelPickerSectionRail: React.FC<ModelPickerSectionRailProps> = ({
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onJump(section.sectionKey)}
         className={cn(
-          'oc-control-focus group/rail outline-none flex h-8 w-8 shrink-0 flex-col items-center justify-center rounded-md cursor-pointer select-none transition-colors',
+          'oc-control-focus group/rail outline-none flex h-8 w-8 shrink-0 flex-col items-center justify-center rounded-md cursor-pointer select-none',
           isActive
             ? 'bg-interactive-selection text-interactive-selection-foreground'
             : 'text-muted-foreground hover:text-foreground',

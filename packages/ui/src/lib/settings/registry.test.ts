@@ -362,10 +362,10 @@ describe('settings registry', () => {
   test('section order: a saved default moves on apply, a dragged order stays', () => {
     const original = useUIStore.getState();
     const savedDefault = ['session', 'repository', 'usage', 'telemetry', 'subagents', 'workflows', 'mcp', 'pinned', 'contextSources'];
-    const savedWithTasks = ['session', 'repository', 'recap', 'usage', 'telemetry', 'subagents', 'tasks', 'workflows', 'mcp', 'pinned', 'contextSources'];
+    const savedWithTasks = ['session', 'repository', 'context', 'recap', 'usage', 'telemetry', 'subagents', 'tasks', 'workflows', 'mcp', 'pinned', 'contextSources'];
     try {
       applySettingsToStores(parseSettingsDocument({ workStatusSectionOrder: savedDefault }) ?? {});
-      expect(useUIStore.getState().workStatusSectionOrder.slice(0, 5)).toEqual(['session', 'repository', 'recap', 'usage', 'contextSources']);
+      expect(useUIStore.getState().workStatusSectionOrder.slice(0, 6)).toEqual(['session', 'repository', 'context', 'recap', 'usage', 'contextSources']);
       expect(useUIStore.getState().workStatusSectionOrderExplicit).toBe(false);
 
       useUIStore.getState().setWorkStatusSectionOrder(savedDefault);
@@ -388,7 +388,7 @@ describe('settings registry', () => {
     if (!migrate) throw new Error('Expected a migration');
     const savedDefault = ['session', 'repository', 'usage', 'telemetry', 'subagents', 'workflows', 'mcp', 'pinned', 'contextSources'];
     expect(await migrate({ workStatusSectionOrder: savedDefault }, 26)).toMatchObject({
-      workStatusSectionOrder: ['session', 'repository', 'recap', 'usage', 'contextSources', 'telemetry', 'subagents', 'tasks', 'workflows', 'mcp', 'pinned'],
+      workStatusSectionOrder: ['session', 'repository', 'context', 'recap', 'usage', 'contextSources', 'telemetry', 'subagents', 'tasks', 'workflows', 'mcp', 'pinned'],
     });
   });
 
@@ -479,6 +479,13 @@ describe('settings registry', () => {
     expect(parseSettingsDocument({ activityRenderMode: 'grouped' })).toEqual({ activityRenderMode: 'grouped' });
     expect(parseSettingsDocument({ chatRenderMode: 'sorted', activityRenderMode: 'text' }))
       .toEqual({ chatRenderMode: 'sorted', activityRenderMode: 'text' });
+  });
+
+  test('reads the old live edits switch as Always or Off', () => {
+    expect(parseSettingsDocument({ openEditsWhileWorking: true })).toEqual({ openEditsWhileWorking: 'always' });
+    expect(parseSettingsDocument({ openEditsWhileWorking: false })).toEqual({ openEditsWhileWorking: 'off' });
+    expect(parseSettingsDocument({ openEditsWhileWorking: 'auto' })).toEqual({ openEditsWhileWorking: 'auto' });
+    expect(parseSettingsDocument({ openEditsWhileWorking: 'sometimes' })).toEqual({});
   });
 
   test('reads the old Wide chat layout switch as the Full chat width until a width is picked', () => {

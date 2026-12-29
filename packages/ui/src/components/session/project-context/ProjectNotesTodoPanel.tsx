@@ -362,7 +362,7 @@ export const ProjectNotesTodoPanel: React.FC<ProjectNotesTodoPanelProps> = ({
         onClick={interactive ? () => setStoredTab(section.id) : undefined}
         aria-current={isActive ? 'page' : undefined}
         className={cn(
-          'flex h-7 flex-shrink-0 items-center gap-1.5 rounded-md px-2 transition-colors',
+          'flex h-7 flex-shrink-0 items-center gap-1.5 rounded-md px-2',
           'oc-control-focus outline-none',
           isActive
             ? 'bg-interactive-selection text-interactive-selection-foreground'

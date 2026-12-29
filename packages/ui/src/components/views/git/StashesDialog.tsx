@@ -196,7 +196,7 @@ export const StashesDialog: React.FC<StashesDialogProps> = ({
           ) : filtered.length === 0 ? (
             <div className="py-8 text-center text-muted-foreground">{query ? t('gitView.stashes.empty.search') : t('gitView.stashes.empty.list')}</div>
           ) : filtered.map((stash, index) => (
-            <div key={stash.ref} className="group -mx-2 flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-interactive-hover">
+            <div key={stash.ref} className="group -mx-2 flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-interactive-hover">
               <div className="min-w-0 flex-1">
                 <p dir={stash.message ? 'auto' : undefined} className="oc-ui-start-align typography-ui-label truncate text-foreground">{stash.message || t('gitView.stashes.untitled')}</p>
                 <p className="typography-micro truncate text-muted-foreground">

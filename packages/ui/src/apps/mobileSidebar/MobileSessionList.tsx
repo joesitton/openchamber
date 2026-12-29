@@ -11,6 +11,7 @@ import {
 import { SessionSidebarRows } from '@/components/session/sidebar/SessionSidebarRows';
 import { SessionSidebarDateHeading } from '@/components/session/sidebar/sessionSidebarHeaderPresentation';
 import type { SessionSidebarRow } from '@/components/session/sidebar/sessionSidebarRowModel';
+import { useSidebarSectionsUiStore } from '@/components/session/sidebar/sections/sectionActions';
 import { isGroupWork } from '@/components/session/sidebar/works/sidebarWorks';
 import { useI18n } from '@/lib/i18n';
 import { traitsOf } from '@/lib/locations/traits';
@@ -40,6 +41,7 @@ export const MobileSessionList: React.FC<SessionProjectListProps> = ({ model, vi
   const geometry = MOBILE_TREE_GEOMETRY;
   const [scrollElement, setScrollElement] = React.useState<HTMLElement | null>(null);
   const rows = model.rowModel.rows;
+  const focusFilter = useSidebarSectionsUiStore((state) => state.focus?.filter ?? null);
 
   React.useEffect(() => {
     useMobileSidebarRowsStore.getState().forgetUnlisted((key) => model.rowModel.rowIndexByKey.has(key));
@@ -147,6 +149,7 @@ export const MobileSessionList: React.FC<SessionProjectListProps> = ({ model, vi
         <ContextMenuGroup>
           <SessionSidebarRows
             model={model.rowModel}
+            listKey={focusFilter}
             scrollElement={scrollElement}
             pinnedRowIndexes={pinnedRowIndexes}
             renderRow={renderRow}

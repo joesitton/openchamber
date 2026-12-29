@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import React, { act } from 'react';
 import type { Root } from 'react-dom/client';
@@ -34,11 +34,17 @@ describe('ChatSettings', () => {
   let initialSelectionQuickReplies: ReturnType<typeof useUIStore.getState>['selectionQuickReplies'];
   let globalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
-  // The tab strip measures itself, so it needs ResizeObserver too.
-  const globalNames = ['window', 'document', 'HTMLElement', 'Element', 'Node', 'Event', 'ResizeObserver', 'localStorage', 'sessionStorage', 'IS_REACT_ACT_ENVIRONMENT'];
+  // The tab strip measures itself, so it needs ResizeObserver too. The buddy options draw with CSSStyleSheet.
+  const globalNames = ['window', 'document', 'HTMLElement', 'Element', 'Node', 'Event', 'ResizeObserver', 'CSSStyleSheet', 'localStorage', 'sessionStorage', 'IS_REACT_ACT_ENVIRONMENT'];
+
+  // One window for all tests: the buddy drawings keep their style sheets, which belong to the window that made them.
+  beforeAll(() => {
+    windowInstance = new Window();
+  });
+
+  afterAll(() => windowInstance.close());
 
   beforeEach(async () => {
-    windowInstance = new Window();
     initialLargeTextPasteBehavior = useUIStore.getState().largeTextPasteBehavior;
     initialSelectionQuickReplies = useUIStore.getState().selectionQuickReplies;
     globalDescriptors = new Map(globalNames.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
@@ -50,6 +56,7 @@ describe('ChatSettings', () => {
       Node: windowInstance.Node,
       Event: windowInstance.Event,
       ResizeObserver: windowInstance.ResizeObserver,
+      CSSStyleSheet: windowInstance.CSSStyleSheet,
       localStorage: windowInstance.localStorage,
       sessionStorage: windowInstance.sessionStorage,
       IS_REACT_ACT_ENVIRONMENT: true,
@@ -66,7 +73,9 @@ describe('ChatSettings', () => {
     } finally {
       useUIStore.setState({ largeTextPasteBehavior: initialLargeTextPasteBehavior, selectionQuickReplies: initialSelectionQuickReplies });
       useChatSettingsTabStore.setState({ tab: 'messages' });
-      windowInstance.close();
+      host.remove();
+      windowInstance.localStorage.clear();
+      windowInstance.sessionStorage.clear();
       for (const [name, descriptor] of globalDescriptors) {
         if (descriptor) Object.defineProperty(globalThis, name, descriptor);
         else Reflect.deleteProperty(globalThis, name);

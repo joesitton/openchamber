@@ -28,8 +28,8 @@ const completed = Date.now();
 const time = { created: completed - 200, completed };
 const noop = () => {};
 const env: TimelineRowContextValue = {
-    turnExpansion: new Map(), onToggleTurnActivity: noop, shouldAnimateUserMessage: () => false,
-    onUserAnimationConsumed: noop, streamingTailKey: null, liveTail: createLiveTailStore(), sessionIsWorking: false,
+    turnExpansion: new Map(), onToggleTurnActivity: noop,
+    streamingTailKey: null, liveTail: createLiveTailStore(), sessionIsWorking: false,
     activeStreamingMessageId: null, activeStreamingPhase: null,
 };
 const synthetic = (id: string, metadata?: Metadata, text = 'The **details** are here.'): SyntheticMessage => ({

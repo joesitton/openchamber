@@ -3,7 +3,7 @@ import { Icon } from '@/components/icon/Icon';
 import { ProgressGlyph } from '@/components/ui/progress-glyph';
 import type { IconName } from '@/components/icon/icons';
 import { useI18n } from '@/lib/i18n';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { RowMarkTooltip } from '@/components/session/sidebar/sessions/RowMarkTooltip';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { cn } from '@/lib/utils';
 
@@ -51,11 +51,5 @@ export const SessionActivityIndicator: React.FC<{
       )}
     </span>
   );
-  if (!tooltip) return mark;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{mark}</TooltipTrigger>
-      <TooltipContent side="top" sideOffset={6}>{label}</TooltipContent>
-    </Tooltip>
-  );
+  return tooltip ? <RowMarkTooltip label={label}>{mark}</RowMarkTooltip> : mark;
 };

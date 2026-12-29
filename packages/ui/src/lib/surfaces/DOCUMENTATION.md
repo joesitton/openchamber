@@ -82,6 +82,10 @@ Full-screen extension pages are separate from this rail registry. `contributes.p
   sidebar, so the tree stays in the surface there, on the right. A panel that
   comes back from one of those, or from the panels remembered per folder, goes
   through `withoutPanelsOfTreeAlone`, which drops Files tabs with no file.
+  The view not shown hides with `invisible` alone (`SidebarViews.tsx`). Both
+  views hold `@container` rows, and with `content-visibility: hidden` on top
+  Chromium 156 (Electron 45.8.1) aborted the renderer: style work waiting for
+  a container's layout was still pending after that layout was skipped.
 - A zone's resize follows the pointer exactly, whatever the zone shows. Once
   per frame the drag writes the size of the zone's slot and card, with their
   size transition off, and stores the size on release. It writes neither the

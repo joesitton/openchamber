@@ -21,6 +21,11 @@ function getLayoutTop(element: HTMLElement): number {
   return top + (Number.isFinite(virtualStart) ? virtualStart : 0);
 }
 
+const clipBehindHeader = (top: number, height: number): string => {
+  const bottom = top + height;
+  return `polygon(0px 0px, 100% 0px, 100% ${top}px, 0px ${top}px, 0px ${bottom}px, 100% ${bottom}px, 100% 100%, 0px 100%)`;
+};
+
 export function CrossfadeZoneHeaders({ suspended = false, layoutKey = '', scrollRef, children }: {
   suspended?: boolean;
   layoutKey?: string;
@@ -121,9 +126,17 @@ export function CrossfadeZoneHeaders({ suspended = false, layoutKey = '', scroll
         animation.onfinish = clearAnimation;
       }
     };
+    let fadeStart = 0;
+    const syncFade = () => {
+      const next = active ? headerHeight : 0;
+      if (next === fadeStart) return;
+      fadeStart = next;
+      root.parentElement?.style.setProperty('--oc-pinned-header-height', `${next}px`);
+    };
     const syncHeader = () => {
       sync();
-      if (rows) rows.style.clipPath = active ? `inset(${root.scrollTop + headerHeight}px 0 0)` : '';
+      syncFade();
+      if (rows) rows.style.clipPath = active ? clipBehindHeader(root.scrollTop, headerHeight) : '';
     };
     const measure = () => {
       if (!rows?.isConnected && root.closest('.oc-glass-workspace [data-left-sidebar]')) {
@@ -178,6 +191,7 @@ export function CrossfadeZoneHeaders({ suspended = false, layoutKey = '', scroll
       cancelAnimationFrame(frame);
       root.removeEventListener('scroll', syncHeader);
       rows?.style.removeProperty('clip-path');
+      root.parentElement?.style.removeProperty('--oc-pinned-header-height');
       resize.disconnect();
       positionObserver.disconnect();
       clearAnimation();

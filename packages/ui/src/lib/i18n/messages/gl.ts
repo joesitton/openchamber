@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -62,6 +63,7 @@ import { enterpriseAgentPolicyI18n } from './enterprise-agent-policy.i18n';
 import { openchamberToolsLayoutI18n } from './openchamber-tools-layout.i18n';
 import { openchamberToolOutputI18n } from './openchamber-tool-output.i18n';
 import { opencodeToolOutputI18n } from './opencode-tool-output.i18n';
+import { agentBuddiesI18n } from './agent-buddies.i18n';
 import { agentStatusI18n } from './agent-status.i18n';
 import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
@@ -97,6 +99,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -300,6 +303,7 @@ export const dict: LocaleDictionary = {
   ...usageStatsI18n.gl,
   ...webSearchI18n.gl,
   ...sessionWarmingI18n.gl,
+  ...contextCompositionI18n.gl,
   ...sessionCostI18n.gl,
   ...connectionHeartbeatI18n.gl,
   ...scheduledTaskProjectsI18n.gl,
@@ -323,6 +327,7 @@ export const dict: LocaleDictionary = {
   ...openchamberToolsLayoutI18n.gl,
   ...openchamberToolOutputI18n.gl,
   ...opencodeToolOutputI18n.gl,
+  ...agentBuddiesI18n.gl,
   ...agentStatusI18n.gl,
   ...androidWidgetsI18n.gl,
   ...snippetsI18n.gl,
@@ -356,6 +361,7 @@ export const dict: LocaleDictionary = {
   ...diffReviewedI18n['gl'],
   ...gitRepositoriesI18n['gl'],
   ...contextWindowI18n['gl'],
+  ...chatViewPillI18n['gl'],
   ...usageHistoryI18n['gl'],
   ...markdownOutlineI18n['gl'],
   ...markdownGithubI18n['gl'],
@@ -793,6 +799,17 @@ export const dict: LocaleDictionary = {
   "header.sessionTabs.stripAria": "Sesións abertas",
   "header.sessionTabs.closeTab": "Pechar a lapela",
   "header.sessionTabs.closeOtherTabs": "Pechar as demais lapelas",
+  "settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label": "Abrir de novo a lapela pechada",
+  "header.sessionTabs.all": "Todas as lapelas",
+  "header.sessionTabs.search": "Buscar lapelas",
+  "header.sessionTabs.noMatch": "Ningunha lapela coincide",
+  "header.sessionTabs.hiddenWaiting": "Agarda resposta: {titles}",
+  "header.sessionTabs.group.waiting": "Agarda resposta",
+  "header.sessionTabs.group.unread": "Rematado, sen ler",
+  "header.sessionTabs.group.working": "En curso",
+  "header.sessionTabs.group.quiet": "Sen actividade",
+  "header.sessionTabs.group.closed": "Pechadas hai pouco",
+  "header.sessionTabs.peek.loadFailed": "Non se puideron cargar as últimas mensaxes.",
   "sessions.switcher.empty": "Non hai sesións recentes",
   "sessions.switcher.draftTitle": "Nova sesión",
   "sessions.sidebar.updateCheck.errorTitle": "Non se puideron buscar actualizacións",
@@ -1255,6 +1272,9 @@ export const dict: LocaleDictionary = {
   "gitView.sync.commitOrStashTooltip": "Fai commit ou stash dos teus cambios antes de sincronizar",
   "gitView.sync.moreActionsAria": "Máis accións de sincronización",
   "gitView.sync.noRemoteTooltip": "Non hai remotos configurados",
+  "gitView.sync.remotesLoading": "Cargando remotos…",
+  "gitView.sync.remotesFailed": "Non se puideron ler os remotos",
+  "gitView.sync.upstreamNotConfigured": "O upstream desta rama non está en ningún remoto configurado",
   "gitView.sync.pull": "Pull",
   "gitView.sync.pullRebase": "Pull (rebase)",
   "gitView.sync.push": "Push",
@@ -1802,14 +1822,9 @@ export const dict: LocaleDictionary = {
   "contextSidebar.session.untitled": "Sesión sen título",
   "contextSidebar.empty.openSession": "Abrir unha sesión para inspeccionar o contexto.",
   "contextSidebar.section.context": "Contexto",
-  "contextSidebar.section.lastAssistantMessage": "Última mensaxe do asistente",
   "contextSidebar.section.sessionTotals": "Totais da sesión",
   "contextSidebar.section.rawMessages": "Mensaxes en bruto",
   "contextSidebar.context.percentUsed": "{percent}% usado",
-  "contextSidebar.breakdown.user": "Usuario",
-  "contextSidebar.breakdown.assistant": "Asistente",
-  "contextSidebar.breakdown.toolCalls": "Chamadas a ferramentas",
-  "contextSidebar.breakdown.other": "Sistema e ferramentas",
   "contextSidebar.stats.messages": "Mensaxes",
   "contextSidebar.stats.user": "Usuario",
   "contextSidebar.stats.assistant": "Asistente",
@@ -2702,6 +2717,7 @@ export const dict: LocaleDictionary = {
   "chat.toolPart.background.stoppedLabel": "detido",
   "chat.toolPart.background.stoppedNotice": "Detívolo ti. Indicóuselle ao axente que foi unha detención túa, non un fallo.",
   "chat.toolPart.lspErrors": "Erros LSP",
+  "chat.toolPart.showAllLines": "Amosar as {count} liñas",
   "chat.toolPart.moreErrors": "+{count} erros máis",
   "chat.toolPart.moreRows": "+{count} filas máis",
   "chat.toolPart.error": "Erro:",
@@ -3075,11 +3091,7 @@ export const dict: LocaleDictionary = {
   "numberInput.actions.decreaseAria": "Reducir o valor",
   "numberInput.actions.increaseAria": "Aumentar o valor",
   "goToLineDialog.field.linePlaceholderShort": "Liña",
-  "goToLineDialog.field.linePlaceholder": "Número de liña",
   "goToLineDialog.actions.go": "Ir",
-  "goToLineDialog.helper.editorUnavailable": "Editor non dispoñible.",
-  "goToLineDialog.helper.currentLineRange": "Liña actual: {current}. Escribe un número de liña entre 1 e {max} para navegar.",
-  "goToLineDialog.helper.goToLine": "Ir á liña {line}",
   "dialog.common.actions.close": "Pechar",
   "session.newWorktree.trust.run": "Executar",
   "session.newWorktree.trust.skip": "Omitir",

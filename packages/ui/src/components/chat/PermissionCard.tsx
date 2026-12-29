@@ -17,12 +17,9 @@ import { formatShortcutForDisplay, getEffectiveShortcutCombo, type ShortcutActio
 import { useUIStore } from '@/stores/useUIStore';
 import { toolFileDiffs } from '@/lib/opencode/tools';
 import { getPermissionToolPresentation, getToolDisplayName } from './permissionToolPresentation';
-import { canSavePermission, describeSavePatterns, isShellAction, permissionSummaryMetadataSchema, safetyKindLabelKey, shellCommandOfCall, summarizePermission, type PermissionTarget } from './permissionSummary';
-import { useChatTranscriptDirectory } from './chatColumnSession';
-import { useDirectorySync } from '@/sync/directory-sync-hooks';
-import type { State } from '@/sync/types';
-import { useFetchedSessionMessageParts } from '@/hooks/useFetchedSessionMessageParts';
+import { canSavePermission, describeSavePatterns, isShellAction, permissionSummaryMetadataSchema, safetyKindLabelKey, summarizePermission, type PermissionTarget } from './permissionSummary';
 import { usePermissionResponse } from './usePermissionResponse';
+import { useSourceShellCommand } from './useSourceShellCommand';
 import { useIsRequestFromSubagent } from './requestSource';
 
 const PERMISSION_BASH_CUSTOM_STYLE: React.CSSProperties = {
@@ -59,22 +56,6 @@ interface PermissionCardProps {
   permission: PermissionRequest;
   onResponse?: (response: 'once' | 'always' | 'reject') => void;
 }
-
-const useSourceShellCommand = (permission: PermissionRequest): string | undefined => {
-  const directory = useChatTranscriptDirectory();
-  const source = permission.source?.type === 'tool' ? permission.source : undefined;
-  const messageID = source?.messageID;
-  const callID = source?.id;
-  const stored = useDirectorySync(
-    React.useCallback((state: State) => (
-      messageID && callID ? shellCommandOfCall(state.part[messageID], callID) : null
-    ), [callID, messageID]),
-    directory ?? undefined,
-  );
-  const fetchedParts = useFetchedSessionMessageParts(permission.sessionID, messageID, directory, stored === undefined);
-  const command = stored === undefined && callID ? shellCommandOfCall(fetchedParts, callID) : stored;
-  return command ?? undefined;
-};
 
 export const PermissionRequestContent: React.FC<{ permission: PermissionRequest }> = ({ permission }) => {
   const { t } = useI18n();
@@ -305,7 +286,7 @@ export const PermissionRequestContent: React.FC<{ permission: PermissionRequest 
         {Object.keys(metadata).length > 0 && !summary.metadataExplained && !genericContent && !description && (
           <details className="group">
             <summary className="typography-meta flex cursor-pointer list-none items-center gap-1 text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-              <Icon name="arrow-right-s" className="size-3.5 transition-transform group-open:rotate-90 rtl:group-open:-rotate-90" />
+              <Icon name="arrow-right-s" className="size-3.5 oc-chevron-turn group-open:rotate-90 rtl:group-open:-rotate-90" />
               {t('chat.permissionCard.showDetails')}
             </summary>
             <ScrollableOverlay outerClassName="mt-1 max-h-32" className="p-0">
@@ -389,7 +370,7 @@ export const PermissionActions: React.FC<{
   isResponding: boolean;
   responding?: PermissionReply | null;
   onRespond: (response: PermissionReply) => void;
-  variant: 'inline' | 'dock';
+  variant: 'inline' | 'dock' | 'bubble';
   denyReason?: string;
   onDenyReasonChange?: (value: string) => void;
   actionsRef?: React.Ref<HTMLDivElement>;
@@ -403,7 +384,9 @@ export const PermissionActions: React.FC<{
   const canSave = canSavePermission(permission.save);
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
   const [noteOpened, setNoteOpened] = React.useState(false);
+  const bubble = variant === 'bubble';
   const shortcutHint = (actionId: ShortcutActionId) => {
+    if (bubble) return null;
     const shortcut = formatShortcutForDisplay(getEffectiveShortcutCombo(actionId, shortcutOverrides), '');
     return shortcut ? <kbd className="ms-1 hidden sm:inline typography-micro opacity-60">{shortcut}</kbd> : null;
   };
@@ -449,7 +432,7 @@ export const PermissionActions: React.FC<{
     />
   ) : null;
 
-  const dock = variant === 'dock';
+  const dock = variant !== 'inline';
   const size = dock ? 'xs' : 'sm';
   const rowClass = dock ? undefined : 'h-8 w-full sm:h-7 sm:w-auto';
   const state = (response: PermissionReply) => (responding === response ? 'pending' : null);
@@ -466,7 +449,7 @@ export const PermissionActions: React.FC<{
     <Button variant="outline" size={size} className={rowClass} disabled={disabled} aria-busy={responding === 'always'} onClick={() => onRespond('always')} title={always.full}>
       <ButtonFeedback state={state('always')}>
         <Icon name="time" className="size-3.5" />
-        <span className="max-w-[180px] truncate">{always.label}</span>
+        <span className="max-w-[180px] truncate">{bubble ? t('chat.permissionCard.alwaysAllow') : always.label}</span>
         {!hasSave ? shortcutHint('permission_allow_always') : null}
       </ButtonFeedback>
     </Button>
@@ -483,7 +466,7 @@ export const PermissionActions: React.FC<{
 
   if (dock) {
     return (
-      <div ref={actionsRef} className="flex flex-wrap items-center gap-1.5 px-3 pb-2 pt-1">
+      <div ref={actionsRef} className={cn('flex flex-wrap items-center gap-1.5', !bubble && 'px-3 pb-2 pt-1')}>
         {noteInput ? <div className="basis-full">{noteInput}</div> : null}
         {denyButton}
         {noteButton}

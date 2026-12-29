@@ -161,6 +161,10 @@ export const HelpDialog: React.FC = () => {
           icon: "list-unordered",
         },
         {
+          id: 'toggle_live_edits',
+          icon: 'equalizer-2',
+        },
+        {
           id: 'abort_run',
           descriptionKey: "helpDialog.item.abortActiveRun",
           icon: "close-circle",
@@ -188,6 +192,10 @@ export const HelpDialog: React.FC = () => {
         {
           id: 'toggle_detailed_rows',
           icon: 'list-unordered',
+        },
+        {
+          id: 'reopen_session_tab',
+          icon: 'arrow-go-back',
         },
         {
           id: 'pin_current_session',

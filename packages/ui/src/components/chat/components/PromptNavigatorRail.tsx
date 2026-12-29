@@ -397,7 +397,7 @@ export function PromptNavigatorRail({
                             tabIndex={-1}
                             className={cn(
                                 'mx-1 mt-1 flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-start',
-                                'typography-meta text-muted-foreground transition-colors hover:text-foreground',
+                                'typography-meta text-muted-foreground transition-colors hover:bg-interactive-hover hover:text-foreground',
                                 isLoadingOlder && 'cursor-wait',
                             )}
                             disabled={isLoadingOlder}
@@ -424,7 +424,7 @@ export function PromptNavigatorRail({
                         aria-label={t('chat.promptNavigator.aria')}
                         aria-activedescendant={highlightedPrompt ? rowId(highlightedPrompt.turnId) : undefined}
                         outerClassName="min-h-0"
-                        className="relative overscroll-contain p-1 outline-none"
+                        className="relative overscroll-contain px-1 py-[3px] outline-none"
                         onKeyDown={handleKeyDown}
                         disableHorizontal
                     >
@@ -449,14 +449,7 @@ export function PromptNavigatorRail({
                                     aria-current={isActive ? 'true' : undefined}
                                     data-prompt-index={index}
                                     title={isActive ? `${currentPromptLabel}: ${text}` : text}
-                                    className={cn(
-                                        'cursor-pointer truncate rounded-lg px-2 py-1.5 typography-meta',
-                                        isActive
-                                            ? 'bg-interactive-selection text-interactive-selection-foreground'
-                                            : isHighlighted
-                                                ? 'text-foreground'
-                                                : 'oc-title-rest',
-                                    )}
+                                    className="cursor-pointer py-px"
                                     onMouseMove={() => {
                                         if (highlightedIndex !== index) {
                                             setHighlightedIndex(index);
@@ -465,7 +458,18 @@ export function PromptNavigatorRail({
                                     onMouseDown={(event) => event.preventDefault()}
                                     onClick={() => handleSelect(index)}
                                 >
-                                    {text}
+                                    <div
+                                        className={cn(
+                                            'truncate rounded-lg px-2 py-1.5 typography-meta',
+                                            isActive
+                                                ? 'bg-interactive-selection text-interactive-selection-foreground'
+                                                : isHighlighted
+                                                    ? 'bg-interactive-hover text-foreground'
+                                                    : 'oc-title-rest',
+                                        )}
+                                    >
+                                        {text}
+                                    </div>
                                 </div>
                             );
                         })}

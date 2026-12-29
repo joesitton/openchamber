@@ -299,7 +299,7 @@ export function ChooserScreen({ onCliAvailable, localAvailable = true }: Chooser
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-sm text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
                   <span>{t('onboarding.localSetup.advanced.title')}</span>
-                  <Icon name="arrow-down-s" className="h-4 w-4 transition-transform group-open:rotate-180" />
+                  <Icon name="arrow-down-s" className="h-4 w-4 oc-chevron-turn group-open:rotate-180" />
                 </summary>
                 <div className="space-y-2 pb-4">
                   <div className="flex gap-2">
@@ -333,7 +333,7 @@ export function ChooserScreen({ onCliAvailable, localAvailable = true }: Chooser
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-sm text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
                   <span>{t('onboarding.localSetup.troubleshoot.title')}</span>
-                  <Icon name="arrow-down-s" className="h-4 w-4 transition-transform group-open:rotate-180" />
+                  <Icon name="arrow-down-s" className="h-4 w-4 oc-chevron-turn group-open:rotate-180" />
                 </summary>
                 <ul className="list-disc space-y-1.5 pb-4 ps-4 text-xs text-muted-foreground">
                   {platform === 'windows' ? (

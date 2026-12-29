@@ -21,7 +21,7 @@ import { useDirection, type DirectionPreview, type OverviewState } from './useOv
 
 type Selection = 'overview' | 'questions' | 'brief' | { id: string } | SquadPage;
 const clampWidth = (value: number) => Math.max(200, Math.min(360, value));
-const row = 'flex min-h-8 w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-start typography-meta text-foreground/80 transition-colors hover:bg-interactive-hover/50 hover:text-foreground aria-[current=page]:bg-interactive-selection aria-[current=page]:text-interactive-selection-foreground pointer-coarse:min-h-11';
+const row = 'flex min-h-8 w-full min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-start typography-meta text-foreground/80 hover:bg-interactive-hover/50 hover:text-foreground aria-[current=page]:bg-interactive-selection aria-[current=page]:text-interactive-selection-foreground pointer-coarse:min-h-11';
 
 function Directions({ directions, selected, select, list = false, intro }: {
   intro?: string;

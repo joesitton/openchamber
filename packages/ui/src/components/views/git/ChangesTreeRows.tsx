@@ -56,7 +56,7 @@ const ActionLane: React.FC<{ actions: RowActions; isActive: boolean }> = ({ acti
         'oc-file-tree-row-end justify-end pe-1',
         review ? '-ms-[5rem] w-[5rem]' : '-ms-[3.125rem] w-[3.125rem]',
         'after:[inset-inline-start:-2rem] after:[mask-image:linear-gradient(var(--oc-to-inline-end),transparent,#000_1.5rem)]',
-        '[transition:opacity_150ms,--oc-file-tree-row-fill_150ms_cubic-bezier(0.4,0,0.2,1)]',
+        '[transition:opacity_150ms]',
         'group-has-[.oc-file-tree-row:focus-visible]:[--oc-file-tree-row-focus:var(--interactive-hover)]',
         fileTreeRowMenuFillClassName(isActive),
         revert?.reverting ? 'opacity-100' : 'opacity-0 has-[:focus-visible]:opacity-100 group-hover:opacity-100',
@@ -101,7 +101,7 @@ export const ChangesTreeFileRow: React.FC<{
         aria-current={isSelected ? 'true' : undefined}
         className={cn(
           'oc-file-tree-row flex w-full items-center gap-1.5 rounded-s-md py-1 text-start',
-          isSelected ? cn(fileTreeRowStateClassName(true), 'transition-none') : cn('text-foreground/90', GROUP_HOVER_ROW),
+          isSelected ? fileTreeRowStateClassName(true) : cn('text-foreground/90', GROUP_HOVER_ROW),
         )}
         style={{ paddingInlineStart: fileTreeRowPaddingLeft(depth) }}
         title={file.path}

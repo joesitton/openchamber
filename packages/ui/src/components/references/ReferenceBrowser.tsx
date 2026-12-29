@@ -194,7 +194,7 @@ export const ReferenceBrowserSearch: React.FC<{
                                 browser.setQuery('');
                                 searchRef.current?.focus();
                             }}
-                            className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+                            className="flex size-6 items-center justify-center rounded-md text-muted-foreground oc-control-press oc-press-fade hover:text-foreground"
                             aria-label={t('references.picker.actions.clearSearch')}
                             title={t('references.picker.actions.clearSearch')}
                         >

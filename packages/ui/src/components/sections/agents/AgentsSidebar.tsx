@@ -356,6 +356,7 @@ export const AgentsSidebar: React.FC<AgentsSidebarProps> = ({ onItemSelect }) =>
                   >
                     {groupAgents.map((agent) => (
                       <AgentListItem
+                        grouped
                         key={agent.name}
                         agent={agent}
                         isSelected={selectedAgentName === agent.name}
@@ -494,6 +495,7 @@ export const AgentsSidebar: React.FC<AgentsSidebarProps> = ({ onItemSelect }) =>
 
 interface AgentListItemProps {
   agent: Agent;
+  grouped?: boolean;
   isSelected: boolean;
   onSelect: () => void;
   onDelete?: () => void;
@@ -506,6 +508,7 @@ interface AgentListItemProps {
 
 const AgentListItem: React.FC<AgentListItemProps> = ({
   agent,
+  grouped = false,
   isSelected,
   onSelect,
   onDelete,
@@ -548,7 +551,7 @@ const AgentListItem: React.FC<AgentListItemProps> = ({
   
   return (
     <ContextMenu open={isContextMenuOpen} onOpenChange={setIsContextMenuOpen}>
-      <ContextMenuTrigger render={<div className={cn('group relative flex items-center rounded-md px-1.5 py-1 transition-all duration-200 select-none', isSelected ? 'bg-interactive-selection' : 'hover:bg-interactive-hover')} onContextMenu={!isMobile ? (e) => { e.preventDefault(); setIsContextMenuOpen(true); } : undefined} />}>
+      <ContextMenuTrigger render={<div className={cn('group flex items-center rounded-md px-1.5 py-1 select-none', grouped ? 'oc-row-reach-0.5' : 'oc-row-reach-1', isSelected ? 'bg-interactive-selection' : 'hover:bg-interactive-hover')} onContextMenu={!isMobile ? (e) => { e.preventDefault(); setIsContextMenuOpen(true); } : undefined} />}>
       <div className="flex min-w-0 flex-1 items-center">
         <button
           onClick={onSelect}
@@ -578,7 +581,7 @@ const AgentListItem: React.FC<AgentListItemProps> = ({
           <DropdownMenuTrigger asChild>
             <Button size="icon"
               variant="ghost"
-              className="size-6 flex-shrink-0 -me-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 pointer-fine:hidden"
+              className="size-6 flex-shrink-0 -me-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 pointer-fine:hidden"
             >
               <Icon name="more" className="h-3.5 w-3.5" />
             </Button>

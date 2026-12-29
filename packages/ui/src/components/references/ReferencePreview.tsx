@@ -514,7 +514,7 @@ const RepositoryPreview: React.FC<{
                                 <button
                                     ref={editButton}
                                     type="button"
-                                    className={cn('inline-flex size-6 shrink-0 items-center justify-center rounded-md hover:text-foreground disabled:pointer-events-none', REFERENCE_META_TEXT)}
+                                    className={cn('oc-control-press oc-press-ease inline-flex size-6 shrink-0 items-center justify-center rounded-md hover:text-foreground disabled:pointer-events-none', REFERENCE_META_TEXT)}
                                     aria-label={t('sourceBoard.edit.action')}
                                     onClick={() => setOpenEditor({ key: draftKey, ...(referenceTextDraft(draftKey) ?? { title: reference.title, body: storedBody }) })}
                                 >

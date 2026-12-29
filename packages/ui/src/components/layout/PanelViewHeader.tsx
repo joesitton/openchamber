@@ -38,7 +38,7 @@ export function PanelViewHeader<Id extends string>({ tabs, selected, onSelect, l
                 aria-current={entry.id === selected ? 'page' : undefined}
                 aria-label={t(entry.labelKey)}
                 className={cn(
-                  'flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 transition-colors',
+                  'flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2',
                   entry.id === selected ? 'bg-interactive-selection text-interactive-selection-foreground' : 'text-muted-foreground hover:text-foreground',
                 )}
               >

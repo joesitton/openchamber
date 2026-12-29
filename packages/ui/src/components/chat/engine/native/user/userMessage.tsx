@@ -7,13 +7,11 @@ import { isWaitingSteer, type Message, type Part } from '@/lib/opencode/model';
 import { readPromptOrigin, type PromptOrigin } from '@/lib/opencode/prompt-origin';
 import { readSourceControlProvider } from '@/lib/source-control/providers/registry';
 import { afterDelay } from '@/lib/timing/afterDelay';
-import { onNextFrame } from '@/lib/timing/onNextFrame';
 import { messageSelectionKey, useMessageSelectionStore } from '@/stores/useMessageSelectionStore';
 import { isCachedTranscriptRecord } from '@/sync/transcript-cache';
 import type { MessageSlice } from '../../../lib/turns/timelineRows';
 import type { TurnGroupingContext } from '../../../lib/turns/types';
 import { isHiddenUserMessage } from '../../../message/hiddenUserMessage';
-import { deriveMessageRole } from '../../../message/messageRole';
 import { normalizeUserDisplayParts } from '../../../message/normalizeUserDisplayParts';
 import { filterVisibleParts, normalizeParts } from '../../../message/partUtils';
 import { steerOutlinePath, STEER_OUTLINE_DASHARRAY, STEER_OUTLINE_STROKE } from '../../../message/steerOutlinePath';
@@ -30,8 +28,6 @@ export type UserMessageInput = {
     message: { info: Message; parts: Part[] };
     slice?: MessageSlice | null;
     turnGroupingContext?: TurnGroupingContext;
-    animateUserOnMount?: boolean;
-    onUserAnimationConsumed?: (messageId: string) => void;
     visibleParts?: Part[];
     agentMention?: AgentMentionInfo;
     isPending?: boolean;
@@ -100,6 +96,7 @@ export function createNativeUserMessage(initial: UserMessageInput, initialContex
     bubble.append(body.element);
     width.append(bubble);
     shell.append(width);
+    column.append(shell);
 
     let context = initialContext;
     let hidden = true;
@@ -114,9 +111,6 @@ export function createNativeUserMessage(initial: UserMessageInput, initialContex
     let shown = false;
     let cancelGrace: (() => void) | undefined;
     let removeOutline: (() => void) | undefined;
-    let cancelAnimationFrame: (() => void) | undefined;
-    let animated: boolean | undefined;
-    let notified = false;
     let previousInput: UserMessageInput | undefined;
     let previousContext: NativeContext | undefined;
     let info: Message | undefined;
@@ -159,22 +153,6 @@ export function createNativeUserMessage(initial: UserMessageInput, initialContex
             });
         }
         syncWaiting();
-    };
-
-    const animateShell = (animateOnMount: boolean) => {
-        if (animated !== undefined) return;
-        animated = animateOnMount && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        if (!animated) {
-            column.append(shell);
-            return;
-        }
-        const motion = el('div', 'w-full transition-all duration-300 ease-out opacity-0 translate-y-2');
-        motion.append(shell);
-        column.append(motion);
-        cancelAnimationFrame = onNextFrame(() => {
-            cancelAnimationFrame = undefined;
-            syncClass(motion, 'w-full transition-all duration-300 ease-out opacity-100 translate-y-0');
-        });
     };
 
     const syncSelection = (key: string | undefined, checked: boolean | undefined, checkbox: boolean, sessionId: string) => {
@@ -222,10 +200,6 @@ export function createNativeUserMessage(initial: UserMessageInput, initialContex
         const pending = input.isPending ?? isWaitingSteer(message.info);
         const creation = createdAtOf(input);
 
-        if (!notified && input.animateUserOnMount && deriveMessageRole(message.info).isUser) {
-            notified = true;
-            input.onUserAnimationConsumed?.(id);
-        }
         if (sourceParts !== message.parts || next.user?.descriptorOf !== oldContext?.user?.descriptorOf) {
             sourceParts = message.parts;
             normalized = normalizeUserDisplayParts(normalizeParts(sourceParts), next.user?.descriptorOf ?? readSourceControlProvider);
@@ -262,7 +236,6 @@ export function createNativeUserMessage(initial: UserMessageInput, initialContex
         popup.update(next);
         syncAttribute(element, 'hidden', undefined);
         if (!column.parentElement) element.append(column);
-        animateShell(Boolean(input.animateUserOnMount));
         const { isMobile } = next.device;
         const surface = next.user?.surface ?? 'default';
         const sliceName = slice?.from ? `${slice.from.partId}:${slice.from.offset}` : undefined;
@@ -297,7 +270,6 @@ export function createNativeUserMessage(initial: UserMessageInput, initialContex
             popup.dispose();
             cancelGrace?.();
             removeOutline?.();
-            cancelAnimationFrame?.();
             actions?.dispose();
             selectionCheckbox?.dispose();
             body.dispose();

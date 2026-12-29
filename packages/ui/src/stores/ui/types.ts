@@ -11,6 +11,7 @@ import type { ContextPanelMode, PluginContextPanelMode } from '@/lib/surfaces/mo
 import type { MobileWorkspaceTab } from '@/lib/mobileWorkspaceTabs';
 import type { ContextSurfaceSizes, ContextZone, ContextZonePlacement, MovedZoneViews, RailDock } from '@/lib/workspace/zones';
 import type { FileTreeSide, SidebarView } from '@/lib/workspace/fileTreePlace';
+import type { BuddyCoat, BuddyKind } from '@/components/chat/buddies/buddyState';
 import type { WorkStatusPanelSectionId } from '@/components/chat/work-status/sections';
 import type { CommentLocationRequest } from '@/lib/commentLocation';
 import type { UpstreamKey } from '@/lib/locations/location';
@@ -50,6 +51,9 @@ export type AttachmentSaveMode = 'none' | 'pasted-images' | 'all';
 export type ImageExportTarget = 'file' | 'clipboard' | 'both';
 
 export type ChatWidth = 'default' | 'wider' | 'full';
+export type OpenEditsMode = 'off' | 'auto' | 'always';
+export type BuddySize = 'small' | 'medium' | 'large';
+export type BuddyPosition = 'automatic' | 'composer' | 'left';
 
 export type SessionGoalChecker = 'classifier' | 'small-model';
 import type { SessionGoalAuditTimeout } from '@/lib/sessionGoalTurnLimit';
@@ -185,6 +189,7 @@ export interface UIStore {
   isArchivePageOpen: boolean;
   isIntegrationsCatalogOpen: boolean;
   archivePageOpenCount: number;
+  pageProject: { id: string | null; opened: number };
   isUsageStatsPageOpen: boolean;
   isSourceBoardOpen: boolean;
   isOverviewOpen: boolean;
@@ -329,6 +334,8 @@ export interface UIStore {
   showTerminalQuickKeysOnDesktop: boolean;
   sessionTabsEnabled: boolean;
   sessionTabsPerWorkspace: boolean;
+  sessionTabsForStartedSessions: boolean;
+  sessionTabPeekEnabled: boolean;
   showOpenCodeUpdateNotifications: boolean;
   agentControlToolEnabled: boolean;
   agentScheduleToolEnabled: boolean;
@@ -369,6 +376,10 @@ export interface UIStore {
   enterToSendConfigured: boolean;
   mobileReturnKeySends: boolean;
   chatWidth: ChatWidth;
+  buddySize: BuddySize;
+  buddyPosition: BuddyPosition;
+  mainBuddyKind: BuddyKind;
+  mainBuddyCoat: BuddyCoat;
   codeBlockLineWrap: boolean;
   tableCellWrap: boolean;
   copyMessagesAsPlainText: boolean;
@@ -379,6 +390,8 @@ export interface UIStore {
   keepEarlierReplies: boolean;
   keepStepNotes: boolean;
   expandAllSteps: boolean;
+  openEditsWhileWorking: OpenEditsMode;
+  lastOpenEditsMode: Exclude<OpenEditsMode, 'off'>;
   timeFormatPreference: TimeFormatPreference;
   weekStartPreference: WeekStartPreference;
   desktopWindowControlsPosition: DesktopWindowControlsPosition;
@@ -487,10 +500,11 @@ export interface UIStore {
   setOpenCodeStatusDialogOpen: (open: boolean) => void;
   setOpenCodeStatusText: (text: string) => void;
   setSessionCreateDialogOpen: (open: boolean) => void;
-  setScheduledTasksDialogOpen: (open: boolean) => void;
-  setArchivePageOpen: (open: boolean) => void;
+  setScheduledTasksDialogOpen: (open: boolean, projectId?: string) => void;
+  setArchivePageOpen: (open: boolean, projectId?: string) => void;
+  setPageProject: (projectId: string | null) => void;
   setIntegrationsCatalogOpen: (open: boolean) => void;
-  setUsageStatsPageOpen: (open: boolean) => void;
+  setUsageStatsPageOpen: (open: boolean, projectId?: string) => void;
   setSourceBoardOpen: (open: boolean) => void;
   setOverviewOpen: (open: boolean) => void;
   setOpenGuestPage: (id: string | null) => void;
@@ -618,6 +632,8 @@ export interface UIStore {
   setShowTerminalQuickKeysOnDesktop: (value: boolean) => void;
   setSessionTabsEnabled: (value: boolean) => void;
   setSessionTabsPerWorkspace: (value: boolean) => void;
+  setSessionTabsForStartedSessions: (value: boolean) => void;
+  setSessionTabPeekEnabled: (value: boolean) => void;
   setSuppressMobilePushWhileDesktopActive: (value: boolean) => void;
   setNotifyOnSubtasks: (value: boolean) => void;
   setDockBadgeEnabled: (value: boolean) => void;
@@ -688,6 +704,7 @@ export interface UIStore {
   setKeepEarlierReplies: (value: boolean) => void;
   setKeepStepNotes: (value: boolean) => void;
   setExpandAllSteps: (value: boolean) => void;
+  setOpenEditsWhileWorking: (value: OpenEditsMode) => void;
   setTimeFormatPreference: (value: TimeFormatPreference) => void;
   setWeekStartPreference: (value: WeekStartPreference) => void;
   setDesktopWindowControlsPosition: (value: DesktopWindowControlsPosition) => void;

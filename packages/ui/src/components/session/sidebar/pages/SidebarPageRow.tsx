@@ -18,7 +18,7 @@ export const SidebarPageRow: React.FC<{ page: SidebarPage }> = React.memo(({ pag
       aria-pressed={page.open}
       style={{ paddingInlineStart: sessionTreeRowPaddingLeft(0) }}
       className={cn(
-        'my-px flex w-full items-center gap-1.5 rounded-md py-[5px] pe-2.5 text-start oc-control-focus outline-none',
+        'oc-row-reach-0.75 my-px flex w-full items-center gap-1.5 rounded-md py-[5px] pe-2.5 text-start oc-control-focus outline-none',
         page.open ? 'oc-selected text-interactive-selection-foreground' : 'hover:bg-interactive-hover/60',
       )}
     >

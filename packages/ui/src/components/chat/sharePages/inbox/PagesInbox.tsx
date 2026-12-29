@@ -197,7 +197,7 @@ function PagesInboxToolbar({ children }: { children: React.ReactNode }) {
               aria-pressed={filter === option.id}
               onClick={() => useInboxView.setState({ filter: option.id })}
               className={cn(
-                'oc-control-focus flex h-7 shrink-0 items-center rounded-md px-2 typography-ui-label transition-colors pointer-coarse:h-9',
+                'oc-control-focus flex h-7 shrink-0 items-center rounded-md px-2 typography-ui-label pointer-coarse:h-9',
                 filter === option.id
                   ? 'bg-interactive-selection text-interactive-selection-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -237,7 +237,7 @@ export function PagesInboxRow({ entry, now, onOpen }: {
         type="button"
         data-page-key={entry.key}
         onClick={() => onOpen(entry.route, entry.title)}
-        className="flex w-full min-w-0 flex-col gap-0.5 rounded-lg px-2.5 py-1.5 text-start transition-colors hover:bg-[var(--interactive-hover)] pointer-coarse:min-h-11"
+        className="oc-row-reach-0.5 flex w-full min-w-0 flex-col gap-0.5 rounded-lg px-2.5 py-1.5 text-start hover:bg-[var(--interactive-hover)] pointer-coarse:min-h-11"
       >
         <span className="flex w-full min-w-0 items-center gap-1.5">
           <Icon name={entry.kind === 'sent' ? 'send-plane' : 'pages'} className="size-3.5 shrink-0 text-muted-foreground" />

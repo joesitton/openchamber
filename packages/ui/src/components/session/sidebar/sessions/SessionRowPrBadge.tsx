@@ -11,30 +11,32 @@ import type { SessionRefLine } from './useSessionRefLines';
 type SessionRowPrBadgeProps = {
   primaryRef: SessionRefLine;
   refLines: readonly SessionRefLine[];
-  moreRefCount: number;
   isOneLineTimelineRow: boolean;
   trackerDirectory: string | null;
 };
 
+export const SessionRowRefLabel: React.FC<{ primaryRef: SessionRefLine; count: number }> = ({ primaryRef, count }) => (
+  <span className="inline-flex items-center gap-1 tabular-nums">
+    {primaryRef.label}
+    {count > 1 ? <span data-ref-more="">+{count - 1}</span> : null}
+  </span>
+);
+
 export function SessionRowPrBadge({
   primaryRef,
   refLines,
-  moreRefCount,
   isOneLineTimelineRow,
   trackerDirectory,
 }: SessionRowPrBadgeProps): React.ReactNode {
   const openTrackerItem = useOpenTrackerItem();
-  const refBadgeLabel = refLines.map((line) => line.text).join(', ');
   return (
     <Tooltip>
       <TooltipTrigger asChild closeDelay={SIDEBAR_REF_TOOLTIP_CLOSE_DELAY_MS}>
         <button
           type="button"
-          className={cn(
-            'inline-flex flex-shrink-0 items-center gap-1 rounded typography-micro text-muted-foreground enabled:hover:text-foreground oc-control-focus outline-none disabled:cursor-default',
-          )}
+          className="inline-flex flex-shrink-0 items-center rounded typography-micro text-muted-foreground enabled:hover:text-foreground oc-control-focus outline-none disabled:cursor-default"
           disabled={!primaryRef.url}
-          aria-label={refBadgeLabel}
+          aria-label={refLines.map((line) => line.text).join(', ')}
           onPointerDown={handleRowActionPointerDown}
           onMouseDown={handleRowActionMouseDown}
           onClick={(event) => {
@@ -45,14 +47,12 @@ export function SessionRowPrBadge({
           }}
           onKeyDown={(event) => event.stopPropagation()}
         >
-          <Icon name={primaryRef.icon} className={cn('h-3 w-3', primaryRef.color && 'oc-ref-tint')} style={primaryRef.color ? refTintStyle(primaryRef.color) : undefined} />
-          {isOneLineTimelineRow ? null : <>
-            <span className="leading-none tabular-nums">{primaryRef.label}</span>
-            {moreRefCount > 0 ? <span data-ref-more className="leading-none tabular-nums text-muted-foreground">+{moreRefCount}</span> : null}
-          </>}
+          {isOneLineTimelineRow
+            ? <Icon name={primaryRef.icon} className={cn('h-3 w-3', primaryRef.color && 'oc-ref-tint')} style={primaryRef.color ? refTintStyle(primaryRef.color) : undefined} />
+            : <SessionRowRefLabel primaryRef={primaryRef} count={refLines.length} />}
         </button>
       </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={6} className="max-w-xs">
+      <TooltipContent side="bottom" sideOffset={8} className="max-w-xs">
         <SidebarRefLinks items={refLines} directory={trackerDirectory} />
       </TooltipContent>
     </Tooltip>

@@ -169,6 +169,12 @@ export const useSessionWorkflowRuns = (sessionId: string | null): WorkflowRun[] 
   return available ? runs : EMPTY_RUNS;
 };
 
+export const useSessionWorkflowRunsPending = (sessionId: string | null): boolean => {
+  const available = useUIStore(selectWorkflowsShown);
+  const status = useWorkflowRunsStore((state) => (sessionId ? state.bySession[sessionId]?.status : undefined));
+  return available && sessionId !== null && status !== 'ready' && status !== 'error';
+};
+
 export const useWorkflowRun = (sessionId: string | null, runId: string | null): WorkflowRun | null => {
   const runs = useSessionWorkflowRuns(sessionId);
   return React.useMemo(() => (runId ? runs.find((run) => run.id === runId) ?? null : null), [runId, runs]);

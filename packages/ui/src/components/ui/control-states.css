@@ -53,6 +53,34 @@
   outline-color: var(--status-error);
 }
 
+/* A held button shrinks to 0.97. On a wide one that moves the ends out from
+   under the pointer, and a click let go outside the button is lost, so an
+   unseen layer behind its content grows by as much as the button shrinks
+   (1 / 0.97) and keeps the resting box clickable. Its duration and curve are
+   the button's own, so the two cancel out in every frame and nothing
+   overflows. oc-control-still turns both off, for text links, list rows and
+   pictures. */
+@media (prefers-reduced-motion: no-preference) {
+  .oc-control-press:not(.oc-control-still)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    visibility: hidden;
+    transition: scale 160ms var(--oc-ease-out), visibility 0s 160ms;
+  }
+
+  .oc-control-press:not(.oc-control-still, :disabled):active {
+    scale: 0.97;
+  }
+
+  .oc-control-press:not(.oc-control-still, :disabled):active::before {
+    scale: 1.0309;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+}
+
 /* The dot and box controls are 14 to 28px wide. Under a finger the hit area
    grows to at least 36px each way without changing the row. */
 @media (pointer: coarse) {

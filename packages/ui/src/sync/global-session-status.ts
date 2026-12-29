@@ -125,6 +125,22 @@ export const hasActiveSubagent = (
   resolveParentId: SessionParentResolver = resolveSessionParentId,
 ): boolean => !!sessionId && activeSessionIds.size > 0 && hasDescendantIn(sessionId, activeSessionIds, resolveParentId);
 
+export const countActiveSubagents = (
+  sessionId: string,
+  activeSessionIds: ReadonlySet<string>,
+  resolveParentId: SessionParentResolver = resolveSessionParentId,
+): number => {
+  const children = new Set<string>();
+  for (const activeId of activeSessionIds) {
+    let child = activeId;
+    forEachAncestorId(activeId, (ancestorId) => {
+      if (ancestorId === sessionId) children.add(child);
+      child = ancestorId;
+    }, resolveParentId);
+  }
+  return children.size;
+};
+
 const withRunningBackgroundWork = (activeSessionIds: ReadonlySet<string>): ReadonlySet<string> => {
   let extended: Set<string> | null = null;
   const add = (sessionId: string): void => {

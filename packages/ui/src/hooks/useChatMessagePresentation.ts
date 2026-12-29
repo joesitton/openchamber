@@ -27,12 +27,6 @@ export function useExpandedTools(messageId: string, sliceBounds: string) {
     return { expandedTools, toggleTool };
 }
 
-export function useConsumeUserAnimation(messageId: string, enabled: boolean, consume: ((messageId: string) => void) | undefined): void {
-    React.useEffect(() => {
-        if (enabled) consume?.(messageId);
-    }, [messageId, enabled, consume]);
-}
-
 export function useStartedStreamingHeader(messageId: string, isHeader: boolean, phase: StreamPhase): boolean {
     const [started, setStarted] = React.useState(false);
     React.useEffect(() => {

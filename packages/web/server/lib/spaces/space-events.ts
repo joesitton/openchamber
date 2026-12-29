@@ -20,6 +20,7 @@ type UiEvent =
   | { type: typeof LEAD_OVERVIEW_CHANGED; properties: { sessionId: string; spaceId: string } }
   | { type: typeof LEAD_BRIEF_CHANGED; properties: { sessionId: string } }
   | { type: typeof TERMINAL_SESSIONS_CHANGED; properties: { spaceId: string } }
+  | { type: typeof SESSION_CREATED; properties: z.infer<typeof sessionStartedEventSchema>['properties'] }
   | WithSpace<z.infer<typeof queueUpdateSchema>>
   | WithSpace<z.infer<typeof autoReviewUpdateSchema>>;
 
@@ -46,12 +47,19 @@ const AUTO_REVIEW_UPDATED = 'openchamber:auto-review.updated';
 const LEAD_OVERVIEW_CHANGED = 'openchamber:lead-overview-changed';
 const LEAD_BRIEF_CHANGED = 'openchamber:lead-brief-changed';
 const TERMINAL_SESSIONS_CHANGED = 'openchamber:terminal-sessions-changed';
+export const SESSION_CREATED = 'openchamber:session-created';
 const SPACE_PROGRESS = 'openchamber:space-progress';
 const SPACE_STATE_STALL_TIMEOUT_MS = UPSTREAM_STALL_TIMEOUT_CONCURRENT_MS;
 const STATUS_TIMEOUT_MS = 10_000;
 
 const eventPayloadSchema = z.object({ location: z.object({ directory: z.string() }).passthrough().optional() }).passthrough();
 const leadChangeEventSchema = z.object({ properties: z.object({ sessionId: z.string().min(1) }) });
+export const sessionStartedEventSchema = z.object({
+  properties: z.object({
+    sessionId: z.string().min(1), directory: z.string().min(1), createdAt: z.number(), promptDispatched: z.boolean(), dispatchedAsCommand: z.boolean(),
+    startedBySessionId: z.string().min(1), startedByDirectory: z.string().min(1).optional(),
+  }),
+});
 export const queueUpdateSchema = z.object({
   type: z.literal(QUEUE_UPDATED),
   properties: z.object({
@@ -142,6 +150,14 @@ export function createSpaceEventSources({ requestInside, index, hub, broadcastUi
     broadcastUiEvent?.({ type: AUTO_REVIEW_UPDATED, properties: { revision, originalSessionID, directory, run, spaceId } });
   };
 
+  const forwardSessionStarted = <Payload>(spaceId: string, payload: Payload) => {
+    const started = sessionStartedEventSchema.safeParse(payload).data?.properties;
+    if (!started || index.claimedBy(started.startedBySessionId) !== spaceId) return;
+    if (!speaksFor(spaceId, 'a started session', started.startedBySessionId, started.startedByDirectory ?? null)) return;
+    if (!speaksFor(spaceId, 'a started session', started.sessionId, started.directory)) return;
+    broadcastUiEvent?.({ type: SESSION_CREATED, properties: started });
+  };
+
   const sources = createUpstreamEventSources({
     logTag: '[spaces]',
     describe: (spaceId) => `space ${spaceId}`,
@@ -186,6 +202,7 @@ export function createSpaceEventSources({ requestInside, index, hub, broadcastUi
         const type = payloadType(payload) ? payload.type : undefined;
         if (type === QUEUE_UPDATED) forwardQueueUpdate(spaceId, payload);
         else if (type === AUTO_REVIEW_UPDATED) forwardAutoReviewUpdate(spaceId, payload);
+        else if (type === SESSION_CREATED) forwardSessionStarted(spaceId, payload);
         else if (type === LEAD_OVERVIEW_CHANGED || type === LEAD_BRIEF_CHANGED) {
           const parsed = leadChangeEventSchema.safeParse(payload);
           if (!parsed.success) return;

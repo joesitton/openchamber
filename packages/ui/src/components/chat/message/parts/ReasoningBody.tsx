@@ -42,7 +42,7 @@ export function ReasoningBody({
                     data-scrollable="true" {...scrollHandlers}>
                     <div>
                         <div data-message-text-export-source="true">
-                            {body ?? <MarkdownRenderer content={text} messageId={blockId} isAnimated={false} isStreaming={streaming} variant={variant} />}
+                            {body ?? <MarkdownRenderer content={text} messageId={blockId} isStreaming={streaming} variant={variant} />}
                         </div>
                         {actions ? (
                             <div className="mt-2 mb-1 flex items-center justify-start gap-1.5" data-message-actions="true">

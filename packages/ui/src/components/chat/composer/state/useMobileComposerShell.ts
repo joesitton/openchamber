@@ -163,7 +163,7 @@ export function useMobileComposerShell(
             document.body.appendChild(host);
         }
         const hostEl = host;
-        const update = () => setOverlayHostBusy(hostEl.childElementCount > 0);
+        const update = () => setOverlayHostBusy(Array.from(hostEl.children).some((child) => !child.hasAttribute('inert')));
         update();
         const observer = new MutationObserver(update);
         observer.observe(hostEl, { childList: true });

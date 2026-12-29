@@ -10,6 +10,7 @@ import type { ListMetrics } from '@/components/chat/timeline/types';
 import type { TimelineRowContextValue } from '@/components/chat/timeline/timelineRowContext';
 import { isTouchLayout } from '@/components/chat/timeline/timelineMetrics';
 import { useStableEvent } from '@/components/chat/timeline/useStableEvent';
+import { readComposerCover } from '@/components/chat/composer/state/composerInsetReaders';
 import { buildInView } from '@/components/chat/engine/buildInView';
 import { TranscriptList } from '@/components/chat/engine/transcriptList';
 import type { RowsMotionIntent } from '@/components/chat/engine/rowMotion';
@@ -126,6 +127,10 @@ export const useTranscriptList = ({
                 memoryScope: `${getRuntimeKey()}\u0000${sessionKey}`,
                 renderer: rendererRef.current ??= new NativeRowRenderer(hub, environmentRef.current.rowContext, environmentRef.current.nativeContext),
                 sizeAnchoring: () => endPinningReleasedRef.current || releasedAheadRef.current,
+                uncoveredHeight: () => {
+                    const reserve = footer.querySelector<HTMLElement>('[data-tail-reserve]');
+                    return Math.max(0, scroller.clientHeight - (reserve ? readComposerCover(reserve) : 0));
+                },
                 onTotalSize: () => { for (const listener of totalSizeListeners) listener(0); },
                 onIsAtEndChange: reportAtEnd,
                 onMetricsChange: reportMetrics,

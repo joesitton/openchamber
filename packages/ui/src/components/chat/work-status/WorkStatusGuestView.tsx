@@ -24,6 +24,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toast';
 import { useShowTrackerItem } from '@/components/sourceBoard/openTrackerItem';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { pointerRestsAfterScroll, useCloseWhenScrolledAway } from '@/hooks/useCloseWhenScrolledAway';
 import { isGuestIconName } from '@/lib/guests/icon';
 import { openGuestLink } from '@/lib/guests/open-url';
 import {
@@ -156,6 +157,8 @@ const CHART_HEIGHT = 16;
 const Chart: React.FC<Extract<GuestStatusContent, { kind: 'chart' }>> = ({ values, max, tone, unit, step }) => {
   const { t } = useI18n();
   const [hovered, setHovered] = React.useState<number | null>(null);
+  const [chart, setChart] = React.useState<HTMLDivElement | null>(null);
+  useCloseWhenScrolledAway(hovered === null ? null : chart, () => setHovered(null));
   const top = max ?? Math.max(1, ...values);
   const color = strokeColor(tone);
   const x = (index: number) => (values.length < 2 ? CHART_WIDTH : (index / (values.length - 1)) * CHART_WIDTH);
@@ -172,10 +175,11 @@ const Chart: React.FC<Extract<GuestStatusContent, { kind: 'chart' }>> = ({ value
     <Tooltip open={label !== null}>
       <TooltipTrigger asChild>
         <div
+          ref={setChart}
           dir="ltr"
           className="h-4 min-w-0 flex-1"
           onPointerMove={(event) => {
-            if (values.length === 0) return;
+            if (values.length === 0 || pointerRestsAfterScroll()) return;
             const box = event.currentTarget.getBoundingClientRect();
             const share = box.width > 0 ? (event.clientX - box.left) / box.width : 1;
             setHovered(Math.max(0, Math.min(values.length - 1, Math.round(share * (values.length - 1)))));

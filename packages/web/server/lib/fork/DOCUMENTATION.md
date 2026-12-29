@@ -26,7 +26,7 @@ Keep them out of `packages/web/server` and `packages/sdk`. Those are hashed into
 
 ## About page
 
-The list comes from the table in `FORK.md`. An unreadable row or unknown type stops the build with its line number.
+The list comes from the table in `FORK.md`. An unreadable row, unknown type or bad date stops the build with its line number. The page shows the newest first by `Added`, ten at a time, with month headings once the list covers more than one month.
 
 A build can't know that a later sync failed. Opening About calls `GET /api/openchamber/fork-sync`, which asks GitHub's public API for the newest scheduled run of `syncWorkflow` (`sync-status.ts`). The page shows a notice when that run failed or is over three days old. No answer means no notice.
 

@@ -100,6 +100,12 @@ new-session draft decline it.
   tab, the same as a double-click on the preview tab or a sent message; the
   item hides when the session already has a kept tab in the tab set on
   screen; for a session kept in another project's set it switches to that tab.
+- With `sessionTabsForStartedSessions` on (off by default), a session an agent
+  creates or forks for the user gets a kept tab after its starter's, without
+  opening it (`useStartedSessionTabs`). The `session-created` event names the
+  starter in `startedBySessionId`; an agent's own work (`ownWork`) carries no
+  starter and gets no tab. Only live events count: a session started while the
+  window is closed, disconnected or on another server gets none.
 - The store keeps ids and order only. An id whose session is not in the
   loaded list stays stored and does not render, so a partial session list
   never destroys the working set.
@@ -110,6 +116,19 @@ new-session draft decline it.
   rather than ending in an ellipsis, which read as clutter next to the state
   mark. Only the wrapper clips the title. Its mask has vertical room for the
   letter tails, offset by a negative margin so the title stays centered.
+  The tab's preview, or its tooltip with previews off, wraps the title to at most
+  four lines beside the shortcut, because a title can be a whole first message.
+- Resting on a tab for half a second previews its session (`SessionTabPeek.tsx`,
+  `sessionTabPeekEnabled`, on by default): state, last question and reply, and a
+  pending permission or question to answer there. One card serves all tabs, so a
+  neighbour's opens at once. It reads messages through the shared message loader
+  and does not select the session. The request shows only after the messages
+  loaded or failed, and the messages hold still while it shows, because a change
+  would move its buttons under the pointer. The card needs a real pointer move on
+  the tab, so one that slides under a still pointer opens nothing, and the close
+  button shows only its own tooltip. A press, a key on the tab or a scroll closes the card; leaving it does
+  not while its text field has focus. Project, branch and PR cards were removed
+  upstream as noise, so keep the preview to what is inside the session.
 - The tabs sit in one content element inside the scroller that clips to their
   width. A dragged tab's translate would otherwise widen the scroll range, and
   the strip's edge auto-scroll would keep moving the bar into empty space.
@@ -139,6 +158,21 @@ new-session draft decline it.
   titlebar's New session button is hidden (`TitlebarLeftControls.tsx`), since
   it would be a second button starting the session in the project root; a
   full-page surface hides the tabs and brings it back.
+- Before the first tab, the number of tabs opens the tab list (`SessionTabList.tsx`),
+  with room for two digits so the tabs do not shift as the count grows:
+  the shown tabs grouped by state, those that need the user first, then the
+  recently closed ones. The search field matches titles and project names, and
+  Enter opens the first match. A closed tab reopens kept, at its old place. The
+  command palette and the `reopen_session_tab` shortcut, which has no key by
+  default, reopen the last one.
+- A tab with a pending request whose middle is scrolled out of view counts in a
+  yellow button on its side of the strip (`SessionTabEdgeAlert.tsx`), which
+  opens the nearest one. The open session never counts. The button lies over the
+  strip's edge, where the tabs fade out beneath it. It must take no room of its
+  own, and it appears inside a holder that is always there: a strip that changes
+  width, scroll or children under a drag loses the dragged tab. While it shows,
+  waiting tabs beneath it count too. Tab, list and button read the request through
+  `sessionTabRequests.ts`, so they always agree.
 - An open new-session draft is a tab at the end, titled with the first line of
   its saved text, else "New session". Leaving the draft removes the tab; the
   draft stays in the sidebar.
@@ -293,23 +327,60 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
 - Context fill uses the final round-trip's reported window, because accumulated
   multi-step token fields count cached prompts repeatedly. Cache hit rate includes
   non-cached input, cache reads and cache writes in its denominator.
-- Context breakdown shares the readout's window denominator, growing to the
-  character estimate when it exceeds that window so the unattributed remainder
-  stays non-negative. Unknown fill, including completed compaction, uses the
-  estimate even when the compaction record still carries old turn tokens.
+- What fills the context comes from OpenCode's experimental
+  `session.contextUsage` route (`lib/opencode/session-context-report.ts`), which
+  counts the active epoch by category. The panel used to estimate four
+  categories from loaded text and put file and shell output under "System &
+  tools", because finished tool results are omitted from loaded pages.
+  `contextComposition.ts` scales the route's estimates down to the measured
+  prompt and names what they cannot explain "Unattributed". The route counts
+  only the prompt while the readouts also count the reply, so the reply is a row
+  of its own and the rows add up to the readout. After a finished compaction
+  nothing is measured until the next reply: the total stays a dash and every
+  size carries a "~", as it does when the estimate overshoots the prompt by more
+  than 15%, since tokenizers differ by only a few percent. A category this build
+  does not know counts as Unattributed.
+- The map lays its tiles out for fixed proportions, so resizing the panel never
+  reshuffles them. Categories differ by hue alone (`contextCategories.ts`) and
+  none is red, which would read as an error.
+- `useSessionContextReport` reads the route when the context fill changes
+  (`contextFillVersion`), 300 ms after the last change, and shares one request
+  between the panel and the Work Status meter. The read starts no location: the
+  route uses the session's only when it is already running. A failed read keeps
+  the last report and offers Retry. It is also repeated when the server
+  reconnects or the reader is shown again. An OpenCode without the route fails
+  the same way, since the client drops the status of an empty 404. A report is hidden
+  when both the fill and the last finished compaction (`contextEpoch`) differ from
+  the ones it was read for: a compaction, or a rewind past one. The compaction
+  alone also changes when older history loads, and the report still holds then
+  and takes over the compaction found.
+  No report is shown once a rewind leaves no measured reply. Reads wait while a
+  sent prompt is not yet echoed, because sending after a rewind cuts the local
+  messages at once and OpenCode commits the rewind before it echoes the prompt.
+  The panel's total, cache hit and cost do not depend on the report.
+- The panel prints a context limit only when the model exposes one; the
+  percentage may still use the store's default. The compaction tick is hidden
+  after a compaction when the session's model differs from the report's, because
+  the trigger belongs to the other model's limit.
+- OpenCode returns at most the last 200 requests. A full answer may have lost
+  older ones, so the chart then shows no request numbers. The chart is a slider
+  for keyboard and touch, so its values do not need a mouse. It is a time axis
+  and stays left to right in every language, which also keeps the arrow keys
+  moving with the bars in WebKit.
+- Session Totals counts only the messages before a rewind point, like Raw
+  Messages. Its token figures are the server's totals for the whole session.
 - Session cost prefers the live session total because loaded messages may be
   only a history tail. Their sum is temporary until the live record arrives;
-  persisted snapshots omit that total. Omitted tool results still contribute
-  their server-reported length, and instruction text comes from system messages.
-- Message measurements and raw rows use message-record identity, which sync
-  replaces when parts change. Unchanged rows stay stable and removed records
-  remain collectible. Context-fill subscribers update only on fill changes;
+  persisted snapshots omit that total.
+- Raw rows use message-record identity, which sync replaces when parts change,
+  so unchanged rows stay stable. The records are read only while Raw Messages is
+  open. Context-fill subscribers update only on fill changes;
   the rail tooltip mounts its all-session cost reader only while open.
 - Raw previews show message-id suffixes because the prefixes are shared. Text
   remains React-escaped, and zero token counts remain visible before streaming.
-- The header leaves context usage to the inline Work Status card's Session
+- The header leaves context usage to the inline Work Status card's Context
   section (the overlay form leaves the chip in place), and leaves project/branch metadata to visible Work Status. Hiding the
-  card or its Session section restores the header's context readout. That
+  card or its Context section restores the header's context readout. That
   readout adds the total cost, subagents included, only when it is above zero:
   a session without pricing keeps the compact chip (#5975). Its tooltip
   separates session cost from recursive subagent cost. The live cost
@@ -431,11 +502,10 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   through the route a click on it would have taken. The popover opens below
   the opener with its edge on the opener's starting edge (`align: 'start'` in
   `positionGuestPopover`), so it stays over the reply column.
-- A focused `GuestPopover` gives the frame focus when it mounts and again when
-  it loads, unless the user moved focus elsewhere in between. A block
-  popover's frame mounts after the popover, once its chunk and document arrive, and
-  focus given to an iframe before its document exists does not reach that
-  document.
+- A focused `GuestPopover` gives the frame focus when it loads, unless the user
+  moved focus elsewhere in between, and never before: focus given to an iframe
+  before its document exists does not reach that document, and focusing the
+  same iframe again does nothing, so Escape would stay without effect.
 - The frame shell (`guestFrameShell.ts`) hands focus to the guest's own
   document through `contentWindow.focus()` when the shell receives focus or
   the guest loads. Focusing the guest's iframe element from the shell leaves
@@ -630,11 +700,18 @@ drag-out gestures capture the pointer once the overlay opens, check the primary
 button mask on every move, and cancel on Escape, window blur, pointer cancel,
 hidden document or unmount. Both place the surface by the release coordinates,
 because a release can land away from the last move; `pointerup` arrives before
-the `mouseup` or `touchend` on which dnd-kit finishes the gesture. Tab strips
-and the context rail pair `TouchSensor` with `WindowMouseSensor` because
-`@dnd-kit/core`'s stock `MouseSensor` ignores window blur and moves arriving
-with no button held. After a cancelled drag `WindowMouseSensor` swallows only
-the click that follows its `mouseup`; an earlier click came from the keyboard.
+the `mouseup` or `touchend` on which dnd-kit finishes the gesture. Tab strips,
+the header's session tabs included, and the context rail pair `TouchSensor` with
+`WindowMouseSensor` because `@dnd-kit/core`'s stock `MouseSensor` ignores window
+blur and moves arriving with no button held. A mouse drag starts only from a
+press inside the dragged element (`isPressInside`): React hands a portalled
+menu's events to the tab that rendered it, so the press that closed the menu
+used to drag that tab. macOS reports a control-click as the left button; it opens
+the menu and starts no drag (`isPrimaryPress`). The sidebar's row sensors share
+both checks and also take a press on a section's header while it is pinned
+outside its section (`isInZoneHeaderOf`). The strips' `TouchSensor` has neither
+check. After a cancelled drag `WindowMouseSensor` swallows only the click that
+follows its `mouseup`; an earlier click came from the keyboard.
 
 ### Why one native no-drag region for the session tabs
 

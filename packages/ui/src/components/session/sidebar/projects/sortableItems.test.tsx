@@ -7,9 +7,9 @@ const REVEAL_LABEL = /Finder|Explorer|file manager/i;
 const COPY_PATH_LABEL = /^Copy path$/;
 const SOURCE_BOARD_LABEL = /^Issues and PRs$/;
 
-type ProjectMenuOptions = { onOpenFolder?: () => void; fileManager?: FileManager; isRepo?: boolean; onOpenSourceBoard?: () => void; disabled?: boolean };
+type ProjectMenuOptions = { onOpenFolder?: () => void; fileManager?: FileManager; isRepo?: boolean; onOpenSourceBoard?: () => void; disabled?: boolean; switcherOn?: boolean; onNewWorktreeSession?: () => void };
 
-const ProjectItem = ({ onOpenFolder, fileManager, isRepo = false, onOpenSourceBoard, disabled, SortableProjectItem }: ProjectMenuOptions & { SortableProjectItem: typeof import('./sortableItems').SortableProjectItem }) => {
+const ProjectItem = ({ onOpenFolder, fileManager, isRepo = false, onOpenSourceBoard, disabled, switcherOn, onNewWorktreeSession, SortableProjectItem }: ProjectMenuOptions & { SortableProjectItem: typeof import('./sortableItems').SortableProjectItem }) => {
   const [openMenuKey, setOpenMenuKey] = React.useState<string | null>(null);
   return (
     <SortableProjectItem
@@ -25,6 +25,8 @@ const ProjectItem = ({ onOpenFolder, fileManager, isRepo = false, onOpenSourceBo
       alwaysShowActions
       onToggle={() => undefined}
       onNewSession={() => undefined}
+      switcherOn={switcherOn}
+      onNewWorktreeSession={onNewWorktreeSession}
       onOpenSourceBoard={onOpenSourceBoard}
       onOpenFolder={onOpenFolder}
       fileManager={fileManager}
@@ -75,6 +77,8 @@ const renderOpenProjectMenu = async (options: ProjectMenuOptions = {}) => {
   const copyPathItem = () => menuItem(COPY_PATH_LABEL);
   const sourceBoardItem = () => menuItem(SOURCE_BOARD_LABEL);
   const newSessionButton = () => container.querySelector('[aria-label="New draft session"]');
+  const newWorktreeButton = () => container.querySelector('[aria-label="New worktree"]');
+  const newWorktreeItem = () => menuItem(/^New worktree/);
   const cleanup = async () => {
     await act(async () => root.unmount());
     fetchStub.mockRestore();
@@ -84,7 +88,7 @@ const renderOpenProjectMenu = async (options: ProjectMenuOptions = {}) => {
     }
     await win.happyDOM.close();
   };
-  return { revealItem, copyPathItem, sourceBoardItem, newSessionButton, copied, cleanup };
+  return { revealItem, copyPathItem, sourceBoardItem, newSessionButton, newWorktreeButton, newWorktreeItem, copied, cleanup };
 };
 
 const fileManagers = [
@@ -114,6 +118,25 @@ test('a project that cannot be dragged still offers its buttons', async () => {
     expect(menu.newSessionButton()?.matches('[aria-disabled="true"] *')).toBe(false);
   } finally {
     await menu.cleanup();
+  }
+});
+
+test('with the switcher on, a heading offers only a new session and its menu makes the worktree', async () => {
+  let created = 0;
+  const menu = await renderOpenProjectMenu({ isRepo: true, switcherOn: true, onNewWorktreeSession: () => { created += 1; } });
+  try {
+    expect(menu.newSessionButton()).not.toBeNull();
+    expect(menu.newWorktreeButton()).toBeNull();
+    await act(async () => menu.newWorktreeItem()?.click());
+    expect(created).toBe(1);
+  } finally {
+    await menu.cleanup();
+  }
+  const off = await renderOpenProjectMenu({ isRepo: true, onNewWorktreeSession: () => undefined });
+  try {
+    expect(off.newWorktreeButton()).not.toBeNull();
+  } finally {
+    await off.cleanup();
   }
 });
 

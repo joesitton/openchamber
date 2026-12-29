@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -62,6 +63,7 @@ import { enterpriseAgentPolicyI18n } from './enterprise-agent-policy.i18n';
 import { openchamberToolsLayoutI18n } from './openchamber-tools-layout.i18n';
 import { openchamberToolOutputI18n } from './openchamber-tool-output.i18n';
 import { opencodeToolOutputI18n } from './opencode-tool-output.i18n';
+import { agentBuddiesI18n } from './agent-buddies.i18n';
 import { agentStatusI18n } from './agent-status.i18n';
 import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
@@ -97,6 +99,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -288,6 +291,7 @@ export const dict: LocaleDictionary = {
   ...usageStatsI18n.nl,
   ...webSearchI18n.nl,
   ...sessionWarmingI18n.nl,
+  ...contextCompositionI18n.nl,
   ...sessionCostI18n.nl,
   ...connectionHeartbeatI18n.nl,
   ...scheduledTaskProjectsI18n.nl,
@@ -311,6 +315,7 @@ export const dict: LocaleDictionary = {
   ...openchamberToolsLayoutI18n.nl,
   ...openchamberToolOutputI18n.nl,
   ...opencodeToolOutputI18n.nl,
+  ...agentBuddiesI18n.nl,
   ...agentStatusI18n.nl,
   ...androidWidgetsI18n.nl,
   ...snippetsI18n.nl,
@@ -344,6 +349,7 @@ export const dict: LocaleDictionary = {
   ...diffReviewedI18n['nl'],
   ...gitRepositoriesI18n['nl'],
   ...contextWindowI18n['nl'],
+  ...chatViewPillI18n['nl'],
   ...usageHistoryI18n['nl'],
   ...markdownOutlineI18n['nl'],
   ...markdownGithubI18n['nl'],
@@ -782,6 +788,17 @@ export const dict: LocaleDictionary = {
   'header.sessionTabs.stripAria': 'Sessies openen',
   'header.sessionTabs.closeTab': 'Tabblad sluiten',
   'header.sessionTabs.closeOtherTabs': 'Andere tabbladen sluiten',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'Gesloten tabblad heropenen',
+  'header.sessionTabs.all': 'Alle tabbladen',
+  'header.sessionTabs.search': 'Tabbladen zoeken',
+  'header.sessionTabs.noMatch': 'Geen tabblad gevonden',
+  'header.sessionTabs.hiddenWaiting': 'Wacht op antwoord: {titles}',
+  'header.sessionTabs.group.waiting': 'Wacht op antwoord',
+  'header.sessionTabs.group.unread': 'Klaar, ongelezen',
+  'header.sessionTabs.group.working': 'Bezig',
+  'header.sessionTabs.group.quiet': 'Rustig',
+  'header.sessionTabs.group.closed': 'Onlangs gesloten',
+  'header.sessionTabs.peek.loadFailed': 'Kan de laatste berichten niet laden.',
   'sessions.switcher.empty': 'Geen recente sessies',
   'sessions.switcher.draftTitle': 'Nieuwe sessie',
   'sessions.sidebar.updateCheck.errorTitle': 'Kan niet op updates controleren',
@@ -1255,6 +1272,9 @@ export const dict: LocaleDictionary = {
   'gitView.sync.commitOrStashTooltip': 'Commit of stash uw wijzigingen voordat u synchroniseert',
   'gitView.sync.moreActionsAria': 'Meer synchronisatieacties',
   'gitView.sync.noRemoteTooltip': 'Geen remotes geconfigureerd',
+  'gitView.sync.remotesLoading': 'Remotes laden…',
+  'gitView.sync.remotesFailed': 'Kan de remotes niet lezen',
+  'gitView.sync.upstreamNotConfigured': 'De upstream van deze branch staat niet op een geconfigureerde remote',
   'gitView.sync.pull': 'Pullen',
   'gitView.sync.pullRebase': 'Pullen (rebase)',
   'gitView.sync.push': 'Pushen',
@@ -1807,14 +1827,9 @@ export const dict: LocaleDictionary = {
   'contextSidebar.session.untitled': 'Naamloze sessie',
   'contextSidebar.empty.openSession': 'Open een sessie om de context te bekijken.',
   'contextSidebar.section.context': 'Context',
-  'contextSidebar.section.lastAssistantMessage': 'Laatste assistentbericht',
   'contextSidebar.section.sessionTotals': 'Sessietotalen',
   'contextSidebar.section.rawMessages': 'Ruwe berichten',
   'contextSidebar.context.percentUsed': '{percent}% gebruikt',
-  'contextSidebar.breakdown.user': 'Gebruiker',
-  'contextSidebar.breakdown.assistant': 'Assistent',
-  'contextSidebar.breakdown.toolCalls': 'Toolaanroepen',
-  'contextSidebar.breakdown.other': 'Systeem & tools',
   'contextSidebar.stats.messages': 'Berichten',
   'contextSidebar.stats.user': 'Gebruiker',
   'contextSidebar.stats.assistant': 'Assistent',
@@ -2719,6 +2734,7 @@ export const dict: LocaleDictionary = {
   'chat.toolPart.background.stoppedLabel': 'gestopt',
   'chat.toolPart.background.stoppedNotice': 'Door jou gestopt. De agent weet dat dit jouw stop was, geen fout.',
   'chat.toolPart.lspErrors': 'LSP-fouten',
+  'chat.toolPart.showAllLines': 'Alle {count} regels tonen',
   'chat.toolPart.moreErrors': '+{count} meer fouten',
   'chat.toolPart.moreRows': '+{count} meer rijen',
   'chat.toolPart.error': 'Fout:',
@@ -3093,11 +3109,7 @@ export const dict: LocaleDictionary = {
   'numberInput.actions.decreaseAria': 'Waarde verlagen',
   'numberInput.actions.increaseAria': 'Waarde verhogen',
   'goToLineDialog.field.linePlaceholderShort': 'Regel',
-  'goToLineDialog.field.linePlaceholder': 'Regelnummer',
   'goToLineDialog.actions.go': 'Ga naar',
-  'goToLineDialog.helper.editorUnavailable': 'Editor niet beschikbaar.',
-  'goToLineDialog.helper.currentLineRange': 'Huidige regel: {current}. Typ een regelnummer tussen 1 en {max} om ernaartoe te navigeren.',
-  'goToLineDialog.helper.goToLine': 'Ga naar regel {line}',
   'dialog.common.actions.close': 'Sluiten',
   'session.newWorktree.trust.run': 'Uitvoeren',
   'session.newWorktree.trust.skip': 'Overslaan',

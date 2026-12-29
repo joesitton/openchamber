@@ -224,7 +224,7 @@ const FileHeader = ({
             }
           }}
           className={cn(
-            'oc-control-focus group/file flex cursor-pointer items-center gap-1.5 px-4 py-1.5 transition-colors',
+            'oc-control-focus group/file flex cursor-pointer items-center gap-1.5 px-4 py-1.5',
             'hover:bg-[var(--interactive-hover)]/50',
             isReviewed ? 'text-muted-foreground' : 'text-foreground',
           )}
@@ -617,7 +617,7 @@ export const WalkthroughStream = memo(function WalkthroughStream({
           <Button
             type="button"
             variant="ghost"
-            className="h-auto w-full justify-start gap-2 px-4 py-3"
+            className="oc-control-still h-auto w-full justify-start gap-2 px-4 py-3"
             onClick={() => setUncoveredOpen((open) => !open)}
             aria-expanded={uncoveredOpen}
           >

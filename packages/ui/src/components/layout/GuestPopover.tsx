@@ -5,6 +5,7 @@ import { guestPopoverOwnerBlocked, watchGuestPopoverOwner, type GuestPopoverPosi
 
 type GuestPopoverProps = {
   position: GuestPopoverPosition;
+  unseen?: boolean;
   focused: boolean;
   label: string;
   ownerFrame: HTMLElement | null;
@@ -15,7 +16,7 @@ type GuestPopoverProps = {
   children: React.ReactNode;
 };
 
-export const GuestPopover: React.FC<GuestPopoverProps> = ({ position, focused, label, ownerFrame, onClose, onEnter, onLeave, onOutsideHover, children }) => {
+export const GuestPopover: React.FC<GuestPopoverProps> = ({ position, unseen = false, focused, label, ownerFrame, onClose, onEnter, onLeave, onOutsideHover, children }) => {
   const overlayRef = React.useRef<HTMLDivElement>(null);
   const pointerInsideRef = React.useRef(false);
   const reportActivity = React.useCallback(() => {
@@ -25,7 +26,6 @@ export const GuestPopover: React.FC<GuestPopoverProps> = ({ position, focused, l
   React.useEffect(() => {
     const overlay = overlayRef.current;
     if (!focused || !overlay) return;
-    overlay.querySelector('iframe')?.focus();
     const onFrameLoad = (event: Event) => {
       const active = document.activeElement;
       const unclaimed = !active || active === document.body || active === ownerFrame || overlay.contains(active);
@@ -104,13 +104,13 @@ export const GuestPopover: React.FC<GuestPopoverProps> = ({ position, focused, l
       aria-modal={false}
       aria-label={label}
       className="fixed z-[100]"
-      style={{ left: position.left, top: position.top, width: position.width, height: position.height }}
+      style={{ left: position.left, top: position.top, width: position.width, height: position.height, opacity: unseen ? 0 : undefined, pointerEvents: unseen ? 'none' : undefined }}
       onPointerEnter={() => { pointerInsideRef.current = true; reportActivity(); }}
       onPointerLeave={() => { pointerInsideRef.current = false; reportActivity(); }}
       onFocusCapture={reportActivity}
       onBlurCapture={() => queueMicrotask(reportActivity)}
     >
-      <div className="h-full w-full overflow-hidden rounded-[var(--oc-radius-panel)] border border-edge-muted bg-[var(--surface-elevated)] shadow-[var(--oc-elevation-floating)]">
+      <div className="relative h-full w-full overflow-hidden rounded-[var(--oc-radius-panel)] border border-edge-muted bg-[var(--surface-elevated)] shadow-[var(--oc-elevation-floating)]">
         {children}
       </div>
     </div>,

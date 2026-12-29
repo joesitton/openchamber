@@ -60,6 +60,7 @@ export type TranscriptListOptions = {
     memoryScope: string;
     renderer: RowRenderer;
     sizeAnchoring: () => boolean;
+    uncoveredHeight: () => number;
     onTotalSize: () => void;
     onIsAtEndChange: (isAtEnd: boolean) => void;
     onMetricsChange: (metrics: ListMetrics) => void;
@@ -131,10 +132,7 @@ export class TranscriptList {
         if (this.connected || this.disposed) return;
         this.connected = true;
         const { scroller, list, header, footer } = this.options;
-        this.listObserver.observe(list);
-        this.listObserver.observe(header);
-        this.listObserver.observe(footer);
-        this.listObserver.observe(scroller);
+        for (const node of [list, header, footer, scroller]) this.listObserver.observe(node);
         for (const slot of this.slots) this.observe(slot);
         scroller.addEventListener('scroll', this.onScroll, { passive: true });
         list.addEventListener('focusout', this.retryRelease);
@@ -210,7 +208,7 @@ export class TranscriptList {
         });
         this.window.setStickyHeads(next, turnIdOf);
         const removed = previous.filter((slot) => !seen.has(slot.key));
-        if (this.anchor && removed.includes(this.anchor.slot)) this.anchor = nearestKeptAnchor(previous, seen, this.anchor);
+        if (this.anchor && removed.includes(this.anchor.slot)) this.anchor = nearestKeptAnchor(previous, seen, this.anchor, this.options.uncoveredHeight());
         this.slots = next;
         this.rowList = rows;
         this.placeSlots();
@@ -409,8 +407,8 @@ export class TranscriptList {
         this.scheduleRest();
     }
 
-    private stepAnchor(anchor: Anchor): Anchor {
-        return anchorAtEdge(this.slots, anchor, (slot) => this.carrierTop(slot) - this.options.scroller.scrollTop - this.deferredShift, this.readerMovesUp ? this.options.scroller.clientHeight : null);
+    private stepAnchor(anchor: Anchor, viewportTop = this.options.scroller.scrollTop + this.deferredShift): Anchor {
+        return anchorAtEdge(this.slots, anchor, (slot) => this.carrierTop(slot) - viewportTop, this.readerMovesUp ? this.options.scroller.clientHeight : null);
     }
 
     private takeDeferredShift(): number {
@@ -435,8 +433,9 @@ export class TranscriptList {
     settleAnchor(): void {
         this.readerMovesUp = false;
         if (!this.connected || !this.anchor?.slot.carrier.isConnected || !this.options.sizeAnchoring() || this.motions.moving()) return;
-        if (!this.idleBuilds.settling()) this.keepAnchor();
-        if (this.anchor) this.anchor = this.stepAnchor(this.anchor);
+        const settling = this.idleBuilds.settling();
+        if (settling) this.takeScroll(this.options.scroller.scrollTop, false); else this.keepAnchor();
+        if (this.anchor) this.anchor = this.stepAnchor(this.anchor, settling ? this.carrierTop(this.anchor.slot) - this.anchor.offset : undefined);
     }
 
     private contentNode(): HTMLElement {

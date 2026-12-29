@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -62,6 +63,7 @@ import { enterpriseAgentPolicyI18n } from './enterprise-agent-policy.i18n';
 import { openchamberToolsLayoutI18n } from './openchamber-tools-layout.i18n';
 import { openchamberToolOutputI18n } from './openchamber-tool-output.i18n';
 import { opencodeToolOutputI18n } from './opencode-tool-output.i18n';
+import { agentBuddiesI18n } from './agent-buddies.i18n';
 import { agentStatusI18n } from './agent-status.i18n';
 import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
@@ -97,6 +99,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -288,6 +291,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.ko,
   ...webSearchI18n.ko,
   ...sessionWarmingI18n.ko,
+  ...contextCompositionI18n.ko,
   ...sessionCostI18n.ko,
   ...connectionHeartbeatI18n.ko,
   ...scheduledTaskProjectsI18n.ko,
@@ -311,6 +315,7 @@ export const dict: Record<I18nKey, string> = {
   ...openchamberToolsLayoutI18n.ko,
   ...openchamberToolOutputI18n.ko,
   ...opencodeToolOutputI18n.ko,
+  ...agentBuddiesI18n.ko,
   ...agentStatusI18n.ko,
   ...androidWidgetsI18n.ko,
   ...snippetsI18n.ko,
@@ -344,6 +349,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['ko'],
   ...gitRepositoriesI18n['ko'],
   ...contextWindowI18n['ko'],
+  ...chatViewPillI18n['ko'],
   ...usageHistoryI18n['ko'],
   ...markdownOutlineI18n['ko'],
   ...markdownGithubI18n['ko'],
@@ -787,6 +793,17 @@ export const dict: Record<I18nKey, string> = {
   'header.sourceControl.accountsTitle': '{provider} 계정',
   'header.sessionTabs.closeTab': '탭 닫기',
   'header.sessionTabs.closeOtherTabs': '다른 탭 닫기',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': '닫은 탭 다시 열기',
+  'header.sessionTabs.all': '모든 탭',
+  'header.sessionTabs.search': '탭 검색',
+  'header.sessionTabs.noMatch': '일치하는 탭 없음',
+  'header.sessionTabs.hiddenWaiting': '응답 필요: {titles}',
+  'header.sessionTabs.group.waiting': '응답 필요',
+  'header.sessionTabs.group.unread': '완료, 읽지 않음',
+  'header.sessionTabs.group.working': '작업 중',
+  'header.sessionTabs.group.quiet': '활동 없음',
+  'header.sessionTabs.group.closed': '최근 닫은 탭',
+  'header.sessionTabs.peek.loadFailed': '마지막 메시지를 불러오지 못했습니다.',
   'sessions.switcher.empty': '최근 세션 없음',
   'sessions.switcher.draftTitle': '새 세션',
   'sessions.sidebar.updateCheck.errorTitle': '업데이트 확인 실패',
@@ -1260,6 +1277,9 @@ export const dict: Record<I18nKey, string> = {
   'gitView.sync.commitOrStashTooltip': '동기화하기 전에 변경 사항을 커밋하거나 stash하세요',
   'gitView.sync.moreActionsAria': '더 많은 동기화 작업',
   'gitView.sync.noRemoteTooltip': '설정된 리모트가 없습니다',
+  'gitView.sync.remotesLoading': '리모트를 불러오는 중…',
+  'gitView.sync.remotesFailed': '리모트를 읽지 못했습니다',
+  'gitView.sync.upstreamNotConfigured': '이 브랜치의 upstream이 설정된 리모트에 없습니다',
   'gitView.sync.pull': '풀',
   'gitView.sync.pullRebase': '풀 (리베이스)',
   'gitView.sync.push': '푸시',
@@ -1811,14 +1831,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.session.untitled': '제목 없는 세션',
   'contextSidebar.empty.openSession': '컨텍스트를 볼 세션을 여세요.',
   'contextSidebar.section.context': '컨텍스트',
-  'contextSidebar.section.lastAssistantMessage': '마지막 어시스턴트 메시지',
   'contextSidebar.section.sessionTotals': '세션 합계',
   'contextSidebar.section.rawMessages': '원본 메시지',
   'contextSidebar.context.percentUsed': '{percent}% 사용됨',
-  'contextSidebar.breakdown.user': '사용자',
-  'contextSidebar.breakdown.assistant': '어시스턴트',
-  'contextSidebar.breakdown.toolCalls': '도구 호출',
-  'contextSidebar.breakdown.other': '시스템 및 도구',
   'contextSidebar.stats.messages': '메시지',
   'contextSidebar.stats.user': '사용자',
   'contextSidebar.stats.assistant': '어시스턴트',
@@ -2718,6 +2733,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': '중지됨',
   'chat.toolPart.background.stoppedNotice': '직접 중지했습니다. 실패가 아니라 사용자가 중지한 것이라고 에이전트에 알렸습니다.',
   'chat.toolPart.lspErrors': 'LSP 오류',
+  'chat.toolPart.showAllLines': '{count}줄 모두 보기',
   'chat.toolPart.moreErrors': '+오류 {count}개 더 보기',
   'chat.toolPart.moreRows': '+행 {count}개 더 보기',
   'chat.toolPart.error': '오류:',
@@ -3092,11 +3108,7 @@ export const dict: Record<I18nKey, string> = {
   'numberInput.actions.decreaseAria': '값 감소',
   'numberInput.actions.increaseAria': '값 증가',
   'goToLineDialog.field.linePlaceholderShort': '줄',
-  'goToLineDialog.field.linePlaceholder': '줄 번호',
   'goToLineDialog.actions.go': '이동',
-  'goToLineDialog.helper.editorUnavailable': '편집기를 사용할 수 없습니다.',
-  'goToLineDialog.helper.currentLineRange': '현재 줄: {current}. 1~{max} 사이의 줄 번호를 입력하세요.',
-  'goToLineDialog.helper.goToLine': '{line}번 줄로 이동',
   'dialog.common.actions.close': '닫기',
   'session.newWorktree.trust.run': '실행',
   'session.newWorktree.trust.skip': '건너뛰기',

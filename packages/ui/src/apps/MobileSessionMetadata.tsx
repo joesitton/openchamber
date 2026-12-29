@@ -212,7 +212,7 @@ const SessionMetadataOverlay: React.FC<{
           isExiting ? 'pointer-events-none' : 'pointer-events-auto',
         )}
         style={{
-          animation: `${isExiting ? 'session-metadata-out' : 'session-metadata-in'} ${isExiting ? 140 : 170}ms cubic-bezier(0.32, 0.72, 0, 1) forwards`,
+          animation: `${isExiting ? 'session-metadata-out' : 'session-metadata-in'} ${isExiting ? 140 : 170}ms var(--oc-ease-drawer) forwards`,
           maxHeight: 'min(72dvh, calc(100dvh - var(--oc-safe-area-top, 0px) - var(--oc-header-height, 56px) - 1rem))',
           ...(isPopover
             ? {

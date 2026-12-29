@@ -8,6 +8,7 @@ import { isInsideOpenPopup, isTopmostBackLayer, registerBackLayer } from '@/lib/
 import { isIMECompositionEvent } from '@/lib/ime';
 import { useMobileChatInsets } from '@/lib/mobileChatInsets';
 import { KEYBOARD_SHOW_MS, keyboardKeyframes } from '@/lib/mobileKeyboardTiming';
+import { playSurfaceExit } from '@/lib/motion/surfaceExit';
 
 interface MobileOverlayPanelProps {
   open: boolean;
@@ -70,6 +71,18 @@ export const MobileOverlayPanel: React.FC<MobileOverlayPanelProps> = ({
   const [enterSettled, setEnterSettled] = React.useState(false);
   const surfaceRef = React.useRef<HTMLDivElement | null>(null);
   const sheetRef = React.useRef<HTMLDivElement | null>(null);
+  const attachSurface = React.useCallback((surface: HTMLDivElement) => {
+    surfaceRef.current = surface;
+    return () => {
+      surfaceRef.current = null;
+      const sheet = surface.querySelector<HTMLElement>(':scope > *');
+      if (!sheet) return;
+      playSurfaceExit(surface, [
+        { element: surface, property: 'opacity', to: '0' },
+        { element: sheet, property: 'transform', to: 'translateY(100%)' },
+      ]);
+    };
+  }, []);
 
   if (typeof document !== 'undefined' && !overlayRootRef.current) {
     overlayRootRef.current = ensureOverlayRoot();
@@ -168,7 +181,7 @@ export const MobileOverlayPanel: React.FC<MobileOverlayPanelProps> = ({
         'oc-keyboard-inset-surface oc-keyboard-inset-snap oc-bottom-safe-surface oc-glass-backdrop fixed inset-0 z-[60] flex flex-col bg-surface-overlay/60 transition-opacity duration-200 ease-out motion-reduce:transition-none',
         entered ? 'opacity-100' : 'opacity-0',
       )}
-      ref={surfaceRef}
+      ref={attachSurface}
       role="dialog"
       aria-label={title}
       aria-modal="true"
@@ -187,7 +200,7 @@ export const MobileOverlayPanel: React.FC<MobileOverlayPanelProps> = ({
           )}
           style={{
             transform: entered ? 'none' : 'translateY(100%)',
-            transition: `transform ${ENTER_DURATION_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`,
+            transition: `transform ${ENTER_DURATION_MS}ms var(--oc-ease-drawer)`,
           }}
           onClick={(event) => event.stopPropagation()}
         >
@@ -197,7 +210,7 @@ export const MobileOverlayPanel: React.FC<MobileOverlayPanelProps> = ({
               type="button"
               aria-label={t('dialog.common.actions.close')}
               onClick={onClose}
-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground touch-manipulation transition-colors hover:text-foreground active:text-foreground pointer-coarse:size-9"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground touch-manipulation oc-control-press oc-press-fade hover:text-foreground active:text-foreground pointer-coarse:size-9"
             >
               <Icon name="close" className="h-4 w-4" />
             </button>

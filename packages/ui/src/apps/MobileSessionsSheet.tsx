@@ -173,7 +173,7 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
   const liveSessions = useAllLiveSessions();
   const projects = useProjectsStore((state) => state.projects);
   const manualProjectOrder = useProjectsStore((state) => state.manualProjectOrder);
-  const reorderProjects = useProjectsStore((state) => state.reorderProjects);
+  const moveProject = useProjectsStore((state) => state.moveProject);
   const openNewSessionDraft = useSessionUIStore((state) => state.openNewSessionDraft);
   const projectSortOrder = useSessionDisplayStore((state) => state.projectSortOrder);
   const setProjectSortOrder = useSessionDisplayStore((state) => state.setProjectSortOrder);
@@ -298,11 +298,7 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
   );
   const handleReorderDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const fromIndex = projects.findIndex((project) => project.id === active.id);
-    const toIndex = projects.findIndex((project) => project.id === over.id);
-    if (fromIndex < 0 || toIndex < 0) return;
-    reorderProjects(fromIndex, toIndex);
+    if (over) moveProject(String(active.id), String(over.id));
   };
 
   const canEditOrder = !searchText && projects.length > 1 && projectSortOrder === 'manual' && grouping === 'project';
@@ -481,7 +477,8 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
               onClose={variant === 'sidebar' ? toggleSearch : undefined}
               active={open}
               mobile
-              placeholder={t('mobile.sessions.search.placeholder')}
+              placeholder={t('settings.common.sidebar.searchPlaceholder')}
+              label={t('mobile.sessions.search.placeholder')}
               clearLabel={t('mobile.sessions.clearSearchAria')}
               trailing={searchText !== '' ? <>
                 <SearchStatusMark status={searchStatus} scope={searchScope} />
@@ -665,7 +662,7 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
 const DRAWER_ROOT_ID = 'mobile-surface-root';
 const DRAWER_ENTER_DELAY_MS = 16;
 const DRAWER_ENTER_DURATION_MS = 320;
-const DRAWER_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const DRAWER_EASING = 'var(--oc-ease-out)';
 
 const useActiveAfterSlideStarts = (open: boolean): boolean => {
   const [active, setActive] = React.useState(open);
@@ -759,7 +756,7 @@ const MobileSessionsDrawerContainer: React.FC<{
       aria-modal="true"
       aria-label={ariaLabel}
       aria-hidden={!open}
-      className="oc-keyboard-inset-surface oc-side-safe-area oc-window-top fixed inset-0 z-50 flex flex-col bg-background text-foreground"
+      className="oc-keyboard-inset-surface oc-side-safe-area oc-window-top fixed inset-0 z-50 flex flex-col bg-background text-foreground motion-reduce:transition-none!"
       style={{
         paddingTop: 'var(--oc-safe-area-top, 0px)',
         transform: entered ? 'none' : direction === 'rtl' ? 'translateX(100%)' : 'translateX(-100%)',

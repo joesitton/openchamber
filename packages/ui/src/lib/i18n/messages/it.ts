@@ -38,6 +38,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -61,6 +62,7 @@ import { enterpriseAgentPolicyI18n } from './enterprise-agent-policy.i18n';
 import { openchamberToolsLayoutI18n } from './openchamber-tools-layout.i18n';
 import { openchamberToolOutputI18n } from './openchamber-tool-output.i18n';
 import { opencodeToolOutputI18n } from './opencode-tool-output.i18n';
+import { agentBuddiesI18n } from './agent-buddies.i18n';
 import { agentStatusI18n } from './agent-status.i18n';
 import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
@@ -96,6 +98,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -289,6 +292,7 @@ export const dict = {
   ...usageStatsI18n.it,
   ...webSearchI18n.it,
   ...sessionWarmingI18n.it,
+  ...contextCompositionI18n.it,
   ...sessionCostI18n.it,
   ...connectionHeartbeatI18n.it,
   ...scheduledTaskProjectsI18n.it,
@@ -312,6 +316,7 @@ export const dict = {
   ...openchamberToolsLayoutI18n.it,
   ...openchamberToolOutputI18n.it,
   ...opencodeToolOutputI18n.it,
+  ...agentBuddiesI18n.it,
   ...agentStatusI18n.it,
   ...androidWidgetsI18n.it,
   ...snippetsI18n.it,
@@ -345,6 +350,7 @@ export const dict = {
   ...diffReviewedI18n['it'],
   ...gitRepositoriesI18n['it'],
   ...contextWindowI18n['it'],
+  ...chatViewPillI18n['it'],
   ...usageHistoryI18n['it'],
   ...markdownOutlineI18n['it'],
   ...markdownGithubI18n['it'],
@@ -720,6 +726,17 @@ export const dict = {
   'header.sourceControl.accountsTitle': "Account {provider}",
   'header.sessionTabs.closeTab': "Chiudi scheda",
   'header.sessionTabs.closeOtherTabs': "Chiudi le altre schede",
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': "Riapri la scheda chiusa",
+  'header.sessionTabs.all': "Tutte le schede",
+  'header.sessionTabs.search': "Cerca schede",
+  'header.sessionTabs.noMatch': "Nessuna scheda corrisponde",
+  'header.sessionTabs.hiddenWaiting': "Ti aspetta: {titles}",
+  'header.sessionTabs.group.waiting': "Ti aspetta",
+  'header.sessionTabs.group.unread': "Finito, non letto",
+  'header.sessionTabs.group.working': "In corso",
+  'header.sessionTabs.group.quiet': "Senza attività",
+  'header.sessionTabs.group.closed': "Chiuse di recente",
+  'header.sessionTabs.peek.loadFailed': "Impossibile caricare gli ultimi messaggi.",
   'sessions.switcher.empty': "Nessuna sessione recente",
   'sessions.switcher.draftTitle': "Nuova sessione",
   'sessions.sidebar.updateCheck.errorTitle': "Controllo degli aggiornamenti non riuscito",
@@ -1169,6 +1186,9 @@ export const dict = {
   'gitView.sync.commitOrStashTooltip': "Esegui il commit o metti in stash le modifiche prima di sincronizzare",
   'gitView.sync.moreActionsAria': "Altre azioni di sincronizzazione",
   'gitView.sync.noRemoteTooltip': "Nessun remote configurato",
+  'gitView.sync.remotesLoading': "Caricamento dei remote…",
+  'gitView.sync.remotesFailed': "Impossibile leggere i remote",
+  'gitView.sync.upstreamNotConfigured': "L'upstream di questo branch non si trova su un remote configurato",
   'gitView.sync.pull': "Pull",
   'gitView.sync.pullRebase': "Pull (rebase)",
   'gitView.sync.push': "Push",
@@ -1560,14 +1580,9 @@ export const dict = {
   'contextSidebar.session.untitled': "Sessione senza titolo",
   'contextSidebar.empty.openSession': "Apri una sessione per ispezionare il contesto.",
   'contextSidebar.section.context': "Contesto",
-  'contextSidebar.section.lastAssistantMessage': "Ultimo messaggio dell'assistente",
   'contextSidebar.section.sessionTotals': "Totali della sessione",
   'contextSidebar.section.rawMessages': "Messaggi grezzi",
   'contextSidebar.context.percentUsed': "{percent}% utilizzato",
-  'contextSidebar.breakdown.user': "Utente",
-  'contextSidebar.breakdown.assistant': "Assistente",
-  'contextSidebar.breakdown.toolCalls': "Chiamate agli strumenti",
-  'contextSidebar.breakdown.other': "Sistema e strumenti",
   'contextSidebar.stats.messages': "Messaggi",
   'contextSidebar.stats.user': "Utente",
   'contextSidebar.stats.assistant': "Assistente",
@@ -2418,6 +2433,7 @@ export const dict = {
   'chat.toolPart.subagent.stop': "Ferma subagente",
   'chat.toolPart.subagent.stopFailed': "Impossibile fermare il subagente",
   'chat.toolPart.lspErrors': "Errori LSP",
+  'chat.toolPart.showAllLines': "Mostra tutte le {count} righe",
   'chat.toolPart.moreErrors': "+{count} altri errori",
   'chat.toolPart.moreRows': "+{count} altre righe",
   'chat.toolPart.error': "Errore:",
@@ -2792,11 +2808,7 @@ export const dict = {
   'numberInput.actions.decreaseAria': "Diminuisci il valore",
   'numberInput.actions.increaseAria': "Aumenta il valore",
   'goToLineDialog.field.linePlaceholderShort': "Riga",
-  'goToLineDialog.field.linePlaceholder': "Numero di riga",
   'goToLineDialog.actions.go': "Vai",
-  'goToLineDialog.helper.editorUnavailable': "Editor non disponibile.",
-  'goToLineDialog.helper.currentLineRange': "Riga corrente: {current}. Digita un numero di riga tra 1 e {max} per andarci.",
-  'goToLineDialog.helper.goToLine': "Vai alla riga {line}",
   'dialog.common.actions.close': "Chiudi",
   'session.newWorktree.trust.run': "Esegui",
   'session.newWorktree.trust.skip': "Salta",

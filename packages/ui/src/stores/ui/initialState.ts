@@ -74,6 +74,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'isArchivePageOpen'
   | 'isIntegrationsCatalogOpen'
   | 'archivePageOpenCount'
+  | 'pageProject'
   | 'isUsageStatsPageOpen'
   | 'isSourceBoardOpen'
   | 'isOverviewOpen'
@@ -203,6 +204,8 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'showTerminalQuickKeysOnDesktop'
   | 'sessionTabsEnabled'
   | 'sessionTabsPerWorkspace'
+  | 'sessionTabsForStartedSessions'
+  | 'sessionTabPeekEnabled'
   | 'showOpenCodeUpdateNotifications'
   | 'agentControlToolEnabled'
   | 'agentScheduleToolEnabled'
@@ -243,6 +246,10 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'enterToSendConfigured'
   | 'mobileReturnKeySends'
   | 'chatWidth'
+  | 'buddySize'
+  | 'buddyPosition'
+  | 'mainBuddyKind'
+  | 'mainBuddyCoat'
   | 'codeBlockLineWrap'
   | 'tableCellWrap'
   | 'copyMessagesAsPlainText'
@@ -253,6 +260,8 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'keepEarlierReplies'
   | 'keepStepNotes'
   | 'expandAllSteps'
+  | 'openEditsWhileWorking'
+  | 'lastOpenEditsMode'
   | 'timeFormatPreference'
   | 'weekStartPreference'
   | 'desktopWindowControlsPosition'
@@ -337,6 +346,7 @@ export const createInitialUIState = (): Pick<UIStore,
   isArchivePageOpen: false,
   isIntegrationsCatalogOpen: false,
   archivePageOpenCount: 0,
+  pageProject: { id: null, opened: 0 },
   isUsageStatsPageOpen: false,
   isSourceBoardOpen: false,
   isOverviewOpen: false,
@@ -473,6 +483,8 @@ export const createInitialUIState = (): Pick<UIStore,
   showTerminalQuickKeysOnDesktop: false,
   sessionTabsEnabled: false,
   sessionTabsPerWorkspace: false,
+  sessionTabsForStartedSessions: false,
+  sessionTabPeekEnabled: true,
   showOpenCodeUpdateNotifications: true,
   agentControlToolEnabled: true,
   agentScheduleToolEnabled: true,
@@ -513,6 +525,10 @@ export const createInitialUIState = (): Pick<UIStore,
   enterToSendConfigured: false,
   mobileReturnKeySends: false,
   chatWidth: 'default',
+  buddySize: 'medium',
+  buddyPosition: 'automatic',
+  mainBuddyKind: 'wisp',
+  mainBuddyCoat: 'first',
   codeBlockLineWrap: true,
   tableCellWrap: true,
   copyMessagesAsPlainText: true,
@@ -523,6 +539,8 @@ export const createInitialUIState = (): Pick<UIStore,
   keepEarlierReplies: true,
   keepStepNotes: false,
   expandAllSteps: false,
+  openEditsWhileWorking: 'off',
+  lastOpenEditsMode: 'auto',
   timeFormatPreference: 'auto',
   weekStartPreference: 'auto',
   desktopWindowControlsPosition: 'right',

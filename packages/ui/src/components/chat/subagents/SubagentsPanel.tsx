@@ -67,7 +67,7 @@ const SubagentDetails: React.FC<{ row: SubagentRow; parentId: string; directory:
               aria-expanded={taskOpen}
               className="flex items-center gap-1 typography-micro font-medium text-muted-foreground hover:text-foreground"
             >
-              <Icon name="arrow-right-s" className={cn('size-3.5 transition-transform', taskOpen && 'rotate-90 rtl:-rotate-90')} />
+              <Icon name="arrow-right-s" className={cn('size-3.5 oc-chevron-turn', taskOpen && 'rotate-90 rtl:-rotate-90')} />
               {t('subagents.panel.task')}
             </button>
             {taskOpen ? (

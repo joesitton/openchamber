@@ -101,6 +101,9 @@ const createFakeMachine = ({ total = 1, promptDispatched = true, sendDispatched 
           : await send();
         return answer(200, result);
       }
+      if (body.action === 'session.fork') {
+        return answer(200, { action: 'fork', sessionId: 'ses_islandfork', sourceSessionId: body.input.sessionId, directory: '/srv/app', promptDispatched: true });
+      }
       const created = await children.run(body.action, body.input, { hub: 'hub-server-id-0123456789', hubLabel: 'Laptop' }, async (options) => {
         const id = `ses_island${sessions.length + 1}`;
         sessions.push({ id, options });
@@ -323,6 +326,7 @@ const createHub = async ({ machines = { [ISLAND.id]: createFakeMachine() }, node
   };
   const delegation = createDelegation({ host, delegations, readIdentity: async () => IDENTITY, holderOf, isHubSession, drain: () => undefined });
   const reread = vi.fn();
+  const announceCreated = vi.fn();
   const work = createMachineWork({
     host,
     delegation,
@@ -337,10 +341,11 @@ const createHub = async ({ machines = { [ISLAND.id]: createFakeMachine() }, node
     localName: () => 'laptop',
     blockedMessage: 'blocked',
     reread,
+    announceCreated,
   });
   const context = { contextSessionId: 'ses_parent', contextDirectory: '/Users/me/app' };
   const here = vi.fn(async (input) => ({ sessionId: 'ses_local', directory: '/Users/me/app', input }));
-  return { work, delegations, context, here, reread, machines };
+  return { work, delegations, context, here, reread, announceCreated, machines };
 };
 
 describe('the session id a machine answers a start with', () => {
@@ -657,6 +662,30 @@ describe('starting a session on a machine', () => {
     expect(hub.delegations.find('other', 'ses_island1')).toBeNull();
     expect(hub.reread).toHaveBeenCalledWith(ISLAND.id);
     expect(hub.here).not.toHaveBeenCalled();
+  });
+
+  it('announces a session it started on a machine for the user, but not one that is the caller\'s own work', async () => {
+    const hub = await createHub();
+    const create = (flags) => hub.work.route('session.create', { prompt: 'Fix it', target: { kind: 'node', node: 'island' }, ...flags }, hub.context, hub.here);
+    await create({ ownWork: true });
+    expect(hub.announceCreated).not.toHaveBeenCalled();
+
+    const started = await create({});
+    expect(hub.announceCreated.mock.calls).toEqual([[{
+      sessionId: started.sessionId, directory: `/nodes/${ISLAND.id}/srv/app`, promptDispatched: true, startedBySessionId: 'ses_parent', startedByDirectory: '/Users/me/app',
+    }]]);
+  });
+
+  it('announces a fork made on a machine, but not a message sent there', async () => {
+    const hub = await createHub();
+    const { sessionId } = await hub.work.route('session.create', { prompt: 'Fix it', ownWork: true, target: { kind: 'node', node: 'island' } }, hub.context, hub.here);
+    await hub.work.route('session.send', { sessionId, prompt: 'And this?' }, hub.context, hub.here);
+    expect(hub.announceCreated).not.toHaveBeenCalled();
+
+    await hub.work.route('session.fork', { sessionId, prompt: 'Try another way' }, hub.context, hub.here);
+    expect(hub.announceCreated.mock.calls).toEqual([[{
+      sessionId: 'ses_islandfork', directory: `/nodes/${ISLAND.id}/srv/app`, promptDispatched: true, startedBySessionId: 'ses_parent', startedByDirectory: '/Users/me/app',
+    }]]);
   });
 
   it('explains how to send a missing project, and asks for directory when the machine has several copies', async () => {

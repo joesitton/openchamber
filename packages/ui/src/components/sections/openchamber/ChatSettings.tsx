@@ -20,7 +20,7 @@ import {
 import { JevAccessNote } from '@/components/sections/classification/JevAccessNote';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useDeviceInfo } from '@/lib/device';
-import { useI18n, type I18nKey } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
 import {
   MAX_INPUT_HISTORY_LIMIT,
   MIN_INPUT_HISTORY_LIMIT,
@@ -31,15 +31,15 @@ import { updateDesktopSettings } from '@/lib/persistence';
 import { useInputHistoryStore } from '@/stores/useInputHistoryStore';
 import { useMessageQueueStore, type FollowUpBehavior } from '@/stores/messageQueueStore';
 import { selectSafetyNetAvailable, useRoutingStore } from '@/stores/useRoutingStore';
-import { useUIStore, type ChatWidth, type DocumentAttachBehavior, type LargeTextPasteBehavior } from '@/stores/useUIStore';
+import { useUIStore, type ChatWidth, type DocumentAttachBehavior, type LargeTextPasteBehavior, type OpenEditsMode } from '@/stores/useUIStore';
+import { BuddySettings } from './BuddySettings';
 import { ChatImageSettingsSection } from './ChatImageSettings';
 
 import { MessageSearchSettings } from './MessageSearchSettings';
 import { SelectionQuickRepliesField } from './SelectionQuickRepliesField';
 import { SessionGoalAuditTimeoutField, SessionGoalCheckerField, SessionGoalMaxTurnsField } from './SessionGoalCheckerField';
 import { chatSettingsTabAnchors, useChatSettingsTabStore, type ChatSettingsTab } from './chatSettingsTabs';
-
-type ChipOption<T extends string> = { id: T; labelKey: I18nKey };
+import { useChipOptions, type ChipOption } from './useChipOptions';
 
 const USER_MESSAGE_RENDERING_OPTIONS: ChipOption<'markdown' | 'plain'>[] = [
   { id: 'markdown', labelKey: 'settings.openchamber.visual.option.userMessageRendering.markdown.label' },
@@ -61,6 +61,12 @@ const CHAT_WIDTH_OPTIONS: ChipOption<ChatWidth>[] = [
   { id: 'default', labelKey: 'settings.openchamber.visual.option.chatWidth.default.label' },
   { id: 'wider', labelKey: 'settings.openchamber.visual.option.chatWidth.wider.label' },
   { id: 'full', labelKey: 'settings.openchamber.visual.option.chatWidth.full.label' },
+];
+
+const OPEN_EDITS_OPTIONS: ChipOption<OpenEditsMode>[] = [
+  { id: 'off', labelKey: 'settings.openchamber.visual.option.openEdits.off.label' },
+  { id: 'auto', labelKey: 'settings.openchamber.visual.option.openEdits.auto.label' },
+  { id: 'always', labelKey: 'settings.openchamber.visual.option.openEdits.always.label' },
 ];
 
 const FOLLOW_UP_BEHAVIOR_OPTIONS: ChipOption<FollowUpBehavior>[] = [
@@ -91,12 +97,6 @@ const DOCUMENT_ATTACH_BEHAVIOR_OPTIONS: ChipOption<DocumentAttachBehavior>[] = [
   { id: 'convert', labelKey: 'settings.openchamber.visual.option.documentAttach.convert.label' },
 ];
 
-
-const useChipOptions = <T extends string>(options: ChipOption<T>[]) => {
-  const { t } = useI18n();
-  return React.useMemo(() => options.map((option) => ({ value: option.id, label: t(option.labelKey) })), [options, t]);
-};
-
 const MessagesTab: React.FC = () => {
   const { t } = useI18n();
   const isVSCode = isVSCodeRuntime();
@@ -114,6 +114,8 @@ const MessagesTab: React.FC = () => {
   const setKeepStepNotes = useUIStore((state) => state.setKeepStepNotes);
   const expandAllSteps = useUIStore((state) => state.expandAllSteps);
   const setExpandAllSteps = useUIStore((state) => state.setExpandAllSteps);
+  const openEditsWhileWorking = useUIStore((state) => state.openEditsWhileWorking);
+  const setOpenEditsWhileWorking = useUIStore((state) => state.setOpenEditsWhileWorking);
   const showTurnChangedFiles = useUIStore((state) => state.showTurnChangedFiles);
   const setShowTurnChangedFiles = useUIStore((state) => state.setShowTurnChangedFiles);
   const chatWidth = useUIStore((state) => state.chatWidth);
@@ -142,6 +144,7 @@ const MessagesTab: React.FC = () => {
   const mermaidOptions = useChipOptions(MERMAID_RENDERING_OPTIONS);
   const diffLayoutOptions = useChipOptions(DIFF_LAYOUT_OPTIONS);
   const chatWidthOptions = useChipOptions(CHAT_WIDTH_OPTIONS);
+  const openEditsOptions = useChipOptions(OPEN_EDITS_OPTIONS);
 
   return (
     <>
@@ -212,6 +215,18 @@ const MessagesTab: React.FC = () => {
             settingsItem="chat.changed-files"
           />
         </div>
+        <SettingsFieldRow
+          label={t('settings.openchamber.visual.field.openEditsWhileWorking')}
+          info={t('settings.openchamber.visual.field.openEditsWhileWorkingInfo')}
+          settingsItem="chat.open-edits"
+        >
+          <SettingsChipGroup
+            value={openEditsWhileWorking}
+            options={openEditsOptions}
+            onChange={setOpenEditsWhileWorking}
+            aria-label={t('settings.openchamber.visual.field.openEditsWhileWorking')}
+          />
+        </SettingsFieldRow>
       </SettingsSection>
 
       <SettingsSection
@@ -519,6 +534,8 @@ const ComposerTab: React.FC = () => {
           settingsItem="chat.keep-model-on-agent-switch"
         />
       </SettingsSection>
+
+      {isMobile || isVSCodeRuntime() ? null : <BuddySettings />}
 
       <SettingsSection title={t('settings.layout.chat.section.draftsAndHistory')} contentClassName="space-y-3">
         <div className={SETTINGS_OPTION_STACK_CLASS}>

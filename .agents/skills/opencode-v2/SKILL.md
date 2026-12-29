@@ -15,7 +15,8 @@ the 2.x code.
   shared UI makes; `projection.ts` turns wire shapes into the OpenChamber
   domain model in `model.ts`; `events.ts` translates wire events;
   `plugins.ts` translates the experimental plugin routes; `session-stats.ts`
-  translates the experimental `session.stats` usage route; `websearch.ts`
+  translates the experimental `session.stats` usage route;
+  `session-context-report.ts` the experimental `session.contextUsage` route; `websearch.ts`
   translates web search (providers, the `websearch` config choice, keys, the
   tool's text result and its first-use consent form). Rendering and stores
   read the domain model. Project missing fields there so callers agree on wire semantics.

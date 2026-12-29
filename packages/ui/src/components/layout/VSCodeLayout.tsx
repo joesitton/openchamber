@@ -630,7 +630,7 @@ const VSCodeHeader: React.FC<VSCodeHeaderProps> = ({ title, showBack, onBack, on
       {showBack && onBack && (
         <button
           onClick={onBack}
-          className="inline-flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground oc-control-press oc-press-fade"
           aria-label={t('vscodeLayout.actions.backToSessionsAria')}
         >
           <Icon name="arrow-left" className="h-5 w-5" />
@@ -641,7 +641,7 @@ const VSCodeHeader: React.FC<VSCodeHeaderProps> = ({ title, showBack, onBack, on
           type="button"
           onClick={onToggleSessionsSidebar}
           className={cn(
-            '-ms-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors',
+            '-ms-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md oc-control-press oc-press-fade',
             sessionsSidebarOpen ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
           )}
           aria-label={t(sessionsSidebarOpen ? 'vscodeLayout.actions.hideSessionsAria' : 'vscodeLayout.actions.showSessionsAria')}
@@ -730,7 +730,7 @@ const VSCodeHeader: React.FC<VSCodeHeaderProps> = ({ title, showBack, onBack, on
           type="button"
           onClick={toggleArchivedSessions}
           className={cn(
-            'inline-flex h-8 w-8 items-center justify-center p-2 transition-colors',
+            'inline-flex h-8 w-8 items-center justify-center p-2 oc-control-press oc-press-fade',
             showArchivedSessions ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
           )}
           aria-label={t('sessions.sidebar.header.displayMode.showArchived')}
@@ -744,7 +744,7 @@ const VSCodeHeader: React.FC<VSCodeHeaderProps> = ({ title, showBack, onBack, on
       {onNewSession && (
         <button
           onClick={onNewSession}
-          className="inline-flex h-9 w-9 items-center justify-center p-2 text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex h-9 w-9 items-center justify-center p-2 text-muted-foreground hover:text-foreground oc-control-press oc-press-fade"
           aria-label={t('vscodeLayout.actions.newSessionAria')}
         >
           <Icon name="add" className="h-5 w-5" />
@@ -756,7 +756,7 @@ const VSCodeHeader: React.FC<VSCodeHeaderProps> = ({ title, showBack, onBack, on
           data-work-status-toggle="true"
           onClick={workStatus.toggle}
           className={cn(
-            'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors',
+            'inline-flex h-7 w-7 items-center justify-center rounded-md oc-control-press oc-press-fade',
             workStatus.active
               ? 'oc-selected text-interactive-selection-foreground'
               : 'text-muted-foreground hover:text-foreground',
@@ -771,7 +771,7 @@ const VSCodeHeader: React.FC<VSCodeHeaderProps> = ({ title, showBack, onBack, on
       {onSettings && (
         <button
           onClick={onSettings}
-          className="inline-flex h-9 w-9 items-center justify-center p-2 text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex h-9 w-9 items-center justify-center p-2 text-muted-foreground hover:text-foreground oc-control-press oc-press-fade"
           aria-label={t('vscodeLayout.actions.settingsAria')}
         >
           <Icon name="settings-3" className="h-5 w-5" />

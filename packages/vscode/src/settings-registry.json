@@ -379,6 +379,10 @@
       "scope": "instance",
       "secret": true
     },
+    "sidebarProjectSwitcher": {
+      "scope": "profile",
+      "perSurface": true
+    },
     "sidebarProjectDisplayMode": {
       "scope": "profile"
     },
@@ -412,6 +416,9 @@
     "sidebarSessionBatchSize": {
       "scope": "profile"
     },
+    "sidebarProjectSessionBatchSize": {
+      "scope": "profile"
+    },
     "sidebarProjectSortOrder": {
       "scope": "profile"
     },
@@ -440,6 +447,10 @@
       "perSurface": true
     },
     "sidebarGroupWorktreeSessions": {
+      "scope": "profile",
+      "perSurface": true
+    },
+    "sidebarFlatList": {
       "scope": "profile",
       "perSurface": true
     },
@@ -556,6 +567,9 @@
     "expandAllSteps": {
       "scope": "profile"
     },
+    "openEditsWhileWorking": {
+      "scope": "profile"
+    },
     "showTurnChangedFiles": {
       "scope": "profile"
     },
@@ -590,6 +604,20 @@
       "scope": "profile"
     },
     "gitChangesViewModeExplicit": {
+      "scope": "profile"
+    },
+    "buddySize": {
+      "scope": "profile",
+      "perSurface": true
+    },
+    "buddyPosition": {
+      "scope": "profile",
+      "perSurface": true
+    },
+    "mainBuddyKind": {
+      "scope": "profile"
+    },
+    "mainBuddyCoat": {
       "scope": "profile"
     },
     "gitmojiEnabled": {
@@ -707,6 +735,20 @@
       ]
     },
     "sessionTabsPerWorkspace": {
+      "scope": "profile",
+      "surfaces": [
+        "web",
+        "desktop"
+      ]
+    },
+    "sessionTabsForStartedSessions": {
+      "scope": "profile",
+      "surfaces": [
+        "web",
+        "desktop"
+      ]
+    },
+    "sessionTabPeekEnabled": {
       "scope": "profile",
       "surfaces": [
         "web",
@@ -1310,6 +1352,10 @@
       "local": true
     },
     "questionsInChat": {
+      "scope": "device",
+      "local": true
+    },
+    "lastOpenEditsMode": {
       "scope": "device",
       "local": true
     },

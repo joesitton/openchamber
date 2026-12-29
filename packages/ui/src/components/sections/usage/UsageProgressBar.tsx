@@ -1,4 +1,5 @@
 import React from 'react';
+import { barSlideStyle } from '@/lib/motion/barSlide';
 import { clampPercent, resolveUsageTone } from '@/lib/quota';
 
 interface UsageProgressBarProps {
@@ -22,8 +23,8 @@ export const UsageProgressBar: React.FC<UsageProgressBarProps> = ({
   return (
     <div className="relative h-1.5 rounded-full bg-[var(--interactive-border)] overflow-hidden">
       <div
-        className="h-full transition-all duration-300"
-        style={{ ...fillStyle, width: `${clamped}%` }}
+        className="oc-bar-slide h-full"
+        style={barSlideStyle(clamped / 100, fillStyle)}
         role="progressbar"
         aria-valuenow={clamped}
         aria-valuemin={0}

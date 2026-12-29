@@ -44,10 +44,9 @@ export async function readChildTree(
   }
   if (!missing.size) return []
   const records: Session[] = []
-  const stopAfterPage = () => !isCurrent()
   if (linked <= BY_ID_READ_LIMIT && nativeParents.size <= BY_ID_READ_LIMIT) {
     for (const parentID of nativeParents) {
-      const listed = await listChildPages({ parentID, pageSize: CHILD_PAGE_SIZE, stopAfterPage }).catch(() => null)
+      const listed = await listChildPages({ parentID, pageSize: CHILD_PAGE_SIZE, stopAfterPage: () => !isCurrent() }).catch(() => null)
       if (!listed || !isCurrent()) return null
       for (const session of listed) {
         if (session.parentID !== parentID) continue
@@ -56,8 +55,20 @@ export async function readChildTree(
       }
     }
   }
+  const rest = await readIndexedRecords(missing, links, isCurrent, readMissing)
+  return rest ? [...records, ...rest] : null
+}
+
+export async function readIndexedRecords(
+  ids: Iterable<string>,
+  links: ChildLinkMap,
+  isCurrent: () => boolean,
+  readMissing: (ids: string[]) => Promise<Session[] | null>,
+): Promise<Session[] | null> {
+  const missing = new Set(ids)
+  const records: Session[] = []
   if (missing.size > BY_ID_READ_LIMIT) {
-    const listed = await listChildPages({ pageSize: FULL_PAGE_SIZE, stopAfterPage }).catch(() => null)
+    const listed = await listChildPages({ pageSize: FULL_PAGE_SIZE, stopAfterPage: () => !isCurrent() }).catch(() => null)
     if (!listed || !isCurrent()) return null
     for (const session of listed) if (missing.delete(session.id)) records.push(session)
   }

@@ -216,7 +216,7 @@ const BulkConfirmDialog: React.FC<{
               aria-expanded={showLeftOut}
               className="flex items-center gap-1 self-start typography-micro text-muted-foreground transition-colors hover:text-foreground"
             >
-              <Icon name="arrow-right-s" className={cn('size-3.5 transition-transform', showLeftOut && 'rotate-90 rtl:-rotate-90')} />
+              <Icon name="arrow-right-s" className={cn('size-3.5 oc-chevron-turn', showLeftOut && 'rotate-90 rtl:-rotate-90')} />
               {t('overview.bulk.leftOut', { count: request.leftOut.length })}
             </button>
             {showLeftOut ? <ScrollableOverlay as="ul" outerClassName="max-h-40" disableHorizontal>{request.leftOut.map(itemLine)}</ScrollableOverlay> : null}
@@ -599,8 +599,8 @@ export function OverviewPage({ layout, onLeave }: { layout: Layout; onLeave: () 
             mark={<Icon name="git-pull-request" className="size-3 text-muted-foreground" />}
             plain
             title={t('overview.reviews.summary', { count: reviews.hasMore ? `${reviews.items.length}+` : String(reviews.items.length) })}
-            end={mobile ? null : <Icon name="arrow-right-s" className={cn('size-4 transition-transform', reviewsOpen && 'rotate-90 rtl:-rotate-90')} />}
-            actions={mobile ? <Icon name="arrow-right-s" className={cn('size-4 transition-transform', reviewsOpen && 'rotate-90 rtl:-rotate-90')} /> : null}
+            end={mobile ? null : <Icon name="arrow-right-s" className={cn('size-4 oc-chevron-turn', reviewsOpen && 'rotate-90 rtl:-rotate-90')} />}
+            actions={mobile ? <Icon name="arrow-right-s" className={cn('size-4 oc-chevron-turn', reviewsOpen && 'rotate-90 rtl:-rotate-90')} /> : null}
             onOpen={() => setReviewsOpen((value) => !value)}
           />
           {reviewsOpen ? reviews.items.map((request) => (
@@ -695,7 +695,7 @@ export function OverviewPage({ layout, onLeave }: { layout: Layout; onLeave: () 
             {groups.length > 1 ? (
               <OverviewRow
                 layout={layout}
-                mark={<Icon name="arrow-right-s" className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-90 rtl:-rotate-90')} />}
+                mark={<Icon name="arrow-right-s" className={cn('size-4 text-muted-foreground oc-chevron-turn', open && 'rotate-90 rtl:-rotate-90')} />}
                 title={group.label}
                 end={<span className="flex items-center gap-3">{stats.map((stat) => <span key={stat}>{stat}</span>)}</span>}
                 onOpen={() => toggleGroup(group.label)}

@@ -180,7 +180,7 @@ return (
                                 onClick={toggle}
                                 disabled={isResponding}
                                 className={cn(
-                                    'w-full px-1.5 py-1 text-start rounded transition-colors hover:bg-interactive-hover/30',
+                                    'oc-row-reach-0.5 w-full px-1.5 py-1 text-start rounded hover:bg-interactive-hover/30',
                                     selected ? 'bg-interactive-selection/20' : null,
                                     isResponding ? 'opacity-60 cursor-not-allowed' : null,
                                 )}
@@ -223,7 +223,7 @@ return (
                                 onClick={() => updateValue(field.key, { custom: true, selected: field.type === 'multiselect' ? value.selected : [] })}
                                 disabled={isResponding}
                                 className={cn(
-                                    'w-full px-1.5 py-1 text-start rounded transition-colors hover:bg-interactive-hover/30',
+                                    'oc-row-reach-0.5 w-full px-1.5 py-1 text-start rounded hover:bg-interactive-hover/30',
                                     value.custom ? 'bg-interactive-selection/20' : null,
                                 )}
                             >

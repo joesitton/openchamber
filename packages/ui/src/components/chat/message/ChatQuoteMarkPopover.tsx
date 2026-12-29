@@ -23,7 +23,7 @@ const POPOVER_GAP_PX = 8;
 const VIEWPORT_MARGIN_PX = 12;
 const PLACE_BELOW_THRESHOLD_PX = 140;
 
-const ACTION_CLASS = 'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground';
+const ACTION_CLASS = 'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground oc-control-press oc-press-fade hover:text-foreground focus-visible:text-foreground';
 
 export interface ChatQuoteMarkPopoverProps {
     ref?: React.Ref<HTMLDivElement>;
@@ -153,7 +153,7 @@ export function ChatQuoteMarkPopover({
                         onClick={save}
                         disabled={dictating}
                         className={cn(
-                            'col-start-3 mb-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--primary-base)] text-[var(--primary-foreground)] transition-opacity duration-150 enabled:hover:opacity-90 disabled:opacity-50',
+                            'col-start-3 mb-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--primary-base)] text-[var(--primary-foreground)] oc-control-press oc-press-fade enabled:hover:opacity-90 disabled:opacity-50',
                             commentSendRow(dictating, stacked),
                         )}
                         aria-label={t('chat.textSelection.comment.save')}

@@ -63,6 +63,7 @@ describe('the session cost of a parent whose children are windowed', () => {
   let childReads: number;
   let readChild: () => Promise<Session>;
   let links: [string, string][];
+  const subagents = new Set<string>();
   let listChildren: () => Session[];
 
   beforeEach(async () => {
@@ -72,6 +73,7 @@ describe('the session cost of a parent whose children are windowed', () => {
     switchRuntimeEndpoint({ apiBaseUrl: 'https://sync.test', runtimeKey: `cost-window-${Math.random()}` });
     childReads = 0;
     links = [[CHILD_ID, PARENT_ID]];
+    subagents.clear();
     listChildren = () => [];
     readChild = async () => session(CHILD_ID, 40, PARENT_ID);
     const realFetch = globalThis.fetch.bind(globalThis);
@@ -79,7 +81,7 @@ describe('the session cost of a parent whose children are windowed', () => {
     const spies = [
       spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
         if (!String(input instanceof Request ? input.url : input).includes('/session-index/children')) return realFetch(input, init);
-        const children = Object.fromEntries(links.map(([id, parentID]) => [id, { parentID, kind: 'operator-child', archived: false }]));
+        const children = Object.fromEntries(links.map(([id, parentID]) => [id, { parentID, kind: subagents.has(id) ? null : 'operator-child', archived: false }]));
         return new Response(JSON.stringify({ children }), { headers: { 'content-type': 'application/json' } });
       }),
       spyOn(globalThis, 'setTimeout').mockImplementation(Object.assign((...parameters: Parameters<typeof setTimeout>) => {
@@ -168,6 +170,23 @@ describe('the session cost of a parent whose children are windowed', () => {
     await until(() => getChatOnlyChildIds().size === 59);
     useSessionUIStore.setState({ currentSessionId: 'child_7' });
     expect(shownInSidebar().sort()).toEqual(['child_0', 'child_7']);
+  });
+
+  test('the flat list loads a worker whose parent no row shows, leaves subagents out, and lets the worker go when turned off', async () => {
+    links = [[CHILD_ID, PARENT_ID], ['subagent', PARENT_ID]];
+    subagents.add('subagent');
+    const held = () => useGlobalSessionsStore.getState().entityById;
+    const flat = { expanded: [], collapsed: [], listed: () => true, filterKey: 'no-subagents', everyWorker: true };
+    useGlobalSessionsStore.getState().applySnapshot([session(PARENT_ID, 2)], [], 'ready');
+    getIndexedParentId(CHILD_ID);
+    requestSidebarChildren(flat);
+    await until(() => held().has(CHILD_ID));
+    expect(childReads).toBe(1);
+    expect(held().has('subagent')).toBe(false);
+    expect(getChatOnlyChildIds().has(CHILD_ID)).toBe(false);
+
+    requestSidebarChildren({ ...flat, everyWorker: false });
+    await until(() => !held().has(CHILD_ID));
   });
 
   test('leaving a session does not rebuild the session list in the same task, and its children go once four others were opened', async () => {

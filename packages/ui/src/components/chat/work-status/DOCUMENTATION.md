@@ -77,10 +77,12 @@ own data fetching and reconciliation; Work status owns its column width.
   Breakdown counters accumulate across round trips in a multi-step turn, so
   summing them overstates the current window.
 - Row values keep their width while labels truncate, so long names cannot hide
-  the reading. The panel is 300 px whatever the text size, so the Context row,
-  whose label is a fixed word, moves its value to a second line when both do not
-  fit, and a section title keeps up to 60% of its heading while the summary
-  truncates. Authored names and titles use automatic direction, branches and
+  the reading. The panel is 300 px whatever the text size, so a section title
+  keeps up to 60% of its heading while the summary truncates. The Context
+  heading keeps its figures whole and moves them to a second line only when they
+  do not fit beside the title (`wrapSummary`), as with large text, because a
+  cut-off cost reads as a smaller one. The keep-warm switch is the only control
+  in that heading, which leaves the figures their room. Authored names and titles use automatic direction, branches and
   paths use left-to-right direction, and translated labels follow the interface.
   Numeric values retain their own direction in RTL layouts.
 - Row actions sit above a stretched, explicitly named row button. Nested buttons
@@ -94,9 +96,13 @@ own data fetching and reconciliation; Work status owns its column width.
 - A nonzero context meter has a visible dot-sized minimum fill and keeps vertical
   room around its text. Its explanatory captions align with the meter and icon
   edge, because label-column indentation makes them look detached from the bar.
-- Task ordering preserves the agent's order within each state rank and retains
-  completed tasks as a session record. Active work leads because it answers what
-  is happening now.
+- Tasks is a step timeline in the agent's own order, joined by a line that fills
+  as steps finish. Finished steps stay as a session record; cancelled ones are
+  left out. `taskSteps.ts` derives each step's state and is shared with the
+  header count.
+- OpenCode's todos have no blocked state. The step in progress shows as blocked
+  while the session waits for the user: a permission or form of the session or
+  its subagents, or a page that holds its turn. Any other blocker is not known.
 - Confirmed absence of quota providers creates no ongoing refresh demand after
   discovery. Credential changes invalidate that absence.
 - Whole-session token totals remain unavailable when counters are stripped from
@@ -180,11 +186,17 @@ conditionally; passing "am I first?" down would mean each one tracking what the
 sections above it decided to render. The phone keeps its captions above toned
 cards (`WorkStatusTouchContext`).
 
-Session and Project carry no caption on desktop: their rows name themselves
-(the project, the branch, Context). When they stand next to each other in the
-saved order, `WorkStatusSectionList` hands `mergedAt` to
-`WorkStatusPrimaryGroup`, which draws them as one card at the first of the two
-places, Project rows first and Context last.
+Goal (section id `session`, kept because saved order and visibility use it) and
+Project carry no caption on desktop: their rows name themselves (the project,
+the branch, the goal). When they stand next to each other in the saved order,
+`WorkStatusSectionList` hands `mergedAt` to `WorkStatusPrimaryGroup`, which
+draws them as one card at the first of the two places, Project rows first and
+the goal last.
+
+Context is a section of its own (`WorkStatusContextUsageSection`), so it can be
+moved, hidden and folded apart from the project. Folded, the default, it keeps
+the whole reading: percentage, cost, meter, cache hit and cost split. Open, it
+adds the three largest categories and sums the rest as Other.
 
 A card eases into its new height when the user folds or unfolds something in
 it, the same height motion an open dropdown uses
@@ -200,8 +212,9 @@ keeps the height and presence it had, rows that arrive early clipped to it
 `HOLD_LIMIT_MS`) and takes its new size when they answer. Without the hold
 the section shrank and grew back in steps as each answer landed, and every
 card below it jumped with it. The hold keeps a height, never the previous
-session's rows. The Session card appears only for a context reading, a cost
-or a goal the session really has, so an empty session shows no blank tile.
+session's rows. An open Context section holds the same way while the new
+session's sizes load. Goal appears only for a goal the session really has, and Context
+only for a context reading, so an empty session shows no blank tile.
 
 The docked column has no fill and no edge of its own; the cards carry the
 tone, and a second tone and a rule behind them made the column read as a box
@@ -218,8 +231,10 @@ another session (`useListFold`):
 
 - Subagents and Workflows show every running, blocked or waiting entry, then
   the newest finished ones (two subagents, one run), then "N earlier".
-- Tasks shows five, active and pending first; Pinned and Context sources show
-  three; Usage shows three providers.
+- Tasks shows five steps, from the one before the current step, or the last five
+  once all are done, and more when several are in progress, so none of those
+  folds away. Earlier and later steps fold and open separately.
+- Pinned and Context sources show three; Usage shows three providers.
 - MCP shows servers that are on or need the user (sign-in, failure, busy) and
   folds the ones switched off. A server the user switched in this view stays in
   it, so switching it off does not fold it away under the pointer.
@@ -277,10 +292,14 @@ The overlay form stays inside the chat column in `ChatContainer`.
 ### Why the header carries context, Open In and the project action
 
 The card yields whenever a rail panel needs its room. The header shows context
-fill and any positive total cost unless the inline card shows its Session
+fill and any positive total cost unless the inline card shows its Context
 section; the overlay form leaves the header's readout in place.
 The header tooltip splits the cost between the session and its subagents.
-When the Session section is visible in the card, its context row shows the
+While neither form of the card is open, the header's Work Status button
+(`layout/HeaderWorkStatusButton.tsx`) shows the Tasks count, and says when the
+current step waits for the user. It shows none when Tasks is hidden, the session
+has no list, or a page other than the chat is open.
+When the Context section is visible in the card, its heading shows the
 fill and any positive total cost, along with its cache-warming switch
 and the note after compaction. Open In and the project action stay in the
 header, which already shows their names in the buttons' tooltips.
@@ -382,8 +401,7 @@ replaced the drawer's MCP tab: the MCP section carries the same switches.
 - **Rows go where the phone can show them.** The rows read
   `useMobileAppActions`: Branch and Changes switch to the drawer's Changes tab,
   PR and Checks open the PR on the issues and PRs board by its link, and the
-  Context row and the project's app and run controls are absent, since they
-  need a desktop host. A row that opens something outside the drawer (a
+  project's app and run controls are absent, since they need a desktop host. A row that opens something outside the drawer (a
   subagent's session, a pinned message, the board) closes the drawer through
   `LeaveWorkStatusContext`; the desktop card provides none. A Context sources
   link an extension opens in its workspace tab stays in the drawer, on that tab.
@@ -396,13 +414,13 @@ replaced the drawer's MCP tab: the MCP section carries the same switches.
   context itself is MCP: its switch moves from the icon column to the row's
   end, full size, where a phone puts a switch.
 - The sections dialog opens from a button in the drawer's tab row, shown while
-  this tab is open, rather than over the first heading as on the card.
+  this tab is open, rather than at the end of the list as on the card.
 - Sections mount only while the tab is on screen, so a closed drawer holds no
   subscriptions.
 
 ### Why a separate hidden list and not the shared one
 
-Subagents are off on the phone unless the user turns them on, while on desktop
+Subagents are off on the phone unless the user turns them on, while in VS Code
 every section is on. One shared list could not hold both defaults, and a phone
 and a laptop are set up apart anyway, as the drawer's tabs already are.
 
@@ -445,17 +463,17 @@ its own read when requested.
 | Linked plans | `useProjectContextStore` plans of the session's project whose `session.sessionId` is this session | refreshed through `observeProjectContext` |
 | Linked threads | `lib/linkedIssues.ts` over session metadata; state from tracked items | written by the flows that attach an issue or PR, and removable from the row; a linked PR that is also the checked-out branch's PR shows the branch summary, as its sidebar row does |
 | Turn stats | `telemetry.ts` over `useSessionMessageRecords` | computed while authoritatively idle, including when collapsed; active mounts read warm records once for the previous turn, and again when history arrives if that found nothing; either rate above 5,000 tok/s is reported as unknown (see the two-rate description below) |
-| Keep-warm switch | `useSessionWarmingStore`, mirrored from the server's `lib/session-warming` | on the Context row, shown only while Settings chose per-session warming and for a root session outside an isolated space; the tooltip's countdown ticks only while it is open |
+| Keep-warm switch | `useSessionWarmingStore`, mirrored from the server's `lib/session-warming` | in the Context heading, shown only while Settings chose per-session warming and for a root session outside an isolated space; the tooltip's countdown ticks only while it is open |
 | Goal | `useSessionGoal` | respects the Settings toggle |
 | MCP | `useMcpStore` | the switch reuses `useMcpStore.setEnabled`; a failed toggle shows its error in a toast and leaves the switch usable |
 | Pinned messages | `getContextObligatoryMessages` + `state.part`, else one `getSessionMessage` read (`hooks/usePinnedMessageLabels.ts`, shared with the phone's pinned row) | see below |
 | Pinned notes and plans, memory counts | `useSessionKnowledge` over `useSessionKnowledgeStore`, the server's summary for the session | one store with the pin toggles in Project knowledge and the phone's pinned row; read again when the session's pins change, when the owning project's notes or plans change and when the stored memories change (`storedRevision` of `useAgentMemoryStore`, moved only after the server confirmed a delete, because a count read during it is the old one). A failed read keeps the last answer |
-| Tasks | `useSessionTodosStore`: the server's list for the session (`packages/web/server/lib/session-todos`), read once by `useLoadSessionTodos` in `WorkStatusPanel` and in the mobile Status pane (outside the section list, which the pane unmounts while an `off` Tasks leaves every section hidden) while the panel is visible and Tasks is enabled in its section layout, or while the Panel sections dialog is open (so a hidden Tasks section can still be discovered and turned back on), then kept current by `openchamber:session-todos` events | listed only once the server says OpenCode's experimental `todowrite` tool is on in the session's directory; while it is off nothing is read or shown. VS Code has no such route, so the loader never reads there and Tasks stays unlisted |
+| Tasks | `useSessionTodosStore`: the server's list for the session (`packages/web/server/lib/session-todos`), read once by `useLoadSessionTodos` in `WorkStatusPanel`, in the header button that counts the steps while the card is closed, and in the mobile Status pane (outside the section list, which the pane unmounts while an `off` Tasks leaves every section hidden) while the panel is visible and Tasks is enabled in its section layout, or while the Panel sections dialog is open (so a hidden Tasks section can still be discovered and turned back on), then kept current by `openchamber:session-todos` events | listed only once the server says OpenCode's experimental `todowrite` tool is on in the session's directory; while it is off nothing is read or shown. VS Code has no such route, so the loader never reads there and Tasks stays unlisted |
 
 ### Subagent rows
 
-Subagent status uses the Tasks section's leading icons: blue for busy/retrying,
-green for idle, and a neutral clock while status is unknown. A successful status
+Subagent status uses the Tasks section's leading icons, blue for busy/retrying and
+green for idle, and its own neutral clock while status is unknown. A successful status
 snapshot of the panel's directory also establishes idle for omitted children,
 skipping sessions whose status was invalidated. That snapshot is the server's
 list of running sessions (`getActiveSessionStatuses`): the host's covers every
@@ -499,9 +517,12 @@ the report line whole. Tokens in the value column are what the subagent spent on
 input, output, reasoning and cache writes, from its session record. Cache
 reads are left out, as the Workflows panel leaves them out: each step
 re-reads the whole cached prompt, so a 25-step run read 2.2M from cache
-while its own work was 118K. The heading's button opens the Subagents panel
-(`components/chat/subagents`) where a context panel exists; on the phone and
-in VS Code it is absent.
+while its own work was 118K.
+
+The section exists only on the phone and in VS Code. Elsewhere the agent
+buddies (`components/chat/buddies`) show the same agents beside the composer,
+so the panel and the sections dialog drop it
+(`useUnavailableWorkStatusSections`). Its id stays in the saved order.
 
 ### What a subagent is doing
 
@@ -682,14 +703,21 @@ Two further rules on this readout:
 - When the model exposes no context limit, the percentage falls back to the
   store's own default limit instead of disappearing.
 
-There is no cost-only fallback row. A row labelled "Context" showing nothing but
+The meter's filled part is split by what fills the context, in the Context
+panel's categories and colours (`layout/contextCategories.ts`, read through
+`useSessionContextReport`). Its length stays the percentage computed here. Until
+the split arrives, or when it cannot be read, the meter is the plain bar in the
+usage tone. The percentage always carries that tone. The open section offers
+Retry after a failed read.
+
+There is no cost-only fallback. A section labelled "Context" showing nothing but
 a price is not a context reading; cost rides along with the percentage or waits
 for it.
 
 ### Why the cache reading shows the last reply and not session totals
 
-On desktop the Context row carries its meter between the label and the
-reading, and the cache hit leads the muted line under it as "Cache 99.9%"
+On desktop the Context section draws its meter under the heading, and the cache
+hit leads the muted line under the meter as "Cache 99.9%"
 (the full name and what it means in its tooltip), with the session and
 subagent cost split at the line's end when there is one, or on a line of its
 own when it does not fit there, so the amounts are never cut off. With no cache
@@ -697,7 +725,7 @@ reading the split stays at the line's end while it fits, so it does not jump
 when the reading goes away. Text that wraps begins at the line's start. A narrow
 line breaks only after the dot, keeping each label with its amount. Hidden in a tooltip it
 went unread, and it is a figure people watch. It is a row of its own on the
-phone and when there is no context reading to attach it to. The cache reading answers "what is the provider caching now":
+phone. The cache reading answers "what is the provider caching now":
 the cache hit of the reply the context reading comes from, on every surface.
 Its output was dropped as uninteresting for one reply. Whole-session totals
 were tried here and dropped too: they span every
@@ -811,8 +839,8 @@ saved order, so it comes back where the user put it.
 
 The default order is by durability:
 
-1. **Session** (goal, context, cost), **Project** (attention, branch,
-   changes, PR, checks), **Recap**, **Usage**, **Context sources**, and **Turn stats**
+1. **Goal**, **Project** (attention, branch, changes, PR, checks),
+   **Context** (fill, cost, cache hit, largest parts), **Recap**, **Usage**, **Context sources**, and **Turn stats**
    (session telemetry: throughput, duration, TTFT, cache hit rate) — true for as
    long as the session is open. Usage sits here rather than lower down because a
    spent quota stops the work outright, and Context sources because it holds the
@@ -829,7 +857,7 @@ The sections dialog has drag handles for changing this order, including hidden
 sections. A drop updates the panel immediately. `workStatusSectionOrder` is a
 profile preference persisted through the settings registry and the local UI
 store. Missing or empty order uses the default; duplicate and obsolete ids are
-discarded, and new sections append in default order. Saved lists missing Recap place it after the later of Session and Project. Tasks goes immediately after Subagents in saved lists that lack it. Visibility
+discarded, and new sections append in default order. Saved lists missing Context place it after the later of Goal and Project, and those missing Recap place it after the later of Goal, Project and Context. Tasks goes immediately after Subagents in saved lists that lack it. Visibility
 changes never alter positions.
 
 Clients saved the default as their order without the user choosing it, so a
@@ -839,7 +867,7 @@ order that matches the old default with Context sources last moves that section
 up, on load and on each settings apply; any other order stays. The marker keeps
 a user who drags Context sources back to the bottom from being moved again.
 
-`WorkStatusPrimaryGroup` supplies Session and Project through a composition
+`WorkStatusPrimaryGroup` supplies Goal and Project through a composition
 callback so the panel can place them independently while retaining one set of
 data subscriptions. Keyed fragments preserve mounted sections and DOM order;
 sections that render nothing leave no spacing wrappers. Secondary elements are
@@ -852,13 +880,11 @@ a body portal, so an unmarked press on one reads as an outside click and closes
 the card before the item's action runs. A menu added to the panel later has to
 carry the marker too.
 
-The first line of the first rendered card reserves space on its right for the
-panel's settings button: its heading, or its first row when the card has no
-caption (Session and Project). The scroller selects the first actual section
-DOM node, so hidden and empty sections do not claim that space, and only that
-line is inset, leaving the rows under it at full width. Heading summaries
-truncate within a bounded share of the available width so project names and
-usage summaries cannot push actions under settings.
+The desktop card's Choose sections button, which opens this dialog, closes the
+card list at its end side and scrolls with it. Over the corner of the first
+card it read as that card's own control and took width from its heading. With
+every section hidden, the same button sits under the empty state's text: it
+stays mounted, so closing the dialog can return keyboard focus to it.
 
 ## Extension sections
 
@@ -966,11 +992,20 @@ on the sidebar's duration and curve (`LAYOUT_ANIMATION_MS` and
 `LAYOUT_ANIMATION_EASING`; zero when `layoutAnimations` is off). It stays
 mounted wherever it could ever show, so the fade has something to animate;
 its content is dropped once the fade finishes. A card whose sections all
-reported nothing gives its column back. When it is shown again the presence
-count starts optimistic, as on first mount, so the column is not given back
-for the frames before the sections report.
+reported nothing gives its column back.
 
-An empty card is a border around a settings icon, which reads as a fault. Each
+A section reports a card, nothing to show, or still waiting for the first
+answer it needs. While no section has a card and one is waiting, the panel
+keeps the state it had: closing on the first "nothing" and reopening when data
+arrives would resize the chat twice. Freshly mounted content starts open
+(`useWorkStatusPresence.ts`). A failed read must end the wait, or a lone
+settings button would stay for as long as the failure does. Sections that read
+the session record (Goal, Recap, Pinned) also wait for that record's own read
+(`sync/session-record-reads.ts`): it runs beside the message read, and messages
+can arrive first. With every section hidden the list is not mounted, so sections
+shown again report afresh.
+
+A panel with no cards is a lone settings button, which reads as a fault. Each
 section decides for itself that it has nothing to say, so they report through
 `presenceContext.ts` and the panel collapses when none rendered. Deriving that
 at the panel level would mean duplicating every data source the sections read.
@@ -1176,12 +1211,10 @@ Rows that name something the app can already show are buttons:
 
 | Row | Opens |
 |---|---|
-| Context | the context overview (`openContextOverview`), same destination as the rail's Context surface |
 | Changes | working-tree diff (`openContextPanelTab`, `diffScope: 'working'`, no target path) |
 | Branch | git surface (`openContextSurface(dir, 'git')`) |
 | Pull request, Checks | The Tracker's branch tab (`openContextPanelTab(dir, { mode: 'pr' })`) |
 | Subagent | that child session's chat tab, read-only |
-| Subagents heading button | the Subagents panel (`openSubagentsPanel`) |
 | Goal (row) | the composer's own `SessionGoalDialog` |
 | Goal (pause/resume) | `setSessionGoalStatus(sessionId, directory, status)` |
 | MCP switch | turns the server on or off in its config file (`useMcpStore.setEnabled`), or only in the running OpenCode while the MCP page's `mcpSwitchRuntimeOnly` checkbox is on; switching on a `needs_auth` server signs in instead |

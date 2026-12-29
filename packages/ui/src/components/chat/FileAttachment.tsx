@@ -88,7 +88,7 @@ export const ActiveEditorFileSuggestion = memo(() => {
                 type="button"
                 aria-label={t('chat.fileAttachment.activeEditor.pinSelection')}
                 onClick={() => { void handlePinSelection(); }}
-                className="flex items-center justify-center h-5 w-5 flex-shrink-0 rounded-full transition-colors hover:text-foreground cursor-pointer"
+                className="flex items-center justify-center h-5 w-5 flex-shrink-0 rounded-full oc-control-press oc-press-fade hover:text-foreground cursor-pointer"
               >
                 <Icon name="pushpin-2" className="h-4 w-4" />
               </button>
@@ -110,7 +110,7 @@ export const ActiveEditorFileSuggestion = memo(() => {
                 type="button"
                 aria-label={t('chat.fileAttachment.activeEditor.addFile', { name: displayName })}
                 onClick={handleAddFile}
-                className="flex items-center justify-center h-5 w-5 flex-shrink-0 rounded-full transition-colors hover:text-foreground cursor-pointer"
+                className="flex items-center justify-center h-5 w-5 flex-shrink-0 rounded-full oc-control-press oc-press-fade hover:text-foreground cursor-pointer"
               >
                 <Icon name="add" className="h-4 w-4" />
               </button>

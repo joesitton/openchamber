@@ -20,8 +20,9 @@ const CARD_CLASS = 'oc-tile flex flex-col rounded-xl p-1 *:shrink-0 [&:not(:firs
 const HEADING_CLASS = 'text-[0.8125rem] font-medium text-[var(--oc-text-intermediate)]';
 const TOUCH_HEADING_CLASS = 'typography-meta font-medium text-[var(--oc-text-intermediate)]';
 const HEADING_HOVER_CLASS = 'group-has-[>[aria-expanded]:hover]/section:text-foreground';
-const CHEVRON_CLASS = cn('shrink-0 text-muted-foreground transition-[color,transform] duration-150 motion-reduce:transition-none', HEADING_HOVER_CLASS);
+const CHEVRON_CLASS = cn('shrink-0 text-muted-foreground oc-chevron-turn', HEADING_HOVER_CLASS);
 const SUMMARY_CLASS = 'min-w-0 max-w-[60%] truncate text-end tabular-nums';
+const WHOLE_SUMMARY_CLASS = 'ms-auto shrink-0 whitespace-nowrap text-end tabular-nums';
 const TITLE_BESIDE_SUMMARY_CLASS = 'max-w-[60%] shrink-0';
 const SUMMARY_DESKTOP_CLASS = 'text-[0.8125rem] text-muted-foreground';
 const SUMMARY_TOUCH_CLASS = 'typography-meta text-muted-foreground';
@@ -94,6 +95,7 @@ export const WorkStatusCollapsibleSection: React.FC<{
   iconNode?: React.ReactNode;
   iconColor?: string;
   summary?: React.ReactNode;
+  wrapSummary?: boolean;
   titleAction?: React.ReactNode;
   action?: React.ReactNode;
   actionLayout?: 'inline' | 'below';
@@ -101,7 +103,7 @@ export const WorkStatusCollapsibleSection: React.FC<{
   collapsedContent?: React.ReactNode;
   hold?: boolean;
   children: React.ReactNode;
-}> = ({ id, title, icon, iconNode, iconColor, summary, titleAction, action, actionLayout = 'inline', defaultExpanded = false, collapsedContent, hold = false, children }) => {
+}> = ({ id, title, icon, iconNode, iconColor, summary, wrapSummary = false, titleAction, action, actionLayout = 'inline', defaultExpanded = false, collapsedContent, hold = false, children }) => {
   const titleId = React.useId();
   const summaryId = React.useId();
   const stored = useUIStore(
@@ -116,7 +118,7 @@ export const WorkStatusCollapsibleSection: React.FC<{
   if (!touch) {
     return (
       <WorkStatusCard label={title} sectionId={id} hold={hold}>
-        <div data-work-status-heading className={cn('flex items-center gap-1', actionLayout === 'inline' && 'h-7')}>
+        <div data-work-status-heading className={cn('flex items-center gap-1', actionLayout === 'inline' && (wrapSummary ? 'min-h-7' : 'h-7'))}>
           <div className="group/section relative flex min-w-0 flex-1 items-center self-stretch">
             <button
               type="button"
@@ -126,8 +128,8 @@ export const WorkStatusCollapsibleSection: React.FC<{
               onClick={toggle}
               className="oc-control-focus absolute inset-0 rounded-md"
             />
-            <div className="pointer-events-none relative flex min-w-0 flex-1 items-center gap-1 px-1.5 text-start">
-              <span id={titleId} className={cn(HEADING_CLASS, 'min-w-0 truncate transition-colors', hasSummary && TITLE_BESIDE_SUMMARY_CLASS, HEADING_HOVER_CLASS)}>{title}</span>
+            <div className={cn('pointer-events-none relative flex min-w-0 flex-1 items-center gap-1 px-1.5 text-start', wrapSummary && 'flex-wrap gap-y-0')}>
+              <span id={titleId} className={cn(HEADING_CLASS, 'min-w-0 truncate', hasSummary && TITLE_BESIDE_SUMMARY_CLASS, HEADING_HOVER_CLASS)}>{title}</span>
               <Icon
                 name="arrow-right-s"
                 aria-hidden
@@ -140,7 +142,7 @@ export const WorkStatusCollapsibleSection: React.FC<{
               ) : null}
               <span className="flex-1" />
               {hasSummary ? (
-                <span id={summaryId} dir="auto" className={cn(SUMMARY_CLASS, SUMMARY_DESKTOP_CLASS)}>{summary}</span>
+                <span id={summaryId} dir="auto" className={cn(wrapSummary ? WHOLE_SUMMARY_CLASS : SUMMARY_CLASS, SUMMARY_DESKTOP_CLASS)}>{summary}</span>
               ) : null}
             </div>
           </div>
@@ -163,7 +165,7 @@ export const WorkStatusCollapsibleSection: React.FC<{
             onClick={toggle}
             className="oc-control-focus absolute inset-0 rounded-md"
           />
-          <div className="pointer-events-none relative flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md text-start">
+          <div className={cn('pointer-events-none relative flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md text-start', wrapSummary && 'flex-wrap gap-y-0')}>
             {iconNode ?? (icon ? (
               <Icon
                 name={icon}
@@ -171,7 +173,7 @@ export const WorkStatusCollapsibleSection: React.FC<{
                 style={iconColor ? { color: iconColor } : undefined}
               />
             ) : null)}
-            <span id={titleId} className={cn(TOUCH_HEADING_CLASS, 'min-w-0 truncate transition-colors', hasSummary && TITLE_BESIDE_SUMMARY_CLASS, HEADING_HOVER_CLASS)}>{title}</span>
+            <span id={titleId} className={cn(TOUCH_HEADING_CLASS, 'min-w-0 truncate', hasSummary && TITLE_BESIDE_SUMMARY_CLASS, HEADING_HOVER_CLASS)}>{title}</span>
             {titleAction ? (
               <span className="pointer-events-auto -ms-1.5 inline-flex shrink-0 items-center">
                 {titleAction}
@@ -179,7 +181,7 @@ export const WorkStatusCollapsibleSection: React.FC<{
             ) : null}
             <span className="flex-1" />
             {hasSummary ? (
-              <span id={summaryId} dir="auto" className={cn(SUMMARY_CLASS, SUMMARY_TOUCH_CLASS)}>{summary}</span>
+              <span id={summaryId} dir="auto" className={cn(wrapSummary ? WHOLE_SUMMARY_CLASS : SUMMARY_CLASS, SUMMARY_TOUCH_CLASS)}>{summary}</span>
             ) : null}
             <Icon
               name="arrow-right-s"
@@ -211,7 +213,6 @@ type RowProps = {
   tooltip?: React.ReactNode;
   className?: string;
   labelDir?: 'auto' | 'ltr';
-  wrapValue?: boolean;
 };
 
 export const WorkStatusRow: React.FC<RowProps> = ({
@@ -229,7 +230,6 @@ export const WorkStatusRow: React.FC<RowProps> = ({
   tooltip,
   className,
   labelDir,
-  wrapValue = false,
 }) => {
   const labelId = React.useId();
   const touch = React.useContext(WorkStatusTouchContext);
@@ -246,11 +246,11 @@ export const WorkStatusRow: React.FC<RowProps> = ({
   ) : leadingNode;
   const firstLine = (
     <>
-      <span id={labelId} dir={labelDir} className={cn('min-w-0 truncate', wrapValue ? 'flex-auto' : 'flex-1', labelDir && 'oc-ui-start-align', touch ? 'typography-ui-label' : 'text-[0.8125rem]', muted && cn('text-muted-foreground transition-colors', onClick && 'group-hover/status-row:text-foreground'))}>
+      <span id={labelId} dir={labelDir} className={cn('min-w-0 flex-1 truncate', labelDir && 'oc-ui-start-align', touch ? 'typography-ui-label' : 'text-[0.8125rem]', muted && cn('text-muted-foreground', onClick && 'group-hover/status-row:text-foreground'))}>
         {label}
       </span>
       {value !== undefined && value !== null ? (
-        <span className={cn('flex shrink-0 items-center gap-1.5 tabular-nums text-foreground', wrapValue && 'ms-auto', touch ? 'typography-ui-label font-medium' : 'text-[0.8125rem]')}>{value}</span>
+        <span className={cn('flex shrink-0 items-center gap-1.5 tabular-nums text-foreground', touch ? 'typography-ui-label font-medium' : 'text-[0.8125rem]')}>{value}</span>
       ) : null}
     </>
   );
@@ -274,13 +274,12 @@ export const WorkStatusRow: React.FC<RowProps> = ({
     twoLines ? 'items-start' : 'items-center',
     touch
       ? cn('min-h-11 gap-3 rounded-xl px-2.5', twoLines && 'py-1.5')
-      : cn('gap-2 rounded-md px-1.5', twoLines ? 'py-[3px]' : wrapValue ? 'min-h-[1.625rem]' : 'h-[1.625rem]'),
-    wrapValue && 'flex-wrap gap-y-0',
+      : cn('gap-2 rounded-md px-1.5', twoLines ? 'py-[3px]' : 'h-[1.625rem]'),
     className,
   );
 
   const row = onClick ? (
-    <div className={cn(shared, 'group/status-row relative transition-colors hover:text-foreground')}>
+    <div className={cn(shared, 'group/status-row relative hover:text-foreground')}>
       <button
         type="button"
         onClick={onClick}
@@ -290,7 +289,7 @@ export const WorkStatusRow: React.FC<RowProps> = ({
         aria-controls={controlsId}
         className="oc-control-focus absolute inset-0 rounded-[inherit]"
       />
-      <div className={cn('pointer-events-none relative flex min-w-0 flex-1 [&_a]:pointer-events-auto [&_button]:pointer-events-auto', twoLines ? 'items-start' : 'items-center', touch ? 'gap-3' : 'gap-2', wrapValue && 'flex-wrap gap-y-0')}>
+      <div className={cn('pointer-events-none relative flex min-w-0 flex-1 [&_a]:pointer-events-auto [&_button]:pointer-events-auto', twoLines ? 'items-start' : 'items-center', touch ? 'gap-3' : 'gap-2')}>
         {body}
       </div>
     </div>
@@ -411,30 +410,27 @@ export const WorkStatusCallout: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 };
 
-export const WorkStatusMeter: React.FC<{ percent: number; color: string; inline?: boolean }> = ({ percent, color, inline = false }) => {
+type MeterSegment = { key: string; share: number; color: string };
+
+export const WorkStatusMeter: React.FC<{ percent: number; color: string; segments?: readonly MeterSegment[] }> = ({ percent, color, segments = [] }) => {
   const touch = React.useContext(WorkStatusTouchContext);
   return (
     <span
-      aria-hidden={inline || undefined}
+      aria-hidden
       className={cn(
         'block h-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] dark:bg-[color-mix(in_srgb,var(--foreground)_14%,transparent)]',
-        inline ? 'min-w-8 flex-1' : touch ? 'mx-2.5 mb-2' : 'mx-1.5 mt-[3px] mb-[5px]',
+        touch ? 'mx-2.5 my-2' : 'mx-1.5 mt-[3px] mb-[5px]',
       )}
     >
       <span
-        className={cn('block h-full rounded-full', percent > 0 && 'min-w-1')}
-        style={{ width: `${Math.max(0, Math.min(100, percent))}%`, backgroundColor: color }}
-      />
+        className={cn('flex h-full overflow-hidden rounded-full', percent > 0 && 'min-w-1')}
+        style={{ width: `${Math.max(0, Math.min(100, percent))}%`, backgroundColor: segments.length > 0 ? undefined : color }}
+      >
+        {segments.map((segment) => <span key={segment.key} className="h-full" style={{ width: `${segment.share * 100}%`, backgroundColor: segment.color }} />)}
+      </span>
     </span>
   );
 };
-
-export const WorkStatusMeterLabel: React.FC<{ label: string; percent: number; color: string }> = ({ label, percent, color }) => (
-  <span className="flex min-w-0 items-center gap-2">
-    <span className="shrink-0">{label}</span>
-    <WorkStatusMeter inline percent={percent} color={color} />
-  </span>
-);
 
 export const WorkStatusFoldRow: React.FC<{
   open: boolean;
@@ -447,7 +443,7 @@ export const WorkStatusFoldRow: React.FC<{
       leading={(
         <Icon
           name="arrow-down-s"
-          className={cn('size-[0.8125rem] shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none', open && 'rotate-180')}
+          className={cn('size-[0.8125rem] shrink-0 text-muted-foreground oc-chevron-turn', open && 'rotate-180')}
         />
       )}
       muted
@@ -487,7 +483,7 @@ export const WorkStatusNote: React.FC<{ children: React.ReactNode; tooltip?: str
     <p
       className={cn(
         'text-muted-foreground tabular-nums',
-        touch ? 'mb-2 ms-[2.625rem] me-2.5 typography-meta' : 'mx-1 mb-1 text-[0.6875rem] leading-4',
+        touch ? 'mb-2 ms-[2.625rem] me-2.5 typography-meta' : 'mx-1.5 mb-1 text-[0.6875rem] leading-4',
         tooltip && 'truncate',
       )}
       tabIndex={tooltip ? 0 : undefined}

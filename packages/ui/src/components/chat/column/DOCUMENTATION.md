@@ -38,7 +38,7 @@ The column binds one shown session to its transcript, composer, navigation, load
   machine of each attempt. The time chart uses recorded intervals only.
 
 - Session ID and directory travel together through deferred selection so timeline keys, subscriptions, and loader targets always refer to the same session. The live selection updates the sidebar, URL, and tab before the interruptible transcript transition finishes; a transition a live stream keeps interrupting is forced after 300 ms (`sync/DOCUMENTATION.md`, "Session switch commit").
-- A pinned column navigates locally and resets only when its owner supplies a different origin. Its timeline dialog is local; the main column uses app state so the global shortcut can open it. Returning to a parent is hidden at the pinned origin because that parent is already in the main chat, but remains available in deeper subtasks.
+- A pinned column navigates locally and resets only when its owner supplies a different origin or an extension opens its origin at the side again. Its timeline dialog is local; the main column uses app state so the global shortcut can open it. Returning to a parent is hidden at the pinned origin because that parent is already in the main chat, but remains available in deeper subtasks.
 - Mobile message selections use a controller owned by their column so quoted comments reach that column's composer.
 - A pinned session demands bootstrap for its own directory because app bootstrap covers only the current directory and globally selected session. History retention follows the actually rendered session through the deferred switch until commit.
 - Automatic draft opening reads the live selection and rechecks the store inside the effect because routing or effect replay can select a session after render. The automatic flag preserves the persisted last-session pointer used by cold-launch restore.
@@ -187,7 +187,7 @@ Read-only banners, mobile comment composers, and morph-pinned inline heights can
 
 ### Why anchor composer riders together and not position them independently
 
-A shared zero-height anchor on the slot's top edge makes the status row and scroll button follow keyboard movement and the mobile pill morph without jumps. The status row shares the pill's column and distance from the input; its glass chip lives inside `StatusRow` because the size-container root cannot shrink-wrap.
+A shared zero-height anchor on the slot's top edge makes the status row and scroll button follow keyboard movement and the mobile pill morph without jumps. The status row shares the pill's column and distance from the input; its glass chip lives inside `StatusRow` because the size-container root cannot shrink-wrap. The agent buddies stand on the same anchor: the chat's own agent at the start, with the pills after it, and its team at the other end. Where buddies show, the status row's text is only for screen readers; a retry countdown and the button that moves work to the background stay visible, without the chip. A chat too narrow for all of them lifts the pills above the buddies, where the status row keeps its chip (`../buddies/DOCUMENTATION.md`).
 
 ### Why reserve status height before measurement and not only after it appears
 
@@ -227,6 +227,27 @@ The scroll hook needs history loading while the timeline controller needs scroll
 ### Why jump between turns and not smooth-scroll across virtual rows
 
 Virtualized row remounts can cancel a long smooth scroll before its target. Prompt navigation uses an immediate jump; synthetic turns select the preceding real prompt to keep the rail stable, and its mark requires 3 real prompts because shorter rails look like a stray dash. Mini chat omits the navigator panel because it is too narrow.
+
+### Why the view pill stays mounted while it is hidden
+
+`ChatViewPill` switches live edits with one click and holds the other view
+settings in its menu. It shows in the main chat only: the settings apply to
+every chat, and phones and the mini chat have no room for it. Chat search and
+the Work Status overlay cover its corner, so it hides under them, but it also
+owns the `toggle_live_edits` shortcut and measures the chat's width for Auto,
+and both have to work then.
+
+### Why a view setting remembers the row being read
+
+The list keeps the reader's row in place through a change that keeps the row.
+Closing live edits or all steps can remove it and leave a chat so short that its
+end is the nearest place. `useViewOptionPlace` reads the row in a store
+listener, which runs before React draws the change, and aligns to it when the
+same view comes back. A wheel, touch, press or scroll key in between drops it.
+The row is found by its key: found by message, a folded step would be opened
+and stay open. The way back can pass through the list's temporary end, which
+starts end-following again while a turn runs, so the reader takes the viewport
+once more when the row has settled.
 
 ### Why a published lead reply opens a separate exchange
 

@@ -21,7 +21,7 @@ export type { TimeFormatPreference } from './ui/types';
 export type { MobileKeepScreenAwake } from './ui/types';
 export type { FileEditorKeymap, FileEditorProgram } from './ui/types';
 export type { DocumentAttachBehavior, ImageExportTarget, LargeTextPasteBehavior } from './ui/types';
-export type { ChatWidth } from './ui/types';
+export type { BuddyPosition, BuddySize, ChatWidth, OpenEditsMode } from './ui/types';
 export type { SessionGoalChecker } from './ui/types';
 export { normalizeContextPanelDirectoryKey } from './ui/contextTabs';
 export { isTrackerBranchTab } from './ui/contextTabs';

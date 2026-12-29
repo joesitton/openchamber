@@ -38,6 +38,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -61,6 +62,7 @@ import { enterpriseAgentPolicyI18n } from './enterprise-agent-policy.i18n';
 import { openchamberToolsLayoutI18n } from './openchamber-tools-layout.i18n';
 import { openchamberToolOutputI18n } from './openchamber-tool-output.i18n';
 import { opencodeToolOutputI18n } from './opencode-tool-output.i18n';
+import { agentBuddiesI18n } from './agent-buddies.i18n';
 import { agentStatusI18n } from './agent-status.i18n';
 import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
@@ -96,6 +98,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -226,6 +229,7 @@ export const dict = {
   ...usageStatsI18n.tr,
   ...webSearchI18n.tr,
   ...sessionWarmingI18n.tr,
+  ...contextCompositionI18n.tr,
   ...sessionCostI18n.tr,
   ...connectionHeartbeatI18n.tr,
   ...scheduledTaskProjectsI18n.tr,
@@ -249,6 +253,7 @@ export const dict = {
   ...openchamberToolsLayoutI18n.tr,
   ...openchamberToolOutputI18n.tr,
   ...opencodeToolOutputI18n.tr,
+  ...agentBuddiesI18n.tr,
   ...agentStatusI18n.tr,
   ...androidWidgetsI18n.tr,
   ...snippetsI18n.tr,
@@ -282,6 +287,7 @@ export const dict = {
   ...diffReviewedI18n['tr'],
   ...gitRepositoriesI18n['tr'],
   ...contextWindowI18n['tr'],
+  ...chatViewPillI18n['tr'],
   ...usageHistoryI18n['tr'],
   ...markdownOutlineI18n['tr'],
   ...markdownGithubI18n['tr'],
@@ -1165,6 +1171,9 @@ export const dict = {
   'gitView.sync.commitOrStashTooltip': 'Senkronize etmeden önce değişikliklerinizi commit edin veya stash edin',
   'gitView.sync.moreActionsAria': 'Daha fazla senkronizasyon işlemi',
   'gitView.sync.noRemoteTooltip': 'Yapılandırılmış remote yok',
+  'gitView.sync.remotesLoading': 'Remote’lar yükleniyor…',
+  'gitView.sync.remotesFailed': 'Remote’lar okunamadı',
+  'gitView.sync.upstreamNotConfigured': 'Bu dalın upstream’i yapılandırılmış bir remote’ta değil',
   'gitView.sync.pull': 'Pull',
   'gitView.sync.pullRebase': 'Pull (rebase)',
   'gitView.sync.push': 'Push',
@@ -1685,14 +1694,9 @@ export const dict = {
   'contextSidebar.session.untitled': 'Adsız Session',
   'contextSidebar.empty.openSession': 'Bağlamı incelemek için bir session açın.',
   'contextSidebar.section.context': 'Bağlam',
-  'contextSidebar.section.lastAssistantMessage': 'Son Asistan Mesajı',
   'contextSidebar.section.sessionTotals': 'Session Toplamları',
   'contextSidebar.section.rawMessages': 'Ham Mesajlar',
   'contextSidebar.context.percentUsed': '%{percent} kullanıldı',
-  'contextSidebar.breakdown.user': 'Kullanıcı',
-  'contextSidebar.breakdown.assistant': 'Asistan',
-  'contextSidebar.breakdown.toolCalls': 'Araç Çağrıları',
-  'contextSidebar.breakdown.other': 'Sistem ve araçlar',
   'contextSidebar.stats.messages': 'Mesajlar',
   'contextSidebar.stats.user': 'Kullanıcı',
   'contextSidebar.stats.assistant': 'Asistan',
@@ -2551,6 +2555,7 @@ export const dict = {
   'chat.toolPart.background.stoppedLabel': 'durduruldu',
   'chat.toolPart.background.stoppedNotice': 'Sen durdurdun. Ajana bunun bir hata değil, senin durdurman olduğu bildirildi.',
   'chat.toolPart.lspErrors': 'LSP hataları',
+  'chat.toolPart.showAllLines': '{count} satırın tümünü göster',
   'chat.toolPart.moreErrors': '+{count} hata daha',
   'chat.toolPart.moreRows': '+{count} satır daha',
   'chat.toolPart.error': 'Hata:',
@@ -2909,11 +2914,7 @@ export const dict = {
   'numberInput.actions.decreaseAria': 'Değeri azalt',
   'numberInput.actions.increaseAria': 'Değeri artır',
   'goToLineDialog.field.linePlaceholderShort': 'Satır',
-  'goToLineDialog.field.linePlaceholder': 'Satır numarası',
   'goToLineDialog.actions.go': 'Git',
-  'goToLineDialog.helper.editorUnavailable': 'Düzenleyici kullanılamıyor.',
-  'goToLineDialog.helper.currentLineRange': 'Geçerli satır: {current}. Gitmek için 1 ile {max} arasında bir satır numarası yazın.',
-  'goToLineDialog.helper.goToLine': '{line}. satıra git',
   'dialog.common.actions.close': 'Kapat',
   'session.newWorktree.trust.run': 'Çalıştır',
   'session.newWorktree.trust.skip': 'Atla',
@@ -3385,6 +3386,17 @@ export const dict = {
   'header.sessionTabs.stripAria': 'Açık session\'lar',
   'header.sessionTabs.closeTab': 'Sekmeyi kapat',
   'header.sessionTabs.closeOtherTabs': 'Diğer sekmeleri kapat',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'Kapatılan sekmeyi yeniden aç',
+  'header.sessionTabs.all': 'Tüm sekmeler',
+  'header.sessionTabs.search': 'Sekmelerde ara',
+  'header.sessionTabs.noMatch': 'Eşleşen sekme yok',
+  'header.sessionTabs.hiddenWaiting': 'Yanıt bekliyor: {titles}',
+  'header.sessionTabs.group.waiting': 'Yanıt bekliyor',
+  'header.sessionTabs.group.unread': 'Bitti, okunmadı',
+  'header.sessionTabs.group.working': 'Çalışıyor',
+  'header.sessionTabs.group.quiet': 'Hareketsiz',
+  'header.sessionTabs.group.closed': 'Son kapatılanlar',
+  'header.sessionTabs.peek.loadFailed': 'Son mesajlar yüklenemedi.',
   'contextRail.configure.open': 'Panelleri yapılandır',
   'contextRail.configure.dialogTitle': 'Rail panelleri',
   'contextRail.configure.reorder': 'Sıralamayı değiştirmek için {label} öğesini sürükleyin',
