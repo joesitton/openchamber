@@ -16,10 +16,10 @@ import { cn, formatPathForDisplay } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { sessionEvents } from '@/lib/sessionEvents';
-import { CHAT_DRAFT_PROJECT_ID } from '@/lib/chatDirectories';
 import { useSessionFoldersStore } from '@/stores/useSessionFoldersStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { guardGuestPageLeave } from '@/lib/guests/page-dirty';
+import { CHAT_DRAFT_PROJECT_ID } from '@/lib/chatDirectories';
 import { useChildStoreManager } from '@/sync/sync-context';
 import { useRuntimeAPIs } from '@/hooks/useRuntimeAPIs';
 import { useProjectFileManager } from '@/hooks/useProjectFileManager';
@@ -47,7 +47,7 @@ import { sectionDragId, sectionIdOfRow } from './sectionDrag';
 import { FULL_LEVEL_INDENT_CLASS, sessionDetailedRowPaddingLeft, sessionTreeTextInset } from '../sessions/sessionTreeGeometry';
 import { FolderFailureText } from '../list/FolderFailureText';
 import { SessionSidebarActivityHeader, SessionSidebarCaption, SessionSidebarComputerHeading, SessionSidebarDateHeading, SessionSidebarFoldersHeading, SessionSidebarSessionsHeading } from '../sessionSidebarHeaderPresentation';
-import { ACTIVITY_TITLE_KEY, isBuiltinActivityKey } from '../sessionSidebarActivityLabels';
+import { ACTIVITY_TITLE_KEY, captionIcon, isBuiltinActivityKey } from '../sessionSidebarActivityLabels';
 import { useSidebarPages } from '../pages/useSidebarPages';
 import { SidebarPageRow } from '../pages/SidebarPageRow';
 import { useScrollToTopOnChange } from '@/hooks/useScrollToTopOnChange';
@@ -611,6 +611,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
         : null;
       if (row.computer) return <SessionSidebarComputerHeading nodeId={row.computer.nodeId} label={row.label} collapsed={row.collapsed} alwaysShowActions={view.alwaysShowActions} statusIndicator={statusIndicator} onToggle={() => toggleProjectsCaption(row, { model })} />;
       return sortableSection(row, row.label ?? t('sessions.sidebar.activity.projectsTitle'), <SessionSidebarCaption
+        icon={captionIcon(row.caption)}
         label={row.label}
         preview={row.preview === true}
         collapsed={row.collapsed}

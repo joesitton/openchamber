@@ -41,16 +41,16 @@ import { useFileReveal } from '@/hooks/useFileReveal';
 import { useInitializeOpenInApps } from '@/components/views/files/useFileOpenInApps';
 
 
-export const SidebarFilesTree: React.FC<{ visible?: boolean; namesFolder?: boolean; shownDirectory?: string; searchSlot?: HTMLElement | null }> = ({ visible = true, namesFolder = false, shownDirectory, searchSlot }) => {
+export const SidebarFilesTree: React.FC<{ visible?: boolean; namesFolder?: boolean; shownDirectory?: string; searchSlot?: HTMLElement | null; addSlot?: HTMLElement | null }> = ({ visible = true, namesFolder = false, shownDirectory, searchSlot, addSlot }) => {
   const runtimeKey = useGitStore((state) => state.runtimeKey);
   const panelDirectory = useEffectiveDirectory() ?? '';
   const draftSpace = useDraftRemoteTarget();
   const directory = shownDirectory ?? panelContentDirectory(draftSpace, panelDirectory) ?? '';
   if (draftSpace?.kind === 'preparing' && !shownDirectory) return <SpacePreparing />;
-  return <SidebarFilesTreeContent key={JSON.stringify([runtimeKey, directory])} visible={visible} namesFolder={namesFolder} currentDirectory={directory} panelDirectory={panelDirectory} searchSlot={searchSlot} />;
+  return <SidebarFilesTreeContent key={JSON.stringify([runtimeKey, directory])} visible={visible} namesFolder={namesFolder} currentDirectory={directory} panelDirectory={panelDirectory} searchSlot={searchSlot} addSlot={addSlot} />;
 };
 
-const SidebarFilesTreeContent: React.FC<{ visible: boolean; namesFolder: boolean; currentDirectory: string; panelDirectory: string; searchSlot?: HTMLElement | null }> = ({ visible, namesFolder, currentDirectory, panelDirectory, searchSlot }) => {
+const SidebarFilesTreeContent: React.FC<{ visible: boolean; namesFolder: boolean; currentDirectory: string; panelDirectory: string; searchSlot?: HTMLElement | null; addSlot?: HTMLElement | null }> = ({ visible, namesFolder, currentDirectory, panelDirectory, searchSlot, addSlot }) => {
   const { files, runtime } = useRuntimeAPIs();
   const guestActions = useGuestActions();
   const isBrowserClient = isBrowserClientRuntime(runtime.platform);
@@ -222,7 +222,7 @@ const SidebarFilesTreeContent: React.FC<{ visible: boolean; namesFolder: boolean
 
   const inSidebarHeader = searchSlot !== undefined;
   const header = (
-      <div className={cn('flex shrink-0 items-center', inSidebarHeader ? 'min-h-10 gap-1.5 px-2.5 py-1' : 'h-9 gap-1 px-2')}>
+      <div className={cn('flex shrink-0 items-center', inSidebarHeader ? 'min-h-10 gap-1 px-2.5 py-1' : 'h-9 gap-1 px-2')}>
         <FileTreeSearchField
           filled={inSidebarHeader}
           canSearchContents={canSearchContents}
@@ -238,6 +238,7 @@ const SidebarFilesTreeContent: React.FC<{ visible: boolean; namesFolder: boolean
         />
         <FileTreeToolbar
           inSidebarHeader={inSidebarHeader}
+          addSlot={addSlot}
           root={root}
           currentDirectory={currentDirectory}
           canCreateFile={canCreateFile}
