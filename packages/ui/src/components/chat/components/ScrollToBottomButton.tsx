@@ -23,10 +23,16 @@ const ScrollAction: React.FC<{ onClick: () => void; children?: React.ReactNode }
                     type="button"
                     onClick={onClick}
                     aria-label={t('chat.scrollToBottom.aria')}
-                    className="inline-flex h-[calc(1.75rem-2px)] min-w-0 max-w-full flex-1 items-center rounded-full [corner-shape:round] text-start"
+                    data-scroll-action
+                    className={cn(
+                        'oc-control-focus relative inline-flex h-[calc(2.25rem-2px)] min-w-0 max-w-full flex-1 items-center rounded-full [corner-shape:round] text-start text-muted-foreground',
+                        'transition-[color,background-color] duration-150 ease-[ease] hover:text-foreground active:text-foreground',
+                        'hover:bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] active:bg-[color-mix(in_srgb,var(--foreground)_14%,transparent)]',
+                        'before:absolute before:inset-0 active:before:-inset-2',
+                    )}
                 >
-                    <span className="flex h-full w-7 flex-1 shrink-0 basis-7 items-center justify-center text-muted-foreground">
-                        <Icon name="arrow-down" className="h-4 w-4" />
+                    <span className="flex h-full w-[calc(2.25rem-2px)] flex-1 shrink-0 basis-[calc(2.25rem-2px)] items-center justify-center">
+                        <Icon name="arrow-down" className="size-5" />
                     </span>
                     {children}
                 </button>
@@ -82,10 +88,10 @@ const ScrollToBottomButton: React.FC<ScrollToBottomButtonProps> = ({ visible, wo
             style={{ transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' }}
         >
             <div className="chat-input-column flex justify-center">
-                <div className="inline-flex max-w-full rounded-full shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.10)] dark:shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.35)]">
+                <div className="inline-flex max-w-full rounded-full transition-[scale] duration-[160ms] ease-[var(--oc-ease-out)] motion-safe:has-[[data-scroll-action]:active]:scale-[0.97] shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.10)] dark:shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.35)]">
                 <div
                     className={cn(
-                        'oc-surface-floating inline-flex min-h-7 max-w-full items-center rounded-full [corner-shape:round]',
+                        'oc-surface-floating inline-flex min-h-9 max-w-full items-center rounded-full [corner-shape:round]',
                         'border border-black/[0.06] dark:border-white/[0.08]',
                         visible ? 'pointer-events-auto' : 'pointer-events-none',
                     )}
