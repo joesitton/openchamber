@@ -39,6 +39,10 @@ Not shown on phones, in VS Code, in mini chats or in pinned columns.
   a while off screen.
 - The bubble's request does not take the permission shortcuts. The dock shows
   them, and they must answer the request the dock shows.
+- A report shows as a four-line plain preview. One that holds a UI block is
+  drawn in full instead, in a wider bubble that scrolls (`BuddyReport.tsx`):
+  flattened, a block is only its source. Its buttons stay disabled, because
+  the answer belongs to the agent's own chat.
 - Animal and coat follow the order the team's agents were created in, so a
   reload, a session switch or a new agent never changes an existing look.
 - A call shows its prop at once and keeps it for 3 s (`planActivity`). Reads

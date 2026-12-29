@@ -33,6 +33,7 @@ const load = async () => ({
   ...await import('./BuddyBubble'),
   ...await import('./BuddyRequest'),
   ...await import('./FinishedAgents'),
+  ...await import('@/components/chat/markdownRendererLoader'),
   ...await import('@/lib/opencode/client'),
   ...await import('@/lib/runtime-auth-expiry'),
   ...await import('@/components/connection/connectionRecovery'),
@@ -243,6 +244,24 @@ test('agents that ended before the chat was opened are listed newest first', asy
   await click((button) => button.getAttribute('aria-label') === 'Back to finished agents');
   expect(document.body.textContent).toContain('newer');
   expect(document.body.textContent).not.toContain('The model stopped answering.');
+});
+
+test('a report with a UI block is drawn, a plain one stays a short preview', async () => {
+  const report = (text: string): Message => ({ id: 'report', sessionID: lead.id, role: 'synthetic', time: { created: 2 }, text, metadata: { source: 'subagent', childID: agent.id, state: 'completed' } });
+  const { BuddyBubble } = modules;
+  await modules.preloadMarkdownRenderer();
+  const show = async (text: string) => {
+    await publish({ session_status: { agent: { type: 'idle' } }, message: { lead: [prompt('p1'), report(text)] } });
+    await render(<Slot sessionId="lead" shown />);
+    await render(<><Slot sessionId="lead" shown /><BuddyBubble buddy={team.finished[0]} state="done" title="Agent" directory={directory} openSideChat={() => undefined} onLeave={() => undefined} /></>);
+  };
+  await show('Nine files, **nothing** broken.');
+  expect(document.body.textContent).toContain('Nine files, nothing broken.');
+  expect(document.querySelector('[data-buddy-report]')).toBeNull();
+
+  await show('```openui-lang\nroot = Stack([a])\na = Text("Five findings")\n```');
+  expect(document.querySelector('[data-buddy-report]')?.textContent).toContain('Five findings');
+  expect(document.body.textContent).not.toContain('root = Stack');
 });
 
 test('a request in the bubble ignores the permission shortcuts', async () => {
