@@ -347,6 +347,46 @@ ${body.nose ?? ''}${body.mouthY ? `<path class="ln" d="M17.6 ${body.mouthY}q1.2 
 };
 
 export const isOnLaptop = (activity: string): activity is LaptopActivity => activity in SCREENS;
+const isOnPaper = (activity: string): activity is 'read' | 'find' => activity === 'read' || activity === 'find';
+
+export const keepsProp = (from: string, to: string): boolean => (
+  (isOnLaptop(from) && isOnLaptop(to)) || (isOnPaper(from) && isOnPaper(to))
+);
+
+const PAPER_SWAPS_MS = 320;
+const EASE = 'cubic-bezier(.23,1,.32,1)';
+const fadeOut = (element: Element, keyframes: Keyframe[]): void => {
+  element.animate(keyframes, { duration: PAPER_SWAPS_MS, easing: EASE, fill: 'forwards' });
+  afterDelay(PAPER_SWAPS_MS, () => element.remove());
+};
+
+export const switchPaper = (pose: HTMLElement, activity: 'read' | 'find', instantly: boolean): void => {
+  const work = WORK[activity];
+  const prop = pose.querySelector<SVGElement>('.prop');
+  if (!prop) throw new Error('A paper pose needs a prop');
+  const hands = [...pose.querySelectorAll<SVGElement>('.arm.near :is(.limb,.paw)')].map((part) => ({ part, was: new DOMMatrix(getComputedStyle(part).transform) }));
+  const oldPaper = [...prop.children];
+  const oldTools = [...pose.querySelectorAll('.arm.near .tool')];
+  pose.dataset.s = activity;
+  prop.style.transformOrigin = `${work.grip[0]}px ${work.grip[1]}px`;
+  prop.insertAdjacentHTML('beforeend', work.prop);
+  const newTools = work.tool ? [...pose.querySelectorAll('.arm.near:not(.halo) .paw')].map((paw) => {
+    paw.insertAdjacentHTML('afterbegin', work.tool);
+    return paw.firstElementChild;
+  }) : [];
+  if (instantly) {
+    for (const element of [...oldPaper, ...oldTools]) element.remove();
+    return;
+  }
+  for (const element of oldPaper) fadeOut(element, [{ opacity: 1 }, { opacity: 0 }]);
+  for (const tool of oldTools) fadeOut(tool, [{ transform: 'none' }, { transform: 'scale(0)' }]);
+  for (const element of [...prop.children].slice(oldPaper.length)) element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: PAPER_SWAPS_MS, easing: EASE });
+  for (const tool of newTools) tool?.animate([{ transform: 'scale(0)' }, { transform: 'none' }], { duration: PAPER_SWAPS_MS, easing: EASE, delay: PAPER_SWAPS_MS / 2, fill: 'backwards' });
+  for (const { part, was } of hands) {
+    const gap = new DOMMatrix(getComputedStyle(part).transform).inverse().multiply(was);
+    part.animate([{ transform: gap.toString() }, { transform: 'none' }], { duration: PAPER_SWAPS_MS * 1.5, easing: EASE, composite: 'add' });
+  }
+};
 
 const WINDOW_SLIDES_MS = 420;
 const slideWindow = (window: Element, from: Point, to: Point): void => {

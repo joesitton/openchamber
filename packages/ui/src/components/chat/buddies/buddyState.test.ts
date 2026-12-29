@@ -68,6 +68,12 @@ describe('when a prop comes and goes', () => {
     expect(planActivity(running, { id: 'b', activity: 'read', running: true }, 10_000)).toEqual({ activity: 'read', wait: 0 });
   });
 
+  test('after a long read the book stays out for the search that may follow', () => {
+    const longRead = { activity: 'read', since: 1_000, callId: 'a' } as const;
+    expect(planActivity(longRead, { id: 'a', activity: 'read', running: false }, 9_000)).toEqual({ activity: 'think', wait: 2_500 });
+    expect(planActivity(longRead, { id: 'b', activity: 'find', running: true }, 10_000)).toEqual({ activity: 'find', wait: 0 });
+  });
+
   test('a command moved to the background takes the laptop with it at once', () => {
     const handedOver = { id: 'a', activity: 'term', running: false, handedOver: true } as const;
     expect(planActivity({ activity: 'term', since: 1_000, callId: 'a' }, handedOver, 1_200)).toEqual({ activity: 'think', wait: 0 });
