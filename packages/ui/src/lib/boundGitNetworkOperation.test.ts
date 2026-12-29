@@ -733,6 +733,28 @@ describe('explicit publication selection', () => {
     });
   }
 
+  test('reads the repository once when the targets are obvious and the publish runs at once', async () => {
+    let reads = 0;
+    let executions = 0;
+    const git = {
+      getGitStatus: async () => { reads += 1; return status; },
+      getGitBranches: async () => branches,
+      planNetworkOperation: async () => pushPlan,
+      executeNetworkOperation: async (): Promise<GitNetworkOperation> => { executions += 1; return { ...pushPlan, state: 'succeeded' }; },
+      getNetworkOperation,
+    };
+    let runtime = 'runtime-one';
+    const dependencies = { directory: '/repo', git, sourceControl: { repositoryBinding: async () => bindingRead }, runtimeKey: () => runtime };
+    const selection = await prepareGitPublish({ ...dependencies, action: 'push', choose: () => selectedTargets });
+    await runPreparedGitPublish({ ...dependencies, selection, justRead: true });
+    expect(reads).toBe(1);
+    expect(executions).toBe(1);
+    // Without the reread, a server switch still stops the publish.
+    runtime = 'runtime-two';
+    await expect(runPreparedGitPublish({ ...dependencies, selection, justRead: true })).rejects.toThrow('stale-runtime');
+    expect(executions).toBe(1);
+  });
+
   test('sync accepts independent fetch and push targets without tracking', () => {
     expect(buildBoundGitNetworkOperationRequest({
       action: 'sync', directory: '/repo', remoteName: '', status: { ...status, tracking: null }, bindingRead, targets: selectedTargets,
