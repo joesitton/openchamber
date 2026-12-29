@@ -99,6 +99,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -360,6 +361,7 @@ export const dict: LocaleDictionary = {
   ...diffReviewedI18n['gl'],
   ...gitRepositoriesI18n['gl'],
   ...contextWindowI18n['gl'],
+  ...chatViewPillI18n['gl'],
   ...usageHistoryI18n['gl'],
   ...markdownOutlineI18n['gl'],
   ...markdownGithubI18n['gl'],

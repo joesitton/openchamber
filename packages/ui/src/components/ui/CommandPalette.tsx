@@ -223,7 +223,7 @@ export const CommandPalette: React.FC = () => {
   const overviewAvailable = useUIStore((state) => state.overviewFeatureAvailable);
   const commands = React.useMemo<CommandEntry[]>(() => {
     const list: CommandEntry[] = [
-      ...createCommands({ t, run, startSession: () => guardGuestPageLeave(() => { setSessionSwitcherOpen(false); openNewSessionDraft(); }) }),
+      ...createCommands({ t, run, isMobile, startSession: () => guardGuestPageLeave(() => { setSessionSwitcherOpen(false); openNewSessionDraft(); }) }),
       {
         id: 'add-project',
         title: t('commandPalette.item.addProject'),

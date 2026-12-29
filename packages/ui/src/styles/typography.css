@@ -119,6 +119,21 @@
     inset-inline-end: 0.75rem;
   }
 
+  /* The view pill stands beside the navigator's indicator (20px and a gap),
+     also before the chat has one, so it does not move when the third prompt
+     brings it. */
+  .oc-chat-view-pill {
+    inset-inline-end: calc(max(0.75rem, (100% - 48rem) / 2) + 26px);
+  }
+
+  [data-chat-width="wider"] .oc-chat-view-pill {
+    inset-inline-end: calc(max(0.75rem, (100% - 64rem) / 2) + 26px);
+  }
+
+  [data-chat-width="full"] .oc-chat-view-pill {
+    inset-inline-end: calc(0.75rem + 26px);
+  }
+
   /* On a wide window the side padding follows the chat's own width (a
      percentage padding resolves against the parent's width), so a chat
      squeezed beside an expanded context panel takes 1rem instead of the

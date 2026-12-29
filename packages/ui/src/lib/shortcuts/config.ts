@@ -282,6 +282,12 @@ const SHORTCUT_GROUPS = {
         'settings.openchamber.keyboardShortcuts.action.toggle_prompt_navigator.label',
     },
     {
+      id: 'toggle_live_edits',
+      defaultBinding: 'mod+k d',
+      customizable: true,
+      settingsLabelKey: 'settings.openchamber.keyboardShortcuts.action.toggle_live_edits.label',
+    },
+    {
       id: 'switch_session_tab',
       defaultBinding: 'mod',
       prefixStyle: true,

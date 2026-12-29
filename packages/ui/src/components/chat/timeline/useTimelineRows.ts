@@ -136,7 +136,7 @@ export const useTimelineRows = (
     }, [allEntries, expandAllSteps, turnExpansion]);
 
     const openEditsWhileWorking = useUIStore((state) => state.openEditsWhileWorking);
-    const openEditTurns = useOpenEditTurns(openEditsWhileWorking, wideEnoughForEdits, trailingTurnAwaitsAnswer ? streamingTurn?.turnId : undefined);
+    const openEditTurns = useOpenEditTurns(openEditsWhileWorking, wideEnoughForEdits, trailingTurnAwaitsAnswer ? streamingTurn?.turnId : undefined, projection.lastTurnId ?? undefined);
 
     const previousRowsRef = React.useRef<RenderRow[]>([]);
     const rows = React.useMemo(() => streamPerfMeasure('ui.message_list.render_rows_ms', () => {

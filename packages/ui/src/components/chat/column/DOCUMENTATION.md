@@ -228,6 +228,27 @@ The scroll hook needs history loading while the timeline controller needs scroll
 
 Virtualized row remounts can cancel a long smooth scroll before its target. Prompt navigation uses an immediate jump; synthetic turns select the preceding real prompt to keep the rail stable, and its mark requires 3 real prompts because shorter rails look like a stray dash. Mini chat omits the navigator panel because it is too narrow.
 
+### Why the view pill stays mounted while it is hidden
+
+`ChatViewPill` switches live edits with one click and holds the other view
+settings in its menu. It shows in the main chat only: the settings apply to
+every chat, and phones and the mini chat have no room for it. Chat search and
+the Work Status overlay cover its corner, so it hides under them, but it also
+owns the `toggle_live_edits` shortcut and measures the chat's width for Auto,
+and both have to work then.
+
+### Why a view setting remembers the row being read
+
+The list keeps the reader's row in place through a change that keeps the row.
+Closing live edits or all steps can remove it and leave a chat so short that its
+end is the nearest place. `useViewOptionPlace` reads the row in a store
+listener, which runs before React draws the change, and aligns to it when the
+same view comes back. A wheel, touch, press or scroll key in between drops it.
+The row is found by its key: found by message, a folded step would be opened
+and stay open. The way back can pass through the list's temporary end, which
+starts end-following again while a turn runs, so the reader takes the viewport
+once more when the row has settled.
+
 ### Why a published lead reply opens a separate exchange
 
 Chat reads `metadata.openchamber.leadPublished` by assistant ID on both live updates and history loads. Only a successful, finished background answer contributes its text at its original position. A display-only boundary keeps it from replacing the previous direct reply or sharing its copy action. Activity still reads the original transcript once.

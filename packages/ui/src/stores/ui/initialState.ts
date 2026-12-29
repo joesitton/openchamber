@@ -260,6 +260,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'keepStepNotes'
   | 'expandAllSteps'
   | 'openEditsWhileWorking'
+  | 'lastOpenEditsMode'
   | 'timeFormatPreference'
   | 'weekStartPreference'
   | 'desktopWindowControlsPosition'
@@ -537,6 +538,7 @@ export const createInitialUIState = (): Pick<UIStore,
   keepStepNotes: false,
   expandAllSteps: false,
   openEditsWhileWorking: 'off',
+  lastOpenEditsMode: 'auto',
   timeFormatPreference: 'auto',
   weekStartPreference: 'auto',
   desktopWindowControlsPosition: 'right',

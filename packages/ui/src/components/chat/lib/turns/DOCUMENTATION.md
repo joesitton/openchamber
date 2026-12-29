@@ -261,14 +261,16 @@ that flag (`engine/native/tools/DOCUMENTATION.md`).
 
 On `auto` the hook hands out no turns while that chat is narrow, so its edits
 close and the turns fold as usual. A chat becomes wide at 560 px and narrow
-below 520 px (the two limits in `MessageList.tsx`), so dragging a panel near one
+below 520 px (the two limits in `useWideEnoughForEdits.ts`), so dragging a panel near one
 width does not close and reopen every edit. Each chat measures its own transcript, so a side chat can
 be narrow beside a wide one. Turns are still remembered meanwhile, and widening
 opens their edits again. An edit the reader opened by hand stays open.
 
 The removed "show tools opened by default" option opened every loaded edit at
 once and froze the chat. Turns from history, or that ran while the setting was
-off, never enter the set, so opening a long session draws no diff. The set
+off, do not enter the set, so opening a long session draws no diff. The one
+exception is the latest turn at the moment the reader switches the setting on:
+without it the chat's pill did nothing in a chat that had finished. The set
 lives in memory: after a reload those turns fold like any other.
 
 ### Why groups split by phase and not only by text
