@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { BuddyColorOptions, BuddyKindOptions } from '@/components/chat/buddies/BuddyPicker';
 import { SettingsChipGroup, SettingsFieldRow, SettingsSection } from '@/components/sections/shared/SettingsSection';
 import { useI18n } from '@/lib/i18n';
 import { useUIStore, type BuddyPosition, type BuddySize } from '@/stores/useUIStore';
@@ -25,6 +26,12 @@ export const BuddySettings: React.FC = () => {
   const positionOptions = useChipOptions(POSITION_OPTIONS);
   return (
     <SettingsSection title={t('settings.openchamber.buddies.title')}>
+      <SettingsFieldRow label={t('chat.buddies.pick')} settingsItem="chat.main-buddy">
+        <BuddyKindOptions />
+      </SettingsFieldRow>
+      <SettingsFieldRow label={t('chat.buddies.color')} settingsItem="chat.main-buddy-color">
+        <BuddyColorOptions />
+      </SettingsFieldRow>
       <SettingsFieldRow label={t('settings.openchamber.buddies.size')} settingsItem="chat.buddy-size">
         <SettingsChipGroup
           value={size}

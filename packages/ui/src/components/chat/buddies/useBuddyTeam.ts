@@ -5,12 +5,13 @@ import { useKeptState } from '@/hooks/useKeptState';
 import { useRootSession } from '@/hooks/useRootSession';
 import { useSwarmTeam } from '@/hooks/useSwarmTeam';
 import type { Message } from '@/lib/opencode/model';
+import { useUIStore } from '@/stores/useUIStore';
 import { useBackgroundShellsStore } from '@/sync/background-shells';
 import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
 import { collectSessionAndAncestorIds, hasActiveSubagent, useGlobalSessionStatusStore } from '@/sync/global-session-status';
 import { useDirectorySync } from '@/sync/sync-context';
 import type { State } from '@/sync/types';
-import { advancePresence, arrangeBuddies, assignLooks, resolveBuddyState, type BuddyState, type DressedLook, type Presence } from './buddyState';
+import { advancePresence, arrangeBuddies, assignLooks, resolveBuddyState, type BuddyKind, type BuddyState, type DressedLook, type Presence } from './buddyState';
 
 export type StagedBuddy = TeamBuddy & { promptedSinceFailure: boolean };
 export type BuddyEnding = 'succeeded' | 'failed' | 'stopped' | 'idle';
@@ -34,7 +35,7 @@ export const NO_STAGES: BuddyStages = new Map();
 
 const idsIn = (joined: string): ReadonlySet<string> => new Set(joined ? joined.split('\n') : []);
 
-const useAskingIds = (ids: readonly string[]): ReadonlySet<string> => {
+export const useAskingIds = (ids: readonly string[]): ReadonlySet<string> => {
   const joined = useGlobalBlockingRequestsStore(React.useCallback((state) => {
     if (state.bySession.size === 0) return '';
     const asking = new Set([...state.bySession.keys()].flatMap((sessionId) => collectSessionAndAncestorIds(sessionId)));
@@ -76,6 +77,11 @@ const lastPromptIdOf = (messages: readonly Message[]): string | null => {
   return null;
 };
 
+const lookOutsideTeam = (id: string, mainKind: BuddyKind): DressedLook | null => {
+  const look = assignLooks([{ id, created: 0 }], mainKind).get(id);
+  return look ? { ...look, hasHat: false } : null;
+};
+
 const useLastPromptId = (sessionId: string | null, directory: string | null): string | null => useDirectorySync(
   React.useCallback((state: State) => (
     sessionId ? lastPromptIdOf(state.message[sessionId] ?? []) : null
@@ -88,6 +94,7 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
   const rows = useSubagentRows(root.id, root.directory);
   const swarm = useSwarmTeam(rows.length > 0 ? root.id : null, root.directory);
   const lastPromptId = useLastPromptId(root.id, root.directory);
+  const mainKind = useUIStore((state) => state.mainBuddyKind);
   const [stages, setStages] = useKeptState(keptStages);
 
   const joinedIds = rows.map((row) => row.child.id).join('\n');
@@ -103,7 +110,7 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
   const team = React.useMemo(() => {
     const helped = idsIn(withHelpers);
     const inShell = idsIn(withShell);
-    const looks = assignLooks(rows.map(({ child }) => ({ id: child.id, created: child.time.created })));
+    const looks = assignLooks(rows.map(({ child }) => ({ id: child.id, created: child.time.created })), mainKind);
     const idsByName = new Map([...swarm.members.values()].map(({ name, session }) => [name, session]));
     return rows.flatMap((row): TeamBuddy[] => {
       const { id } = row.child;
@@ -129,11 +136,13 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
         waitsFor, waitsForIds: waitsFor.flatMap((name) => idsByName.get(name) ?? []),
       }];
     });
-  }, [asking, rows, swarm.answered, swarm.members, withHelpers, withShell]);
+  }, [asking, mainKind, rows, swarm.answered, swarm.members, withHelpers, withShell]);
 
   const before = (root.id ? stages.get(root.id) : undefined) ?? NOBODY;
   const advanced = team.length > 0 ? advancePresence(before, new Map(team.map(({ id, state }) => [id, state])), lastPromptId) : before;
-  const staged = listStaged(team, advanced, lastPromptId).filter(({ state }) => swarm.answered || state !== null);
+  const inSubagent = sessionId !== null && sessionId !== root.id;
+  const ownLook = inSubagent ? team.find(({ id }) => id === sessionId)?.look ?? lookOutsideTeam(sessionId, mainKind) : null;
+  const staged = listStaged(team, advanced, lastPromptId).filter(({ id, state }) => id !== sessionId && (swarm.answered || state !== null));
   const { shown: buddies, hidden } = arrangeBuddies(staged, limit);
   const endedUnseen = new Set(hidden.filter(isOver).map(({ id }) => id));
   const presence = without(advanced, endedUnseen);
@@ -146,6 +155,6 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
     return new Map(held).set(rootId, without(present, new Set([id])));
   }), [rootId, setStages]);
 
-  const finished = React.useMemo(() => listFinished(team, presence), [presence, team]);
-  return { root, buddies, overflow: hidden.length - endedUnseen.size, finished, swarmUnreadable: swarm.failed, mail: swarm.mail, dismiss };
+  const finished = React.useMemo(() => listFinished(team, presence).filter(({ id }) => id !== sessionId), [presence, sessionId, team]);
+  return { root, ownLook, buddies, overflow: hidden.length - endedUnseen.size, finished, swarmUnreadable: swarm.failed, mail: swarm.mail, dismiss };
 };

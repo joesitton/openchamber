@@ -63,7 +63,7 @@ const ComposerRiders: React.FC<{
                 <div
                     ref={onStatusOverlayNode}
                     className={cn(
-                        '[&:not(:has(*))]:hidden',
+                        'ms-[var(--oc-own-buddies-width,0px)] [&:not(:has(*))]:hidden',
                         userOwnsScroll ? 'pointer-events-none' : 'pointer-events-auto',
                     )}
                 >

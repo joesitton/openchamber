@@ -246,6 +246,8 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'chatWidth'
   | 'buddySize'
   | 'buddyPosition'
+  | 'mainBuddyKind'
+  | 'mainBuddyCoat'
   | 'codeBlockLineWrap'
   | 'tableCellWrap'
   | 'copyMessagesAsPlainText'
@@ -520,6 +522,8 @@ export const createInitialUIState = (): Pick<UIStore,
   chatWidth: 'default',
   buddySize: 'medium',
   buddyPosition: 'automatic',
+  mainBuddyKind: 'wisp',
+  mainBuddyCoat: 'first',
   codeBlockLineWrap: true,
   tableCellWrap: true,
   copyMessagesAsPlainText: true,

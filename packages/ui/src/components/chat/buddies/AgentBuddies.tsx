@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
 import { Buddy } from './Buddy';
 import { FinishedAgents } from './FinishedAgents';
+import { OwnBuddies } from './OwnBuddies';
 import { gestureOf, towardOf } from './swarmMail';
 import { useBuddyTeam, type BuddyStages } from './useBuddyTeam';
 
@@ -31,7 +32,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const { t } = useI18n();
   const { session } = useShownSession();
   const { room, chat, textColumnRef } = useBuddyPlacement();
-  const { root, buddies: shown, overflow, finished, swarmUnreadable, mail: arrived, dismiss } = useBuddyTeam(
+  const { root, ownLook, buddies: shown, overflow, finished, swarmUnreadable, mail: arrived, dismiss } = useBuddyTeam(
     session.sessionId, session.directory, keptStages, room?.narrow ? SHOWN_NARROW : SHOWN,
   );
   const { layerRef, mail, phase } = useBuddyMail(root.id, arrived, shown);
@@ -44,7 +45,8 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const hasFinished = finished.length > 0;
   const onComposer = (beside ? 0 : shown.length) + (hasFinished ? 1 : 0);
   const rowWidth = onComposer * SIZE_PX[size] * 1.5 + (!beside && overflow > 0 ? COUNT_PX : 0) + (hasFinished ? COUNT_PX : 0);
-  const tight = room !== null && onComposer > 0 && room.width - rowWidth < PILL_NEEDS_PX ? size : undefined;
+  const ownWidth = SIZE_PX[size] * (session.sessionId === root.id ? 1.6 : 2.5);
+  const tight = room !== null && room.width - rowWidth - ownWidth < PILL_NEEDS_PX ? size : undefined;
   const orderedIds = shown.map(({ id }) => id);
   const order = orderedIds.join(' ');
   // SAFETY: CSS custom properties are valid inline styles; React's type lists only standard ones.
@@ -57,10 +59,24 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   return (
     <>
       <div ref={textColumnRef} aria-hidden className="chat-message-column pointer-events-none h-0" />
+      {room && root.id && session.sessionId ? (
+        <div ref={registerFloatingPanelClearanceReader} className="pointer-events-none absolute inset-x-0 bottom-full" style={aboveComposer}>
+          <div className="chat-input-column">
+            <OwnBuddies
+              session={{ id: session.sessionId, directory: session.directory }}
+              main={{ id: root.id, directory: root.directory }}
+              look={ownLook}
+              chat={chat}
+              size={size}
+              tight={tight}
+            />
+          </div>
+        </div>
+      ) : null}
       {room && beside && home ? (
         <div ref={registerFloatingPanelClearanceReader} className="pointer-events-none absolute inset-x-0 bottom-full" style={aboveComposer}>
           <div className="chat-input-column">
-            <div data-buddies-tight={tight} className="flex justify-end pe-5">{home}</div>
+            <div className="flex justify-end pe-5">{home}</div>
           </div>
         </div>
       ) : null}
@@ -75,7 +91,6 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
               role="group"
               aria-label={t('chat.buddies.group')}
               data-agent-buddies={beside ? 'beside' : 'composer'}
-              data-buddies-tight={beside ? undefined : tight}
               className={cn('flex', beside ? 'flex-col items-start gap-2.5' : 'items-end justify-end gap-[calc(var(--size)/2)] pe-5')}
             >
               {beside ? null : home}

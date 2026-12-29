@@ -607,6 +607,12 @@
       "scope": "profile",
       "perSurface": true
     },
+    "mainBuddyKind": {
+      "scope": "profile"
+    },
+    "mainBuddyCoat": {
+      "scope": "profile"
+    },
     "gitmojiEnabled": {
       "scope": "profile"
     },

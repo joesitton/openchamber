@@ -16,9 +16,26 @@ Change both together.
 
 ## Invariants
 
+- The shown chat's own agent stands at the composer's start
+  (`OwnBuddies.tsx`), with the status text beside it, and rests there while
+  idle. In a subagent's chat the main agent stands small before it. Clicking
+  the main agent opens the picker in its own chat and goes back to that chat
+  from a subagent's. The subagent whose chat is open is not clickable: a bubble
+  would repeat the chat.
+- The main agent's look is one setting for all chats (`mainBuddyKind`,
+  `mainBuddyCoat`). `assignLooks` never gives its animal to a subagent, so a
+  new pick can change the animals of the team.
+- The own agent dozes while it waits to retry. A failure stays until the
+  session works again.
+- An open subagent also raises its hand for a request from its own helpers,
+  because they have no buddy. The main agent does not: its subagents raise
+  their own hands.
 - The team is the direct children of the root session, also while a subagent's
-  own session is open. Deeper subagents show as two little ones beside their
-  parent and by name in its bubble.
+  own session is open; that subagent then leaves the row and the finished
+  list, because it stands at the start. Deeper subagents show as two little
+  ones beside their parent and by name in its bubble. In their own chat they,
+  and workflow agents, get a look outside the team's order, which can match a
+  team member's.
 - An agent that has ended is either on stage or in the finished list
   (`FinishedAgents.tsx`), never both. The list belongs to the buddy looking
   over the composer's edge: the latest agent that succeeded, or simply the
@@ -57,9 +74,13 @@ Change both together.
   It never looks like "no swarm". Until a run's first answer, an agent that
   looks done stays hidden: it may be a resting member. A server without the
   route answers with a web page, which means no swarm support, not a failure.
-- Pills at the start edge and buddies at the end edge share one line. Where
-  the chat is too narrow for both, `data-buddies-tight` lifts the pills above
-  the row (`styles/design-system.css`).
+- The own agent, the pills and the team share one line, in that order. The
+  pills start after the own agent (`--oc-own-buddies-width`). Where the chat is
+  too narrow for all, `data-buddies-tight` lifts the pills above the row
+  (`styles/design-system.css`).
+- A read-only box drops its top padding where buddies stand, or they would
+  float above it. The override is a utility on the box, because its padding
+  utility outranks the `components` layer.
 - Left of the chat the bubble's Positioner is `sticky`. Base UI's shift
   limiter grows with `collisionPadding`, so without it the padding that keeps
   the bubble above the composer has no effect.
@@ -81,12 +102,13 @@ A post between two swarm members flies as a paper plane, one to the lead drops
 into the composer as a letter (`swarmMail.ts`, `hooks/useBuddyMail.ts`). Only
 posts that arrive while the chat is polling fly, so opening a chat replays
 nothing. Mail plays one at a time and a burst keeps the newest two. There is no
-flight to or from a buddy behind the `+N` count, one that needs the user, or
-with reduced motion. A waiting member sits facing the buddy it waits for and
+flight to or from a buddy behind the `+N` count, one that needs the user or the
+subagent whose chat is open, which has left the row, or with reduced motion. A waiting member sits facing the buddy it waits for and
 hops up when its wait ends.
 
 Endless loops do not run on their own: `loopClock.ts` pauses them and advances
 them together 60 times a second. Left alone they repaint at the display's full
 rate, which doubled their cost on a 120 Hz screen. A `still` drawing has no
 loops and stays off the clock. The finished list's lines always are, and its
-peeking buddy is unless hovered or open, so an idle chat repaints nothing.
+peeking buddy and a resting or failed own agent are unless hovered or open, so
+an idle chat repaints nothing.

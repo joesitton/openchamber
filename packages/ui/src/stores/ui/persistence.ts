@@ -493,6 +493,8 @@ const uiStorePersistOptions = {
     chatWidth: state.chatWidth,
     buddySize: state.buddySize,
     buddyPosition: state.buddyPosition,
+    mainBuddyKind: state.mainBuddyKind,
+    mainBuddyCoat: state.mainBuddyCoat,
     codeBlockLineWrap: state.codeBlockLineWrap,
     tableCellWrap: state.tableCellWrap,
     copyMessagesAsPlainText: state.copyMessagesAsPlainText,
