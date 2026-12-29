@@ -366,8 +366,10 @@ operation contracts belong to the runtime APIs and source-control modules.
 - A sync, publish or push prepared in one repository stays valid when another
   repository is opened (`useGitPublishChooser`): only a change of that
   repository's branch, a runtime change or the panel closing makes it stale.
-  A remembered publish selection is reused only for the directory it was
-  made for. The operation's repository is refreshed on every way out,
+  A publish with obvious targets reads the repository's binding, status and
+  branches once; each read starts about 12 Git processes. Only targets picked
+  in the dialog are read again after the choice and after the publish, which
+  remembers them. They are reused only for the directory they were made for. The operation's repository is refreshed on every way out,
   including a refusal before anything was sent.
 - With repositories listed, a result toast for a repository other than the
   active one names it (`describeResult`, "Pushed to origin (in api)"); a

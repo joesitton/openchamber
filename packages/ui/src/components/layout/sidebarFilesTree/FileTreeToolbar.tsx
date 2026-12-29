@@ -1,12 +1,14 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { ActionToolbar } from '@/components/ui/action-toolbar';
 import { Icon } from "@/components/icon/Icon";
 import { useI18n } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
 import { setFilesViewShowGitignored } from '@/lib/filesViewShowGitignored';
 import type { FileTreeDialogData, FileTreeDialogType } from './useFileTreeDialogs';
+
+const SIDEBAR_HEADER_CLASS = 'shrink-0 [&_button]:size-7 [&_button:hover]:bg-interactive-hover/60 [&_svg]:size-4';
 
 export const FileTreeToolbar: React.FC<{
   root: string;
@@ -21,6 +23,7 @@ export const FileTreeToolbar: React.FC<{
   onRefresh: () => void;
   onCollapseAll: () => void;
   inSidebarHeader?: boolean;
+  addSlot?: HTMLElement | null;
 }> = ({
   root,
   currentDirectory,
@@ -34,39 +37,42 @@ export const FileTreeToolbar: React.FC<{
   onRefresh,
   onCollapseAll,
   inSidebarHeader = false,
+  addSlot,
 }) => {
   const { t } = useI18n();
+  const add = (canCreateFile || canCreateFolder || canUpload) && {
+    id: 'add',
+    label: t('sidebarFilesTree.actions.addMenuTitle'),
+    icon: isUploading ? 'loader-4' as const : 'add' as const,
+    iconClassName: isUploading ? 'animate-spin' : undefined,
+    menu: (
+      <>
+        {canCreateFile ? (
+          <DropdownMenuItem onClick={() => handleOpenDialog('createFile', { path: currentDirectory, type: 'directory' })}>
+            <Icon name="file-add" className="me-2 h-4 w-4" /> {t('sidebarFilesTree.menu.newFile')}
+          </DropdownMenuItem>
+        ) : null}
+        {canCreateFolder ? (
+          <DropdownMenuItem onClick={() => handleOpenDialog('createFolder', { path: currentDirectory, type: 'directory' })}>
+            <Icon name="folder-add" className="me-2 h-4 w-4" /> {t('sidebarFilesTree.menu.newFolder')}
+          </DropdownMenuItem>
+        ) : null}
+        {canUpload ? (
+          <DropdownMenuItem disabled={!root || isUploading} onClick={() => pickFiles(root)}>
+            <Icon name="upload-2" className="me-2 h-4 w-4" /> {t('sidebarFilesTree.menu.uploadFiles')}
+          </DropdownMenuItem>
+        ) : null}
+      </>
+    ),
+  };
   return (
+    <>
+    {addSlot && add ? createPortal(<ActionToolbar className={SIDEBAR_HEADER_CLASS} groups={[[add]]} />, addSlot) : null}
     <ActionToolbar
-      className={cn('shrink-0', inSidebarHeader ? 'gap-1.5 [&_svg]:size-4' : 'gap-0.5')}
-      groups={[[
-        (canCreateFile || canCreateFolder || canUpload) && {
-          id: 'add',
-          label: t('sidebarFilesTree.actions.addMenuTitle'),
-          icon: isUploading ? 'loader-4' : 'add',
-          iconClassName: isUploading ? 'animate-spin' : undefined,
-          menu: (
-            <>
-              {canCreateFile ? (
-                <DropdownMenuItem onClick={() => handleOpenDialog('createFile', { path: currentDirectory, type: 'directory' })}>
-                  <Icon name="file-add" className="me-2 h-4 w-4" /> {t('sidebarFilesTree.menu.newFile')}
-                </DropdownMenuItem>
-              ) : null}
-              {canCreateFolder ? (
-                <DropdownMenuItem onClick={() => handleOpenDialog('createFolder', { path: currentDirectory, type: 'directory' })}>
-                  <Icon name="folder-add" className="me-2 h-4 w-4" /> {t('sidebarFilesTree.menu.newFolder')}
-                </DropdownMenuItem>
-              ) : null}
-              {canUpload ? (
-                <DropdownMenuItem disabled={!root || isUploading} onClick={() => pickFiles(root)}>
-                  <Icon name="upload-2" className="me-2 h-4 w-4" /> {t('sidebarFilesTree.menu.uploadFiles')}
-                </DropdownMenuItem>
-              ) : null}
-            </>
-          ),
-        },
-      ]]}
+      className={inSidebarHeader ? SIDEBAR_HEADER_CLASS : 'shrink-0 gap-0.5'}
+      groups={inSidebarHeader ? [] : [[add]]}
       menuOnly={[
+        inSidebarHeader && addSlot === undefined && add,
         {
           id: 'gitignored',
           label: t('filesView.tree.actions.showGitignored'),
@@ -88,5 +94,6 @@ export const FileTreeToolbar: React.FC<{
         },
       ]}
     />
+    </>
   );
 };

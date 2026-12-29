@@ -963,8 +963,8 @@ test('a permission is answered from the preview without opening the session', br
   await peek.shows('rm -rf build');
   await wait(400);
   assert.deepEqual(await evaluate('[...new Set(window.__loadingFrames)]'), [0], 'no button shows while loading messages could still move it');
-  assert.equal(await evaluate(`document.querySelectorAll('[data-session-tab-peek] button')[1].textContent`), 'Allow once');
-  const allow = await peek.moveInto(from, '[data-session-tab-peek] button', 1);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('[data-session-tab-peek] button')].map((button) => button.textContent)`), ['Allow once', 'Deny']);
+  const allow = await peek.moveInto(from, '[data-session-tab-peek] button', 0);
   await wait(POINTER_REST_MS);
   assert.ok(await peek.isOpen(), 'the preview stays while the pointer is on it');
   await mouse.click(allow);
@@ -984,7 +984,7 @@ test('the preview holds the messages above a request still, and follows them onc
   await peek.shows('rm -rf build');
   await wait(300);
   assert.deepEqual(await evaluate('[...window.__retained]'), [2], 'the open preview keeps its history cached');
-  const top = () => evaluate(`Math.round(document.querySelectorAll('[data-session-tab-peek] button')[1].getBoundingClientRect().top)`);
+  const top = () => evaluate(`Math.round(document.querySelectorAll('[data-session-tab-peek] button')[0].getBoundingClientRect().top)`);
   const before = await top();
   await evaluate(`window.__reply(2, 'A much longer reply that arrives late. '.repeat(10))`);
   await wait(200);
@@ -1038,6 +1038,42 @@ test('a preview opens only on a tab the pointer moved on, and not on its close b
   await wait(1_200);
   assert.equal(await peek.isOpen(), false, 'something dragged onto a tab opens nothing');
   await mouse.send('mouseReleased', middle);
+}));
+
+test('an open preview follows the pointer from tab to tab, at any speed', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const { move, centerOf } = tooltipHelpers(page);
+  const peek = peekHelpers(page);
+  await evaluate('window.__enablePeek()');
+  const first = await peek.restOn(0);
+  await waitUntil(evaluate, `!!${peek.card}`, 'the first preview');
+  const third = await centerOf(TAB, 2);
+  await evaluate(`(() => {
+    window.__closedFrames = 0;
+    const watch = () => { if (!${peek.card}) window.__closedFrames += 1; if (!window.__stopWatch) requestAnimationFrame(watch); };
+    watch();
+  })()`);
+  const lost = [];
+  for (const [step, pause] of [[4, 16], [12, 16], [40, 16], [4, 5]]) {
+    for (const [from, to, tab] of [[first.x, third.x, 'ses_fixture_2'], [third.x, first.x, 'ses_fixture_0']]) {
+      const sign = Math.sign(to - from);
+      for (let x = from; (to - x) * sign > 0; x += step * sign) {
+        await move(x, first.y);
+        await wait(pause);
+      }
+      await move(to, first.y);
+      await wait(200);
+      const shown = await evaluate(`${peek.card}?.dataset.sessionTabPeek ?? null`);
+      if (shown !== tab) lost.push({ step, pause, tab, shown });
+    }
+  }
+  assert.deepEqual(lost, []);
+  assert.equal(await evaluate('window.__stopWatch = true, window.__closedFrames'), 0, 'the preview never closes on the way');
+
+  const button = await centerOf(`${TAB} button`, 1);
+  await move(button.x, button.y);
+  await move(button.x + 1, button.y);
+  await peek.gone();
 }));
 
 test('the preview closes after a typed answer is sent with the pointer elsewhere', browserTest, () => withFixtureStrip(async (page) => {

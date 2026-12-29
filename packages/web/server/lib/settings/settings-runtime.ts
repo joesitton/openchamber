@@ -5,10 +5,9 @@ import { changeOfSave, createProfileSync } from './settings-profile-sync.js';
 import { DEFAULT_NOTIFICATION_SWITCHES, EMPTY_NOTIFICATION_TEMPLATES } from './notification-defaults.js';
 import { createSessionProjectRegistrar } from './settings-session-project.js';
 import { createExclusiveSettingsSave } from './settings-exclusive-save.js';
-import { backupHiddenLegacyProfile } from './settings-legacy-profile-backup.js';
+import { createSettingsFolderUpkeep } from './settings-folder-upkeep.js';
 import { createSettingsFileReplace } from './settings-file-replace.js';
 import { publishSettingsFile } from './settings-publication.js';
-import { cleanupOrphanedSettingsTempFiles } from './settings-temp-cleanup.js';
 import { withSettingsRecoveryLock } from './settings-lock.js';
 import { createRuntimeSettingsApplier, type SettingsChangeHandlers } from './settings-reconciliation.js';
 import type { SettingsDocument, createSettingsHelpers } from './settings-helpers.js';
@@ -578,12 +577,12 @@ export { readPersistedLocale } from './locale.js'; export const createSettingsRu
       try {
         if (settingsFileState.isUnreadable('settings')) return { profileUnreadable: false, settings: instance };
         if (!seeding) return await withSettingsRecoveryLock(SETTINGS_FILE_PATH, () => readSettingsWithStatus({ surface }, true));
-        const seeded = seedPreferencesFrom(instance, Date.now());
+        const seeded = await settingsFileState.reseedPreferences(seedPreferencesFrom(instance, Date.now()));
         await writeJsonFileAtomic(PREFERENCES_FILE_PATH, serializePreferencesDocument(seeded), { expectedRevision: preferences.revision ?? 0 });
       } catch (error) {
         console.warn('Failed to seed preferences file:', error);
       }
-      return { profileUnreadable: false, settings: instance };
+      return { profileUnreadable: false, settings: { ...instance, ...flattenPreferences(settingsFileState.readAccepted('preferences') ?? {}, normalizeSettingsSurface(surface)) } };
     }
     return { profileUnreadable: false, settings: { ...instancePartOf(instance), ...flattenPreferences(preferences.fields, normalizeSettingsSurface(surface)) } };
   };
@@ -608,6 +607,7 @@ export { readPersistedLocale } from './locale.js'; export const createSettingsRu
 
   const { replaceFile, flushToDisk } = createSettingsFileReplace(fsPromises);
 
+  const upkeep = createSettingsFolderUpkeep({ settingsFilePath: SETTINGS_FILE_PATH, preferencesFilePath: PREFERENCES_FILE_PATH, settingsFileState, fsPromises, path, replaceFile, flushToDisk });
   const writeJsonFileAtomic = async (filePath: string, text: string, { acknowledge = true, expectedRevision = null }: {
     acknowledge?: boolean;
     expectedRevision?: number | null;
@@ -623,7 +623,7 @@ export { readPersistedLocale } from './locale.js'; export const createSettingsRu
     if (source && settingsFileState.getRevision(source) !== publicationRevision) {
       throw new SettingsWriteConflict(`${path.basename(filePath)} changed before publication`);
     }
-    if (source === 'settings') await backupHiddenLegacyProfile({ fsPromises, path, settingsFilePath: SETTINGS_FILE_PATH, settingsFileState, replaceFile, flushToDisk }, text);
+    await upkeep.beforeWrite(source, text);
     try {
       await publishSettingsFile(filePath, text, {
         fsPromises,
@@ -935,7 +935,7 @@ export { readPersistedLocale } from './locale.js'; export const createSettingsRu
   const exclusive = createExclusiveSettingsSave({ settingsFileState, sanitizeSettingsUpdate, writeJsonFileAtomic, applyRuntimeSettings, settingsFilePath: SETTINGS_FILE_PATH, preferencesFilePath: PREFERENCES_FILE_PATH });
 
   const { readSettingsFromDiskMigrated, enqueue, updateSettingsFromDisk } = createMigratedSettingsReader({
-    cleanupTempFiles: () => cleanupOrphanedSettingsTempFiles({ fsPromises, path, settingsFilePath: SETTINGS_FILE_PATH, preferencesFilePath: PREFERENCES_FILE_PATH }),
+    cleanupTempFiles: upkeep.beforeFirstRead,
     readSettings: readSettingsFromDisk, readMigratedSettings, writeSettings: writeSettingsToDisk, exclusive,
   });
   const applyChanges = async (resolveChanges: (current: SettingsDocument) => SettingsDocument, surface: SettingsSurface | null) => {

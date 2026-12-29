@@ -1,5 +1,6 @@
 import type fsModule from 'node:fs/promises';
 import type pathModule from 'node:path';
+import { forkProfilePathFor } from './fork-profile-copy.js';
 import { isAbandonedSettingsTempFile, SETTINGS_TEMP_FILE_GRACE_MS } from './settings-files.js';
 import { resolvePublishTarget, type PublishTargetFs } from './settings-publication.js';
 
@@ -24,7 +25,7 @@ export const cleanupOrphanedSettingsTempFiles = async ({
     basenames.add(basename);
     pairs.set(directory, basenames);
   };
-  for (const filePath of [settingsFilePath, preferencesFilePath]) {
+  for (const filePath of [settingsFilePath, preferencesFilePath, forkProfilePathFor(preferencesFilePath)]) {
     addPair(path.dirname(filePath), path.basename(filePath));
     try {
       const targetPath = await resolvePublishTarget(filePath, fsPromises);

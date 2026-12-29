@@ -11,11 +11,42 @@ import { formatShortcutForDisplay, getEffectiveShortcutCombo } from '@/lib/short
 import { invokeDesktop } from '@/lib/desktop';
 import { useDesktopWindowControlsLayout } from '@/hooks/useDesktopWindowControlsLayout';
 import { useTrafficLightHeaderHeight } from '@/hooks/useTrafficLightHeaderHeight';
+import { useProjectSwitcher } from '@/components/session/sidebar/switcher/projectSwitcherState';
+import { isSidebarOnFiles, isTreeInSidebar } from '@/lib/workspace/fileTreePlace';
 import { publishTitlebarControlsWidth } from './titlebarControlsWidth';
 import { TooltipLabelWithShortcut } from '@/components/ui/action-toolbar';
 
 const ICON_BUTTON_CLASS =
-  'app-region-no-drag inline-flex h-6 w-6 items-center justify-center gap-2 rounded-md typography-ui-label font-medium text-muted-foreground hover:text-foreground oc-control-press oc-press-fade';
+  'app-region-no-drag inline-flex h-6 w-6 items-center justify-center gap-2 rounded-md typography-ui-label font-medium text-muted-foreground hover:bg-interactive-hover/60 hover:text-foreground oc-control-press oc-press-fade';
+
+const FilesButton: React.FC = () => {
+  const { t } = useI18n();
+  const available = useUIStore(isTreeInSidebar);
+  const switcher = useProjectSwitcher(true);
+  const pressed = useUIStore((state) => state.isSidebarOpen && isSidebarOnFiles(state));
+  const toggleSidebarFiles = useUIStore((state) => state.toggleSidebarFiles);
+  const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
+  if (!available || switcher === 'off') return null;
+  const label = t('sessions.sidebar.view.files');
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          onClick={toggleSidebarFiles}
+          aria-label={label}
+          aria-pressed={pressed}
+          className={cn(ICON_BUTTON_CLASS, '-ms-1 shrink-0', pressed && 'oc-selected text-interactive-selection-foreground hover:text-interactive-selection-foreground')}
+        >
+          <Icon name="node-tree" className="h-4 w-4" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>
+        <TooltipLabelWithShortcut label={label} shortcut={formatShortcutForDisplay(getEffectiveShortcutCombo('toggle_sidebar_files', shortcutOverrides), '')} />
+      </TooltipContent>
+    </Tooltip>
+  );
+};
 
 const hasHeaderPublishedHeight = () => document.documentElement.style.getPropertyValue('--oc-header-height') !== '';
 
@@ -126,6 +157,8 @@ export const TitlebarLeftControls: React.FC = () => {
             <p>{t('header.actions.openSessionsWithShortcut', { shortcut: toggleShortcut })}</p>
           </TooltipContent>
         </Tooltip>
+
+        <FilesButton />
 
         {tabsShown ? null : (
           <Tooltip>

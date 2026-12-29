@@ -17,7 +17,8 @@ for (const [key, value] of Object.entries({
   descriptors.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
   Object.defineProperty(globalThis, key, { value, configurable: true });
 }
-// happy-dom lays nothing out; the row needs a width to show icons.
+// happy-dom lays nothing out; the row needs a width to show icons, and the list a height to draw rows.
+Object.defineProperty(browser.HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 600 });
 Object.defineProperty(browser.HTMLElement.prototype, 'getBoundingClientRect', { configurable: true, value: () => new browser.DOMRect(0, 0, 300, 28) });
 const originalFetch = globalThis.fetch;
 const fakeFetch = async (input: RequestInfo | URL): Promise<Response> => {
@@ -43,6 +44,7 @@ const { SidebarFilesPane } = await import('@/components/layout/SidebarFilesPane'
 const { SidebarSectionsManager } = await import('../sections/SidebarSectionsManager');
 const { closeSectionsManager, openSectionsManager, setSwitcherPageShown } = await import('../sections/sectionActions');
 const { EMPTY_SIDEBAR_SECTION_FILTER } = await import('@/lib/sidebarSections');
+const { ensureChatsRootDirectory } = await import('@/lib/chatDirectories');
 const { useProjectSwitcherStore } = await import('./projectSwitcherState');
 
 const apis = createWebAPIs();
@@ -87,6 +89,34 @@ test('the project row stays in the Files view, and its icons move the tree to an
 
   await render(<SessionSidebar filesView={files} showsFiles={false} />);
   expect(icons()).toHaveLength(1);
+});
+
+test('the tree puts its "+" in the project row, and in its own menu when the projects are a strip', async () => {
+  useProjectsStore.setState({ projects: [{ id: 'one', path: '/repos/one', label: 'one' }] });
+  useProjectSwitcherStore.setState({ filesProjectId: 'one' });
+  const add = () => document.querySelectorAll('[data-sidebar-files] button[aria-label="New file, folder, or upload"]').length;
+  await render(<SessionSidebar isVisible={false} filesView={<SidebarFilesPane visible />} showsFiles />);
+  expect(add()).toBe(1);
+  await act(async () => useSessionDisplayStore.getState().setProjectSwitcher('strip'));
+  expect(add()).toBe(0);
+});
+
+test('"+" on the Chats heading in VS Code opens the chat, not only a draft', async () => {
+  await ensureChatsRootDirectory();
+  Object.assign(browser, { __VSCODE_CONFIG__: { workspaceFolders: [] } });
+  const views: unknown[] = [];
+  const onNavigate = (event: Event) => { if (event instanceof CustomEvent) views.push(event.detail); };
+  window.addEventListener('openchamber:navigate', onNavigate);
+  try {
+    await render(<SessionSidebar />);
+    const add = document.querySelector<HTMLButtonElement>('.group\\/chats button[aria-label="New session"]');
+    expect(add).not.toBeNull();
+    await act(async () => add!.click());
+    expect(views).toEqual([{ view: 'chat' }]);
+  } finally {
+    window.removeEventListener('openchamber:navigate', onNavigate);
+    Reflect.deleteProperty(browser, '__VSCODE_CONFIG__');
+  }
 });
 
 test('the panel lists each page and only project groups with the switcher on, and every section with it off', async () => {

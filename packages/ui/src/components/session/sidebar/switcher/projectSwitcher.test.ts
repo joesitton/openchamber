@@ -9,7 +9,8 @@ import {
 } from '@/lib/sidebarSections';
 import { resolveVisibleSidebarSections } from '../sections/sectionMembership';
 import { EMPTY_SIDEBAR_LIVE_FACTS } from '../sections/workFacts';
-import { foldQuietProjects, type SessionSidebarBlock } from '../sessionSidebarBlocks';
+import { activityIcon, captionIcon } from '../sessionSidebarActivityLabels';
+import { arrangeForSwitcher, foldQuietProjects, type SessionSidebarBlock } from '../sessionSidebarBlocks';
 import { nextWaitingSession, projectLetters, projectTileColors, resolveSwitcherStatus, splitSwitcherRow } from './projectSwitcherState';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -216,5 +217,20 @@ describe('project order', () => {
     const arranged = foldQuietProjects(blocks, { name: 'Quiet', projectIds: new Set(['q']) });
     expect(arranged.map((block) => block.kind)).toEqual(['pinned', 'project-group', 'projects', 'quiet-projects', 'chats']);
     expect(arranged[1]).toMatchObject({ projectIds: ['a', 'b'] });
+  });
+
+  test('Chats loses its heading only where the switcher names the place', () => {
+    const chats = (panel: 'chats' | 'pinned', namesPlace: boolean) => arrangeForSwitcher([{ kind: 'chats' }], {
+      panel, namesPlace, oneProject: false, quiet: { name: 'Quiet', projectIds: new Set() },
+    })[0];
+    expect(chats('chats', true)).toMatchObject({ unheaded: true });
+    expect(chats('chats', false)).toMatchObject({ unheaded: false });
+    expect(chats('pinned', true)).toMatchObject({ unheaded: false });
+  });
+
+  test('a section has the same icon on this computer and on another one', () => {
+    expect([captionIcon('projects'), captionIcon('section:node-1/projects')]).toEqual(['apps', 'apps']);
+    expect([activityIcon('chats'), activityIcon('section:node-1/chats')]).toEqual(['chat-1', 'chat-1']);
+    expect(captionIcon('section:g1')).toBe('folders');
   });
 });

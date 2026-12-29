@@ -816,20 +816,20 @@ export const buildSessionSidebarRowModel = (args: SessionSidebarRowModelArgs): S
     }
   };
 
-  const appendChats = ({ machine, showsEmpty = false }: Extract<SessionSidebarBlock, { kind: 'chats' }>): void => {
+  const appendChats = ({ machine, showsEmpty = false, unheaded = false }: Extract<SessionSidebarBlock, { kind: 'chats' }>): void => {
     const chatGroup = machine?.group ?? args.chatGroup;
     if (!chatGroup || (machine && chatGroup.sessions.every((node) => isMovedToZone(node.session.id)))) return;
     const activityKey = machine ? sidebarSectionActivityKey(machine.id) : 'chats';
     const groupKey = `activity:${activityKey}`;
     const chatsLoading = chatGroup.sessions.length === 0 && args.groupStatusByKey.get(groupKey)?.state === 'loading';
-    if (appendActivityHeader(activityKey, machine && { label: machine.name, preview: false }, chatsLoading, () => chatGroup.sessions)) return;
+    if (!unheaded && appendActivityHeader(activityKey, machine && { label: machine.name, preview: false }, chatsLoading, () => chatGroup.sessions)) return;
     const rowsBeforeChats = rows.length;
     appendGroup(chatGroup, groupKey, null, true, {
       initial: CHATS_INITIAL_LIMIT, increment: CHATS_INCREMENT, pinnedAlwaysVisible: true,
       renderContext: 'tree-chat', loadingInHeader: true,
     });
     if (args.archivedChatGroup && !machine) appendGroup(args.archivedChatGroup, 'activity:chats:archived', null, false, { renderContext: 'tree-chat' });
-    if (showsEmpty && !chatsLoading && rows.length === rowsBeforeChats) push({ kind: 'empty', key: `${groupKey}:empty`, estimateSize: STATUS_ESTIMATE, emptyKind: 'section' });
+    if (showsEmpty && rows.length === rowsBeforeChats && (unheaded || !chatsLoading)) push({ kind: 'empty', key: `${groupKey}:empty`, estimateSize: STATUS_ESTIMATE, emptyKind: chatsLoading ? 'section-loading' : 'section' });
   };
 
   const zoneRenderContext: SessionSidebarRenderContext = args.detailedZoneRows ? 'timeline-mixed' : 'mixed-compact';

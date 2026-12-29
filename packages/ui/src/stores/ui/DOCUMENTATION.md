@@ -40,8 +40,24 @@ Neighbouring stores still own terminal state and the files view's open paths.
 - Browser tab IDs share one module-level sequence across user and agent tabs.
 - Consumers continue to import the store, public types, constants, and helpers
   from `../useUIStore.ts`.
+- The persisted version number is upstream's. The fork's own conversions run
+  on every load in `forkFields.ts` and never raise it.
 
 ## Decisions
+
+### Why the fork's fields have a copy and no version step
+
+An official build that opens the same browser storage saves `ui-store` back
+with only the fields it lists: on its first change, or at once when the stored
+version number is not its own. The main window therefore also writes the fields named in `forkFields.ts` to
+`openchamber.fork.ui-store` whenever one of them changes. On load, a listed
+field missing from `ui-store` comes from that copy; a stored one always wins.
+A panel window does not write the copy, because its remembered panel sizes are
+its own. The next save of a main window picks up shared fields it changed.
+
+The fork used version 37 for a conversion of its own. Upstream will ship its
+own version 37, and a store already at that number would skip its step. A
+store the fork saved at 37 goes back to upstream's number on its next load.
 
 ### Why action groups share the store
 
