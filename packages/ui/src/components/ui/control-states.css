@@ -4,11 +4,21 @@
    goes in a cascade layer: this file can load before index.css, and naming a
    layer first would put it below Tailwind's reset. */
 
-/* Transparent themes blank --surface-background inside the app, so ink on a
-   solid control takes the opaque canvas they publish instead. */
+/* The fill of every solid control is the theme's primary colour. The ink is
+   black or white by the same luminance split as on red below, because many
+   themes pair a light primary with a white foreground. */
 .oc-control-ink {
-  --oc-control-solid: var(--surface-foreground);
-  --oc-control-ink: var(--oc-text-backdrop, var(--surface-background));
+  --oc-control-solid: var(--primary-base);
+  --oc-control-ink: var(--primary-foreground);
+}
+
+@supports (color: color(from red xyz-d65 calc(x * 1) y z)) {
+  .oc-control-ink {
+    --oc-control-ink: color(from var(--primary-base) xyz-d65
+      calc(clamp(0, (0.179 - y) * 99999, 1) * 0.9505)
+      clamp(0, (0.179 - y) * 99999, 1)
+      calc(clamp(0, (0.179 - y) * 99999, 1) * 1.089));
+  }
 }
 
 /* Black or white ink, whichever contrasts more with the theme's red. The

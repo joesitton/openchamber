@@ -87,6 +87,7 @@ export function htmlRenderTheme(theme: Theme, metrics: HtmlRenderMetrics): HtmlR
             '--border': interactive.border,
             '--primary': primary.base,
             '--primary-foreground': primary.foreground ?? surface.background,
+            '--oc-primary-ink': primary.foreground ?? surface.background,
             '--destructive': status.error,
             '--warning': status.warning,
             '--success': status.success,
@@ -124,9 +125,9 @@ const radius = (amount: number) => `calc(var(--oc-rem) * ${amount} * var(--oc-co
 const wash = (amount: number) => `color-mix(in srgb,var(--foreground) ${amount}%,transparent)`;
 const FOCUS_LINE = `outline:1.5px solid ${wash(60)}`;
 
-const redContrast = (when: string) => {
+const contrastInk = (fill: string, when: string) => {
     const on = `clamp(0,(${when}) * 99999,1)`;
-    return `color(from var(--destructive) xyz-d65 calc(${on} * .9505) ${on} calc(${on} * 1.089))`;
+    return `color(from var(${fill}) xyz-d65 calc(${on} * .9505) ${on} calc(${on} * 1.089))`;
 };
 
 const OPTION_CSS = '.oc-options{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}'
@@ -134,8 +135,8 @@ const OPTION_CSS = '.oc-options{display:grid;gap:12px;grid-template-columns:repe
     + '.oc-option:hover{background-color:color-mix(in srgb,var(--foreground) var(--oc-tile-hover-tone),transparent)}'
     + '.oc-option[aria-pressed=true]{background-color:var(--oc-selection);color:var(--oc-selection-foreground)}'
     + '.oc-option:disabled{cursor:default}.oc-option:disabled:not([aria-pressed=true]){opacity:.5;pointer-events:none}'
-    + `.oc-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:${rem(0.5)};box-sizing:border-box;height:${rem(2)};padding:0 ${rem(0.75)};border:0;border-radius:${radius(0.4375)};background-color:var(--primary);color:var(--primary-foreground);font:inherit;font-size:${rem(0.84375)};line-height:1.45;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .15s,color .15s,opacity .15s}`
-    + '.oc-button:hover{background-color:color-mix(in srgb,var(--primary) 90%,var(--primary-foreground))}.oc-button:active{background-color:color-mix(in srgb,var(--primary) 83%,var(--primary-foreground))}'
+    + `.oc-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:${rem(0.5)};box-sizing:border-box;height:${rem(2)};padding:0 ${rem(0.75)};border:0;border-radius:${radius(0.4375)};background-color:var(--primary);color:var(--oc-primary-ink);font:inherit;font-size:${rem(0.84375)};line-height:1.45;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .15s,color .15s,opacity .15s}`
+    + '.oc-button:hover{background-color:color-mix(in srgb,var(--primary) 90%,var(--oc-primary-ink))}.oc-button:active{background-color:color-mix(in srgb,var(--primary) 83%,var(--oc-primary-ink))}'
     + '.oc-button:disabled{opacity:.5;cursor:default;pointer-events:none}'
     + `.oc-button:is([data-variant=outline],[data-oc-decline]){background-color:${wash(7)};color:var(--foreground)}`
     + `.oc-button:is([data-variant=outline],[data-oc-decline]):hover{background-color:${wash(11)}}.oc-button:is([data-variant=outline],[data-oc-decline]):active{background-color:${wash(15)}}`
@@ -144,7 +145,7 @@ const OPTION_CSS = '.oc-options{display:grid;gap:12px;grid-template-columns:repe
     + '.oc-button[data-variant=destructive]:hover{background-color:transparent;color:color-mix(in srgb,var(--oc-destructive-text) 78%,var(--foreground))}.oc-button[data-variant=destructive]:active{background-color:transparent;color:color-mix(in srgb,var(--oc-destructive-text) 65%,var(--foreground))}'
     + '.oc-button[data-variant=destructive-confirm]{background-color:var(--destructive);color:var(--oc-destructive-ink)}'
     + '.oc-button[data-variant=destructive-confirm]:hover{background-color:color-mix(in srgb,var(--destructive) 90%,var(--oc-destructive-away))}.oc-button[data-variant=destructive-confirm]:active{background-color:color-mix(in srgb,var(--destructive) 80%,var(--oc-destructive-away))}'
-    + `@supports (color:color(from red xyz-d65 calc(x * 1) y z)){.oc-button[data-variant=destructive-confirm]{--oc-destructive-ink:${redContrast('0.179 - y')};--oc-destructive-away:${redContrast('y - 0.179')}}}`
+    + `@supports (color:color(from red xyz-d65 calc(x * 1) y z)){.oc-button[data-variant=destructive-confirm]{--oc-destructive-ink:${contrastInk('--destructive', '0.179 - y')};--oc-destructive-away:${contrastInk('--destructive', 'y - 0.179')}}.oc-button,.oc-switch{--oc-primary-ink:${contrastInk('--primary', '0.179 - y')}}}`
     + `.oc-button[data-oc-decline]{margin-inline-start:${rem(0.5)}}`
     + '.oc-button[data-oc-sending]{-webkit-text-fill-color:transparent}.oc-button[data-oc-sending]>*{visibility:hidden}'
     + '.oc-button[data-oc-sending]::after{content:"";position:absolute;inset:0;margin:auto;box-sizing:border-box;width:.875rem;height:.875rem;border:1.5px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:oc-sending .8s linear infinite}'
@@ -174,8 +175,8 @@ const KIT_CSS = KIT_SHARED_CSS
     + `.oc-switch{--oc-knob:12px;appearance:none;-webkit-appearance:none;position:relative;flex:none;box-sizing:border-box;width:28px;height:16px;margin:0;border:2px solid transparent;border-radius:999px;background-color:${wash(16)};background-clip:border-box;vertical-align:middle;cursor:pointer;transition:background-color .15s}`
     + `.oc-switch:hover:where(:enabled){background-color:${wash(22)}}`
     + '.oc-switch::before{content:"";position:absolute;top:0;inset-inline-start:0;width:var(--oc-knob);height:var(--oc-knob);border-radius:50%;background-color:var(--muted-foreground);transition:transform .15s}'
-    + '.oc-switch:checked{background-color:var(--foreground)}'
-    + '.oc-switch:checked::before{background-color:var(--oc-ink);transform:translateX(var(--oc-knob))}'
+    + '.oc-switch:checked{background-color:var(--primary)}'
+    + '.oc-switch:checked::before{background-color:var(--oc-primary-ink);transform:translateX(var(--oc-knob))}'
     + '.oc-switch:checked:dir(rtl)::before{transform:translateX(calc(var(--oc-knob) * -1))}'
     + `.oc-switch:disabled{opacity:.5;cursor:default}.oc-switch:focus-visible{${FOCUS_LINE};outline-offset:1.5px}`
     + `.oc-segmented{display:inline-flex;width:fit-content;max-width:100%;gap:2px;padding:2px;box-sizing:border-box;overflow-x:auto;border-radius:${radius(0.5625)};background-color:${wash(5)}}`

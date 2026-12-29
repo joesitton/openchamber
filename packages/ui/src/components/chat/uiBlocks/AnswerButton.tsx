@@ -2,7 +2,6 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { ANSWER_FILL } from './answerFill';
 import { buttonControl, FormContext } from './blockForm';
 
 const ANSWER_STATE = {
@@ -26,7 +25,7 @@ export function AnswerButton({ label, primary, decision, disabled, onPress }: {
     <Button
       type="button"
       variant={recommended ? 'default' : 'secondary'}
-      className={cn('h-auto min-h-8 w-fit max-w-full px-3.5 py-1 whitespace-normal [overflow-wrap:anywhere]', recommended && ANSWER_FILL, ANSWER_STATE[state])}
+      className={cn('h-auto min-h-8 w-fit max-w-full px-3.5 py-1 whitespace-normal [overflow-wrap:anywhere]', ANSWER_STATE[state])}
       data-answer={state}
       aria-pressed={chosen}
       aria-busy={chosen && form.feedback(buttonControl(decision)) === 'pending'}
