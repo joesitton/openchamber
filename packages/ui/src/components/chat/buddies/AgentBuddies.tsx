@@ -17,6 +17,7 @@ import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
 import { Buddy } from './Buddy';
+import { CHEER_MS } from './buddyState';
 import { FinishedAgents } from './FinishedAgents';
 import { OwnBuddies } from './OwnBuddies';
 import { gestureOf, towardOf } from './swarmMail';
@@ -42,6 +43,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const { layerRef, mail, phase } = useBuddyMail(root.id, arrived, root.id ? [{ id: root.id, state: leadState }, ...shown] : shown);
   const isSwarmFinished = shown.some(({ cheersWithSwarm }) => cheersWithSwarm);
   const isCheerTime = useShownAfter(isSwarmFinished, PROPS_AWAY_MS);
+  const isCheerOver = useShownAfter(isCheerTime, CHEER_MS);
   const size = useUIStore((state) => state.buddySize);
   const position = useUIStore((state) => state.buddyPosition);
   const [openId, setOpenId] = React.useState<string | null>(null);
@@ -57,7 +59,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const order = shownIds.join(' ');
   const leadId = root.id ?? '';
   const orderedIds = beside ? [...shownIds, leadId] : [leadId, ...shownIds];
-  const leadCheer = isSwarmFinished ? { act: isCheerTime ? 'catch' : 'look', toward: towardOf(orderedIds, leadId, shownIds) } as const : null;
+  const leadCheer = isSwarmFinished && !isCheerOver ? { act: isCheerTime ? 'catch' : 'look', toward: towardOf(orderedIds, leadId, shownIds) } as const : null;
   const isNamed = shown.some(({ memberName }) => memberName !== null);
   // SAFETY: CSS custom properties are valid inline styles; React's type lists only standard ones.
   const sized = { '--size': `${SIZE_PX[size]}px` } as React.CSSProperties;

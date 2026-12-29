@@ -28,7 +28,7 @@ export const useBuddyActivity = ({ id, state, running }: Agent, directory: strin
     }, [id, running]),
     directory ?? undefined,
   );
-  const activity = useShownActivity(decodeCall(encoded));
+  const activity = useShownActivity(id, decodeCall(encoded));
   const [lastKnown, setLastKnown] = React.useState<BuddyState>(state ?? 'think');
   if (state && state !== lastKnown) setLastKnown(state);
   return lastKnown === 'think' && running ? activity : lastKnown;

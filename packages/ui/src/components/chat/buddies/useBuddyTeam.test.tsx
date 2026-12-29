@@ -206,6 +206,21 @@ test("the chat's own agent shows requests, retries, failures and new work", asyn
   expect([label(), isStill()]).toEqual(['Change buddy, Working', false]);
 });
 
+test("switching chats never shows the previous agent's tool", async () => {
+  const step = (sessionID: string): Message => ({ id: `${sessionID}-step`, sessionID, role: 'assistant', agent: 'build', providerID: 'test', modelID: 'test', time: { created: 2 } });
+  const shownState = () => document.querySelector<HTMLElement>('[data-own-buddy-state]')?.dataset.ownBuddyState;
+  const show = (id: string) => render(<Own session={{ id, directory }} main={{ id, directory }} look={null} chat={null} size="medium" tight={undefined} />);
+  await publish({
+    session_status: { lead: { type: 'busy' }, other: { type: 'busy' } },
+    message: { lead: [step('lead')], other: [step('other')] },
+    part: { 'lead-step': [{ id: 'call', callID: 'call', sessionID: 'lead', messageID: 'lead-step', type: 'tool', tool: 'edit', state: { status: 'running', input: {}, time: { start: 2 } } }] },
+  });
+  await show('lead');
+  expect(shownState()).toBe('edit');
+  await show('other');
+  expect(shownState()).toBe('think');
+});
+
 test("an open subagent answers for its helpers, the main agent does not", async () => {
   const { useGlobalBlockingRequestsStore, useGlobalSessionStatusStore } = modules;
   const labels = () => [...document.querySelectorAll('[data-own-buddy-state]')].map((buddy) => buddy.getAttribute('aria-label'));

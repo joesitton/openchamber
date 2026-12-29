@@ -122,7 +122,9 @@ no light, because it does not need the user. A member that reported done rests
 as idle while others still work. Once every member is done or retired and none
 is working, they all count as done. The row then waits until every prop is put
 away (`PROPS_AWAY_MS`), so they cheer and leave together, and the lead raises
-its hand with them.
+its hand with them. A hovered or open buddy stays longer, but the lead goes back
+to its own work after `CHEER_MS`.
+
 Both flags come from the swarm plugin's file; an older plugin sends neither,
 so its members rest as idle until they are retired.
 

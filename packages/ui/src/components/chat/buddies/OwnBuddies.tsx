@@ -21,7 +21,7 @@ type SessionRef = { id: string; directory: string | null };
 type OwnState = BuddyState | 'rest';
 type MainAgent = SessionRef & { state: OwnState };
 
-const BEHIND_STYLE: Styles = { '--size': 'calc(var(--oc-own-size) * 0.72)' };
+const BEHIND_STYLE: Styles = { '--size': 'calc(var(--oc-own-size) * 0.72)', '--row-size': 'var(--oc-own-size)' };
 const BUTTON_CLASS = 'pointer-events-auto rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--interactive-focus-ring)]';
 
 const labelKeyOf = (state: OwnState) => {
@@ -60,9 +60,9 @@ const useStanding = ({ id, state, look, watching = false, gesture = null }: Stan
   };
 };
 
-type MainProps = { main: MainAgent; gesture: Gesture | null };
+type MainProps = { main: MainAgent; gesture: Gesture | null; isNamed: boolean };
 
-const PickableBuddy: React.FC<MainProps & { chat: HTMLElement | null; isNamed: boolean }> = ({ main, gesture, chat, isNamed }) => {
+const PickableBuddy: React.FC<MainProps & { chat: HTMLElement | null }> = ({ main, gesture, chat, isNamed }) => {
   const { t } = useI18n();
   const [open, setOpen] = React.useState(false);
   const { drawing, pointer, stateLabel } = useStanding({ id: main.id, state: main.state, look: useMainLook(), watching: open, gesture });
@@ -84,7 +84,7 @@ const SubagentBuddy: React.FC<{ session: SessionRef; look: DressedLook }> = ({ s
   return <span role="img" aria-label={`${title}, ${stateLabel}`} className="pointer-events-auto" {...pointer}>{drawing}</span>;
 };
 
-const MainBuddyBehind: React.FC<MainProps> = ({ main, gesture }) => {
+const MainBuddyBehind: React.FC<MainProps> = ({ main, gesture, isNamed }) => {
   const { t } = useI18n();
   const { openSession } = useChatColumnActions();
   const title = useSession(main.id, main.directory ?? undefined)?.title?.trim();
@@ -93,8 +93,9 @@ const MainBuddyBehind: React.FC<MainProps> = ({ main, gesture }) => {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button type="button" aria-label={`${label}, ${stateLabel}`} onClick={() => openSession(main.id, main.directory)} style={BEHIND_STYLE} className={BUTTON_CLASS} {...pointer}>
+        <button type="button" aria-label={`${label}, ${stateLabel}`} onClick={() => openSession(main.id, main.directory)} style={BEHIND_STYLE} className={cn('relative', BUTTON_CLASS)} {...pointer}>
           {drawing}
+          {isNamed ? <BuddyName name={t('sessions.sidebar.session.leadMark')} /> : null}
         </button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={6}>{label}</TooltipContent>
@@ -122,7 +123,7 @@ export const OwnBuddies: React.FC<Props> = ({ session, main, gesture, isNamed, l
       data-buddies-tight={tight}
       className="flex items-end gap-[calc(var(--size)/5)] ps-3"
     >
-      {inSubagent ? <MainBuddyBehind key={main.id} main={main} gesture={gesture} /> : <PickableBuddy key={main.id} main={main} gesture={gesture} chat={chat} isNamed={isNamed} />}
+      {inSubagent ? <MainBuddyBehind key={main.id} main={main} gesture={gesture} isNamed={isNamed} /> : <PickableBuddy key={main.id} main={main} gesture={gesture} chat={chat} isNamed={isNamed} />}
       {inSubagent && look ? <SubagentBuddy key={session.id} session={session} look={look} /> : null}
     </div>
   );

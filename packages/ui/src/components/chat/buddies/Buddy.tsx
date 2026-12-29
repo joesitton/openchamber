@@ -12,14 +12,13 @@ import { useI18n } from '@/lib/i18n';
 import { copySessionId } from '@/lib/sessionClipboard';
 import { cn } from '@/lib/utils';
 import { sessionReadDirectory } from '@/sync/session-read-directory';
-import type { BuddyState } from './buddyState';
+import { CHEER_MS, type BuddyState } from './buddyState';
 import { BuddyBubble } from './BuddyBubble';
 import { BuddyName } from './BuddyName';
 import { BuddyPopup } from './BuddyPopup';
 import { canGesture, type Gesture, type Toward } from './swarmMail';
 import type { StagedBuddy } from './useBuddyTeam';
 
-const CHEER_MS = 3_000;
 const STATE_KEYS = {
   needs: 'chat.buddies.state.needsYou',
   blocked: 'chat.buddies.state.blocked',

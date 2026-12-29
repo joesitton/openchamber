@@ -3,10 +3,17 @@ import React from 'react';
 import { planActivity, type BuddyActivity, type LatestCall, type ShownActivity } from '@/components/chat/buddies/buddyState';
 import { afterDelay } from '@/lib/timing/afterDelay';
 
-export const useShownActivity = (call: LatestCall | null): BuddyActivity => {
-  const [shown, setShown] = React.useState<ShownActivity>(() => ({
-    activity: call?.running ? call.activity : 'think', since: Date.now(), callId: call?.id ?? null,
-  }));
+const startFrom = (call: LatestCall | null): ShownActivity => ({
+  activity: call?.running ? call.activity : 'think', since: Date.now(), callId: call?.id ?? null,
+});
+
+export const useShownActivity = (agentId: string, call: LatestCall | null): BuddyActivity => {
+  const [shown, setShown] = React.useState<ShownActivity>(() => startFrom(call));
+  const [shownAgent, setShownAgent] = React.useState(agentId);
+  if (agentId !== shownAgent) {
+    setShownAgent(agentId);
+    setShown(startFrom(call));
+  }
   const id = call?.id ?? null;
   const activity = call?.activity ?? 'think';
   const running = call?.running ?? false;

@@ -48,6 +48,7 @@ export const resolveOwnState = ({ asksUser, retrying, running, helpersRunning, f
   return failed ? 'failed' : 'rest';
 };
 
+export const CHEER_MS = 3_000;
 const PROP_STAYS_MS = 3_000;
 
 export type ShownActivity = { activity: BuddyActivity; since: number; callId: string | null };
