@@ -4,6 +4,7 @@ import { useChatColumnActions } from '@/components/chat/chatColumnSession';
 import { FormCard } from '@/components/chat/FormCard';
 import { formatCost } from '@/components/chat/work-status/subagentCost';
 import { SubagentActivityText } from '@/components/chat/work-status/SubagentLive';
+import { mayHoldUiBlock } from '@/components/chat/uiBlocks/taggedBlocks';
 import { reportPreview } from '@/components/chat/work-status/subagentActivity';
 import { formatTelemetryTokens } from '@/components/chat/work-status/telemetry';
 import { useSubagentContextPercent } from '@/components/chat/work-status/useSubagentContextPercent';
@@ -21,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { useSessionActivityStartedAt } from '@/sync/session-activity-timing';
 import { useScopedBlockingForms, useScopedBlockingPermissions } from '@/sync/sync-context';
 import type { BuddyState } from './buddyState';
+import { BuddyReport } from './BuddyReport';
 import { BuddyRequest } from './BuddyRequest';
 import type { TeamBuddy } from './useBuddyTeam';
 
@@ -33,6 +35,8 @@ type Props = {
   onLeave: () => void;
   onBack?: () => void;
 };
+
+const REPORTING_STATES: ReadonlySet<Props['state']> = new Set(['failed', 'done', 'stopped', 'idle']);
 
 const useAgentTime = (row: SubagentRow): string => {
   const { t } = useI18n();
@@ -103,6 +107,8 @@ export const BuddyBubble: React.FC<Props> = ({ buddy, state, title, directory, o
   const [permission] = useScopedBlockingPermissions(id, directory ?? undefined);
   const [form] = useScopedBlockingForms(id, directory ?? undefined);
   const helpers = useSubagentRows(id, directory).filter((helper) => !helper.finished);
+  const report = REPORTING_STATES.has(state) ? row.run?.output : undefined;
+  const blockReport = report && mayHoldUiBlock(report) ? report : null;
   const goTo = (open: () => void) => () => {
     onLeave();
     open();
@@ -119,7 +125,7 @@ export const BuddyBubble: React.FC<Props> = ({ buddy, state, title, directory, o
       </div>
       {permission ? <BuddyRequest key={permission.id} permission={permission} directory={directory} /> : form ? (
         <ScrollableOverlay outerClassName="mt-3 max-h-80" disableHorizontal><FormCard key={form.id} form={form} keepDraft directory={directory ?? undefined} /></ScrollableOverlay>
-      ) : (
+      ) : blockReport ? <BuddyReport report={blockReport} directory={directory} /> : (
         <p dir="auto" className={cn('mt-2 line-clamp-4 typography-meta leading-relaxed [overflow-wrap:anywhere]', state === 'failed' ? 'text-[var(--status-error)]' : 'text-foreground')}>
           <BubbleLine buddy={buddy} state={state} directory={directory} />
         </p>
