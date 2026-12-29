@@ -103,20 +103,26 @@ the brim is clipped away, and ears, leaves and flames are drawn again beside or
 above the crown. The frog's hat sits behind its head, because its eyes are where
 a brim would go. When the verifier fails, the hat falls off beside it.
 
-A post between two swarm members flies as a paper plane, one to the lead drops
-into the composer as a letter (`swarmMail.ts`, `hooks/useBuddyMail.ts`). Only
+A post between swarm agents flies as a paper plane, also to and from the lead,
+which is the main agent's buddy (`swarmMail.ts`, `hooks/useBuddyMail.ts`). Only
 posts that arrive while the chat is polling fly, so opening a chat replays
 nothing. Mail plays one at a time and a burst keeps the newest two. Each is
 checked again at take-off, because it may have waited for seconds. There is no
 flight to or from a buddy behind the `+N` count, one that needs the user or the
 subagent whose chat is open, which has left the row, or with reduced motion. A
-waiting member sits facing the buddy it waits for and
-hops up when its wait ends.
+waiting member sits facing the buddy it waits for and hops up when its wait
+ends.
 
-A member that posted `blocked` holds up a stop sign until the lead answers. It
-has no light and no wave, because it does not need the user. A member that
-reported done rests as idle while others still work. Once every member is done
-or retired and none is working, they all count as done and cheer together.
+On the composer a swarm's buddies carry their member names, and the main agent
+is named as the lead (`BuddyName.tsx`). Other agents have only long titles, so
+they show none there.
+
+A member that posted `blocked` waves a stop sign until the lead answers. It has
+no light, because it does not need the user. A member that reported done rests
+as idle while others still work. Once every member is done or retired and none
+is working, they all count as done. The row then waits until every prop is put
+away (`PROPS_AWAY_MS`), so they cheer and leave together, and the lead raises
+its hand with them.
 Both flags come from the swarm plugin's file; an older plugin sends neither,
 so its members rest as idle until they are retired.
 

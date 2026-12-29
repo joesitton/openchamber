@@ -9,9 +9,9 @@ import { joinLoopClock } from './loopClock';
 import { createHoverSpring, prefersStillness, type Carried, type HoverSpring } from './motion';
 import { buildWorkStyles, drawWork, putWorkAway, type WorkActivity } from './workPose';
 
-export type StagedState = BuddyState | Gesture['act'] | 'leave' | 'rest';
+export type StagedState = BuddyState | Gesture['act'] | 'leave' | 'rest' | 'ready';
 
-type FrontState = Exclude<StagedState, WorkActivity | 'failed'>;
+type FrontState = Exclude<StagedState, WorkActivity | 'failed' | 'ready'>;
 
 type Pose =
   | { type: 'front'; element: HTMLElement; state: FrontState; spring: HoverSpring }
@@ -176,6 +176,9 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
     host.toggleAttribute('data-fading', state === 'leave' && pose?.type === 'failed');
     if (state === 'failed') showFailed(first);
     else if (isWork(state)) showWork(state);
+    else if (state === 'ready') {
+      if (pose?.type !== 'front' || (pose.state !== 'idle' && pose.state !== 'done')) showFront('rest');
+    }
     else if (state !== 'leave' || pose?.type !== 'failed') showFront(state);
     applyPointer();
     if (before && pose?.type !== 'failed') blendParts(root, before, pose?.element === drawn);

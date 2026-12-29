@@ -30,10 +30,10 @@ const Probe: React.FC<{ rootId: string; arrived: readonly Mail[]; shown: readonl
 
 const render = (arrived: readonly Mail[], shown: readonly Shown[], rootId = 'lead') => act(async () => root.render(<Probe rootId={rootId} arrived={arrived} shown={shown} />));
 const pass = (milliseconds: number) => act(async () => { jest.advanceTimersByTime(milliseconds); });
-const inTheAir = () => [...document.querySelectorAll<HTMLElement>('[data-swarm-mail]')].map(({ dataset }) => dataset.swarmMail);
+const planes = () => document.querySelectorAll('[data-swarm-plane]').length;
 
 const team = (api: BuddyState, ui: BuddyState): Shown[] => [{ id: 'api', state: api }, { id: 'ui', state: ui }];
-const toUi: Mail = { from: 'api', to: ['ui'], toLead: false };
+const toUi: Mail = { from: 'api', to: ['ui'] };
 
 beforeEach(async () => {
   const dom = new Window({ url: 'http://localhost' });
@@ -62,11 +62,11 @@ afterEach(async () => {
 test('mail flies, lands and is cleared away', async () => {
   await render([toUi], team('think', 'think'));
   await pass(400);
-  expect(inTheAir()).toEqual(['plane']);
+  expect(planes()).toBe(1);
   await pass(400);
   expect(result.phase).toBe('fly');
   await pass(ONE_MAIL_MS);
-  expect([result.mail, inTheAir()]).toEqual([null, []]);
+  expect([result.mail, planes()]).toEqual([null, 0]);
 });
 
 test('no plane takes off to a buddy that asked for the user after the post arrived', async () => {
@@ -75,16 +75,17 @@ test('no plane takes off to a buddy that asked for the user after the post arriv
   await pass(BEFORE_TAKE_OFF_MS);
   await render(mail, team('think', 'needs'));
   await pass(100);
-  expect([result.mail, inTheAir()]).toEqual([null, []]);
+  expect([result.mail, planes()]).toEqual([null, 0]);
 });
 
-test('a letter still goes to the lead when the other receiver now needs the user', async () => {
-  const mail = [{ ...toUi, toLead: true }];
-  await render(mail, team('think', 'think'));
+test('a plane still goes to the lead when the other receiver now needs the user', async () => {
+  const mail = [{ ...toUi, to: ['ui', 'lead'] }];
+  const withLead = (ui: BuddyState): Shown[] => [{ id: 'lead', state: 'idle' }, ...team('think', ui)];
+  await render(mail, withLead('think'));
   await pass(BEFORE_TAKE_OFF_MS);
-  await render(mail, team('think', 'needs'));
+  await render(mail, withLead('needs'));
   await pass(100);
-  expect(inTheAir()).toEqual(['letter']);
+  expect(planes()).toBe(1);
 });
 
 test('nobody mimes a catch when the sender has left', async () => {
@@ -100,9 +101,9 @@ test('switching sessions mid-flight removes the plane and the mail behind it', a
   const mail = [toUi, toUi];
   await render(mail, team('think', 'think'));
   await pass(400);
-  expect(inTheAir()).toEqual(['plane']);
+  expect(planes()).toBe(1);
   await render(mail, team('think', 'think'), 'other');
-  expect([result.mail, result.phase, inTheAir()]).toEqual([null, 'aim', []]);
+  expect([result.mail, result.phase, planes()]).toEqual([null, 'aim', 0]);
   await pass(ONE_MAIL_MS);
-  expect(inTheAir()).toEqual([]);
+  expect(planes()).toBe(0);
 });

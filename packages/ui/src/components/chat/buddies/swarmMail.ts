@@ -1,24 +1,24 @@
 import type { BuddyState } from './buddyState';
 
 type SwarmPost = { n: number; from: string; to: readonly string[] };
-export type Mail = { from: string; to: readonly string[]; toLead: boolean };
+export type Mail = { from: string; to: readonly string[] };
 export type MailPhase = 'aim' | 'fly' | 'land';
 export type Toward = 'before' | 'after';
 export type Gesture = { act: 'look' | 'aim' | 'throw' | 'catch'; toward: Toward | null };
 
-type Addressee = { id: string; state: BuddyState | null };
+type ShownState = BuddyState | 'rest' | null;
+export type Addressee = { id: string; state: ShownState };
 
-const LEAD = 'coordinator';
+export const LEAD_NAME = 'coordinator';
 const WAITING_AFTER_CURRENT = 2;
 
 export const addressMail = (posts: readonly SwarmPost[], idsByName: ReadonlyMap<string, string>): Mail[] => posts.flatMap((post) => {
   const from = idsByName.get(post.from);
-  if (!from) return [];
   const to = post.to.flatMap((name) => idsByName.get(name) ?? []);
-  return [{ from, to, toLead: post.to.includes(LEAD) }];
+  return from && to.length > 0 ? [{ from, to }] : [];
 });
 
-export const canGesture = (state: BuddyState | null): boolean => (
+export const canGesture = (state: ShownState): boolean => (
   state !== null && state !== 'needs' && state !== 'failed' && state !== 'done' && state !== 'queued'
 );
 
@@ -29,7 +29,7 @@ export const deliverable = (mail: Mail, shown: readonly Addressee[]): Mail | nul
     const state = stateOf.get(id) ?? null;
     return canGesture(state) || state === 'queued';
   });
-  return to.length > 0 || mail.toLead ? { ...mail, to } : null;
+  return to.length > 0 ? { ...mail, to } : null;
 };
 
 export const enqueueMail = (queue: readonly Mail[], arrived: readonly Mail[]): readonly Mail[] => {

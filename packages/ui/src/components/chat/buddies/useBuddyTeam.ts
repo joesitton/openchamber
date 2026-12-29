@@ -26,6 +26,8 @@ export type TeamBuddy = {
   running: boolean;
   waitsFor: readonly string[];
   waitsForIds: readonly string[];
+  memberName: string | null;
+  cheersWithSwarm: boolean;
 };
 
 export type BuddyStages = ReadonlyMap<string, Presence>;
@@ -137,6 +139,7 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
       return [{
         id, created: row.child.time.created, row, look: { ...look, hasHat: member?.agent === VERIFIER }, state: isMembershipOpen ? null : state, running,
         waitsFor, waitsForIds: waitsFor.flatMap((name) => idsByName.get(name) ?? []),
+        memberName: member?.name ?? null, cheersWithSwarm: member !== undefined && isSwarmOver && state === 'done',
       }];
     });
   }, [asking, mainKind, rows, swarm.answered, swarm.members, withHelpers, withShell]);

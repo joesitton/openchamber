@@ -1,7 +1,7 @@
 import React from 'react';
 import { z } from 'zod';
 
-import { addressMail, type Mail } from '@/components/chat/buddies/swarmMail';
+import { addressMail, LEAD_NAME, type Mail } from '@/components/chat/buddies/swarmMail';
 import { captureRuntimeInstance } from '@/lib/runtime-switch';
 import { runtimeFetch } from '@/lib/runtime-fetch';
 import { everyDelay } from '@/lib/timing/everyDelay';
@@ -37,7 +37,7 @@ const NO_RUNS: ReadonlyMap<string, SwarmTeam> = new Map();
 const NO_MAIL: readonly Mail[] = [];
 
 const mailSince = (team: Team, lastPost: number): readonly Mail[] => (
-  team ? addressMail(team.posts.filter(({ n }) => n > lastPost), new Map(team.members.map(({ name, session }) => [name, session]))) : []
+  team ? addressMail(team.posts.filter(({ n }) => n > lastPost), new Map([[LEAD_NAME, team.run], ...team.members.map(({ name, session }) => [name, session] as const)])) : []
 );
 
 const isJson = (response: Response): boolean => /^application\/json\b/i.test(response.headers.get('content-type') ?? '');

@@ -1,9 +1,8 @@
 import React from 'react';
 
-import { holdItem, type Flight, type Spot } from '@/components/chat/buddies/drawing/flight';
+import { holdPlane, type Flight, type Spot } from '@/components/chat/buddies/drawing/flight';
 import { prefersStillness } from '@/components/chat/buddies/drawing/motion';
-import { deliverable, enqueueMail, type Mail, type MailPhase } from '@/components/chat/buddies/swarmMail';
-import type { StagedBuddy } from '@/components/chat/buddies/useBuddyTeam';
+import { deliverable, enqueueMail, type Addressee, type Mail, type MailPhase } from '@/components/chat/buddies/swarmMail';
 import { afterDelay } from '@/lib/timing/afterDelay';
 import { useLatestRef } from './useLatestRef';
 
@@ -12,7 +11,7 @@ const PUT_AWAY_MS = 1_150;
 const HOLD_MS = 350;
 const FLIGHT_MS = 1_150;
 const LAND_MS = 900;
-const EMPTY_HANDED = ['think', 'idle', 'blocked'];
+const EMPTY_HANDED = ['think', 'idle', 'blocked', 'rest'];
 const NO_MAIL: readonly Mail[] = [];
 
 const findBuddy = (layer: HTMLElement, id: string): HTMLElement | null => (
@@ -25,27 +24,22 @@ const raisedHand = (buddy: HTMLElement, layer: HTMLElement): Spot & { size: numb
   return { x: left - origin.left + width * 0.95, y: top - origin.top + height * 0.33, size: width };
 };
 
-const composerSpot = (layer: HTMLElement, hand: Spot, size: number): Spot => {
-  const origin = layer.getBoundingClientRect();
-  const column = (layer.firstElementChild ?? layer).getBoundingClientRect();
-  const left = column.left - origin.left;
-  const right = left + column.width;
-  const inward = hand.x < (left + right) / 2 ? size : -size;
-  return { x: Math.max(left + size, Math.min(right - size, hand.x + inward)), y: size / 2 };
+const isEmptyHanded = (buddy: HTMLElement | null): boolean => {
+  const { buddyState, ownBuddyState } = buddy?.closest<HTMLElement>('[data-buddy-state],[data-own-buddy-state]')?.dataset ?? {};
+  return EMPTY_HANDED.includes(buddyState ?? ownBuddyState ?? '');
 };
 
-const takeOut = (layer: HTMLElement, { from, to, toLead }: Mail): Flight[] => {
+const takeOut = (layer: HTMLElement, { from, to }: Mail): Flight[] => {
   const sender = findBuddy(layer, from);
   if (!sender) return [];
   const hand = raisedHand(sender, layer);
-  const planes = to.flatMap((id) => {
+  return to.flatMap((id) => {
     const receiver = findBuddy(layer, id);
-    return receiver ? [holdItem(layer, 'plane', hand, raisedHand(receiver, layer), hand.size * 1.4)] : [];
+    return receiver ? [holdPlane(layer, hand, raisedHand(receiver, layer), hand.size * 1.4)] : [];
   });
-  return toLead ? [...planes, holdItem(layer, 'letter', hand, composerSpot(layer, hand, hand.size), hand.size * 1.1)] : planes;
 };
 
-export const useBuddyMail = (rootId: string | null, arrived: readonly Mail[], shown: readonly Pick<StagedBuddy, 'id' | 'state'>[]) => {
+export const useBuddyMail = (rootId: string | null, arrived: readonly Mail[], shown: readonly Addressee[]) => {
   const layerRef = React.useRef<HTMLDivElement>(null);
   const latestShown = useLatestRef(shown);
   const [queue, setQueue] = React.useState(NO_MAIL);
@@ -68,8 +62,7 @@ export const useBuddyMail = (rootId: string | null, arrived: readonly Mail[], sh
   React.useEffect(() => {
     const layer = layerRef.current;
     if (!current || !layer) return;
-    const sender = findBuddy(layer, current.from)?.closest<HTMLElement>('[data-buddy-state]');
-    const isEmptyHanded = EMPTY_HANDED.includes(sender?.dataset.buddyState ?? '');
+    const putAwayMs = isEmptyHanded(findBuddy(layer, current.from)) ? 0 : PUT_AWAY_MS;
     let flights: Flight[] = [];
     let cancel = () => {};
     const finish = () => {
@@ -85,7 +78,7 @@ export const useBuddyMail = (rootId: string | null, arrived: readonly Mail[], sh
       for (const flight of flights) flight.fly(FLIGHT_MS);
       cancel = afterDelay(FLIGHT_MS, land);
     };
-    cancel = afterDelay(RAISE_ARM_MS + (isEmptyHanded ? 0 : PUT_AWAY_MS), () => {
+    cancel = afterDelay(RAISE_ARM_MS + putAwayMs, () => {
       const allowed = deliverable(current, latestShown.current);
       flights = allowed ? takeOut(layer, allowed) : [];
       if (flights.length === 0) finish();

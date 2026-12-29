@@ -7,19 +7,24 @@ import { ClockPausedContext } from '@/hooks/clockPausedContext';
 import { useBuddyStage } from '@/hooks/useBuddyStage';
 import { useOwnBuddyState } from '@/hooks/useOwnBuddyState';
 import { useI18n } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
 import { useSession } from '@/sync/sync-context';
 import { BUDDY_COATS, type BuddyState, type DressedLook } from './buddyState';
+import { BuddyName } from './BuddyName';
 import { BuddyPicker } from './BuddyPicker';
 import { BuddyPopup } from './BuddyPopup';
+import { canGesture, type Gesture } from './swarmMail';
 
 type Styles = React.CSSProperties & Record<`--${string}`, string>;
 type SessionRef = { id: string; directory: string | null };
+type OwnState = BuddyState | 'rest';
+type MainAgent = SessionRef & { state: OwnState };
 
 const BEHIND_STYLE: Styles = { '--size': 'calc(var(--oc-own-size) * 0.72)' };
 const BUTTON_CLASS = 'pointer-events-auto rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--interactive-focus-ring)]';
 
-const labelKeyOf = (state: BuddyState | 'rest') => {
+const labelKeyOf = (state: OwnState) => {
   if (state === 'needs') return 'chat.buddies.state.needsYou';
   if (state === 'failed') return 'chat.workStatus.subagent.failed';
   if (state === 'idle') return 'chat.agentStatus.retry';
@@ -32,16 +37,18 @@ const useMainLook = (): DressedLook => {
   return { kind, coat: BUDDY_COATS.indexOf(coat), hasHat: false };
 };
 
-const useStanding = ({ id, directory }: SessionRef, look: DressedLook, { watching = false, answersForHelpers = false } = {}) => {
+type Standing = { id: string; state: OwnState; look: DressedLook; watching?: boolean; gesture?: Gesture | null };
+
+const useStanding = ({ id, state, look, watching = false, gesture = null }: Standing) => {
   const { t } = useI18n();
   const paused = React.useContext(ClockPausedContext);
-  const state = useOwnBuddyState(id, directory, answersForHelpers);
   const [hovered, setHovered] = React.useState(false);
-  const isMotionless = state === 'rest' || state === 'failed';
-  const { hostRef, push } = useBuddyStage({ look, state, hovered, watching, still: isMotionless && !hovered && !watching });
+  const acted = canGesture(state) ? gesture : null;
+  const isMotionless = (state === 'rest' || state === 'failed') && !acted;
+  const { hostRef, push } = useBuddyStage({ look, state: acted?.act ?? state, hovered, watching, still: isMotionless && !hovered && !watching });
   return {
     stateLabel: t(labelKeyOf(state)),
-    drawing: <span ref={hostRef} aria-hidden data-paused={paused ? '' : undefined} />,
+    drawing: <span ref={hostRef} aria-hidden data-buddy-id={id} data-toward={acted?.toward ?? undefined} data-paused={paused ? '' : undefined} />,
     pointer: {
       'data-own-buddy-state': state,
       onPointerEnter: (event: React.PointerEvent) => event.pointerType === 'mouse' && setHovered(true),
@@ -53,13 +60,18 @@ const useStanding = ({ id, directory }: SessionRef, look: DressedLook, { watchin
   };
 };
 
-const PickableBuddy: React.FC<{ session: SessionRef; chat: HTMLElement | null }> = ({ session, chat }) => {
+type MainProps = { main: MainAgent; gesture: Gesture | null };
+
+const PickableBuddy: React.FC<MainProps & { chat: HTMLElement | null; isNamed: boolean }> = ({ main, gesture, chat, isNamed }) => {
   const { t } = useI18n();
   const [open, setOpen] = React.useState(false);
-  const { drawing, pointer, stateLabel } = useStanding(session, useMainLook(), { watching: open });
+  const { drawing, pointer, stateLabel } = useStanding({ id: main.id, state: main.state, look: useMainLook(), watching: open, gesture });
   return (
     <Popover.Root open={open} modal={false} onOpenChange={setOpen}>
-      <Popover.Trigger aria-label={`${t('chat.buddies.change')}, ${stateLabel}`} className={BUTTON_CLASS} {...pointer}>{drawing}</Popover.Trigger>
+      <Popover.Trigger aria-label={`${t('chat.buddies.change')}, ${stateLabel}`} className={cn('relative', BUTTON_CLASS)} {...pointer}>
+        {drawing}
+        {isNamed && !open ? <BuddyName name={t('sessions.sidebar.session.leadMark')} /> : null}
+      </Popover.Trigger>
       <BuddyPopup label={t('chat.buddies.pick')} chat={chat} sideOffset={18}><BuddyPicker /></BuddyPopup>
     </Popover.Root>
   );
@@ -68,15 +80,15 @@ const PickableBuddy: React.FC<{ session: SessionRef; chat: HTMLElement | null }>
 const SubagentBuddy: React.FC<{ session: SessionRef; look: DressedLook }> = ({ session, look }) => {
   const { t } = useI18n();
   const title = useSession(session.id, session.directory ?? undefined)?.title?.trim() || t('chat.workStatus.subagent.untitled');
-  const { drawing, pointer, stateLabel } = useStanding(session, look, { answersForHelpers: true });
+  const { drawing, pointer, stateLabel } = useStanding({ id: session.id, state: useOwnBuddyState(session.id, session.directory, true), look });
   return <span role="img" aria-label={`${title}, ${stateLabel}`} className="pointer-events-auto" {...pointer}>{drawing}</span>;
 };
 
-const MainBuddyBehind: React.FC<{ main: SessionRef }> = ({ main }) => {
+const MainBuddyBehind: React.FC<MainProps> = ({ main, gesture }) => {
   const { t } = useI18n();
   const { openSession } = useChatColumnActions();
   const title = useSession(main.id, main.directory ?? undefined)?.title?.trim();
-  const { drawing, pointer, stateLabel } = useStanding(main, useMainLook());
+  const { drawing, pointer, stateLabel } = useStanding({ id: main.id, state: main.state, look: useMainLook(), gesture });
   const label = title ? t('chat.container.returnToParent.titleNamed', { title }) : t('chat.container.returnToParent.title');
   return (
     <Tooltip>
@@ -92,14 +104,16 @@ const MainBuddyBehind: React.FC<{ main: SessionRef }> = ({ main }) => {
 
 type Props = {
   session: SessionRef;
-  main: SessionRef;
+  main: MainAgent;
+  gesture: Gesture | null;
+  isNamed: boolean;
   look: DressedLook | null;
   chat: HTMLElement | null;
   size: string;
   tight: string | undefined;
 };
 
-export const OwnBuddies: React.FC<Props> = ({ session, main, look, chat, size, tight }) => {
+export const OwnBuddies: React.FC<Props> = ({ session, main, gesture, isNamed, look, chat, size, tight }) => {
   const inSubagent = session.id !== main.id;
   return (
     <div
@@ -108,7 +122,7 @@ export const OwnBuddies: React.FC<Props> = ({ session, main, look, chat, size, t
       data-buddies-tight={tight}
       className="flex items-end gap-[calc(var(--size)/5)] ps-3"
     >
-      {inSubagent ? <MainBuddyBehind key={main.id} main={main} /> : <PickableBuddy key={session.id} session={session} chat={chat} />}
+      {inSubagent ? <MainBuddyBehind key={main.id} main={main} gesture={gesture} /> : <PickableBuddy key={main.id} main={main} gesture={gesture} chat={chat} isNamed={isNamed} />}
       {inSubagent && look ? <SubagentBuddy key={session.id} session={session} look={look} /> : null}
     </div>
   );

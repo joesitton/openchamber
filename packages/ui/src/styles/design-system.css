@@ -935,6 +935,19 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   --oc-buddy-row-height: 58px;
 }
 
+/* A swarm's names stand above the row (chat/buddies/BuddyName.tsx). */
+.oc-composer-riders:has([data-buddies-tight='small']):has([data-buddies-named]) {
+  --oc-buddy-row-height: 58px;
+}
+
+.oc-composer-riders:has([data-buddies-tight='medium']):has([data-buddies-named]) {
+  --oc-buddy-row-height: 70px;
+}
+
+.oc-composer-riders:has([data-buddies-tight='large']):has([data-buddies-named]) {
+  --oc-buddy-row-height: 88px;
+}
+
 /* The chat's own agent stands at the composer's start
    (chat/buddies/OwnBuddies.tsx). The pills start after it, and the status loses
    its chip so it reads as that buddy's words. Lifted pills start at the edge
@@ -1001,12 +1014,6 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
     animation: none;
     transition: none;
   }
-}
-
-/* Planes and letters between swarm buddies (chat/buddies/drawing/flight.ts).
-   The clip lets a letter drop behind the composer's top edge. */
-.oc-buddy-mail {
-  clip-path: inset(-100vh 0 0);
 }
 
 /* An agent buddy's bubble (chat/buddies/BuddyPopup.tsx). Opaque, because glass
