@@ -64,7 +64,7 @@ export function SelectionCommentPopup({ anchor, commentMode, commentInput, highl
                   'flex min-w-0 items-center gap-2 rounded-full px-4 py-2',
                   'text-sm font-medium leading-tight text-muted-foreground',
                   'hover:text-foreground active:text-foreground focus-visible:text-foreground',
-                  'transition-colors duration-150',
+                  'oc-control-press oc-press-fade',
                 )}
                 title={t('chat.textSelection.title.commentOnSelection')}
               >
@@ -101,7 +101,7 @@ export function SelectionCommentPopup({ anchor, commentMode, commentInput, highl
               'text-sm font-medium',
               'text-muted-foreground',
               'hover:text-foreground focus-visible:text-foreground',
-              'transition-colors duration-150',
+              'oc-control-press oc-press-fade',
             )}
             title={t('chat.textSelection.title.commentOnSelection')}
           >

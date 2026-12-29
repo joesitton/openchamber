@@ -378,7 +378,7 @@ export function DatePicker({ value, onChange, placeholder, disablePast = false, 
             <div className="mb-2 flex items-center justify-between">
               <button
                 type="button"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground oc-control-press oc-press-fade hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                 onClick={() => setMonth((previous) => shiftMonth(previous, -1))}
                 aria-label={t('sessions.scheduledTasks.editor.date.previousMonth')}
                 disabled={atFirstMonth}
@@ -390,7 +390,7 @@ export function DatePicker({ value, onChange, placeholder, disablePast = false, 
               </div>
               <button
                 type="button"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground oc-control-press oc-press-fade hover:text-foreground"
                 onClick={() => setMonth((previous) => shiftMonth(previous, 1))}
                 aria-label={t('sessions.scheduledTasks.editor.date.nextMonth')}
               >

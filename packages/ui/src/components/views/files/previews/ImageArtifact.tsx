@@ -40,7 +40,7 @@ const FULLSCREEN_SCOPE = '[data-image-fullscreen]';
 
 const ARROW_KEY_SCOPE = `[data-context-panel], ${FULLSCREEN_SCOPE}`;
 
-const NEIGHBOR_BUTTON_CLASS = 'absolute top-1/2 -translate-y-1/2 z-10 h-10 w-10 flex items-center justify-center rounded-full bg-surface-elevated/90 text-surface-elevated-foreground hover:bg-surface-elevated oc-control-focus outline-none';
+const NEIGHBOR_BUTTON_CLASS = 'oc-control-press oc-press-ease absolute top-1/2 -translate-y-1/2 z-10 h-10 w-10 flex items-center justify-center rounded-full bg-surface-elevated/90 text-surface-elevated-foreground hover:bg-surface-elevated oc-control-focus outline-none';
 
 export type ImageFullscreenToggle = { active: boolean; toggle: () => void };
 

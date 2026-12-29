@@ -958,6 +958,23 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   transition: rotate 150ms var(--oc-ease-out);
 }
 
+/* For oc-control-press on a plain <button>: eases the press, which is timed
+   with the hit area in control-states.css. oc-press-fade also fades colour and
+   opacity. A transition-* utility beside either one makes the press jump. */
+.oc-press-ease,
+.oc-press-fade {
+  position: relative;
+  transition: scale 160ms var(--oc-ease-out);
+}
+
+.oc-press-fade {
+  transition:
+    scale 160ms var(--oc-ease-out),
+    color 150ms var(--default-transition-timing-function),
+    background-color 150ms var(--default-transition-timing-function),
+    opacity 150ms var(--default-transition-timing-function);
+}
+
 /* The fill of a usage or progress bar, inside a track that clips it. It is as
    wide as the track and slides, which costs no layout. The caller sets
    --oc-bar-share, from 0 to 1, on the fill itself. */

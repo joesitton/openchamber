@@ -59,7 +59,7 @@ export const SelectionCommentInput = ({ value, onChange, fieldKey, onSubmit, onC
                     tabIndex={hasText ? 0 : -1}
                     aria-hidden={!hasText}
                     className={cn(
-                        'oc-glass-popover oc-glass-floating absolute -start-1 -top-1 z-10 flex size-5 items-center justify-center rounded-full text-muted-foreground transition-[opacity,scale,color] duration-150 ease-[var(--oc-ease-out)] hover:text-foreground',
+                        'oc-glass-popover oc-glass-floating absolute -start-1 -top-1 z-10 flex size-5 items-center justify-center rounded-full text-muted-foreground oc-control-press oc-press-fade hover:text-foreground',
                         hasText ? 'scale-100 opacity-100' : 'pointer-events-none motion-safe:scale-75 opacity-0',
                     )}
                     aria-label={t('inlineComment.actions.cancel')}
@@ -108,7 +108,7 @@ export const SelectionCommentInput = ({ value, onChange, fieldKey, onSubmit, onC
                         onClick={attach}
                         disabled={dictating}
                         className={cn(
-                            'mb-0.5 flex shrink-0 items-center justify-center rounded-full bg-[var(--primary-base)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-50 transition-opacity duration-150',
+                            'mb-0.5 flex shrink-0 items-center justify-center rounded-full bg-[var(--primary-base)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-50 oc-control-press oc-press-fade',
                             'col-start-3 h-8 w-8',
                             commentSendRow(dictating, stacked),
                         )}

@@ -6,7 +6,7 @@ Rows the pointer sweeps across (lists, trees, menus, tabs, group headers inside 
 
 Windows and lists opened from the keyboard many times a day appear at once: pass `instant` to `DialogContent`, as the command palette does. The composer's autocomplete lists have no motion either.
 
-`Button` shrinks to 0.97 while pressed and keeps its resting box clickable (`oc-control-press` in `control-states.css`). The `link` variant does not. Add `oc-control-still` to a `Button` drawn as a full-width row or a picture. `Button` already fades its colours and opacity, so leave out a `transition-*` class of your own: it replaces the list and the press jumps. Close with `--oc-ease-out`, never `ease-in`, which holds the popup on screen for a moment after it is dismissed.
+`Button` shrinks to 0.97 while pressed and keeps its resting box clickable (`oc-control-press` in `control-states.css`). The `link` variant does not. Add `oc-control-still` to a `Button` drawn as a full-width row or a picture. `Button` already fades its colours and opacity, so leave out a `transition-*` class of your own: it replaces the list and the press jumps. A plain `<button>` drawn as an icon or pill takes `oc-control-press` with `oc-press-ease`, or with `oc-press-fade` where its colour or opacity fades too, and no `transition-*` class. Close with `--oc-ease-out`, never `ease-in`, which holds the popup on screen for a moment after it is dismissed.
 
 Tailwind's `translate-*`, `scale-*` and `rotate-*` write the properties of those names. Name them in the transition: `transition-[opacity,translate]` moves, `transition-[opacity,transform]` only fades. `transition-transform` covers all of them.
 

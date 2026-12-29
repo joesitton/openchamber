@@ -47,7 +47,7 @@ import { DatePicker, TimePill } from '@/components/ui/date-time';
 import { useCalendarPreferences } from '@/components/ui/useCalendarPreferences';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 
-const EDITOR_TOGGLE_BUTTON_CLASS = 'flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:text-foreground flex-shrink-0';
+const EDITOR_TOGGLE_BUTTON_CLASS = 'oc-control-press oc-press-ease flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:text-foreground flex-shrink-0';
 
 const PROMPT_AUTOCOMPLETE_STYLE: React.CSSProperties = {
   left: 0,

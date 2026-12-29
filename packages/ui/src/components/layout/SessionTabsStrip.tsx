@@ -492,7 +492,7 @@ export const SessionTabsStrip: React.FC<{
             type="button"
             onClick={openNewSessionHere}
             aria-label={t('sessions.sidebar.header.actions.newSession')}
-            className="app-region-no-drag oc-control-focus ms-1 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
+            className="app-region-no-drag oc-control-focus ms-1 inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground oc-control-press oc-press-fade hover:text-foreground"
           >
             <Icon name="add" className="size-4" />
           </button>

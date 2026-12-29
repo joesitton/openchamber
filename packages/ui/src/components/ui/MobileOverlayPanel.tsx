@@ -210,7 +210,7 @@ export const MobileOverlayPanel: React.FC<MobileOverlayPanelProps> = ({
               type="button"
               aria-label={t('dialog.common.actions.close')}
               onClick={onClose}
-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground touch-manipulation transition-colors hover:text-foreground active:text-foreground pointer-coarse:size-9"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground touch-manipulation oc-control-press oc-press-fade hover:text-foreground active:text-foreground pointer-coarse:size-9"
             >
               <Icon name="close" className="h-4 w-4" />
             </button>

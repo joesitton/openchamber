@@ -1002,7 +1002,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
                 type="button"
                 onClick={handleBack}
                 aria-label={t('settings.view.actions.back')}
-                className="oc-control-focus inline-flex h-9 w-9 items-center justify-center rounded-md p-2 text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground"
+                className="oc-control-focus oc-control-press oc-press-ease inline-flex h-9 w-9 items-center justify-center rounded-md p-2 text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground"
               >
                 <Icon name="arrow-left-s" className="h-5 w-5" />
               </button>
@@ -1016,7 +1016,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
             onClick={onClose}
             aria-label={t('settings.view.actions.closeSettings')}
             title={closeSettingsTitle}
-            className="oc-control-focus inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground"
+            className="oc-control-focus oc-control-press oc-press-ease inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground"
           >
             <Icon name="close" className="size-4" />
           </button>
