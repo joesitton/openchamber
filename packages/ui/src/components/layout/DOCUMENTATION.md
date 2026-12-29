@@ -110,6 +110,8 @@ new-session draft decline it.
   rather than ending in an ellipsis, which read as clutter next to the state
   mark. Only the wrapper clips the title. Its mask has vertical room for the
   letter tails, offset by a negative margin so the title stays centered.
+  The tab's tooltip wraps the title to at most four lines beside the shortcut,
+  because a title can be a whole first message.
 - The tabs sit in one content element inside the scroller that clips to their
   width. A dragged tab's translate would otherwise widen the scroll range, and
   the strip's edge auto-scroll would keep moving the bar into empty space.
