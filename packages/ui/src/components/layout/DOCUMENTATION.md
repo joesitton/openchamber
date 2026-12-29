@@ -158,10 +158,11 @@ new-session draft decline it.
   titlebar's New session button is hidden (`TitlebarLeftControls.tsx`), since
   it would be a second button starting the session in the project root; a
   full-page surface hides the tabs and brings it back.
-- Before the first tab, the number of tabs opens the tab list (`SessionTabList.tsx`),
+- Before the first tab, a tabs icon with their number opens the tab list (`SessionTabList.tsx`),
   with room for two digits so the tabs do not shift as the count grows:
   the shown tabs grouped by state, those that need the user first, then the
-  recently closed ones. The search field matches titles and project names, and
+  recently closed ones. The open session's row is filled, and each row ends with
+  how long ago the session last worked. The search field matches titles and project names, and
   Enter opens the first match. A closed tab reopens kept, at its old place. The
   command palette and the `reopen_session_tab` shortcut, which has no key by
   default, reopen the last one.

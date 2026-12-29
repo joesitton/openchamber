@@ -11,10 +11,9 @@ import { useElementSize } from '@/hooks/useElementSize';
 import type { ProjectEntry } from '@/lib/api/types';
 import { useI18n } from '@/lib/i18n';
 import { PROJECT_ICON_MAP, ProjectIconImage, resolveProjectColor } from '@/lib/projectMeta';
-import { formatShortcutForDisplay, getEffectiveShortcutCombo } from '@/lib/shortcuts';
 import { CHATS_PLACE, type SwitcherFilter } from '@/lib/sidebarSections';
 import { cn, formatDirectoryName } from '@/lib/utils';
-import { isSidebarOnFiles, isTreeInSidebar } from '@/lib/workspace/fileTreePlace';
+import { isSidebarOnFiles } from '@/lib/workspace/fileTreePlace';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
@@ -24,7 +23,7 @@ import { keepRowInList, ROW_SORT_TRANSITION, useRowDragSensors } from '../rowDra
 import { clearSidebarFocus, useSwitcherFilter } from '../sections/sectionActions';
 import { formatProjectLabel } from '../utils';
 import { EMPTY_PLACE_STATUS, openProjectMenu, projectLetters, projectTileColors, splitSwitcherRow, useProjectSwitcherStore, type ProjectMark } from './projectSwitcherState';
-import { showChats, showProject, showSwitcherFilter } from './showProject';
+import { showChats, showProject, showSwitcherFilter, startNewChat } from './showProject';
 import { MarkDot, MarkName, SwitcherButton, type SwitcherSide } from './SwitcherButton';
 import { MARK_TEXT_CLASS, SWITCHER_BUTTON_CLASS, SWITCHER_CORNER_CLASS } from './switcherButton.styles';
 import { SwitcherStripPages } from './SwitcherPages';
@@ -181,22 +180,11 @@ const PlaceName: React.FC<{ place: string | null; entries: readonly SwitcherProj
   return <span dir="auto" className="min-w-0 flex-1 truncate ps-[5px] text-start typography-ui-label font-medium text-foreground">{name}</span>;
 };
 
-const FilesButton: React.FC<{ side: SwitcherSide }> = ({ side }) => {
+const NewChatButton: React.FC = () => {
   const { t } = useI18n();
-  const available = useUIStore(isTreeInSidebar);
-  const onFiles = useUIStore(isSidebarOnFiles);
-  const setSidebarView = useUIStore((state) => state.setSidebarView);
-  const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
-  if (!available) return null;
   return (
-    <SwitcherButton
-      label={t('sessions.sidebar.view.files')}
-      shortcut={formatShortcutForDisplay(getEffectiveShortcutCombo('toggle_sidebar_files', shortcutOverrides), '')}
-      pressed={onFiles}
-      side={side}
-      onClick={() => setSidebarView(onFiles ? 'sessions' : 'files')}
-    >
-      <Icon name="node-tree" className="size-4" />
+    <SwitcherButton label={t('sessions.sidebar.header.actions.newSession')} side="bottom" onClick={() => startNewChat()}>
+      <Icon name="add" className="size-4" />
     </SwitcherButton>
   );
 };
@@ -246,7 +234,7 @@ const MoreProjects: React.FC<{ entries: readonly SwitcherProject[] }> = ({ entri
   );
 };
 
-export const ProjectSwitcherRow: React.FC = () => {
+export const ProjectSwitcherRow: React.FC<{ filesActionsRef?: React.Ref<HTMLDivElement> }> = ({ filesActionsRef }) => {
   const { t } = useI18n();
   const entries = useSwitcherProjects();
   const quietProjectIds = useProjectSwitcherStore((state) => state.status.quietProjectIds);
@@ -255,7 +243,7 @@ export const ProjectSwitcherRow: React.FC = () => {
   const [rowRef, rowSize] = useElementSize<HTMLDivElement>();
   const { shown, rest } = splitSwitcherRow(entries, quietProjectIds, rowSize, place);
   return (
-    <div className="flex shrink-0 flex-col gap-0.5 px-2.5 pb-1 pt-[3px]">
+    <div className="flex shrink-0 flex-col gap-0.5 px-2.5 pb-3 pt-[3px]">
       <div role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="ms-[3px] flex h-7 gap-0.5">
         <PlaceButtons place={place} side="bottom" />
         <div ref={rowRef} className="flex min-w-0 flex-1 gap-0.5 overflow-hidden">
@@ -269,8 +257,12 @@ export const ProjectSwitcherRow: React.FC = () => {
       </div>
       <div className="ms-[3px] flex h-7 items-center gap-0.5">
         <PlaceName place={place} entries={entries} />
-        <FilterButtons place={place} side="bottom" />
-        <FilesButton side="bottom" />
+        {filesActionsRef ? <div ref={filesActionsRef} className="flex shrink-0" /> : (
+          <>
+            {place === CHATS_PLACE ? <NewChatButton /> : null}
+            <FilterButtons place={place} side="bottom" />
+          </>
+        )}
       </div>
     </div>
   );
@@ -285,7 +277,6 @@ export const ProjectSwitcherStrip: React.FC<{ footer: React.ReactNode }> = ({ fo
     <div className="flex w-11 shrink-0 flex-col items-center gap-3 bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] py-2">
       <div className="flex shrink-0 flex-col gap-0.5">
         <FilterButtons place={place} side="right" />
-        <FilesButton side="right" />
       </div>
       <div role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto py-0.5 [scrollbar-width:none]">
         <PlaceButtons place={place} side="right" />

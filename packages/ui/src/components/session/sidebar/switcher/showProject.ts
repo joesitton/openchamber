@@ -1,7 +1,10 @@
 import { resolveEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
+import { CHAT_DRAFT_PROJECT_ID } from '@/lib/chatDirectories';
+import { guardGuestPageLeave } from '@/lib/guests/page-dirty';
 import { resolveProjectForSessionDirectory } from '@/lib/projectResolution';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { CHATS_PLACE, type SwitcherFilter } from '@/lib/sidebarSections';
 import { showSessionList } from '@/lib/workspace/showSessionList';
@@ -17,6 +20,13 @@ export const showChats = (): void => {
   useSessionDisplayStore.getState().setSwitcherProjectId(CHATS_PLACE);
   showFilesOfProject(null);
   showSessionList();
+};
+
+export const startNewChat = (): void => {
+  guardGuestPageLeave(() => {
+    useUIStore.getState().closeMainSurfaces();
+    useSessionUIStore.getState().openNewSessionDraft({ selectedProjectId: CHAT_DRAFT_PROJECT_ID, directoryOverride: null });
+  });
 };
 
 export const showProject = (projectId: string | null): void => {

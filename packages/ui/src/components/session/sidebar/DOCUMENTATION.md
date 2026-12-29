@@ -1017,12 +1017,12 @@ the same Mark all as read.
   folds the projects one by one. One-line rows (sessions, works, drafts,
   runs) take 5px of vertical padding (a 30px row) and two-line rows 6px, so the one-line
   list reads denser (maintainer, 2026-10-28).
-  A zone's label is a bare muted word at the row's size, with no icon, and
+  A zone's label is a muted word at the row's size after a small muted icon
+  that says what the section holds (`activityIcon`), and
   the widest gap above it (16px: with the user's sections there are more of
   them, and 20px left wide empty bands, maintainer 2026-11-01); its chevron follows the word, always while
   the zone is closed and on hover while it is open. At a project's weight
-  zones made the list read as a document of sections, and a quiet label with
-  an icon in the projects' column read as one more row (maintainer,
+  zones made the list read as a document of sections (maintainer,
   2026-10-28). Projects are set apart by
   space alone (`sectionSpacingAfter`): 12px before a project that has rows
   above it, 2px after a collapsed project, so a run of collapsed projects
@@ -1091,8 +1091,12 @@ With it on:
   `switcherProjectId` (`CHATS_PLACE` for Chats). The filters are Active and
   Pinned (`useSwitcherFilter`). They narrow the place, and picking another
   place keeps them. In the row layout the places have the first strip; the
-  second names the picked place (`PlaceName`), with the filters and Files at its
-  end. The first strip measures its buttons, which grow with the interface size,
+  second names the picked place (`PlaceName`), with the filters at its end. On
+  Chats that name is the heading: the list has none of its own (`unheaded`), and
+  the row carries New session. In the Files view the tree's "+" takes the
+  filters' place, so the search field above keeps its width. Files itself is a
+  button in the title bar beside the sidebar's (`TitlebarLeftControls`), since it
+  swaps the whole sidebar and filters nothing. The first strip measures its buttons, which grow with the interface size,
   and moves what does not fit into a menu whose button counts it ("+9"), in the
   color of the strongest mark in it (`splitSwitcherRow`, `MoreProjects`). The
   picked project always shows there as an icon. Its name was in the strip once,
@@ -1983,9 +1987,10 @@ rest it is as quiet as the button was.
   else on a row (time, branch, counts, icons, a PR's number) is metadata in the
   muted text colour at full strength, never a fraction of it. Only the mark of
   a PR or an issue carries its state's colour; its number stays neutral. Session, run, worktree and space work
-  and draft rows take the same faint hover fill; archive and folder
-  headers take none, so a pointer moving down the
-  sidebar tells sessions from their containers. Show more, empty and
+  and draft rows, archive and folder headers, project titles and section
+  headings all take the same faint hover fill. Titles and headings reach past
+  the rows, so theirs is drawn at the rows' width (`headingHover.styles.ts`).
+  A heading that does not fold (a project's Recent and Folders) takes none. Show more, empty and
   status rows carry the level whose text they line up with. Reveal controls
   and group status rows also carry the group's detailed flag, so both desktop
   and phone align them with two-line titles in a detailed project root.

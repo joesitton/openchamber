@@ -211,6 +211,19 @@ describe('buildSessionSidebarRowModel', () => {
     expect(kinds()).toEqual(['activity-header', 'session']);
   });
 
+  test('a Chats view named by the switcher has no heading, and a saved fold does not empty it', () => {
+    const input = args([project([group([node('a')])])]);
+    input.blocks = [{ kind: 'chats', showsEmpty: true, unheaded: true }];
+    input.collapsedActivities = new Set(['chats']);
+    const rows = () => buildSessionSidebarRowModel(input).rows;
+    input.chatGroup = group([node('chat')], { id: 'chats' });
+    expect(rows().map((row) => row.kind)).toEqual(['session']);
+    input.chatGroup = group([], { id: 'chats' });
+    expect(rows()).toMatchObject([{ kind: 'empty', emptyKind: 'section' }]);
+    input.groupStatusByKey = new Map([['activity:chats', { state: 'loading', directory: null, canGrantAccess: false }]]);
+    expect(rows()).toMatchObject([{ kind: 'empty', emptyKind: 'section-loading' }]);
+  });
+
   test('Sessions keeps space and machine worktree rows grouped, including machine pins', () => {
     const space = group([node('space-root')], {
       id: 'space:one', isMain: false, directory: '/spaces/one',

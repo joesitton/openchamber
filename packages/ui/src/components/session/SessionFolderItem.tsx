@@ -136,7 +136,7 @@ const SessionFolderItemBase = <TSessionNode,>({
         className={cn(
           'group/folder relative flex items-center justify-between gap-1.5 py-1 min-w-0 rounded-md',
           'cursor-pointer',
-          isDropTarget && 'bg-interactive-selection',
+          isDropTarget ? 'bg-interactive-selection' : 'hover:bg-interactive-hover/60',
         )}
         onClick={!toggleable ? undefined : (event) => {
           // SAFETY: this handler is attached to the div rendered directly above.

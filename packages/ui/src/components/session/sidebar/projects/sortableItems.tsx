@@ -3,6 +3,7 @@ import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ROW_SORT_TRANSITION } from '../rowDrag';
+import { HEADING_HOVER_CLASS } from '../headingHover.styles';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -326,7 +327,7 @@ export const SortableProjectItem: React.FC<SortableProjectItemProps> = ({
             >
             <div
               ref={setActivatorNodeRef}
-              className={cn('relative flex items-center gap-1 py-1 ps-4 pe-3.5', !disabled && 'cursor-grab active:cursor-grabbing')}
+              className={cn('relative flex items-center gap-1 py-1 ps-4 pe-3.5', HEADING_HOVER_CLASS, !disabled && 'cursor-grab active:cursor-grabbing')}
               {...attributes}
               aria-disabled={undefined}
               {...listeners}

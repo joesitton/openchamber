@@ -4,7 +4,10 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { HoverTooltip } from '@/components/ui/row-tooltip';
 import { getProjectDisplayLabel } from '@/components/chat/composer/state/useDraftTarget';
+import { formatSessionCompactDateLabel } from '@/components/session/sidebar/utils';
+import { useMinuteTickerNow } from '@/hooks/useDurationTicker';
 import { useI18n, type I18nKey } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import type { Session } from '@/lib/opencode/model';
 import { matchesRankQuery } from '@/lib/search/fuzzySearch';
 import { reopenClosedSessionTab } from '@/lib/sessionTabs';
@@ -43,7 +46,11 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onR
   const runningKey = useGlobalSessionStatusStore((state) => sessionIds.filter((id) => state.activeSessionIds.has(id)).join('\n'));
   const backgroundIds = useBackgroundWorkSessionIds(sessionIds);
 
+  useMinuteTickerNow(true);
   const runningIds = new Set(runningKey.split('\n'));
+  const lastActiveLabel = ({ id, time }: Session): string => (
+    formatSessionCompactDateLabel(runningIds.has(id) ? time.updated : time.idle ?? time.updated)
+  );
   const groupOf = (session: Session): (typeof GROUPS)[number]['id'] => {
     if (waitingIds.includes(session.id)) return 'waiting';
     if (runningIds.has(session.id) || backgroundIds.has(session.id)) return 'working';
@@ -71,12 +78,15 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onR
       value={session.id}
       onSelect={() => onPick(session)}
       aria-current={session.id === currentSessionId || undefined}
-      className="[&_svg:not([class*='text-'])]:text-inherit"
+      className={cn(
+        "[&_svg:not([class*='text-'])]:text-inherit",
+        session.id === currentSessionId && 'bg-interactive-selection/60 text-interactive-selection-foreground hover:bg-interactive-selection data-[selected=true]:bg-interactive-selection',
+      )}
     >
       <span className="inline-flex size-3.5 shrink-0 items-center justify-center">{icon}</span>
       <span dir="auto" className="oc-ui-start-align min-w-0 flex-1 truncate" title={title}>{title}</span>
-      {projectLabel ? <span dir="auto" className="max-w-28 shrink-0 truncate text-muted-foreground">{projectLabel}</span> : null}
-      {session.id === currentSessionId ? <Icon name="check" className="size-3.5 text-muted-foreground" /> : null}
+      {projectLabel ? <span dir="auto" className="max-w-36 shrink-0 truncate text-muted-foreground">{projectLabel}</span> : null}
+      <span className="min-w-8 shrink-0 text-end tabular-nums text-muted-foreground">{lastActiveLabel(session)}</span>
     </CommandItem>
   );
 
@@ -94,7 +104,7 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onR
         placeholder={t('header.sessionTabs.search')}
         aria-label={t('header.sessionTabs.search')}
       />
-      <CommandList className="max-h-[min(26rem,calc(100vh-8rem))]">
+      <CommandList outerClassName="overlay-scrollbar-wrapper--no-gutter" className="max-h-[min(26rem,calc(100vh-8rem))]">
         <CommandEmpty>{t('header.sessionTabs.noMatch')}</CommandEmpty>
         {GROUPS.map((group) => {
           const rows = openRows.filter((row) => groupOf(row.session) === group.id);
@@ -133,14 +143,14 @@ export function SessionTabList({ sessions, currentSessionId, onSelect }: Session
           <button
             type="button"
             aria-label={t('header.sessionTabs.all')}
-            className="app-region-no-drag oc-control-focus me-1 inline-flex h-6 min-w-10 shrink-0 items-center justify-center gap-0.5 rounded-md px-1 typography-meta tabular-nums text-muted-foreground oc-control-press oc-press-fade hover:text-foreground data-[popup-open]:text-foreground"
+            className="app-region-no-drag oc-control-focus me-1 inline-flex h-6 min-w-11 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 typography-meta tabular-nums text-muted-foreground oc-control-press oc-press-fade hover:bg-interactive-hover/60 hover:text-foreground data-[popup-open]:bg-interactive-hover/60 data-[popup-open]:text-foreground"
           >
+            <Icon name="file-copy" className="size-3.5" />
             {sessions.length}
-            <Icon name="arrow-down-s" className="size-3.5" />
           </button>
         </DropdownMenuTrigger>
       </HoverTooltip>
-      <DropdownMenuContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-0">
+      <DropdownMenuContent align="start" className="w-120 max-w-[calc(100vw-2rem)] p-0">
         <SessionTabListPanel
           sessions={sessions}
           closed={closed}
