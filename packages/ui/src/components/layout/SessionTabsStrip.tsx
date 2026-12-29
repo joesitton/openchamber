@@ -38,6 +38,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { sessionTabChatsScope, sessionTabScopeFor, sessionTabSeedFor } from '@/lib/sessionTabScope';
 import { activateSessionTabByIndex, closeSessionTabAndActivateNeighbour } from '@/lib/sessionTabs';
+import { useShownSessionTabIds, useTabsFollowSidebar } from '@/lib/sessionTabView';
 import { registerCloseTabTarget } from '@/lib/closeTabTarget';
 import { isDesktopShell, isVSCodeRuntime } from '@/lib/desktop';
 import { toggleSessionRead } from '@/components/session/sessionReadActions';
@@ -276,7 +277,9 @@ export const SessionTabsStrip: React.FC<{
   const currentSessionId = useSessionUIStore((state) => state.currentSessionId);
   const activeSessions = useWithoutPendingRemovals(useGlobalSessionsStore((state) => state.activeSessions));
 
-  const perWorkspace = useUIStore((state) => state.sessionTabsPerWorkspace);
+  const followsSidebar = useTabsFollowSidebar();
+  const shownTabIds = useShownSessionTabIds(tabIds);
+  const perWorkspace = useUIStore((state) => state.sessionTabsPerWorkspace) && !followsSidebar;
   const enterScope = useSessionTabsStore((state) => state.enterScope);
   const sessionsLoaded = useGlobalSessionsStore((state) => state.hasLoaded);
   const currentSessionDirectory = useSessionUIStore((state) => state.currentSessionDirectory);
@@ -318,12 +321,12 @@ export const SessionTabsStrip: React.FC<{
 
   const tabs = React.useMemo<SessionTab[]>(() => {
     const list: SessionTab[] = [];
-    for (const id of tabIds) {
+    for (const id of shownTabIds) {
       const session = sessionsById.get(id);
       if (session) list.push({ id, session });
     }
     return list;
-  }, [tabIds, sessionsById]);
+  }, [shownTabIds, sessionsById]);
 
   const handleSelect = React.useCallback((tab: SessionTab) => {
     selectSession(tab.id, resolveGlobalSessionDirectory(tab.session));
@@ -358,12 +361,12 @@ export const SessionTabsStrip: React.FC<{
   }, [hasClosableTab]);
 
   const handleCloseOthers = React.useCallback((id: string) => {
-    closeOtherTabs(id);
+    closeOtherTabs(id, followsSidebar ? tabs.map((tab) => tab.id) : undefined);
     if (currentSessionId && currentSessionId !== id) {
       const kept = tabs.find((tab) => tab.id === id);
       if (kept) handleSelect(kept);
     }
-  }, [closeOtherTabs, currentSessionId, handleSelect, tabs]);
+  }, [closeOtherTabs, currentSessionId, followsSidebar, handleSelect, tabs]);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -395,7 +398,7 @@ export const SessionTabsStrip: React.FC<{
     const observer = new ResizeObserver(updateEdges);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [updateEdges, tabIds, tabs.length, showDraftTab, currentSessionId]);
+  }, [updateEdges, shownTabIds, tabs.length, showDraftTab, currentSessionId]);
 
   React.useEffect(() => {
     const node = scrollRef.current;

@@ -43,7 +43,8 @@ import { CollapsedActivityIndicator } from '../sessions/collapsedActivityIndicat
 import { SessionActivityDuration } from '@/components/session/SessionActivityDuration';
 import { SIDEBAR_REF_TOOLTIP_CLOSE_DELAY_MS, SidebarRefLinks } from '../sessions/SidebarRefLinks';
 import { RowMarkTooltip } from '../sessions/RowMarkTooltip';
-import { useLeadingProject } from '../sessions/rowProjectMark';
+import { RowGutter } from '../sessions/RowGutter';
+import { useDetailedRowIndent, useLeadingProject } from '../sessions/rowProjectMark';
 import { SessionTreeChevron, TitleWithToggle } from '../sessions/SessionRowChevrons';
 import { GuestRowMarkLines, GuestRowMarks } from '../sessions/GuestRowMarks';
 import { useWorkRowGuestMarks } from '../sessions/useRowGuestMarks';
@@ -55,7 +56,8 @@ import { pluginModeFromId } from '@/lib/surfaces/modes';
 import { isRowBoxClick } from '../sessions/rowBoxClick';
 import { TimelineProjectIcon, TimelineProjectName } from '../sessions/SessionTimelineRowBody';
 import { useZoneProjectNames } from '../sessions/useZoneProjectNames';
-import { sessionDetailedRowPaddingLeft, sessionTreeRowPaddingLeft } from '../sessions/sessionTreeGeometry';
+import { sessionTreeRowPaddingLeft } from '../sessions/sessionTreeGeometry';
+import type { Session } from '@/lib/opencode/model';
 import type { SessionGroup } from '../types';
 import { normalizePath } from '../utils';
 import { useWorktreeWork } from './useWorktreeWork';
@@ -103,6 +105,7 @@ type Props = {
   inPinnedZone: boolean;
   collapsed: boolean;
   empty: boolean;
+  soleSession?: Session;
   alwaysShowActions: boolean;
   mobileVariant: boolean;
   onToggle: (groupKey: string) => void;
@@ -120,6 +123,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     inPinnedZone,
     collapsed,
     empty,
+    soleSession,
     alwaysShowActions,
     mobileVariant,
     onToggle,
@@ -132,6 +136,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     group,
     projectId,
     collapsed,
+    soleSession,
     onNavigate: () => {
       if (mobileVariant) setSessionSwitcherOpen(false);
     },
@@ -143,6 +148,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
   } = work;
   const projectNamed = useZoneProjectNames();
   const leadingProject = useLeadingProject({ applies: mixed && depth === 0, detailed, projectId: project?.id ?? projectId, label: projectLabel });
+  const detailedIndent = useDetailedRowIndent(depth);
   const linesProject = mixed && !leadingProject;
   const namesProject = linesProject && projectNamed && project !== null && project !== undefined;
   const lineName = namesProject && secondName === title ? null : secondName;
@@ -246,10 +252,12 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     : null;
   const markBox = (key: string, mark: React.ReactNode) => mark ? <span key={key} className="inline-flex size-3.5 flex-shrink-0 items-center justify-center">{mark}</span> : null;
   const [slotMark = null, ...marksAfterSlot] = [markBox('lead', leadFace), markBox('machine', machineMark('size-3')), markBox('work', workMark('size-3'))].filter((mark) => mark !== null);
-  const togglesInFront = expandable && !leadingProject;
-  const titleToggle = expandable && leadingProject
+  const togglesInGutter = detailed && !leadingProject && detailedIndent.togglesInGutter;
+  const togglesInFront = expandable && !leadingProject && !togglesInGutter;
+  const treeChevron = expandable
     ? <SessionTreeChevron expanded={expanded} onToggle={() => onToggle(groupKey)} label={expanded ? t('sessions.sidebar.group.collapseAria', { label }) : t('sessions.sidebar.group.expandAria', { label })} />
     : null;
+  const titleToggle = leadingProject ? treeChevron : null;
   const chevron = togglesInFront ? (
     <span
       role="button"
@@ -489,7 +497,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     <ContextMenu disabled={renaming}>
     <ContextMenuTrigger render={<div className={cn(worktreeRemoving && 'opacity-60')} aria-busy={worktreeRemoving || undefined} />}>
       <div
-        style={{ paddingInlineStart: leadingProject ? leadingProject.paddingInlineStart : detailed ? sessionDetailedRowPaddingLeft(depth) : sessionTreeRowPaddingLeft(depth) }}
+        style={{ paddingInlineStart: leadingProject ? leadingProject.paddingInlineStart : detailed ? detailedIndent.paddingInlineStart : sessionTreeRowPaddingLeft(depth) }}
         onClick={(event) => {
           if (isRowBoxClick(event)) openWork(event);
         }}
@@ -501,6 +509,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
         )}
       >
         {leadingProject?.mark}
+        {togglesInGutter && treeChevron ? <RowGutter depth={depth}>{treeChevron}</RowGutter> : null}
         <div className={cn('flex w-full min-w-0 flex-1 items-center gap-1.5', detailed && 'h-5')}>
         {detailed ? null : <>
           {slot}

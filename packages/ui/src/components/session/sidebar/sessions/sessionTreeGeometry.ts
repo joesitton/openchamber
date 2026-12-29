@@ -1,12 +1,16 @@
-import { fileTreeRowPaddingLeft } from '@/components/views/files/fileTreeRow';
+import { FILE_TREE_INDENT_PX } from '@/components/views/files/fileTreeRow';
 
 export const SESSION_TREE_BASE_PADDING_PX = 6;
 
-export const sessionTreeRowPaddingLeft = (depth: number): string => fileTreeRowPaddingLeft(depth, SESSION_TREE_BASE_PADDING_PX);
+export const FULL_LEVEL_INDENT_CLASS = '[--oc-tree-indent:calc(1.25rem*var(--padding-scale,1))]';
+
+export const sessionTreeRowPaddingLeft = (depth: number): string => (
+  depth === 0 ? `${SESSION_TREE_BASE_PADDING_PX}px` : `calc(${SESSION_TREE_BASE_PADDING_PX}px + ${depth} * var(--oc-tree-indent, ${FILE_TREE_INDENT_PX}px))`
+);
 
 export const sessionDetailedRowPaddingLeft = (depth: number): string => `calc(${sessionTreeRowPaddingLeft(depth)} + 4px)`;
 
-export const sessionTreeTextInset = (depth: number): string => `calc(${sessionTreeRowPaddingLeft(depth)} + 20px)`;
+export const sessionTreeTextInset = (depth: number): string => `calc(${sessionTreeRowPaddingLeft(depth)} + 1.25rem * var(--padding-scale, 1))`;
 
 export type SessionTreeGuide = { level: number; end: boolean };
 

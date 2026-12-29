@@ -288,13 +288,13 @@ export function SidebarHeader(props: Props): React.ReactNode {
                   type="button"
                   onClick={sectionsManagerOpen ? closeSectionsManager : openSectionsManager}
                   className={cn(headerActionButtonClass, IDLE_BUTTON_CLASS, sectionsManagerOpen && 'text-foreground')}
-                  aria-label={t('sessions.sidebar.sections.customize')}
+                  aria-label={t(projectSwitcher ? 'sessions.sidebar.panel.title' : 'sessions.sidebar.sections.customize')}
                   aria-expanded={sectionsManagerOpen}
                 >
                   <Icon name="list-settings" className={headerActionIconClass} />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={4}><p>{t('sessions.sidebar.sections.customize')}</p></TooltipContent>
+              <TooltipContent side="bottom" sideOffset={4}><p>{t(projectSwitcher ? 'sessions.sidebar.panel.title' : 'sessions.sidebar.sections.customize')}</p></TooltipContent>
             </Tooltip>
           ) : null}
           {showSectionControls && SectionsManager ? <SectionsManager anchor={headerRef} trigger={sectionsTriggerRef} pages={showPagesSection} /> : null}

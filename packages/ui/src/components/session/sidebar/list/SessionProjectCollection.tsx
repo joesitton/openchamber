@@ -1061,7 +1061,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
     draftsByGroupKey: draftPlacement.byGroupKey,
     movedSessionIds,
     movedGroupKeys,
-    detailedZoneRows, showSubagentSessions, sessionRows,
+    detailedZoneRows, showSubagentSessions, sessionRows, switcherRows: switcherOn,
     foldersMap, remoteSessions, machineNodes,
     contentSearchResults: conversationResults,
     revealedSearchSections,
@@ -1096,7 +1096,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
     blocks: sidebarBlocks,
     liveRootIds: shownLiveRootIds,
     projectPages: shownProjectPages,
-  }), { temporary: blockDrag !== null, showSubagentSessions, liveSectionKeys: new Set(listedSections.flatMap((section) => (section.kind === 'custom' && (sidebarSectionReadsLiveState(section.section.filter) || sidebarSectionReadsPlans(section.section.filter)) ? [sidebarSectionActivityKey(section.section.id)] : []))) }), [listedSections, blockDrag, sidebarBlocks, shownLiveRootIds, shownProjectPages, runIndex, archivedChatGroup, chatGroup, showChatsSection, rowCollapsedActivities, pinnedItems, pinnedWorktreeEntries, workEntries, timeEntries, timelineTodayStart, draftPlacement, movedSessionIds, movedGroupKeys, detailedZoneRows, showSubagentSessions, sessionRows, collapsedFolderIds, collection.pinnedSessionIds, expandedParents, folderAuthorityByOwner, foldersMap, remoteSessions, machineNodes, groupStatusByKey, orderedSectionsForRender, ownership.bySessionId, projectSections, collapsedGroups, rowCollapsedProjects, selectedSingleProjectId, sessionOrderIndex, singleProjectMode, view.activeProjectId, view.hasSessionSearchQuery, view.hideDirectoryControls, view.homeDirectory, view.showOnlyMainWorkspace, sessionBatchSize, openNestedSessionId, visibleCountByContainer, worktreeArchive, liveSpaceIds, conversationResults, revealedSearchSections, searchSectionsWithMore, searchIncomplete, searchLocationById, searchProjectById]);
+  }), { temporary: blockDrag !== null, showSubagentSessions, liveSectionKeys: new Set(listedSections.flatMap((section) => (section.kind === 'custom' && (sidebarSectionReadsLiveState(section.section.filter) || sidebarSectionReadsPlans(section.section.filter)) ? [sidebarSectionActivityKey(section.section.id)] : []))) }), [listedSections, blockDrag, sidebarBlocks, shownLiveRootIds, shownProjectPages, runIndex, archivedChatGroup, chatGroup, showChatsSection, rowCollapsedActivities, pinnedItems, pinnedWorktreeEntries, workEntries, timeEntries, timelineTodayStart, draftPlacement, movedSessionIds, movedGroupKeys, detailedZoneRows, showSubagentSessions, sessionRows, switcherOn, collapsedFolderIds, collection.pinnedSessionIds, expandedParents, folderAuthorityByOwner, foldersMap, remoteSessions, machineNodes, groupStatusByKey, orderedSectionsForRender, ownership.bySessionId, projectSections, collapsedGroups, rowCollapsedProjects, selectedSingleProjectId, sessionOrderIndex, singleProjectMode, view.activeProjectId, view.hasSessionSearchQuery, view.hideDirectoryControls, view.homeDirectory, view.showOnlyMainWorkspace, sessionBatchSize, openNestedSessionId, visibleCountByContainer, worktreeArchive, liveSpaceIds, conversationResults, revealedSearchSections, searchSectionsWithMore, searchIncomplete, searchLocationById, searchProjectById]);
   React.useEffect(() => {
     onSearchMatchCountChange(searchTotalCount);
   }, [searchTotalCount, onSearchMatchCountChange]);

@@ -1079,10 +1079,12 @@ Code and the phone read it as `off` (`resolveProjectSwitcher`). `off` is the
 list the rest of this file describes, and turning it off closes an open view.
 With it on:
 
-- The icons start with All, Active, Pinned and Chats, then the projects. The
-  list shows one of them at a time (`useSwitcherView`, `panel` in
+- All, Active, Pinned and Chats come first, then the projects. In the row
+  layout each group has a strip of its own. The project strip measures its
+  buttons, which grow with the interface size, and moves what does not fit
+  under More (`splitSwitcherRow`). The list shows one of them at a time (`useSwitcherView`, `panel` in
   `resolveVisibleSidebarSections`). Pinned holds the sections with a Pins
-  condition too. Hiding Pinned or Chats in Customize sections takes its icon
+  condition too. Hiding Pinned or Chats in Customize sidebar takes its icon
   away. Pressing an open icon goes back to the project shown before.
 - Active lists Needs you, then Running, across all projects and chats
   (`activeFocusSections`). A running session with a question is listed once,
@@ -1093,8 +1095,20 @@ With it on:
 - A top-level row in those views starts with its project's icon instead of
   naming the project on its second line, and its chevron follows the title
   (`sessions/rowProjectMark.tsx`). A pinned chat gets a chat icon.
+- A two-line row under a project starts its text where the project's name does,
+  with its chevron in the space under the project's icon
+  (`useDetailedRowIndent`, `RowGutter`).
+- Nesting shows by indent alone, without guide lines. A level is as wide as the
+  chevron and its gap (`--oc-tree-indent`), so a nested chevron stands under its
+  parent's title. A nested session's title (`nested`) is smaller and quieter,
+  and a small gap follows the last one.
+- A worktree, space or machine worktree that holds one session and no draft,
+  folder or run is one row (`sole`, `works/soleSession.ts`): the worktree's
+  name and menu, opening that session, with the sessions it started under it.
+  Its chevron is the session's (`expandedParents`). A second session or a draft
+  turns it back into a heading over its sessions.
 - In the row layout an inset line (`shell/SidebarInsetLine.tsx`) sets off the
-  pages at the top and the footer.
+  footer.
 - Projects list by last use inside every group, and those with no activity for
   a week and nothing live fold under Quiet projects (`arrangeProjectsByUse`).
   The open session's project is never quiet, no project is before the session
@@ -1104,8 +1118,12 @@ With it on:
   Grouping, sorting and project display leave the display menu, and their
   shortcuts do nothing. Their stored values wait for `off`: read them through
   `resolveSidebarGrouping`, `resolveProjectSortOrder` and `isSplitByComputer`.
-- Customize sections leaves out what has no effect: sections by time, In work
-  and the "Also in" chips, with a line that says they return.
+- The section button opens Customize sidebar instead of the sections manager:
+  Pinned, Chats and each page to show or hide, the project groups and the batch
+  size (`sections/SwitcherPanel.tsx`). Sections by time, In work and the "Also
+  in" chips have no effect here and return with `off`.
+- With `sessionTabsPerWorkspace` on, the header's tabs follow the open icon
+  (`lib/sessionTabView.ts`, see `stores/DOCUMENTATION.md`).
 - A project without an icon gets two letters on a tinted tile, in its own color
   or one kept per project (`projectLetters`, `projectTileColors`).
 - An icon filters the projects to its own, with its pages first, then its
@@ -1117,9 +1135,12 @@ With it on:
   (`shownInPanel` in `SessionProjectScroller`).
 - Issues and PRs, Scheduled tasks, Archive and Stats belong to a project and
   open set to it (`useSwitcherPages`, `pageProject` in `useUIStore`). The other
-  pages stand at the top of the sidebar, or at the top of the strip.
-- In the Files view the row stands above the tree, and an icon moves the tree
-  to that project's folder (`filesProjectId`) until another session opens.
+  pages are icons in the top bar beside Sessions and Files
+  (`SwitcherTopBarPages`), or at the top of the vertical strip.
+- In the Files view the row stands between the search field and the tree
+  (`SidebarFilesPane`), and an icon moves the tree to that project's folder
+  (`filesProjectId`) until another session opens. Both views share one search
+  field style (`components/ui/searchField.styles.ts`).
 - The strip carries Settings and the instance switcher at its foot, and an
   available update is a dot on Settings.
 
@@ -1863,7 +1884,8 @@ rest it is as quiet as the button was.
   its depth: they stay in the frame, receive its guides, and keep the lines of
   rows around them running. The lines draw over the row, so they show on
   its hover and selection fills, inside a box that contains the row's margins
-  so neighbouring rows' lines meet.
+  so neighbouring rows' lines meet. The project switcher's list has no lines and
+  a wider level (see Project switcher).
   Worktree and folder labels are medium weight a step below full strength
   (`oc-group-label`), between the project header and the session titles at rest. Tree session rows are a little
   tighter than zone rows.

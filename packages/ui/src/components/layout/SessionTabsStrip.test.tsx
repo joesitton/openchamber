@@ -5,6 +5,7 @@ import { OpenCode } from '@opencode/client';
 import { Window } from 'happy-dom';
 
 import type { Session } from '@/lib/opencode/model';
+import type { SessionTabMenuArgs } from './SessionTabsStrip';
 import type { PendingBlockingRequests } from '@/sync/global-blocking-requests';
 
 let dom: Window;
@@ -12,7 +13,7 @@ let root: Root;
 let host: HTMLDivElement;
 let restoreGlobals: () => void;
 let restoreIndicators: () => void;
-let renderStrip: (renaming?: boolean) => Promise<void>;
+let renderStrip: (renaming?: boolean, renderMenu?: (args: SessionTabMenuArgs) => React.ReactNode) => Promise<void>;
 let setPending: (entries: Array<[string, Partial<PendingBlockingRequests>]>) => Promise<void>;
 let motion: ReturnType<Window['matchMedia']>;
 
@@ -92,12 +93,12 @@ beforeEach(async () => {
   setPending = (entries) => act(async () => useGlobalBlockingRequestsStore.setState({
     bySession: new Map(entries.map(([id, entry]) => [id, { directory: '/repo', permissions: [], forms: [], pages: [], ...entry }])),
   }));
-  renderStrip = async (renaming = false) => {
+  renderStrip = async (renaming = false, renderMenu = () => null) => {
     await act(async () => root.render(
       <I18nProvider>
         <ThemeSystemContext.Provider value={themeSystem}>
           <SyncRuntimeContext.Provider value={sync}>
-            <SessionTabsStrip renderMenu={() => null} suppressActiveTabControls={renaming}>
+            <SessionTabsStrip renderMenu={renderMenu} suppressActiveTabControls={renaming}>
               <span>Active title</span>
             </SessionTabsStrip>
           </SyncRuntimeContext.Provider>
@@ -162,6 +163,29 @@ test('the active title stays still during and after renaming a waiting tab', asy
   expect(tab('other').querySelector('[data-progress-glyph="permission"]')).not.toBeNull();
 });
 
+test('Close other tabs leaves the tabs of another server alone', async () => {
+  const { useUIStore } = await import('@/stores/useUIStore');
+  const { useSessionTabsStore } = await import('@/stores/useSessionTabsStore');
+  const { useSessionDisplayStore } = await import('@/stores/useSessionDisplayStore');
+  const { sessionTabsPerWorkspace } = useUIStore.getState();
+  const { projectSwitcher } = useSessionDisplayStore.getState();
+  useUIStore.setState({ sessionTabsPerWorkspace: true });
+  useSessionDisplayStore.setState({ projectSwitcher: 'row' });
+  const closers = new Map<string, () => void>();
+  try {
+    await renderStrip(false, ({ session, closeOtherTabs }) => { closers.set(session.id, closeOtherTabs); return null; });
+    await act(async () => useSessionTabsStore.setState({ tabIds: ['waiting', 'elsewhere', 'other'] }));
+    await act(async () => { tab('other').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true })); });
+    await act(async () => closers.get('other')?.());
+    expect(useSessionTabsStore.getState().tabIds).toEqual(['elsewhere', 'other']);
+  } finally {
+    await act(async () => {
+      useUIStore.setState({ sessionTabsPerWorkspace });
+      useSessionDisplayStore.setState({ projectSwitcher });
+    });
+  }
+});
+
 for (const perWorkspace of [false, true]) {
   test(`an archived session leaves the ${perWorkspace ? 'workspace' : 'shared'} tabs and shows its title only while open`, async () => {
     const { useGlobalSessionsStore } = await import('@/stores/useGlobalSessionsStore');
@@ -173,6 +197,9 @@ for (const perWorkspace of [false, true]) {
     const { projects } = useProjectsStore.getState();
     const tabs = useSessionTabsStore.getState();
     const { activeSessions } = useGlobalSessionsStore.getState();
+    const { useSessionDisplayStore } = await import('@/stores/useSessionDisplayStore');
+    const { projectSwitcher } = useSessionDisplayStore.getState();
+    useSessionDisplayStore.setState({ projectSwitcher: 'off' });
     useUIStore.setState({ sessionTabsPerWorkspace: perWorkspace });
     useProjectsStore.setState({ projects: [{ id: 'project', path: '/repo' }] });
     useSessionUIStore.setState({ currentSessionDirectory: '/repo' });
@@ -192,6 +219,7 @@ for (const perWorkspace of [false, true]) {
       expect(host.querySelector('[role="tab"][data-active="true"]')?.textContent).toContain('Active title');
     } finally {
       await act(async () => {
+        useSessionDisplayStore.setState({ projectSwitcher });
         useUIStore.setState({ sessionTabsPerWorkspace });
         useProjectsStore.setState({ projects });
         useSessionTabsStore.setState(tabs);

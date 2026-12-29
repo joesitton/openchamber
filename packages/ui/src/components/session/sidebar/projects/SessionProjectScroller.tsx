@@ -44,7 +44,7 @@ import { removeFolderFromSections, saveSidebarSections, useSidebarSectionsUiStor
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { SortableSidebarSection } from './SortableSidebarSection';
 import { sectionDragId, sectionIdOfRow } from './sectionDrag';
-import { sessionDetailedRowPaddingLeft, sessionTreeTextInset } from '../sessions/sessionTreeGeometry';
+import { FULL_LEVEL_INDENT_CLASS, sessionDetailedRowPaddingLeft, sessionTreeTextInset } from '../sessions/sessionTreeGeometry';
 import { FolderFailureText } from '../list/FolderFailureText';
 import { SessionSidebarActivityHeader, SessionSidebarCaption, SessionSidebarComputerHeading, SessionSidebarDateHeading, SessionSidebarFoldersHeading, SessionSidebarSessionsHeading } from '../sessionSidebarHeaderPresentation';
 import { ACTIVITY_TITLE_KEY, isBuiltinActivityKey } from '../sessionSidebarActivityLabels';
@@ -345,7 +345,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       default:
         label = t('sessions.sidebar.group.empty.loadingSessions');
     }
-    return <div className="relative py-1 text-start typography-micro text-muted-foreground" style={{ paddingInlineStart: row.flat ? FLAT_TEXT_INSET_PX : row.detailed ? sessionDetailedRowPaddingLeft(row.depth ?? 0) : sessionTreeTextInset(row.depth ?? 0) }}>
+    return <div className="relative py-1 text-start typography-micro text-muted-foreground" style={{ paddingInlineStart: row.flat ? FLAT_TEXT_INSET_PX : row.detailed && !view.projectsByUse ? sessionDetailedRowPaddingLeft(row.depth ?? 0) : sessionTreeTextInset(row.depth ?? 0) }}>
       <span className="inline-flex flex-wrap items-center gap-1.5">
         {row.status.state === 'loading' ? <Spinner className="size-3" /> : null}
         {label}
@@ -354,7 +354,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
         {row.status.state !== 'loading' && !trustPaused ? <Button variant="link" size="xs" className="h-auto p-0 typography-micro" onClick={retry}>{t('sessions.sidebar.group.empty.retry')}</Button> : null}
       </span>
     </div>;
-  }, [childStores, resumeFolder, t]);
+  }, [childStores, resumeFolder, t, view.projectsByUse]);
 
   const { project: projectPages } = useSwitcherPages(view.projectsByUse === true);
   const listsPages = React.useMemo(() => model.rowModel.rows.some((row) => row.kind === 'page' && row.projectId === undefined), [model.rowModel.rows]);
@@ -485,9 +485,9 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       return isGroupWork(row.group)
         ? <WorktreeWorkRow
           group={row.group} groupKey={row.groupKey} projectId={row.projectId} depth={row.depth} detailed={row.detailed} mixed={row.mixed} inPinnedZone={isPinnedZoneRowKey(row.key)}
-          collapsed={row.collapsed} empty={row.empty}
+          collapsed={row.collapsed} empty={row.empty || row.sole?.expandable === false} soleSession={row.sole?.node.session}
           alwaysShowActions={view.alwaysShowActions} mobileVariant={view.mobileVariant}
-          onToggle={actions.group.onToggleCollapsedGroup}
+          onToggle={(groupKey) => (row.sole ? model.groupProps.toggleParent(row.sole.expansionKey) : actions.group.onToggleCollapsedGroup(groupKey))}
           setSessionSwitcherOpen={actions.setSessionSwitcherOpen}
         />
         : <SessionGroupSection
@@ -548,7 +548,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
           node={row.node} depth={row.depth} ownsWork={row.ownsWork} worktreePin={row.worktreePin} groupDirectory={row.groupDirectory} projectId={row.projectId}
           ownerProjectId={row.ownerProjectId}
           folderOwnerKey={row.ownerKey} selectionScopeKey={row.selectionScopeKey}
-          archivedBucket={row.archived} renderContext={row.renderContext} detailed={row.detailed} repeat={row.repeat} rowKey={row.key} dragKey={row.key}
+          archivedBucket={row.archived} renderContext={row.renderContext} detailed={row.detailed} repeat={row.repeat} nested={row.nested} rowKey={row.key} dragKey={row.key}
           secondaryMeta={row.secondaryMeta} renderChildren={false}
           editingId={model.state.editingId} openSidebarMenuKey={model.state.openSidebarMenuKey}
           setOpenSidebarMenuKey={model.state.setOpenSidebarMenuKey}
@@ -600,7 +600,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     }
     const rowTextInset = row.kind === 'show-control' && row.flat === true
       ? FLAT_TEXT_INSET_PX
-      : row.kind === 'show-control' && row.detailed === true
+      : row.kind === 'show-control' && row.detailed === true && !view.projectsByUse
         ? sessionDetailedRowPaddingLeft(row.depth ?? 0)
         : sessionTreeTextInset(row.kind === 'show-control' || row.kind === 'empty' ? row.depth ?? 0 : 0);
     if (row.kind === 'show-control') {
@@ -762,7 +762,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       <ScrollableOverlay
         ref={setScrollContainer} useScrollShadow hideTopScrollShadow scrollShadowSize={40}
         scrollShadowSurface={view.mobileVariant ? 'var(--background)' : 'var(--sidebar)'}
-        outerClassName="flex-1 min-h-0" className="oc-sidebar-scroller pb-1 ps-2.5 pe-2 [overflow-anchor:none]"
+        outerClassName="flex-1 min-h-0" className={cn('oc-sidebar-scroller pb-1 ps-2.5 pe-2 [overflow-anchor:none]', view.projectsByUse && FULL_LEVEL_INDENT_CLASS)}
       >
         <SessionFolderOwnersProvider ownerKeys={folderDropOwnerKeys}>
         <DndContext

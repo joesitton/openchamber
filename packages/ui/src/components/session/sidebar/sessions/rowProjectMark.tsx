@@ -3,10 +3,14 @@ import { Icon } from '@/components/icon/Icon';
 import { cn } from '@/lib/utils';
 import { ProjectMarkById } from '../switcher/ProjectSwitcher';
 import { RowMarkTooltip } from './RowMarkTooltip';
+import { sessionDetailedRowPaddingLeft, sessionTreeTextInset } from './sessionTreeGeometry';
 
 export const LeadingProjectContext = React.createContext(false);
 
-const LEADING_PROJECT_PADDING = '26px';
+export const useDetailedRowIndent = (depth: number) => {
+  const togglesInGutter = React.useContext(LeadingProjectContext);
+  return { togglesInGutter, paddingInlineStart: togglesInGutter ? sessionTreeTextInset(depth) : sessionDetailedRowPaddingLeft(depth) };
+};
 
 export const useLeadingProject = ({ applies, detailed, projectId, label }: {
   applies: boolean;
@@ -27,6 +31,6 @@ export const useLeadingProject = ({ applies, detailed, projectId, label }: {
         {label ? <RowMarkTooltip label={label}>{glyph}</RowMarkTooltip> : glyph}
       </span>
     ),
-    paddingInlineStart: LEADING_PROJECT_PADDING,
+    paddingInlineStart: sessionTreeTextInset(0),
   };
 };

@@ -28,11 +28,12 @@ import { CollapsedActivityIndicator } from './collapsedActivityIndicator';
 import { useCollapsedSessionActivityState } from './collapsedActivityState';
 import { SessionTimelineRowBody } from './SessionTimelineRowBody';
 import { useTimelineRowProject } from './useTimelineRowProject';
-import { useLeadingProject } from './rowProjectMark';
+import { RowGutter } from './RowGutter';
+import { useDetailedRowIndent, useLeadingProject } from './rowProjectMark';
 import { SessionTreeChevron, TitleWithToggle } from './SessionRowChevrons';
 import { useRunWork } from './useRunWork';
 import { isRowBoxClick, stopDoubleClick } from './rowBoxClick';
-import { sessionDetailedRowPaddingLeft, sessionTreeRowPaddingLeft } from './sessionTreeGeometry';
+import { sessionTreeRowPaddingLeft } from './sessionTreeGeometry';
 
 const MAX_LOGOS = 4;
 const NO_NAVIGATION = (): void => undefined;
@@ -89,6 +90,7 @@ function RunSidebarRowComponent({
   const work = useRunWork(run, laneNodes, NO_NAVIGATION);
   const { isActive, sessionWorkEnabled, inWork, busy } = work;
   const leadingProject = useLeadingProject({ applies: mixed && depth === 0, detailed, projectId, label: projectLabel });
+  const detailedIndent = useDetailedRowIndent(depth);
   const project = useTimelineRowProject(detailed && mixed && !leadingProject, projectId);
   const laneCount = run.lanes.length;
   const laneCountLabel = laneCount === 1
@@ -156,10 +158,12 @@ function RunSidebarRowComponent({
   const hoverButtons = (sessionWorkEnabled ? 1 : 0) + (showMenuButton ? 1 : 0);
   const hoverOut = alwaysShowActions || hoverButtons === 0 ? undefined : 'group-hover/run:opacity-0 group-has-[:focus-visible]/run:opacity-0';
   const hoverIn = alwaysShowActions ? undefined : 'opacity-0 group-hover/run:opacity-100 group-has-[:focus-visible]/run:opacity-100';
-  const titleToggle = leadingProject && expandable && !renaming
+  const togglesInGutter = detailed && !leadingProject && detailedIndent.togglesInGutter;
+  const treeChevron = expandable
     ? <SessionTreeChevron expanded={expanded} onToggle={() => toggleParent(expansionKey)} label={expanded ? t('sessions.sidebar.run.collapse') : t('sessions.sidebar.run.expand')} />
     : null;
-  const chevron = expandable && !leadingProject ? (
+  const titleToggle = leadingProject && !renaming ? treeChevron : null;
+  const chevron = expandable && !leadingProject && !togglesInGutter ? (
     <span
       role="button"
       tabIndex={0}
@@ -265,7 +269,7 @@ function RunSidebarRowComponent({
         <div
           data-run-row={run.key}
           aria-current={isActive ? 'page' : undefined}
-          style={{ paddingInlineStart: leadingProject ? leadingProject.paddingInlineStart : detailed ? sessionDetailedRowPaddingLeft(depth) : sessionTreeRowPaddingLeft(depth) }}
+          style={{ paddingInlineStart: leadingProject ? leadingProject.paddingInlineStart : detailed ? detailedIndent.paddingInlineStart : sessionTreeRowPaddingLeft(depth) }}
           onClick={(event) => {
             if (isRowBoxClick(event)) openRun();
           }}
@@ -277,6 +281,7 @@ function RunSidebarRowComponent({
           )}
         >
           {leadingProject?.mark}
+          {togglesInGutter && treeChevron ? <RowGutter depth={depth}>{treeChevron}</RowGutter> : null}
           {detailed ? null : slot}
           <div
             role="button"

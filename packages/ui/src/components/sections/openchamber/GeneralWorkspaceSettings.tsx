@@ -398,9 +398,9 @@ const PanelsAndLinksSection: React.FC = () => {
         <SettingsCheckboxRow
           checked={sessionTabsPerWorkspace}
           onChange={setSessionTabsPerWorkspace}
-          label={t('settings.openchamber.visual.field.sessionTabsPerWorkspace')}
-          ariaLabel={t('settings.openchamber.visual.field.sessionTabsPerWorkspaceAria')}
-          info={t('settings.openchamber.visual.field.sessionTabsPerWorkspaceInfo')}
+          label={t(projectSwitcher === 'off' ? 'settings.openchamber.visual.field.sessionTabsPerWorkspace' : 'settings.openchamber.visual.field.sessionTabsFollowSidebar')}
+          ariaLabel={t(projectSwitcher === 'off' ? 'settings.openchamber.visual.field.sessionTabsPerWorkspaceAria' : 'settings.openchamber.visual.field.sessionTabsFollowSidebar')}
+          info={t(projectSwitcher === 'off' ? 'settings.openchamber.visual.field.sessionTabsPerWorkspaceInfo' : 'settings.openchamber.visual.field.sessionTabsFollowSidebarInfo')}
           className={SETTINGS_SWITCH_INSET_CLASS}
         />
       ) : null}

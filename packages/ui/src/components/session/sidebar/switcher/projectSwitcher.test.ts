@@ -176,11 +176,17 @@ describe('splitSwitcherRow', () => {
   const ids = (list: readonly { project: { id: string } }[]) => list.map((entry) => entry.project.id).join('');
 
   test('shows every project when they fit, and keeps quiet ones and the overflow under More', () => {
-    expect(ids(splitSwitcherRow(entries, new Set(), 30 * 9 + 6, 4).shown)).toBe('abcde');
-    const narrow = splitSwitcherRow(entries, new Set(), 30 * 8 + 6, 4);
+    expect(ids(splitSwitcherRow(entries, new Set(), { width: 148, height: 28 }).shown)).toBe('abcde');
+    const narrow = splitSwitcherRow(entries, new Set(), { width: 147, height: 28 });
     expect([ids(narrow.shown), ids(narrow.rest)]).toEqual(['abc', 'de']);
-    const quiet = splitSwitcherRow(entries, new Set(['b']), 400, 4);
+    const quiet = splitSwitcherRow(entries, new Set(['b']), { width: 400, height: 28 });
     expect([ids(quiet.shown), ids(quiet.rest)]).toEqual(['acde', 'b']);
+  });
+
+  test('a larger interface size fits fewer icons in the same width', () => {
+    const scaled = splitSwitcherRow(entries, new Set(), { width: 148, height: 30.8 });
+    expect([ids(scaled.shown), ids(scaled.rest)]).toEqual(['abc', 'de']);
+    expect(ids(splitSwitcherRow(entries, new Set(), { width: 148 * 1.1, height: 30.8 }).shown)).toBe('abcde');
   });
 });
 

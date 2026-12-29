@@ -117,18 +117,22 @@ export const nextWaitingSession = (needs: readonly string[], currentSessionId: s
   return next && next !== currentSessionId ? next : null;
 };
 
-const BUTTON_GAP_PX = 2;
-const BUTTON_STEP_PX = 28 + BUTTON_GAP_PX;
+type StripSize = { width: number; height: number };
 
-const VIEWS_GAP_PX = 6;
+const GAP_PER_BUTTON = 1 / 14;
+
+export const iconSlots = (strip: StripSize | null): number => {
+  if (!strip || strip.height <= 0) return 0;
+  const gap = strip.height * GAP_PER_BUTTON;
+  return Math.floor((strip.width + gap) / (strip.height + gap) + 0.001);
+};
 
 export const splitSwitcherRow = <T extends { project: { id: string } }>(
   entries: readonly T[],
   quietProjectIds: ReadonlySet<string>,
-  width: number,
-  viewIcons: number,
+  strip: StripSize | null,
 ) => {
-  const slots = Math.floor((width - VIEWS_GAP_PX + BUTTON_GAP_PX) / BUTTON_STEP_PX) - viewIcons;
+  const slots = iconSlots(strip);
   if (quietProjectIds.size === 0 && entries.length <= slots) return { shown: [...entries], rest: [] };
   const shown = entries.filter((entry) => !quietProjectIds.has(entry.project.id)).slice(0, Math.max(0, slots - 1));
   return { shown, rest: entries.filter((entry) => !shown.includes(entry)) };

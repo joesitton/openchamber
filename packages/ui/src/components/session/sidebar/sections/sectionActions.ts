@@ -60,12 +60,17 @@ export const useSidebarSectionsView = () => {
   return { draft, draftIsNew, focus: focusSections, focusPending };
 };
 
+export const resolveSwitcherView = (
+  filter: SidebarFocusFilter | null,
+  { showChatsSection, showPinnedSection }: { showChatsSection: boolean; showPinnedSection: boolean },
+): SwitcherView | null => {
+  if (filter === 'active' || (filter === 'chats' && showChatsSection) || (filter === 'pinned' && showPinnedSection)) return filter;
+  return null;
+};
+
 export const useSwitcherView = (): SwitcherView | null => {
   const filter = useSidebarSectionsUiStore((state) => state.focus?.filter ?? null);
-  const showChats = useSessionDisplayStore((state) => state.showChatsSection);
-  const showPinned = useSessionDisplayStore((state) => state.showPinnedSection);
-  if (filter === 'active' || (filter === 'chats' && showChats) || (filter === 'pinned' && showPinned)) return filter;
-  return null;
+  return useSessionDisplayStore((state) => resolveSwitcherView(filter, state));
 };
 
 export const openSectionsManager = (): void => useSidebarSectionsUiStore.setState({ managerOpen: true });
@@ -118,6 +123,28 @@ export const setSidebarPageHidden = (id: string, hidden: boolean): void => {
   const next = hidden ? [...store.hiddenPages, id] : store.hiddenPages.filter((entry) => entry !== id);
   store.setHiddenPages(next);
   void updateDesktopSettings({ sidebarHiddenPages: useSessionDisplayStore.getState().hiddenPages });
+};
+
+export const setSwitcherPageShown = (id: string, shown: boolean, pageIds: readonly string[]): void => {
+  if (!useSessionDisplayStore.getState().hiddenSections.includes('pages')) {
+    setSidebarPageHidden(id, !shown);
+    return;
+  }
+  if (!shown) return;
+  const store = useSessionDisplayStore.getState();
+  store.setHiddenPages([...new Set([...store.hiddenPages, ...pageIds])].filter((entry) => entry !== id));
+  void updateDesktopSettings({ sidebarHiddenPages: useSessionDisplayStore.getState().hiddenPages });
+  setSidebarSectionHidden('pages', false);
+};
+
+export const setChatsShown = (shown: boolean): void => {
+  useSessionDisplayStore.getState().setShowChatsSection(shown);
+  void updateDesktopSettings({ sidebarShowChatsSection: shown });
+};
+
+export const setPinnedShown = (shown: boolean): void => {
+  useSessionDisplayStore.getState().setShowPinnedSection(shown);
+  void updateDesktopSettings({ sidebarShowPinnedSection: shown });
 };
 
 export const canAddSidebarSection = (sections: readonly SidebarSectionEntry[]): boolean => (

@@ -3,6 +3,7 @@ import { Icon } from '@/components/icon/Icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PICKER_SEARCH_INPUT_CLASS } from '@/components/ui/MobileSheetList';
+import { SEARCH_ACTIVE_CLASS, SEARCH_BARE_INPUT_CLASS, SEARCH_FILLED_CLASS, SEARCH_QUIET_CLASS } from '@/components/ui/searchField.styles';
 import { cn } from '@/lib/utils';
 
 type SessionSearchInputProps = {
@@ -21,10 +22,6 @@ type SessionSearchInputProps = {
 };
 
 const SEARCH_DEBOUNCE_MS = 100;
-const FIELD_CLASS = 'rounded-md border border-border oc-raised oc-field';
-const QUIET_REST_CLASS = 'rounded-md border border-transparent';
-const INSET_REST_CLASS = 'bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)]';
-const BARE_INPUT_CLASS = 'h-6 min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 shadow-none dark:bg-transparent typography-ui-label text-foreground hover:[&:not(:focus)]:[background-image:none]';
 
 export function SessionSearchInput({
   value, onSearch, placeholder, label, clearLabel, inputRef, onClose, active = true, mobile = false, trailing, quiet = false, inset = false,
@@ -87,7 +84,7 @@ export function SessionSearchInput({
       }}
       className={cn(
         'relative flex min-w-0 cursor-text items-center gap-0.5',
-        mobile ? 'border-b border-edge-muted py-1 ps-8' : cn('h-8 pe-1', quiet ? 'ps-7' : 'ps-8', atRest ? cn(QUIET_REST_CLASS, inset && INSET_REST_CLASS) : FIELD_CLASS),
+        mobile ? 'border-b border-edge-muted py-1 ps-8' : cn('h-8 pe-1', quiet ? 'ps-7' : 'ps-8', atRest ? (inset ? SEARCH_FILLED_CLASS : SEARCH_QUIET_CLASS) : SEARCH_ACTIVE_CLASS),
       )}
     >
       <Icon name="search" className={cn('pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted-foreground', mobile ? 'inset-s-2.5 size-3.5' : cn('size-4', quiet ? 'inset-s-1.5' : 'inset-s-2'))} />
@@ -97,7 +94,7 @@ export function SessionSearchInput({
         aria-label={label ?? placeholder}
         enterKeyHint="search"
         placeholder={placeholder}
-        className={mobile ? cn(PICKER_SEARCH_INPUT_CLASS, 'min-w-0 flex-1 ps-0 pe-0 shadow-none dark:bg-transparent') : BARE_INPUT_CLASS}
+        className={mobile ? cn(PICKER_SEARCH_INPUT_CLASS, 'min-w-0 flex-1 ps-0 pe-0 shadow-none dark:bg-transparent') : SEARCH_BARE_INPUT_CLASS}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onChange={(event) => {

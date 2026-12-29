@@ -18,13 +18,11 @@ import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { sortProjectsByOrder } from '../list/projectSort';
-import { SidebarPageRow } from '../pages/SidebarPageRow';
 import { useSwitcherPages } from '../pages/useSidebarPages';
 import { keepRowInList, ROW_SORT_TRANSITION, useRowDragSensors } from '../rowDrag';
 import { clearSidebarFocus, useSwitcherView } from '../sections/sectionActions';
-import { SidebarInsetLine } from '../shell/SidebarInsetLine';
 import { formatProjectLabel } from '../utils';
-import { projectLetters, projectTileColors, splitSwitcherRow, useProjectSwitcherStore, type ProjectMark } from './projectSwitcherState';
+import { iconSlots, projectLetters, projectTileColors, splitSwitcherRow, useProjectSwitcherStore, type ProjectMark } from './projectSwitcherState';
 import { showProject, showSwitcherView } from './showProject';
 
 const MARK_KEY = {
@@ -267,16 +265,16 @@ export const ProjectSwitcherRow: React.FC = () => {
   const quietProjectIds = useProjectSwitcherStore((state) => state.status.quietProjectIds);
   const shownProjectId = useShownProjectId(entries);
   const focused = useSwitcherView() !== null;
-  const viewIcons = useSessionDisplayStore((state) => 2 + Number(state.showPinnedSection) + Number(state.showChatsSection));
   const sensors = useRowDragSensors();
   const [rowRef, rowSize] = useElementSize<HTMLDivElement>();
-  const { shown, rest } = splitSwitcherRow(entries, quietProjectIds, rowSize?.width ?? 0, viewIcons);
+  const { shown, rest } = splitSwitcherRow(entries, quietProjectIds, rowSize);
   return (
-    <div className="shrink-0 px-2.5 pb-1 pt-[3px]">
-      <div ref={rowRef} role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="flex h-7 gap-0.5 overflow-hidden">
+    <div role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="flex shrink-0 flex-col gap-0.5 px-2.5 pb-1 pt-[3px]">
+      <div className="flex h-7 gap-0.5">
         <AllProjectsButton pressed={shownProjectId === null && !focused} side="bottom" />
         <ViewButtons side="bottom" />
-        <span aria-hidden="true" className="w-1 shrink-0" />
+      </div>
+      <div ref={rowRef} className="flex h-7 gap-0.5 overflow-hidden">
         <DndContext sensors={sensors} modifiers={ROW_MODIFIERS} onDragEnd={moveProject}>
           <SortableContext items={shown.map((entry) => entry.project.id)} strategy={rectSortingStrategy}>
             {shown.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === shownProjectId && !focused} side="bottom" />)}
@@ -321,13 +319,38 @@ export const ProjectSwitcherStrip: React.FC<{ footer: React.ReactNode }> = ({ fo
   );
 };
 
-export const SwitcherGlobalPages: React.FC = () => {
+export const SwitcherTopBarPages: React.FC = () => {
+  const { t } = useI18n();
   const pages = useSwitcherPages(true).global;
-  if (pages.length === 0) return null;
+  const [barRef, barSize] = useElementSize<HTMLDivElement>();
+  const slots = iconSlots(barSize);
+  const shown = pages.length <= slots ? pages : pages.slice(0, Math.max(0, slots - 1));
+  const rest = pages.slice(shown.length);
   return (
-    <div className="shrink-0 px-2.5 pt-1">
-      {pages.map((page) => <SidebarPageRow key={page.id} page={page} />)}
-      <SidebarInsetLine className="mt-2.5 mb-1.5" />
+    <div ref={barRef} className="me-1 flex h-7 min-w-0 flex-1 justify-end gap-0.5 overflow-hidden">
+      {shown.map((page) => (
+        <SwitcherButton key={page.id} label={page.label} pressed={page.open} side="bottom" onClick={page.toggle} className="app-region-no-drag">
+          <GuestIcon icon={page.icon} iconSrc={page.iconSrc ?? undefined} className="size-4" />
+        </SwitcherButton>
+      ))}
+      {rest.length > 0 && slots > 0 ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label={t('sessions.sidebar.activity.pagesTitle')} className={cn(BUTTON_CLASS, 'app-region-no-drag')}>
+              <Icon name="more" className="size-4" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {rest.map((page) => (
+              <DropdownMenuItem key={page.id} onClick={page.toggle} className="flex items-center gap-2">
+                <GuestIcon icon={page.icon} iconSrc={page.iconSrc ?? undefined} className="size-4" />
+                <span className="min-w-0 flex-1 truncate" dir="auto">{page.label}</span>
+                {page.open ? <Icon name="check" className="size-4 shrink-0" /> : null}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
     </div>
   );
 };

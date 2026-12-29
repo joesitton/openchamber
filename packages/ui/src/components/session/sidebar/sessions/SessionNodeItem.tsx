@@ -43,7 +43,7 @@ import type { SessionNodeItemProps } from './sessionNodeItemProps';
 import { resolveSessionRowActionLayout, resolveSessionRowLines } from './sessionRowLayout';
 import { DoneHintMark, FolderGoneMark, HubOwnedMark, PendingRequestBadges, PinnedMark, SessionActionSpinner, SessionGoalMark } from './sessionRowMarks';
 import { operatorChildRemoteOwner } from '@/lib/sessionOperatorChild';
-import { sessionDetailedRowPaddingLeft, sessionTreeRowPaddingLeft } from './sessionTreeGeometry';
+import { sessionTreeRowPaddingLeft } from './sessionTreeGeometry';
 import { useScrollDismissedTooltip } from './useScrollDismissedTooltip';
 import { useSessionRowContext } from './useSessionRowContext';
 import { useSessionRowInteractions } from './useSessionRowInteractions';
@@ -55,7 +55,8 @@ import { useSessionRowWork } from './useSessionRowWork';
 import { useLiveSessionNode } from './useLiveSessionNode';
 import { useShowsOpenHiddenSession } from './useShowsOpenHiddenSession';
 import { useRowPlaceMark } from './rowPlace';
-import { useLeadingProject } from './rowProjectMark';
+import { RowGutter } from './RowGutter';
+import { useDetailedRowIndent, useLeadingProject } from './rowProjectMark';
 import { nodeIdOfLocation } from '@/lib/locations/location';
 
 export type { SessionNodeItemProps } from './sessionNodeItemProps';
@@ -99,6 +100,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     renderContext = 'project',
     detailed = false,
     repeat = false,
+    nested = false,
     blockingBadgeSessionScopes: timelineBadgeSessionScopes,
     rowKey,
     dragKey,
@@ -265,7 +267,9 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
   const inlineMarks = leadingProject && slotMark ? [slotMark, ...markRest] : markRest;
   const marksAfterSlot = isTwoLineRow || inlineMarks.length === 0 ? null : inlineMarks;
   const rowProject = leadingProject ? null : timelineProject;
-  const rowPaddingStart = leadingProject?.paddingInlineStart ?? (isTwoLineRow ? sessionDetailedRowPaddingLeft(depth) : sessionTreeRowPaddingLeft(depth));
+  const detailedIndent = useDetailedRowIndent(depth);
+  const rowPaddingStart = leadingProject?.paddingInlineStart ?? (isTwoLineRow ? detailedIndent.paddingInlineStart : sessionTreeRowPaddingLeft(depth));
+  const togglesInGutter = isTwoLineRow && !leadingProject && detailedIndent.togglesInGutter;
 
   if (isEditing) {
     return (
@@ -301,14 +305,15 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     ? <SessionActionSpinner aiRenaming={isAiRenaming} />
     : showStatusMarker && !waitingOnUser ? <SessionActivityIndicator state={turnActivity ?? (isFailed ? 'failed' : 'unread')} tooltip /> : null;
   const toggleSubsessions = () => toggleParent(expansionKey);
-  const treeChevron = hasChildren && (!isTwoLineRow || leadingProject)
+  const treeChevron = hasChildren && (!isTwoLineRow || leadingProject || togglesInGutter)
     ? <SessionTreeChevron expanded={isExpanded} onToggle={toggleSubsessions} />
     : null;
-  const leadToggle = isTwoLineRow && hasChildren && !leadingProject
+  const leadToggle = isTwoLineRow && hasChildren && !leadingProject && !togglesInGutter
     ? <SessionLeadToggle expanded={isExpanded} onToggle={toggleSubsessions} />
     : null;
+  const gutter = togglesInGutter && treeChevron ? <RowGutter depth={depth}>{treeChevron}</RowGutter> : null;
   const treeSlot = isTwoLineRow || leadingProject
-    ? leadingProject?.mark ?? null
+    ? leadingProject?.mark ?? gutter
     : <SessionRowSlot mark={slotMark} chevron={treeChevron} alwaysShowActions={alwaysShowActions} />;
 
   const streamingIndicator = isZombie
@@ -359,7 +364,9 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
           ? 'text-foreground'
           : showUnreadStatus || hasPendingPermission || hasPendingForm
           ? 'font-semibold text-foreground'
-          : isStreaming ? 'text-foreground' : 'oc-title-rest'}
+          : isStreaming ? 'text-foreground' : nested ? 'text-muted-foreground' : 'oc-title-rest'}
+      smallTitle={nested}
+      refsAtStart={detailedIndent.togglesInGutter}
       branchLabel={tooltipBranchLabel}
       placeMark={placeMark}
       statusDot={liveStateMark}

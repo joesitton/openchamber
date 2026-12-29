@@ -33,7 +33,7 @@ import { ProjectEditDialog } from '@/components/layout/ProjectEditDialog';
 import { UpdateDialog } from '@/components/ui/UpdateDialog';
 import { SidebarHeader } from './sidebar/shell/SidebarHeader';
 import { SwitcherLayout } from './sidebar/switcher/SwitcherLayout';
-import { ProjectSwitcherRow, SwitcherGlobalPages } from './sidebar/switcher/ProjectSwitcher';
+import { ProjectSwitcherRow } from './sidebar/switcher/ProjectSwitcher';
 import { useProjectSwitcher } from './sidebar/switcher/projectSwitcherState';
 import { SidebarViews } from './sidebar/shell/SidebarViews';
 import { SidebarSearchEmptyState } from './sidebar/shell/SidebarSearchEmptyState';
@@ -718,11 +718,9 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
     >
       <SwitcherLayout
         switcher={switcher}
-        showsFiles={Boolean(filesView) && showsFiles}
         footer={{ onOpenSettings: handleOpenSettings, onOpenUpdate: handleOpenUpdateDialog, showRuntimeButtons: !isVSCode, showUpdateButton: showSidebarUpdateButton }}
       >
       <SidebarViews files={filesView} showsFiles={showsFiles}>
-      {switcher === 'row' ? <SwitcherGlobalPages /> : null}
       <SidebarHeader
         projectSwitcher={switcher !== 'off'}
         hideDirectoryControls={hideDirectoryControls}

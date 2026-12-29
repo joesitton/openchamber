@@ -6,9 +6,10 @@ const disclosureOpen = (row: SessionSidebarRow): boolean | null => {
     case 'activity-header':
     case 'caption':
     case 'project-header':
-    case 'group-header':
     case 'folder-header':
       return !row.collapsed;
+    case 'group-header':
+      return row.sole?.expandable === false ? null : !row.collapsed;
     case 'run':
       return row.expanded;
     case 'session':

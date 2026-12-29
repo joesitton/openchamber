@@ -39,8 +39,10 @@ const { SyncProvider } = await import('@/sync/sync-context');
 const { useProjectsStore } = await import('@/stores/useProjectsStore');
 const { useSessionDisplayStore } = await import('@/stores/useSessionDisplayStore');
 const { SessionSidebar } = await import('@/components/session/SessionSidebar');
+const { SidebarFilesPane } = await import('@/components/layout/SidebarFilesPane');
 const { SidebarSectionsManager } = await import('../sections/SidebarSectionsManager');
-const { closeSectionsManager, openSectionsManager } = await import('../sections/sectionActions');
+const { closeSectionsManager, openSectionsManager, setSwitcherPageShown } = await import('../sections/sectionActions');
+const { EMPTY_SIDEBAR_SECTION_FILTER } = await import('@/lib/sidebarSections');
 const { useProjectSwitcherStore } = await import('./projectSwitcherState');
 
 const apis = createWebAPIs();
@@ -75,7 +77,7 @@ afterAll(async () => {
 
 test('the project row stays in the Files view, and its icons move the tree to another project', async () => {
   useProjectsStore.setState({ projects: [{ id: 'one', path: '/repos/one', label: 'one' }, { id: 'two', path: '/repos/two', label: 'two' }] });
-  const files = <div data-files="" />;
+  const files = <SidebarFilesPane visible />;
   await render(<SessionSidebar isVisible={false} filesView={files} showsFiles />);
   const icons = () => [...document.querySelectorAll<HTMLButtonElement>('button[aria-label="two"]')].filter((button) => !button.closest('.invisible'));
   expect(icons()).toHaveLength(1);
@@ -87,17 +89,30 @@ test('the project row stays in the Files view, and its icons move the tree to an
   expect(icons()).toHaveLength(1);
 });
 
-test('Customize sections leaves out what the switcher hides and says so', async () => {
-  useSessionDisplayStore.setState({ keepPinnedInPlace: true });
+test('the panel lists each page and only project groups with the switcher on, and every section with it off', async () => {
+  const filter = { ...EMPTY_SIDEBAR_SECTION_FILTER, projectIds: ['one'] };
+  const custom = (id: string, name: string, grouping: 'project' | 'time') => ({ kind: 'custom' as const, id, name, grouping, filter, claims: true, hideWhenEmpty: false });
+  const { sections } = useSessionDisplayStore.getInitialState();
+  useSessionDisplayStore.setState({ keepPinnedInPlace: true, sections: [...sections, custom('g', 'Personal', 'project'), custom('s', 'Recent work', 'time')] });
   const anchor = React.createRef<HTMLElement>();
   openSectionsManager();
   await render(<SidebarSectionsManager anchor={anchor} trigger={anchor} pages />);
   const text = () => document.body.textContent ?? '';
-  expect(text()).toContain('hidden while the project switcher is on');
-  expect(document.querySelector('[aria-label="Show In work"]')).toBeNull();
-  expect(text()).not.toContain('Also in projects');
+  const toggle = (name: string) => document.querySelector<HTMLElement>(`[aria-label="Show ${name}"]`);
+  expect(toggle('Archive')).not.toBeNull();
+  expect(toggle('Personal')).not.toBeNull();
+  expect(text()).toContain('Other projects');
+  expect(toggle('Recent work')).toBeNull();
+  expect(toggle('In work')).toBeNull();
 
   await act(async () => useSessionDisplayStore.getState().setProjectSwitcher('off'));
-  expect(text()).not.toContain('hidden while the project switcher is on');
+  expect(toggle('Recent work')).not.toBeNull();
+  expect(toggle('Pages')).not.toBeNull();
   expect(text()).toContain('Also in projects');
+});
+
+test('with all pages hidden before, turning one on shows only that one', () => {
+  useSessionDisplayStore.setState({ hiddenSections: ['pages'], hiddenPages: [] });
+  setSwitcherPageShown('archive', true, ['source-board', 'archive', 'stats']);
+  expect(useSessionDisplayStore.getState()).toMatchObject({ hiddenSections: [], hiddenPages: ['source-board', 'stats'] });
 });
