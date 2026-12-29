@@ -117,16 +117,18 @@ new-session draft decline it.
   mark. Only the wrapper clips the title. Its mask has vertical room for the
   letter tails, offset by a negative margin so the title stays centered.
   The tab's preview, or its tooltip with previews off, wraps the title to at most
-  four lines beside the shortcut, because a title can be a whole first message.
+  four lines, because a title can be a whole first message.
 - Resting on a tab for half a second previews its session (`SessionTabPeek.tsx`,
-  `sessionTabPeekEnabled`, on by default): state, last question and reply, and a
-  pending permission or question to answer there. One card serves all tabs, so a
+  `sessionTabPeekEnabled`, on by default): the title, then the last question on
+  one line, the last reply and a pending permission or question to answer there,
+  then a footer with state, project and shortcut. One card serves all tabs, so a
   neighbour's opens at once. It reads messages through the shared message loader
   and does not select the session. The request shows only after the messages
   loaded or failed, and the messages hold still while it shows, because a change
   would move its buttons under the pointer. The card needs a real pointer move on
-  the tab, so one that slides under a still pointer opens nothing, and the close
-  button shows only its own tooltip. A press, a key on the tab or a scroll closes the card; leaving it does
+  the tab, so one that slides under a still pointer opens nothing, and
+  resting on the close button closes the card in favour of the button's own
+  tooltip, while crossing it on the way to another tab does not. A press, a key on the tab or a scroll closes the card; leaving it does
   not while its text field has focus. Project, branch and PR cards were removed
   upstream as noise, so keep the preview to what is inside the session.
 - The tabs sit in one content element inside the scroller that clips to their
