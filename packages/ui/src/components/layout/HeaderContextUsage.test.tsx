@@ -149,10 +149,10 @@ describe('HeaderContextUsage cost', () => {
     expect(await text()).toBe('');
   });
 
-  test('defers to Work Status only while its Session section is visible', async () => {
-    useUIStore.setState({ workStatusPanelVisible: true });
+  test('defers to Work Status only while its Context section is visible', async () => {
+    useUIStore.setState({ workStatusPanelVisible: true, workStatusHiddenSections: ['session'] });
     expect(await text()).toBe('');
-    await act(async () => useUIStore.setState({ workStatusHiddenSections: ['session'] }));
+    await act(async () => useUIStore.setState({ workStatusHiddenSections: ['context'] }));
     expect(container.textContent).toBe('14.3% · $4.1593');
   });
 

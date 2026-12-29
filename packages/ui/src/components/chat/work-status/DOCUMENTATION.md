@@ -77,10 +77,10 @@ own data fetching and reconciliation; Work status owns its column width.
   Breakdown counters accumulate across round trips in a multi-step turn, so
   summing them overstates the current window.
 - Row values keep their width while labels truncate, so long names cannot hide
-  the reading. The panel is 300 px whatever the text size, so the Context row,
-  whose label is a fixed word, moves its value to a second line when both do not
-  fit, and a section title keeps up to 60% of its heading while the summary
-  truncates. Authored names and titles use automatic direction, branches and
+  the reading. The panel is 300 px whatever the text size, so a section title
+  keeps up to 60% of its heading while the summary truncates. The Context
+  heading moves its figures to a second line instead (`wrapSummary`), because a
+  cut-off cost reads as a smaller one. Authored names and titles use automatic direction, branches and
   paths use left-to-right direction, and translated labels follow the interface.
   Numeric values retain their own direction in RTL layouts.
 - Row actions sit above a stretched, explicitly named row button. Nested buttons
@@ -180,11 +180,17 @@ conditionally; passing "am I first?" down would mean each one tracking what the
 sections above it decided to render. The phone keeps its captions above toned
 cards (`WorkStatusTouchContext`).
 
-Session and Project carry no caption on desktop: their rows name themselves
-(the project, the branch, Context). When they stand next to each other in the
-saved order, `WorkStatusSectionList` hands `mergedAt` to
-`WorkStatusPrimaryGroup`, which draws them as one card at the first of the two
-places, Project rows first and Context last.
+Goal (section id `session`, kept because saved order and visibility use it) and
+Project carry no caption on desktop: their rows name themselves (the project,
+the branch, the goal). When they stand next to each other in the saved order,
+`WorkStatusSectionList` hands `mergedAt` to `WorkStatusPrimaryGroup`, which
+draws them as one card at the first of the two places, Project rows first and
+the goal last.
+
+Context is a section of its own (`WorkStatusContextUsageSection`), so it can be
+moved, hidden and folded apart from the project. Folded, the default, it keeps
+the whole reading: percentage, cost, meter, cache hit and cost split. Open, it
+adds the three largest categories and sums the rest as Other.
 
 A card eases into its new height when the user folds or unfolds something in
 it, the same height motion an open dropdown uses
@@ -200,8 +206,9 @@ keeps the height and presence it had, rows that arrive early clipped to it
 `HOLD_LIMIT_MS`) and takes its new size when they answer. Without the hold
 the section shrank and grew back in steps as each answer landed, and every
 card below it jumped with it. The hold keeps a height, never the previous
-session's rows. The Session card appears only for a context reading, a cost
-or a goal the session really has, so an empty session shows no blank tile.
+session's rows. An open Context section holds the same way while the new
+session's sizes load. Goal appears only for a goal the session really has, and Context
+only for a context reading, so an empty session shows no blank tile.
 
 The docked column has no fill and no edge of its own; the cards carry the
 tone, and a second tone and a rule behind them made the column read as a box
@@ -277,10 +284,10 @@ The overlay form stays inside the chat column in `ChatContainer`.
 ### Why the header carries context, Open In and the project action
 
 The card yields whenever a rail panel needs its room. The header shows context
-fill and any positive total cost unless the inline card shows its Session
+fill and any positive total cost unless the inline card shows its Context
 section; the overlay form leaves the header's readout in place.
 The header tooltip splits the cost between the session and its subagents.
-When the Session section is visible in the card, its context row shows the
+When the Context section is visible in the card, its heading shows the
 fill and any positive total cost, along with its cache-warming switch
 and the note after compaction. Open In and the project action stay in the
 header, which already shows their names in the buttons' tooltips.
@@ -382,7 +389,7 @@ replaced the drawer's MCP tab: the MCP section carries the same switches.
 - **Rows go where the phone can show them.** The rows read
   `useMobileAppActions`: Branch and Changes switch to the drawer's Changes tab,
   PR and Checks open the PR on the issues and PRs board by its link, and the
-  Context row and the project's app and run controls are absent, since they
+  Context panel button and the project's app and run controls are absent, since they
   need a desktop host. A row that opens something outside the drawer (a
   subagent's session, a pinned message, the board) closes the drawer through
   `LeaveWorkStatusContext`; the desktop card provides none. A Context sources
@@ -445,7 +452,7 @@ its own read when requested.
 | Linked plans | `useProjectContextStore` plans of the session's project whose `session.sessionId` is this session | refreshed through `observeProjectContext` |
 | Linked threads | `lib/linkedIssues.ts` over session metadata; state from tracked items | written by the flows that attach an issue or PR, and removable from the row; a linked PR that is also the checked-out branch's PR shows the branch summary, as its sidebar row does |
 | Turn stats | `telemetry.ts` over `useSessionMessageRecords` | computed while authoritatively idle, including when collapsed; active mounts read warm records once for the previous turn, and again when history arrives if that found nothing; either rate above 5,000 tok/s is reported as unknown (see the two-rate description below) |
-| Keep-warm switch | `useSessionWarmingStore`, mirrored from the server's `lib/session-warming` | on the Context row, shown only while Settings chose per-session warming and for a root session outside an isolated space; the tooltip's countdown ticks only while it is open |
+| Keep-warm switch | `useSessionWarmingStore`, mirrored from the server's `lib/session-warming` | in the Context heading, shown only while Settings chose per-session warming and for a root session outside an isolated space; the tooltip's countdown ticks only while it is open |
 | Goal | `useSessionGoal` | respects the Settings toggle |
 | MCP | `useMcpStore` | the switch reuses `useMcpStore.setEnabled`; a failed toggle shows its error in a toast and leaves the switch usable |
 | Pinned messages | `getContextObligatoryMessages` + `state.part`, else one `getSessionMessage` read (`hooks/usePinnedMessageLabels.ts`, shared with the phone's pinned row) | see below |
@@ -685,17 +692,18 @@ Two further rules on this readout:
 The meter's filled part is split by what fills the context, in the Context
 panel's categories and colours (`layout/contextCategories.ts`, read through
 `useSessionContextReport`). Its length stays the percentage computed here. Until
-the split arrives, or when it cannot be read, the meter is the plain bar. With
-the split in place the usage tone moves from the bar to the percentage.
+the split arrives, or when it cannot be read, the meter is the plain bar in the
+usage tone. The percentage always carries that tone. The open section offers
+Retry after a failed read.
 
-There is no cost-only fallback row. A row labelled "Context" showing nothing but
+There is no cost-only fallback. A section labelled "Context" showing nothing but
 a price is not a context reading; cost rides along with the percentage or waits
 for it.
 
 ### Why the cache reading shows the last reply and not session totals
 
-On desktop the Context row carries its meter between the label and the
-reading, and the cache hit leads the muted line under it as "Cache 99.9%"
+On desktop the Context section draws its meter under the heading, and the cache
+hit leads the muted line under the meter as "Cache 99.9%"
 (the full name and what it means in its tooltip), with the session and
 subagent cost split at the line's end when there is one, or on a line of its
 own when it does not fit there, so the amounts are never cut off. With no cache
@@ -703,7 +711,7 @@ reading the split stays at the line's end while it fits, so it does not jump
 when the reading goes away. Text that wraps begins at the line's start. A narrow
 line breaks only after the dot, keeping each label with its amount. Hidden in a tooltip it
 went unread, and it is a figure people watch. It is a row of its own on the
-phone and when there is no context reading to attach it to. The cache reading answers "what is the provider caching now":
+phone. The cache reading answers "what is the provider caching now":
 the cache hit of the reply the context reading comes from, on every surface.
 Its output was dropped as uninteresting for one reply. Whole-session totals
 were tried here and dropped too: they span every
@@ -817,8 +825,8 @@ saved order, so it comes back where the user put it.
 
 The default order is by durability:
 
-1. **Session** (goal, context, cost), **Project** (attention, branch,
-   changes, PR, checks), **Recap**, **Usage**, **Context sources**, and **Turn stats**
+1. **Goal**, **Project** (attention, branch, changes, PR, checks),
+   **Context** (fill, cost, cache hit, largest parts), **Recap**, **Usage**, **Context sources**, and **Turn stats**
    (session telemetry: throughput, duration, TTFT, cache hit rate) — true for as
    long as the session is open. Usage sits here rather than lower down because a
    spent quota stops the work outright, and Context sources because it holds the
@@ -835,7 +843,7 @@ The sections dialog has drag handles for changing this order, including hidden
 sections. A drop updates the panel immediately. `workStatusSectionOrder` is a
 profile preference persisted through the settings registry and the local UI
 store. Missing or empty order uses the default; duplicate and obsolete ids are
-discarded, and new sections append in default order. Saved lists missing Recap place it after the later of Session and Project. Tasks goes immediately after Subagents in saved lists that lack it. Visibility
+discarded, and new sections append in default order. Saved lists missing Context place it after the later of Goal and Project, and those missing Recap place it after the later of Goal, Project and Context. Tasks goes immediately after Subagents in saved lists that lack it. Visibility
 changes never alter positions.
 
 Clients saved the default as their order without the user choosing it, so a
@@ -845,7 +853,7 @@ order that matches the old default with Context sources last moves that section
 up, on load and on each settings apply; any other order stays. The marker keeps
 a user who drags Context sources back to the bottom from being moved again.
 
-`WorkStatusPrimaryGroup` supplies Session and Project through a composition
+`WorkStatusPrimaryGroup` supplies Goal and Project through a composition
 callback so the panel can place them independently while retaining one set of
 data subscriptions. Keyed fragments preserve mounted sections and DOM order;
 sections that render nothing leave no spacing wrappers. Secondary elements are
@@ -860,7 +868,7 @@ carry the marker too.
 
 The first line of the first rendered card reserves space on its right for the
 panel's settings button: its heading, or its first row when the card has no
-caption (Session and Project). The scroller selects the first actual section
+caption (Goal and Project). The scroller selects the first actual section
 DOM node, so hidden and empty sections do not claim that space, and only that
 line is inset, leaving the rows under it at full width. Heading summaries
 truncate within a bounded share of the available width so project names and
@@ -1182,7 +1190,7 @@ Rows that name something the app can already show are buttons:
 
 | Row | Opens |
 |---|---|
-| Context | the context overview (`openContextOverview`), same destination as the rail's Context surface |
+| Context heading button | the context overview (`openContextOverview`), same destination as the rail's Context surface |
 | Changes | working-tree diff (`openContextPanelTab`, `diffScope: 'working'`, no target path) |
 | Branch | git surface (`openContextSurface(dir, 'git')`) |
 | Pull request, Checks | The Tracker's branch tab (`openContextPanelTab(dir, { mode: 'pr' })`) |

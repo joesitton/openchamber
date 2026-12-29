@@ -5,6 +5,7 @@ import type { I18nKey } from '@/lib/i18n/messages/en';
 export const WORK_STATUS_SECTION_IDS = [
   'session',
   'repository',
+  'context',
   'recap',
   'usage',
   'contextSources',
@@ -19,8 +20,9 @@ export const WORK_STATUS_SECTION_IDS = [
 export type WorkStatusSectionId = (typeof WORK_STATUS_SECTION_IDS)[number];
 
 export const WORK_STATUS_SECTION_LABEL_KEYS = {
-  session: 'chat.workStatus.section.session',
+  session: 'settings.openchamber.visual.goal.sectionTitle',
   repository: 'chat.workStatus.section.project',
+  context: 'chat.workStatus.context.label',
   recap: 'chat.recap.aria',
   usage: 'chat.workStatus.section.usage',
   telemetry: 'chat.workStatus.section.telemetry',
@@ -57,12 +59,16 @@ const DEFAULT_ORDER_WITH_CONTEXT_SOURCES_LAST: readonly WorkStatusPanelSectionId
 ];
 
 const isDefaultOrderWithContextSourcesLast = (order: readonly WorkStatusPanelSectionId[]): boolean => {
-  const placed = order.filter((id) => id !== 'telemetry' && id !== 'workflows' && id !== 'tasks' && id !== 'recap');
+  const placed = order.filter((id) => id !== 'telemetry' && id !== 'workflows' && id !== 'tasks' && id !== 'recap' && id !== 'context');
   return placed.length === DEFAULT_ORDER_WITH_CONTEXT_SOURCES_LAST.length
     && placed.every((id, index) => id === DEFAULT_ORDER_WITH_CONTEXT_SOURCES_LAST[index]);
 };
 
-const PLACED_AFTER = new Map<WorkStatusSectionId, WorkStatusSectionId>([['tasks', 'subagents']]);
+const PLACED_AFTER = new Map<WorkStatusSectionId, readonly WorkStatusSectionId[]>([
+  ['context', ['session', 'repository']],
+  ['recap', ['session', 'repository', 'context']],
+  ['tasks', ['subagents']],
+]);
 
 export const sanitizeWorkStatusSectionOrder = (
   value: readonly string[] | null | undefined,
@@ -78,10 +84,7 @@ export const sanitizeWorkStatusSectionOrder = (
   const order = [...ordered];
   for (const id of WORK_STATUS_SECTION_IDS) {
     if (ordered.has(id)) continue;
-    const after = PLACED_AFTER.get(id);
-    const at = id === 'recap'
-      ? Math.max(order.indexOf('session'), order.indexOf('repository'))
-      : after ? order.indexOf(after) : -1;
+    const at = Math.max(-1, ...(PLACED_AFTER.get(id) ?? []).map((after) => order.indexOf(after)));
     if (at === -1) order.push(id);
     else order.splice(at + 1, 0, id);
     ordered.add(id);
