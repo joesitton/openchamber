@@ -32,7 +32,7 @@ async function createTabsFixture() {
     import { SyncRuntimeContext } from '@/sync/sync-runtime-context';
     import { useSessionTabsStore } from '@/stores/useSessionTabsStore';
     import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
-    import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
+    import { readHostBlockingRequestsSnapshot, useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
     import { useSessionUIStore } from '@/sync/session-ui-store';
     import { ChildStoreManager } from '@/sync/child-store';
     import { setSyncRefs } from '@/sync/sync-refs';
@@ -51,6 +51,9 @@ async function createTabsFixture() {
     window.__setWaiting = (numbers) => useGlobalBlockingRequestsStore.setState({
       bySession: new Map(numbers.map((number) => [ids[number - 1], { directory, permissions: [{ id: 'per_' + number, sessionID: ids[number - 1], action: 'bash', resources: [] }], forms: [], pages: [] }])),
     });
+    window.__loadWaiting = (numbers) => readHostBlockingRequestsSnapshot(async () => ({
+      pending: Object.fromEntries(numbers.map((number) => [ids[number - 1], { permissions: [{ id: 'per_' + number, sessionID: ids[number - 1], action: 'bash', resources: [] }], forms: [], pages: [] }])),
+    }), () => directory);
     // The fixture has no server to admit a session, so a test that opens one lets it be selected directly.
     window.__openWithoutServer = () => useSessionUIStore.setState({ setCurrentSession: (id) => useSessionUIStore.setState({ currentSessionId: id }) });
     const numberOf = (id) => ids.indexOf(id) + 1;
@@ -796,6 +799,51 @@ test('a waiting tab that is scrolled out of view shows a count on its side, whic
   const view = await evaluate(`(() => { const box = document.querySelector('.session-tabs-scroll').getBoundingClientRect(); return { left: box.left, right: box.right }; })()`);
   const opened = await tabLeft(2);
   assert.ok(opened >= view.left && opened < view.right, `the opened tab is in view: ${opened} in ${JSON.stringify(view)}`);
+}));
+
+test('a waiting tab is tinted until answered, and shakes once when its request arrives', browserTest, () => withFixtureStrip(async ({ client, evaluate }) => {
+  const background = (number) => evaluate(`getComputedStyle(document.querySelector('[data-session-tab="ses_fixture_${number - 1}"] [role=tab]')).backgroundColor`);
+  const shaken = () => evaluate('window.__shaken.splice(0)');
+  await evaluate('window.__openWithoutServer()');
+  await evaluate(`(() => {
+    window.__shaken = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const slot = this.matches('[role=tab]') && this.closest('[data-session-tab]');
+      if (slot) window.__shaken.push(Number(slot.dataset.sessionTab.slice(-1)) + 1);
+      return animate.apply(this, args);
+    };
+  })()`);
+  const calm = await background(1);
+
+  await evaluate('window.__loadWaiting([1])');
+  await waitUntil(evaluate, `document.querySelector('[data-session-tab="ses_fixture_0"]').dataset.waiting === 'true'`, 'the loaded request to show');
+  assert.notEqual(await background(1), calm);
+  assert.deepEqual(await shaken(), [], 'a request that was there on load does not shake');
+
+  await evaluate('window.__setWaiting([1, 2])');
+  await wait(150);
+  assert.deepEqual(await shaken(), [2], 'only the new one shakes');
+  await evaluate('window.__setWaiting([1, 2])');
+  await wait(150);
+  assert.deepEqual(await shaken(), [], 'and only once');
+
+  await evaluate('window.__setWaiting([2])');
+  await wait(150);
+  assert.equal(await background(1), calm, 'the tint goes with the request');
+
+  await evaluate(`document.querySelector('[data-session-tab="ses_fixture_2"] [role=tab]').click()`);
+  await waitUntil(evaluate, 'window.__openNumber() === 3', 'the third session to open');
+  const open = await background(3);
+  await evaluate('window.__setWaiting([2, 3])');
+  await wait(150);
+  assert.deepEqual(await shaken(), [], 'the open tab does not shake');
+  assert.notEqual(await background(3), open, 'but it is tinted');
+
+  await client.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await evaluate('window.__setWaiting([1, 2, 3])');
+  await wait(150);
+  assert.deepEqual(await shaken(), [], 'nothing shakes with reduced motion');
 }));
 
 test('tabs at the end of the strip stay put when a hidden request is answered', browserTest, () => withFixtureStrip(async ({ evaluate }) => {

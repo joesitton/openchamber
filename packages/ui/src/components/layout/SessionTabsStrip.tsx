@@ -50,6 +50,7 @@ import { useSessionUnread } from '@/sync/session-unread';
 import { getLeadAvatar } from '@/lib/sessionLead';
 import { LeadAvatarIcon } from '@/components/session/LeadAvatarIcon';
 import { useHiddenWaitingTabs } from '@/hooks/useHiddenWaitingTabs';
+import { useNewRequestShake } from '@/hooks/useNewRequestShake';
 import { useSessionTabPeek, type SessionTabPeekControl } from '@/hooks/useSessionTabPeek';
 import { useMultiRunMemberIds } from '@/lib/multirun/useMultiRuns';
 import { SessionProjectIcon } from './SessionProjectIcon';
@@ -57,6 +58,7 @@ import { SessionTabEdgeAlert } from './SessionTabEdgeAlert';
 import { SessionTabList } from './SessionTabList';
 import { SessionTabMark } from './SessionTabMark';
 import { SessionTabHover, SessionTabPeek } from './SessionTabPeek';
+import { pendingTabRequest } from './sessionTabRequests';
 import { SESSION_TAB_EDGE_ALERT_PX, SESSION_TAB_EDGE_FADE_PX, sessionTabRevealDelta } from './sessionTabReveal';
 
 const restrictToXAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
@@ -100,6 +102,7 @@ const SessionTabItem: React.FC<{
   const title = tab.session.title?.trim() || t('sessions.sidebar.session.untitled');
 
   const isUnread = useSessionUnread(tab.id);
+  const isWaiting = useGlobalBlockingRequestsStore((state) => pendingTabRequest(state.bySession, tab.id) !== null);
   const leadAvatar = getLeadAvatar(tab.session);
 
   const menuArgs: SessionTabMenuArgs = {
@@ -118,6 +121,7 @@ const SessionTabItem: React.FC<{
       className={cn('app-region-no-drag session-tab-slot flex h-7 w-44 shrink-0 touch-none', isDragging && 'z-10 opacity-60')}
       data-active={isActive ? 'true' : 'false'}
       data-session-tab={tab.id}
+      data-waiting={isWaiting ? 'true' : undefined}
       {...(isActive ? { 'data-active-session-tab': true } : {})}
       {...attributes}
       {...listeners}
@@ -378,6 +382,7 @@ export const SessionTabsStrip: React.FC<{
   const tabIdsInOrder = React.useMemo(() => tabs.map((tab) => tab.id), [tabs]);
   const tabSessions = React.useMemo(() => tabs.map((tab) => tab.session), [tabs]);
 
+  useNewRequestShake(scrollRef, currentSessionId);
   const hiddenWaiting = useHiddenWaitingTabs({ stripRef: scrollRef, tabIds: tabIdsInOrder, currentSessionId });
   const [leftWaiting, rightWaiting] = isRtl ? [hiddenWaiting.end, hiddenWaiting.start] : [hiddenWaiting.start, hiddenWaiting.end];
   const clearLeft = leftWaiting.length > 0 ? SESSION_TAB_EDGE_ALERT_PX : 0;
