@@ -7,9 +7,7 @@ import { registerSmallModelRoutes } from '../small-model/routes.js';
 import { registerWalkthroughRoutes } from '../walkthrough/routes.js';
 import { registerSessionGoalRoutes } from '../session-goal/routes.js';
 import { registerSessionWarmingRoutes } from '../session-warming/routes.js';
-import { registerSessionTodosRoutes } from '../session-todos/routes.js';
-import { registerSwarmTeamRoutes } from '../swarm-team/routes.js';
-import { createSwarmTeamRuntime } from '../swarm-team/runtime.js';
+import { registerSessionCompanionRoutes } from './session-companion-routes.js';
 import { registerUsageHistoryRoutes } from '../usage-history/routes.js';
 import { setWarmingDuration, setWarmingEnabled } from '../opencode/websearch-config.js';
 import { registerSourceControlRoutes } from '../source-control/routes.js';
@@ -184,7 +182,7 @@ type RouteDependencies =
     getOpenCodeAuthHeaders: () => Record<string, string>;
     messageSearchRuntime: Parameters<typeof registerMessageSearchRoutes>[1]['messageSearchRuntime'];
     sessionWarmingRuntime: Parameters<typeof registerSessionWarmingRoutes>[1]['sessionWarmingRuntime'];
-    sessionTodosRuntime: Parameters<typeof registerSessionTodosRoutes>[1]['sessionTodosRuntime'];
+    sessionTodosRuntime: Parameters<typeof registerSessionCompanionRoutes>[1]['sessionTodosRuntime'];
     usageHistoryRuntime: Parameters<typeof registerUsageHistoryRoutes>[1]['usageHistoryRuntime'];
     onExtensionSessionEventsChanged?: () => void | Promise<void>;
     onExtensionWaitsChanged?: () => void | Promise<void>;
@@ -938,8 +936,7 @@ export const createFeatureRoutesRuntime = (dependencies: FeatureRuntimeDependenc
     registerAgentMemoryRoutes(app, { agentMemoryRuntime, isAgentMemoryEnabled });
     registerSessionKnowledgeRoutes(app, { sessionKnowledgeRuntime });
     registerMessageSearchRoutes(app, { messageSearchRuntime });
-    registerSessionTodosRoutes(app, { sessionTodosRuntime });
-    registerSwarmTeamRoutes(app, { swarmTeamRuntime: createSwarmTeamRuntime({ directory: process.env.SWARM_BOARD_DIR ?? path.join(os.homedir(), '.local', 'share', 'opencode', 'swarm-board') }) });
+    registerSessionCompanionRoutes(app, { sessionTodosRuntime });
     registerUsageHistoryRoutes(app, { usageHistoryRuntime });
     registerSessionWarmingRoutes(app, {
       sessionWarmingRuntime,

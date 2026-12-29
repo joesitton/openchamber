@@ -62,6 +62,27 @@ const partEnd = (part: Part): number | null => {
   return null;
 };
 
+type ToolInFlight = { part: ToolPart; since: number };
+
+const findToolInFlight = (step: Message, parts: readonly Part[]): ToolInFlight | null => {
+  for (let index = parts.length - 1; index >= 0; index -= 1) {
+    const part = parts[index];
+    if (part.type !== 'tool') continue;
+    if (part.state.status === 'running') return { part, since: part.state.time.start };
+    if (part.state.status === 'pending') return { part, since: step.time.created };
+  }
+  return null;
+};
+
+export const readLatestTool = (
+  messages: readonly Message[] | undefined,
+  partsByMessage: Readonly<Record<string, Part[] | undefined>>,
+): ToolPart | null => {
+  const latest = messages ? getLastConversationMessage(messages) : undefined;
+  if (!messages || latest?.role !== 'assistant') return null;
+  return findToolInFlight(latest, partsByMessage[latest.id] ?? [])?.part ?? findLastTool(messages, partsByMessage);
+};
+
 export const readSubagentActivity = (
   messages: readonly Message[] | undefined,
   partsByMessage: Readonly<Record<string, Part[] | undefined>>,
@@ -82,12 +103,8 @@ export const readSubagentActivity = (
   }
 
   const parts = partsByMessage[latest.id] ?? [];
-  for (let index = parts.length - 1; index >= 0; index -= 1) {
-    const part = parts[index];
-    if (part.type !== 'tool') continue;
-    if (part.state.status === 'running') return { kind: 'tool', ...describeTool(part), since: part.state.time.start };
-    if (part.state.status === 'pending') return { kind: 'tool', ...describeTool(part), since: latest.time.created };
-  }
+  const inFlight = findToolInFlight(latest, parts);
+  if (inFlight) return { kind: 'tool', ...describeTool(inFlight.part), since: inFlight.since };
 
   const tail = parts[parts.length - 1];
   if (tail?.type === 'reasoning' && tail.time.end === undefined) return { kind: 'thinking' };
@@ -98,7 +115,8 @@ export const readSubagentActivity = (
     const end = partEnd(part);
     if (end !== null && end > since) since = end;
   }
-  return { kind: 'waiting', since, last: findLastTool(messages, partsByMessage) };
+  const last = findLastTool(messages, partsByMessage);
+  return { kind: 'waiting', since, last: last && describeTool(last) };
 };
 
 const LAST_TOOL_LOOKBACK = 4;
@@ -106,7 +124,7 @@ const LAST_TOOL_LOOKBACK = 4;
 const findLastTool = (
   messages: readonly Message[],
   partsByMessage: Readonly<Record<string, Part[] | undefined>>,
-): ToolCall | null => {
+): ToolPart | null => {
   let steps = 0;
   for (let index = messages.length - 1; index >= 0 && steps < LAST_TOOL_LOOKBACK; index -= 1) {
     const message = messages[index];
@@ -116,7 +134,7 @@ const findLastTool = (
     const parts = partsByMessage[message.id] ?? [];
     for (let partIndex = parts.length - 1; partIndex >= 0; partIndex -= 1) {
       const part = parts[partIndex];
-      if (part.type === 'tool') return describeTool(part);
+      if (part.type === 'tool') return part;
     }
   }
   return null;
@@ -149,6 +167,10 @@ const plainLines = (output: string): string[] => output.split('\n').flatMap((raw
     .trim();
   return line ? [line] : [];
 });
+
+const REPORT_PREVIEW_MAX = 600;
+
+export const reportPreview = (output: string): string => plainLines(output).join(' ').slice(0, REPORT_PREVIEW_MAX);
 
 export const reportFirstLine = (output: string): string | null => {
   const [first, second] = plainLines(output);

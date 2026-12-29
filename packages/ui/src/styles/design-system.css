@@ -916,6 +916,75 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
 }
 }
 
+/* A chat too narrow for the buddies beside the status and scroll-to-bottom
+   pills (chat/buddies/AgentBuddies.tsx) lifts the pills above the row. */
+.oc-composer-riders:has([data-buddies-tight='small']) {
+  --oc-buddy-row-height: 34px;
+}
+
+.oc-composer-riders:has([data-buddies-tight='medium']) {
+  --oc-buddy-row-height: 44px;
+}
+
+.oc-composer-riders:has([data-buddies-tight='large']) {
+  --oc-buddy-row-height: 58px;
+}
+
+/* An agent buddy's bubble (chat/buddies/Buddy.tsx). Opaque, because glass
+   would show a seam where the arrow overlaps the popup. */
+.oc-buddy-bubble {
+  --foreground: var(--surface-elevated-foreground);
+  --oc-buddy-bubble-fill: color-mix(in srgb, var(--surface-foreground) 7%, var(--surface-background));
+  --oc-buddy-bubble-edge: color-mix(in srgb, var(--surface-foreground) 14%, var(--surface-background));
+  color: var(--foreground);
+  background-color: var(--oc-buddy-bubble-fill);
+  box-shadow: 0 0 0 1px var(--oc-buddy-bubble-edge), 0 12px 32px rgb(0 0 0 / 0.3);
+  transform-origin: var(--transform-origin);
+  transition: opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1), transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.oc-buddy-bubble:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: translateY(6px) scale(0.97);
+}
+
+.oc-buddy-bubble:not([data-side='top'], [data-side='bottom']):is([data-starting-style], [data-ending-style]) {
+  transform: scale(0.97);
+}
+
+.oc-buddy-bubble-arrow {
+  width: 11px;
+  height: 11px;
+  background-color: var(--oc-buddy-bubble-fill);
+  transform: rotate(45deg);
+}
+
+.oc-buddy-bubble-arrow[data-side='top'] {
+  bottom: -5.5px;
+  box-shadow: 1px 1px 0 var(--oc-buddy-bubble-edge);
+}
+
+.oc-buddy-bubble-arrow[data-side='bottom'] {
+  top: -5.5px;
+  box-shadow: -1px -1px 0 var(--oc-buddy-bubble-edge);
+}
+
+.oc-buddy-bubble-arrow:is([data-side='right'], [data-side='inline-end']:dir(ltr), [data-side='inline-start']:dir(rtl)) {
+  left: -5.5px;
+  box-shadow: -1px 1px 0 var(--oc-buddy-bubble-edge);
+}
+
+.oc-buddy-bubble-arrow:is([data-side='left'], [data-side='inline-start']:dir(ltr), [data-side='inline-end']:dir(rtl)) {
+  right: -5.5px;
+  box-shadow: 1px -1px 0 var(--oc-buddy-bubble-edge);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-buddy-bubble {
+    transition: none;
+  }
+}
+
 /* A control easing into a new width (lib/motion/useSizeMorph.ts) clips its
    text while it moves: an ellipsis there would flash on every change. */
 [data-width-morphing] * {

@@ -9,7 +9,7 @@ export const ramp = (value: number, from: number, to: number): number => {
   return amount * amount * (3 - 2 * amount);
 };
 
-export type MotionLoop = { run: () => void; stop: () => void };
+type MotionLoop = { run: () => void; stop: () => void };
 
 export const createMotionLoop = (advance: (seconds: number) => void, isCalm: () => boolean): MotionLoop => {
   let cancel: (() => void) | null = null;

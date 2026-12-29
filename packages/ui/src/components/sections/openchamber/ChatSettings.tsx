@@ -31,7 +31,7 @@ import { updateDesktopSettings } from '@/lib/persistence';
 import { useInputHistoryStore } from '@/stores/useInputHistoryStore';
 import { useMessageQueueStore, type FollowUpBehavior } from '@/stores/messageQueueStore';
 import { selectSafetyNetAvailable, useRoutingStore } from '@/stores/useRoutingStore';
-import { useUIStore, type ChatWidth, type DocumentAttachBehavior, type LargeTextPasteBehavior } from '@/stores/useUIStore';
+import { useUIStore, type BuddyPosition, type BuddySize, type ChatWidth, type DocumentAttachBehavior, type LargeTextPasteBehavior } from '@/stores/useUIStore';
 import { ChatImageSettingsSection } from './ChatImageSettings';
 
 import { MessageSearchSettings } from './MessageSearchSettings';
@@ -61,6 +61,18 @@ const CHAT_WIDTH_OPTIONS: ChipOption<ChatWidth>[] = [
   { id: 'default', labelKey: 'settings.openchamber.visual.option.chatWidth.default.label' },
   { id: 'wider', labelKey: 'settings.openchamber.visual.option.chatWidth.wider.label' },
   { id: 'full', labelKey: 'settings.openchamber.visual.option.chatWidth.full.label' },
+];
+
+const BUDDY_SIZE_OPTIONS: ChipOption<BuddySize>[] = [
+  { id: 'small', labelKey: 'settings.openchamber.buddies.size.small' },
+  { id: 'medium', labelKey: 'settings.openchamber.buddies.size.medium' },
+  { id: 'large', labelKey: 'settings.openchamber.buddies.size.large' },
+];
+
+const BUDDY_POSITION_OPTIONS: ChipOption<BuddyPosition>[] = [
+  { id: 'automatic', labelKey: 'settings.openchamber.buddies.position.automatic' },
+  { id: 'composer', labelKey: 'settings.openchamber.buddies.position.composer' },
+  { id: 'left', labelKey: 'settings.openchamber.buddies.position.left' },
 ];
 
 const FOLLOW_UP_BEHAVIOR_OPTIONS: ChipOption<FollowUpBehavior>[] = [
@@ -333,6 +345,38 @@ const MessagesTab: React.FC = () => {
   );
 };
 
+const BuddySettings: React.FC = () => {
+  const { t } = useI18n();
+  const size = useUIStore((state) => state.buddySize);
+  const position = useUIStore((state) => state.buddyPosition);
+  const sizeOptions = useChipOptions(BUDDY_SIZE_OPTIONS);
+  const positionOptions = useChipOptions(BUDDY_POSITION_OPTIONS);
+  return (
+    <SettingsSection title={t('settings.openchamber.buddies.title')}>
+      <SettingsFieldRow label={t('settings.openchamber.buddies.size')} settingsItem="chat.buddy-size">
+        <SettingsChipGroup
+          value={size}
+          options={sizeOptions}
+          onChange={(buddySize) => useUIStore.setState({ buddySize })}
+          aria-label={t('settings.openchamber.buddies.size')}
+        />
+      </SettingsFieldRow>
+      <SettingsFieldRow
+        label={t('settings.openchamber.buddies.position')}
+        info={t('settings.openchamber.buddies.positionInfo')}
+        settingsItem="chat.buddy-position"
+      >
+        <SettingsChipGroup
+          value={position}
+          options={positionOptions}
+          onChange={(buddyPosition) => useUIStore.setState({ buddyPosition })}
+          aria-label={t('settings.openchamber.buddies.position')}
+        />
+      </SettingsFieldRow>
+    </SettingsSection>
+  );
+};
+
 const ComposerTab: React.FC = () => {
   const { t } = useI18n();
   const { isMobile } = useDeviceInfo();
@@ -519,6 +563,8 @@ const ComposerTab: React.FC = () => {
           settingsItem="chat.keep-model-on-agent-switch"
         />
       </SettingsSection>
+
+      {isMobile || isVSCodeRuntime() ? null : <BuddySettings />}
 
       <SettingsSection title={t('settings.layout.chat.section.draftsAndHistory')} contentClassName="space-y-3">
         <div className={SETTINGS_OPTION_STACK_CLASS}>

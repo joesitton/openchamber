@@ -187,7 +187,7 @@ Read-only banners, mobile comment composers, and morph-pinned inline heights can
 
 ### Why anchor composer riders together and not position them independently
 
-A shared zero-height anchor on the slot's top edge makes the status row and scroll button follow keyboard movement and the mobile pill morph without jumps. The status row shares the pill's column and distance from the input; its glass chip lives inside `StatusRow` because the size-container root cannot shrink-wrap.
+A shared zero-height anchor on the slot's top edge makes the status row and scroll button follow keyboard movement and the mobile pill morph without jumps. The status row shares the pill's column and distance from the input; its glass chip lives inside `StatusRow` because the size-container root cannot shrink-wrap. The agent buddies stand on the same anchor at the other end; a chat too narrow for both lifts the pills above them (`../buddies/DOCUMENTATION.md`).
 
 ### Why reserve status height before measurement and not only after it appears
 

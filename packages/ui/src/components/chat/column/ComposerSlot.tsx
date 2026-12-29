@@ -15,6 +15,7 @@ import { useSessionUIStore } from '@/sync/session-ui-store';
 import { registerFloatingPanelClearanceReader } from '@/components/chat/composer/state/composerInsetReaders';
 import ScrollToBottomButton from '../components/ScrollToBottomButton';
 import { StatusRowContainer } from '../StatusRowContainer';
+import { AgentBuddies } from '../buddies/AgentBuddies';
 import { ChatInput } from '../ChatInput';
 import { ConversationContext } from '@/components/dictation/ConversationContext';
 import { BackgroundConversation, VoiceDestination } from './BackgroundConversation';
@@ -51,7 +52,7 @@ const ComposerRiders: React.FC<{
         <div
             ref={registerFloatingPanelClearanceReader}
             className={cn(
-                'pointer-events-none absolute bottom-full inset-x-0 mb-2 transition-opacity duration-100',
+                'pointer-events-none absolute bottom-full inset-x-0 mb-[calc(0.5rem+var(--oc-buddy-row-height,0px))] transition-opacity duration-100',
                 userOwnsScroll && 'opacity-0',
             )}
             style={{ transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' }}
@@ -70,6 +71,7 @@ const ComposerRiders: React.FC<{
                 </div>
             </div>
         </div>
+        <AgentBuddies />
     </div>
 );
 

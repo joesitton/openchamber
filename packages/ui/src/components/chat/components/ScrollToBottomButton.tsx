@@ -74,7 +74,7 @@ const ScrollToBottomButton: React.FC<ScrollToBottomButtonProps> = ({ visible, wo
         <div
             ref={registerFloatingPanelClearanceReader}
             className={cn(
-                'pointer-events-none absolute bottom-full inset-x-0 mb-2 transition-opacity duration-100',
+                'pointer-events-none absolute bottom-full inset-x-0 mb-[calc(0.5rem+var(--oc-buddy-row-height,0px))] transition-opacity duration-100',
                 visible ? 'opacity-100' : 'opacity-0',
             )}
             style={{ transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' }}

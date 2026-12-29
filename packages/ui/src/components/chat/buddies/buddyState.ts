@@ -37,6 +37,19 @@ export const resolveBuddyState = (facts: BuddyFacts): BuddyState | null => {
   return facts.done || facts.member ? 'done' : null;
 };
 
+const PROP_STAYS_MS = 3_000;
+
+export type ShownActivity = { activity: BuddyActivity; since: number; callId: string | null };
+export type LatestCall = { id: string; activity: BuddyActivity; running: boolean };
+
+export const planActivity = (shown: ShownActivity, call: LatestCall | null, now: number) => {
+  const unseen = call !== null && call.id !== shown.callId;
+  const activity = call && (call.running || unseen) ? call.activity : 'think';
+  if (activity === shown.activity && !unseen) return null;
+  const stays = shown.activity === 'think' || activity === shown.activity ? 0 : PROP_STAYS_MS;
+  return { activity, wait: Math.max(0, shown.since + stays - now) };
+};
+
 export type BuddyPresence = 'live' | 'done' | 'failed';
 
 export const advancePresence = (
@@ -60,7 +73,7 @@ export const advancePresence = (
 
 export const BUDDY_KINDS = ['ghost', 'cat', 'sprout', 'bunny', 'mushroom', 'chick', 'frog', 'wisp'] as const;
 export type BuddyKind = (typeof BUDDY_KINDS)[number];
-export const COAT_COUNT = 3;
+const COAT_COUNT = 3;
 export type BuddyLook = { kind: BuddyKind; coat: number };
 
 export const assignLooks = (agents: readonly { id: string; created: number }[]): ReadonlyMap<string, BuddyLook> => {

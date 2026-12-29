@@ -2,6 +2,21 @@ import type { SettingsSearchItem } from './search';
 
 export const CHAT_SENDING_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
+    id: 'chat.buddy-size',
+    page: 'chat',
+    titleKey: 'settings.openchamber.buddies.size',
+    keywords: ['buddy', 'buddies', 'agents', 'subagents', 'animals', 'small', 'large'],
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+  },
+  {
+    id: 'chat.buddy-position',
+    page: 'chat',
+    titleKey: 'settings.openchamber.buddies.position',
+    descriptionKey: 'settings.openchamber.buddies.positionInfo',
+    keywords: ['buddy', 'buddies', 'agents', 'subagents', 'animals', 'composer', 'left'],
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+  },
+  {
     id: 'chat.keep-model-on-agent-switch',
     page: 'chat',
     titleKey: 'settings.openchamber.visual.field.keepModelOnAgentSwitch',

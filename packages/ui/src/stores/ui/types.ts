@@ -50,6 +50,8 @@ export type AttachmentSaveMode = 'none' | 'pasted-images' | 'all';
 export type ImageExportTarget = 'file' | 'clipboard' | 'both';
 
 export type ChatWidth = 'default' | 'wider' | 'full';
+export type BuddySize = 'small' | 'medium' | 'large';
+export type BuddyPosition = 'automatic' | 'composer' | 'left';
 
 export type SessionGoalChecker = 'classifier' | 'small-model';
 import type { SessionGoalAuditTimeout } from '@/lib/sessionGoalTurnLimit';
@@ -369,6 +371,8 @@ export interface UIStore {
   enterToSendConfigured: boolean;
   mobileReturnKeySends: boolean;
   chatWidth: ChatWidth;
+  buddySize: BuddySize;
+  buddyPosition: BuddyPosition;
   codeBlockLineWrap: boolean;
   tableCellWrap: boolean;
   copyMessagesAsPlainText: boolean;

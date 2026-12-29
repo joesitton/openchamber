@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { advancePresence, arrangeBuddies, assignLooks, resolveBuddyState, type BuddyFacts, type BuddyPresence, type BuddyState } from './buddyState';
+import { advancePresence, arrangeBuddies, assignLooks, planActivity, resolveBuddyState, type BuddyFacts, type BuddyPresence, type BuddyState } from './buddyState';
 
 const facts = (fields: Partial<BuddyFacts>): BuddyFacts => ({
   asksUser: false, running: false, tool: null, helpersRunning: false, shellRunning: false, waitingOnBackground: false, failed: false, done: false, member: null, ...fields,
@@ -35,6 +35,32 @@ describe('what a buddy shows', () => {
 
   test('an agent whose status is not known yet shows nothing', () => {
     expect(resolveBuddyState(facts({}))).toBeNull();
+  });
+});
+
+describe('when a prop comes and goes', () => {
+  const thinking = { activity: 'think', since: 0, callId: null } as const;
+  const reading = { activity: 'read', since: 1_000, callId: 'a' } as const;
+
+  test('a call that was over in an instant still shows its prop at once', () => {
+    expect(planActivity(thinking, { id: 'a', activity: 'read', running: false }, 1_000)).toEqual({ activity: 'read', wait: 0 });
+  });
+
+  test('a prop stays three seconds, then goes away once its call has ended', () => {
+    expect(planActivity(reading, { id: 'a', activity: 'read', running: false }, 1_500)).toEqual({ activity: 'think', wait: 2_500 });
+    expect(planActivity(reading, { id: 'a', activity: 'read', running: true }, 9_000)).toBeNull();
+  });
+
+  test('quick calls in a row change the prop only after its time', () => {
+    expect(planActivity(reading, { id: 'b', activity: 'term', running: true }, 2_000)).toEqual({ activity: 'term', wait: 2_000 });
+  });
+
+  test('another call of the same kind keeps the prop out longer', () => {
+    expect(planActivity(reading, { id: 'b', activity: 'read', running: false }, 2_000)).toEqual({ activity: 'read', wait: 0 });
+  });
+
+  test('a call already shown never plays twice', () => {
+    expect(planActivity({ activity: 'think', since: 0, callId: 'a' }, { id: 'a', activity: 'read', running: false }, 9_000)).toBeNull();
   });
 });
 
