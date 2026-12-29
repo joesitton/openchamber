@@ -222,6 +222,21 @@ test("switching chats never shows the previous agent's tool", async () => {
   expect(shownState()).toBe('think');
 });
 
+test("switching chats moves the main agent's buddy to the new state instead of drawing a new one", async () => {
+  const drawing = () => document.querySelector<HTMLElement>('[data-own-buddy-state] [data-buddy-id]');
+  const show = (id: string) => render(<Own session={{ id, directory }} main={{ id, directory }} look={null} chat={null} size="medium" tight={undefined} />);
+  await publish({ session: [lead, { ...otherLead, outcome: 'failed' }, agent], session_status: { lead: { type: 'busy' }, other: { type: 'idle' } } });
+  await show('lead');
+  const first = drawing();
+  const wasDrawn = first?.shadowRoot?.querySelector('.v');
+  await show('other');
+  expect(drawing()).toBe(first);
+  expect(first?.dataset.buddyId).toBe('other');
+  const now = first?.shadowRoot?.querySelector('.v');
+  expect(now).not.toBe(wasDrawn);
+  expect(now?.classList.contains('falls')).toBe(false);
+});
+
 test("a command moved to the background takes the main agent's laptop with it at once", async () => {
   const shownState = () => document.querySelector<HTMLElement>('[data-own-buddy-state]')?.dataset.ownBuddyState;
   const step: Message = { id: 'step', sessionID: lead.id, role: 'assistant', agent: 'build', providerID: 'test', modelID: 'test', time: { created: 2 } };

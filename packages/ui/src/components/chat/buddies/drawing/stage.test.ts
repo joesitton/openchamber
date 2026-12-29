@@ -245,6 +245,43 @@ test('with reduced motion the laptop swaps its screen at once', () => {
   });
 });
 
+test('a buddy that has failed falls, but one met on arrival already lies there', () => {
+  start('cat', 'think');
+  stage.show('failed');
+  expect(drawnPart('.v').classList.contains('falls')).toBe(true);
+  start('cat', 'think');
+  stage.show('failed', true);
+  expect(drawnPart('.v').classList.contains('falls')).toBe(false);
+});
+
+const glassesIn = (): number => host.shadowRoot?.querySelectorAll('.arm.near:not(.halo) .paw .tool').length ?? 0;
+
+for (const [from, to] of [['read', 'find'], ['find', 'read']] as const) {
+  test(`the paper stays in hand from ${from} to ${to} and only the glass comes or goes`, () => {
+    start('cat', from);
+    drawnPart('.v').classList.add('held');
+    const paper = drawnPart('.prop');
+    const farPaw = drawnPart('.arm.far:not(.halo) .paw');
+    stage.show(to);
+    expect(drawnState()?.s).toBe(to);
+    expect(drawnPart('.prop')).toBe(paper);
+    expect(drawnPart('.arm.far:not(.halo) .paw')).toBe(farPaw);
+    expect(drawnPart('.v').classList.contains('in')).toBe(false);
+    jest.advanceTimersByTime(1_000);
+    expect(paper.querySelector('.leaf') !== null).toBe(to === 'read');
+    expect(paper.querySelector('.file') !== null).toBe(to === 'find');
+    expect(glassesIn()).toBe(to === 'find' ? 2 : 0);
+  });
+}
+
+test('with reduced motion the paper changes at once', () => {
+  withReducedMotion(() => {
+    start('cat', 'read');
+    expect(movesDuring(() => stage.show('find'))).toEqual([]);
+    expect(drawnPart('.prop').querySelector('.leaf')).toBeNull();
+  });
+});
+
 test('a book is still put away before the laptop comes out', () => {
   start('cat', 'read');
   stage.show('term');
