@@ -443,6 +443,7 @@ const uiStorePersistOptions = {
     showTerminalQuickKeysOnDesktop: state.showTerminalQuickKeysOnDesktop,
     sessionTabsEnabled: state.sessionTabsEnabled,
     sessionTabsPerWorkspace: state.sessionTabsPerWorkspace,
+    sessionTabsForStartedSessions: state.sessionTabsForStartedSessions,
     suppressMobilePushWhileDesktopActive: state.suppressMobilePushWhileDesktopActive,
     notifyOnSubtasks: state.notifyOnSubtasks,
     dockBadgeEnabled: state.dockBadgeEnabled,

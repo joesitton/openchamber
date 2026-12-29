@@ -32,3 +32,4 @@ Settings > About shows this table, so the build stops if a row can't be read. `T
 | **Step timeline**: Tasks shows the agent's plan in order and marks the current step when it waits for you, and the Work Status button shows the count while the panel is closed. Needs `experimental.todo` in the OpenCode config | feat | Work Status > Tasks | On | 2026-12-28 | Fork only |
 | **Flat session list**: every session gets its own row instead of nesting under the one that started it | feat | Customize sidebar > Flat list | Off | 2026-12-29 | No request or PR yet |
 | **Sliding session rows**: rows slide to their new place when the order changes, and the newest pin comes first | feat | Session list | On | 2026-12-29 | No request or PR yet |
+| **Tabs for started sessions**: a session an agent starts for you opens as a kept tab beside the one that started it | feat | Settings > General | Off | 2026-12-29 | Fork only |

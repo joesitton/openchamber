@@ -219,6 +219,45 @@ describe('useSessionTabsStore', () => {
     expect(state()).toBe(before);
   });
 
+  test('sessions one session starts line up after its tab in start order, kept', () => {
+    useSessionTabsStore.setState({ tabIds: ['lead', 'other', 'peek'], previewTabId: 'peek' });
+    state().addStartedTab('one', 'lead', GLOBAL_SESSION_TAB_SCOPE, () => []);
+    state().addStartedTab('two', 'lead', GLOBAL_SESSION_TAB_SCOPE, () => []);
+    expect(state().tabIds).toEqual(['lead', 'one', 'two', 'other', 'peek']);
+    expect(state().previewTabId).toBe('peek');
+
+    // Without a tab of its own, the starter gives no place: the end of the bar.
+    state().addStartedTab('three', 'unlisted', GLOBAL_SESSION_TAB_SCOPE, () => []);
+    expect(state().tabIds.at(-1)).toBe('three');
+  });
+
+  test('sessions a started session starts stay with it, before the next one of the first starter', () => {
+    useSessionTabsStore.setState({ tabIds: ['a', 'other'], startedBy: {} });
+    for (const [id, starter] of [['b', 'a'], ['c', 'b'], ['d', 'a'], ['e', 'b']] as const) {
+      state().addStartedTab(id, starter, GLOBAL_SESSION_TAB_SCOPE, () => []);
+    }
+    expect(state().tabIds).toEqual(['a', 'b', 'c', 'e', 'd', 'other']);
+  });
+
+  test('a started session that already has a tab keeps its place, and a preview becomes kept', () => {
+    useSessionTabsStore.setState({ tabIds: ['lead', 'a', 'new'], previewTabId: 'new' });
+    state().addStartedTab('new', 'lead', GLOBAL_SESSION_TAB_SCOPE, () => []);
+    expect(state()).toMatchObject({ tabIds: ['lead', 'a', 'new'], previewTabId: null });
+  });
+
+  test('a started session joins the set of a starter that is off screen', () => {
+    useSessionTabsStore.setState({ scope: 'rt|/other', tabIds: ['x'], previewTabId: 'x', sets: { 'rt|/repo': { tabIds: ['lead', 'a'], previewTabId: 'a' } } });
+    state().addStartedTab('new', 'lead', 'rt|/repo', () => ['never']);
+    expect(state()).toMatchObject({ scope: 'rt|/other', tabIds: ['x'], previewTabId: 'x' });
+    expect(state().sets['rt|/repo']).toEqual({ tabIds: ['lead', 'new', 'a'], previewTabId: 'a' });
+
+    // A set never shown is seeded first; before the session list loaded it stays unseen.
+    state().addStartedTab('new', 'w1', 'rt|/wt', () => ['new', 'w1', 'w2']);
+    expect(state().sets['rt|/wt']).toEqual({ tabIds: ['w1', 'new', 'w2'], previewTabId: null });
+    state().addStartedTab('new', 'lead', 'rt|/late', () => null);
+    expect(state().sets['rt|/late']).toBeUndefined();
+  });
+
   test('stored tabs of the one global set carry over', async () => {
     const options = useSessionTabsStore.persist.getOptions();
     const migrated = await options.migrate?.({ tabIds: ['a', 'b'], previewTabId: 'b' }, 0);

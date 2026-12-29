@@ -47,6 +47,8 @@ type SessionCreatedEvent = {
   createdAt: number;
   promptDispatched: boolean;
   dispatchedAsCommand: boolean;
+  startedBySessionId?: string;
+  startedByDirectory?: string;
 };
 
 type WorktreeChangedEvent = {
@@ -654,6 +656,8 @@ export const dispatchToolViewEvent = (envelope: { type: string; properties: unkn
         ? { projectId: properties.projectId }
         : {}),
     };
+    if (typeof properties?.startedBySessionId === 'string' && properties.startedBySessionId) nextEvent.startedBySessionId = properties.startedBySessionId;
+    if (typeof properties?.startedByDirectory === 'string' && properties.startedByDirectory) nextEvent.startedByDirectory = properties.startedByDirectory;
     for (const listener of listeners) {
       listener(nextEvent);
     }

@@ -10,6 +10,7 @@ interface SessionTabsStore {
   scope: string;
   sets: Record<string, SessionTabSet>;
   pinOnOpenIds: string[];
+  startedBy: Record<string, string>;
 
   ensureTab: (sessionId: string, slotIds?: readonly string[]) => void;
   pinTab: (sessionId: string) => void;
@@ -18,6 +19,7 @@ interface SessionTabsStore {
   reorderTabs: (activeId: string, overId: string) => void;
   removeTabs: (sessionIds: readonly string[], runtimeKey?: string) => void;
   followSessionMove: (sessionId: string, scope: string, scopePrefix: string, seed: () => readonly string[] | null) => void;
+  addStartedTab: (sessionId: string, starterId: string, scope: string, seed: () => readonly string[] | null) => void;
   enterScope: (scope: string, seed: () => readonly string[]) => void;
 }
 
@@ -38,6 +40,15 @@ const persistedSchema = z.object({
   sets: z.record(z.string(), tabSetSchema).catch({}),
 });
 
+const descendsFrom = (startedBy: Readonly<Record<string, string>>, sessionId: string, starterId: string): boolean => {
+  const seen = new Set<string>();
+  for (let id = startedBy[sessionId]; id && !seen.has(id); id = startedBy[id]) {
+    if (id === starterId) return true;
+    seen.add(id);
+  }
+  return false;
+};
+
 export const useSessionTabsStore = create<SessionTabsStore>()(
   devtools(
     persist(
@@ -47,6 +58,7 @@ export const useSessionTabsStore = create<SessionTabsStore>()(
         scope: GLOBAL_SESSION_TAB_SCOPE,
         sets: {},
         pinOnOpenIds: [],
+        startedBy: {},
 
         ensureTab: (sessionId, slotIds) => {
           if (!sessionId) return;
@@ -182,6 +194,26 @@ export const useSessionTabsStore = create<SessionTabsStore>()(
             previewTabId: shown ? shown.previewTabId : previewTabId,
             sets: { ...sets, ...stored },
           });
+        },
+
+        addStartedTab: (sessionId, starterId, scope, seed) => {
+          const { scope: shownScope, tabIds, previewTabId, sets, startedBy } = get();
+          const stored = scope === shownScope ? { tabIds, previewTabId } : sets[scope];
+          const seeded = stored ? null : seed();
+          if (!stored && !seeded) return;
+          const target: SessionTabSet = stored
+            ?? { tabIds: [...new Set(seeded)].filter((id) => id !== sessionId).slice(0, MAX_SEEDED_SESSION_TABS - 1), previewTabId: null };
+          const nextTabIds = [...target.tabIds];
+          if (!nextTabIds.includes(sessionId)) {
+            const starterIndex = nextTabIds.indexOf(starterId);
+            let index = starterIndex < 0 ? nextTabIds.length : starterIndex + 1;
+            while (index < nextTabIds.length && descendsFrom(startedBy, nextTabIds[index], starterId)) index += 1;
+            nextTabIds.splice(index, 0, sessionId);
+          }
+          const next: SessionTabSet = { tabIds: nextTabIds, previewTabId: target.previewTabId === sessionId ? null : target.previewTabId };
+          const nextStartedBy = { ...startedBy, [sessionId]: starterId };
+          if (scope === shownScope) set({ ...next, startedBy: nextStartedBy });
+          else set({ sets: { ...sets, [scope]: next }, startedBy: nextStartedBy });
         },
 
         enterScope: (scope, seed) => {

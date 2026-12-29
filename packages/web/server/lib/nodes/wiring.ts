@@ -449,6 +449,7 @@ export function createMachinesRuntime<Settings>({ dataDir, pendingWorkflowNodes,
       sessions.invalidate(nodeId);
       events.reread(nodeId);
     },
+    announceCreated: (session) => broadcastUiEvent({ type: 'openchamber:session-created', properties: { ...session, dispatchedAsCommand: false, createdAt: Date.now() } }, { remote: true }),
   });
   attachMachineAgentPort(createMachineAgentPort({ host, delegation, autoSources: agentSources, localName: readServerLabel, drain: (nodeId) => { void outboxReader.drain(nodeId); } }));
   const clientOf = async (req: IncomingMessage) => {
