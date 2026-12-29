@@ -5,7 +5,7 @@ type Props = {
   label: string;
   chat: HTMLElement | null;
   anchor?: React.RefObject<HTMLElement | null>;
-  sideOffset: number;
+  sideOffset: Popover.Positioner.Props['sideOffset'];
   besideComposerHeight?: number;
   children: React.ReactNode;
 };

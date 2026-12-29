@@ -7,7 +7,7 @@ const GROUND = 41.4;
 const DEGREES = 180 / Math.PI;
 
 export type FailedMotion = {
-  fail: (instantly: boolean) => void;
+  fail: (instantly: boolean, lift: number) => void;
   grab: (on: boolean) => void;
   push: (movedBy: number) => void;
   stop: () => void;
@@ -284,7 +284,8 @@ const createEnding = (doll: SVGElement, ending: Ending): FailedMotion => {
     for (let index = 0; index < SETTLED_FRAMES; index += 1) advance(0.016);
   };
   return {
-    fail: (instantly) => {
+    fail: (instantly, lift) => {
+      height = -lift;
       draw();
       go(instantly || prefersStillness());
     },
@@ -454,8 +455,9 @@ const createFall = (doll: SVGElement, { grip, hull }: Doll): FailedMotion => {
     for (let index = 0; index < SETTLED_FRAMES; index += 1) advance(0.016);
   };
   return {
-    fail: (instantly) => {
-      y = GROUND - lowest();
+    fail: (instantly, lift) => {
+      y = GROUND - lowest() - lift;
+      landed = lift < 0.5;
       draw();
       go(instantly || prefersStillness());
     },

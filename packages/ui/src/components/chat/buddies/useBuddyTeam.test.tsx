@@ -53,7 +53,7 @@ const load = async () => ({
 beforeAll(async () => {
   win = new Window({ url: 'http://localhost/' });
   const domClasses = Object.fromEntries(Object.getOwnPropertyNames(win)
-    .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser|CSSStyleSheet)$/.test(name))
+    .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser|DOMMatrix|CSSStyleSheet)$/.test(name))
     .map((name) => [name, Object.getOwnPropertyDescriptor(win, name)?.value]));
   const globals = {
     ...domClasses, window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage,

@@ -40,7 +40,8 @@ Change both together.
   (`FinishedAgents.tsx`), never both. The list belongs to the buddy looking
   over the composer's edge: the latest agent that succeeded, or simply the
   latest one when none did, lying down if it failed. It stays on the composer
-  also when the others stand left of the chat.
+  also when the others stand left of the chat. Its popup's offset subtracts
+  the part sunk below the edge, because the anchor is the whole drawing's box.
 - How an agent ended comes from the session record's `outcome`, which survives
   a reload. The parent's messages do not say it reliably: they can be unloaded,
   and a cancelled agent is reported as an error. A resting swarm member is
@@ -69,7 +70,8 @@ Change both together.
   and searches end within milliseconds; waiting for a call to last would hide
   them, and following it exactly would flicker.
 - A coat never takes a state colour: a green frog could not turn green. State
-  shows through pose, face, flag and light, and as text in the label.
+  shows through pose, face and light (amber needs the user, green is done), and
+  as text in the label.
 - A failed swarm read shows a warning mark and keeps the last known members.
   It never looks like "no swarm". Until a run's first answer, an agent that
   looks done stays hidden: it may be a resting member. A server without the
@@ -90,8 +92,11 @@ Change both together.
 `drawing/` is plain DOM in a shadow root, so its many keyframes and class
 names stay out of the page. `stage.ts` moves one buddy between three poses:
 front, working (`workPose.ts`) and failed (`failedPose.ts`, simulated rather
-than keyframed). A prop is always put away before the next pose starts. With
-reduced motion every state is a readable still.
+than keyframed). A prop is always put away before the next pose starts. Each
+pose is its own drawing, so the stage hands the hover lift to the next one and
+eases the moving parts over from where they were; without that a lifted buddy
+drops to the ground at every change. With reduced motion every state is a
+readable still.
 
 A swarm's verifier wears a hat (`hat.ts`), fitted to each animal. The head above
 the brim is clipped away, and ears, leaves and flames are drawn again beside or

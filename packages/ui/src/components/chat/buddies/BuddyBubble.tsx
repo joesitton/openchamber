@@ -131,7 +131,7 @@ export const BuddyBubble: React.FC<Props> = ({ buddy, state, title, directory, o
         </p>
       )}
       {helpers.length > 0 ? (
-        <ScrollableOverlay outerClassName="overlay-scrollbar-wrapper--no-gutter -mx-2 mt-2 max-h-40 w-auto" disableHorizontal>
+        <ScrollableOverlay outerClassName="overlay-scrollbar-wrapper--no-gutter -mx-2 mt-2 max-h-40 w-auto" useScrollShadow scrollShadowSize={24} disableHorizontal>
           {helpers.map((helper) => (
             <HelperLine key={helper.child.id} row={helper} onOpen={(label) => goTo(() => openSideChat(helper.child.id, label, helper.child.directory))()} />
           ))}

@@ -78,13 +78,28 @@ export const dress = (kind: BuddyKind, hasHat: boolean): Dressed => {
 
 const FALLEN: Fit = { x: 0, y: 0, brim: 9.8, crown: 6.3, tall: 7.4 };
 
+const LANDS_AT = { x: -4, y: 40 };
+const BURNT_SCALE = 0.75;
+const FROG_WORN = { x: 20, y: 7, scale: 1.4 };
+
+const wornPlace = (kind: BuddyKind) => {
+  if (kind === 'frog') return FROG_WORN;
+  const { x, y, brim } = FITS[kind];
+  return { x, y, scale: kind === 'wisp' ? 1 / BURNT_SCALE : brim / FALLEN.brim };
+};
+
+const wornStyle = (kind: BuddyKind): string => {
+  const { x, y, scale } = wornPlace(kind);
+  return `--hx:${(x - LANDS_AT.x).toFixed(1)}px;--hy:${(y - LANDS_AT.y).toFixed(1)}px;--hs:${scale.toFixed(3)}`;
+};
+
 export const fallenHat = (kind: BuddyKind): string => (
-  `<g transform="translate(-4 40) rotate(-12)"><g class="fallen">${kind === 'wisp' ? `<g transform="scale(.75) translate(-20.5 -14.6)">${burntHat(FITS.wisp)}</g>` : plainHat(FALLEN)}</g></g>`
+  `<g transform="translate(${LANDS_AT.x} ${LANDS_AT.y}) rotate(-12)"><g class="fallen" style="${wornStyle(kind)}">${kind === 'wisp' ? `<g transform="scale(${BURNT_SCALE}) translate(${-FITS.wisp.x} ${-FITS.wisp.y})">${burntHat(FITS.wisp)}</g>` : plainHat(FALLEN)}</g></g>`
 );
 
 export const HAT_STYLES = `
 .felt{fill:#8a5f3c}.band{fill:#5b3b24}.brim{stroke:#8a5f3c;stroke-width:1.8;stroke-linejoin:round}
 .burnt{fill:none;stroke:#2a1b14;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}.ember{fill:#ffa844}
 .falls .fallen{animation:hatfall .6s linear both}
-@keyframes hatfall{0%{transform:translate(22px,-24px) rotate(12deg);animation-timing-function:cubic-bezier(.3,0,.8,.6)}62%{transform:none;animation-timing-function:ease-out}80%{transform:translateY(-3px) rotate(-7deg);animation-timing-function:ease-in}100%{transform:none}}
+@keyframes hatfall{0%{transform:rotate(12deg) translate(var(--hx),calc(var(--hy) - var(--lift,0px))) scale(var(--hs));animation-timing-function:cubic-bezier(.3,0,.8,.6)}62%{transform:none;animation-timing-function:ease-out}80%{transform:translateY(-3px) rotate(-7deg);animation-timing-function:ease-in}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.fallen{animation:none!important}}`;

@@ -6,7 +6,7 @@ import { createFailedMotion, drawFailed, FAILED_STYLES, type FailedMotion } from
 import { drawFront, FRONT_STYLES } from './frontPose';
 import { HAT_STYLES } from './hat';
 import { joinLoopClock } from './loopClock';
-import { createHoverSpring, prefersStillness, type HoverSpring } from './motion';
+import { createHoverSpring, prefersStillness, type Carried, type HoverSpring } from './motion';
 import { buildWorkStyles, drawWork, putWorkAway, type WorkActivity } from './workPose';
 
 export type StagedState = BuddyState | Gesture['act'] | 'leave' | 'rest';
@@ -38,6 +38,36 @@ const sheetFor = (type: Pose['type']): CSSStyleSheet => {
   sheet.replaceSync((type === 'front' ? FRONT_STYLES : type === 'work' ? buildWorkStyles() : FAILED_STYLES) + HAT_STYLES);
   sheets.set(type, sheet);
   return sheet;
+};
+
+const EASE_OUT = 'cubic-bezier(.23,1,.32,1)';
+const BLEND_MS = 320;
+const TURN_MS = 420;
+const FLOATING_HEIGHT = 7;
+const VIEW_UNITS_PER_PIXEL = 40 / 36;
+const MOVING_PARTS = ['.jump', '.lean', '.top', '.tail', '.eyes'] as const;
+
+const transformOf = (element: Element): DOMMatrix => new DOMMatrix(getComputedStyle(element).transform);
+
+const readParts = (root: ShadowRoot): Map<string, DOMMatrix> => new Map(MOVING_PARTS.flatMap((name) => {
+  const part = [...root.querySelectorAll(name)].find((candidate) => !candidate.closest('.under'));
+  return part ? [[name, transformOf(part)] as const] : [];
+}));
+
+const blendParts = (root: ShadowRoot, before: ReadonlyMap<string, DOMMatrix>, isSameDrawing: boolean): void => {
+  for (const [name, held] of before) {
+    if (name === '.eyes' && !isSameDrawing) continue;
+    for (const part of root.querySelectorAll(name)) {
+      const gap = transformOf(part).inverse().multiply(held);
+      const size = Math.abs(gap.a - 1) + Math.abs(gap.b) + Math.abs(gap.c) + Math.abs(gap.d - 1) + Math.abs(gap.e) + Math.abs(gap.f);
+      if (Number.isFinite(size) && size > 0.002) part.animate([{ transform: gap.toString() }, { transform: 'none' }], { duration: BLEND_MS, easing: EASE_OUT, composite: 'add' });
+    }
+  }
+};
+
+const startFromRest = (element: HTMLElement): void => {
+  element.dataset.state = 'rest';
+  element.getBoundingClientRect();
 };
 
 const isWork = (state: StagedState): state is WorkActivity => (
@@ -93,10 +123,18 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
     return element;
   };
 
+  const carried = (): Carried | undefined => {
+    if (!pose) return undefined;
+    if (pose.type !== 'failed') return pose.spring.carry();
+    return { height: hovered && !prefersStillness() ? FLOATING_HEIGHT : 0, speed: 0, tilt: 0, swing: 0, hovered, watching: false, elapsed: 0 };
+  };
+
   const showFront = (state: FrontState) => {
     if (pose?.type !== 'front') {
+      const motion = carried();
       const element = mount('front', `<div class="v${BODIES[look.kind].floats ? ' fl' : ''}">${drawFront(look.kind, look.hasHat)}</div>`);
-      pose = { type: 'front', element, state, spring: createHoverSpring(element) };
+      pose = { type: 'front', element, state, spring: createHoverSpring(element, motion) };
+      if (motion) startFromRest(element);
     }
     pose.element.classList.toggle('woke', pose.state === 'queued' && state !== 'queued');
     pose.state = state;
@@ -106,31 +144,40 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
   };
 
   const showWork = (activity: WorkActivity) => {
+    const motion = carried();
     const element = mount('work', drawWork(look.kind, activity, look.hasHat));
+    if (motion && !prefersStillness()) {
+      for (const part of element.querySelectorAll('.face,.side')) part.animate([{ transform: 'none' }, {}], { duration: TURN_MS, easing: EASE_OUT });
+    }
     if (prefersStillness()) element.classList.add('held');
     element.addEventListener('animationend', (event) => {
       if (event.animationName.startsWith('swing') && !element.classList.contains('in')) element.classList.add('held');
     });
-    pose = { type: 'work', element, state: activity, spring: createHoverSpring(element) };
+    pose = { type: 'work', element, state: activity, spring: createHoverSpring(element, motion) };
   };
 
   const showFailed = (instantly: boolean) => {
+    const lift = Math.max(0, carried()?.height ?? 0) * VIEW_UNITS_PER_PIXEL;
     const element = mount('failed', drawFailed(look.kind, look.hasHat));
+    element.style.setProperty('--lift', `${lift.toFixed(2)}px`);
     element.classList.toggle('falls', !instantly);
     const doll = element.querySelector<SVGElement>('.doll');
     if (!doll) throw new Error('A failed buddy needs a .doll element');
     pose = { type: 'failed', element, state: 'failed', motion: createFailedMotion(doll, look.kind) };
-    pose.motion.fail(instantly);
+    pose.motion.fail(instantly, lift);
   };
 
   const enter = (state: StagedState) => {
     const first = pose === null;
+    const drawn = pose?.element;
+    const before = first || prefersStillness() ? null : readParts(root);
     host.toggleAttribute('data-leaving', state === 'leave' && pose?.type === 'front');
     host.toggleAttribute('data-fading', state === 'leave' && pose?.type === 'failed');
     if (state === 'failed') showFailed(first);
     else if (isWork(state)) showWork(state);
     else if (state !== 'leave' || pose?.type !== 'failed') showFront(state);
     applyPointer();
+    if (before && pose?.type !== 'failed') blendParts(root, before, pose?.element === drawn);
   };
 
   const finishCurrent = (next: StagedState): number => {
