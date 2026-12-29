@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { advancePresence, arrangeBuddies, assignLooks, planActivity, resolveBuddyState, type BuddyFacts, type BuddyPresence, type BuddyState } from './buddyState';
+import { advancePresence, arrangeBuddies, assignLooks, planActivity, resolveBuddyState, type BuddyFacts, type BuddyState, type Presence } from './buddyState';
 
 const facts = (fields: Partial<BuddyFacts>): BuddyFacts => ({
   asksUser: false, running: false, tool: null, helpersRunning: false, shellRunning: false, waitingOnBackground: false, failed: false, done: false, member: null, ...fields,
@@ -65,7 +65,7 @@ describe('when a prop comes and goes', () => {
 });
 
 describe('who is on stage', () => {
-  const step = (previous: ReadonlyMap<string, BuddyPresence>, states: Record<string, BuddyState | null>) => advancePresence(previous, new Map(Object.entries(states)));
+  const step = (previous: Presence, states: Record<string, BuddyState | null>, lastPromptId = 'p1') => advancePresence(previous, new Map(Object.entries(states)), lastPromptId);
 
   test('agents that ended before they were seen never appear', () => {
     expect(step(new Map(), { a: 'done', b: 'failed', c: null }).size).toBe(0);
@@ -74,10 +74,22 @@ describe('who is on stage', () => {
   test('an agent seen working stays through its ending and can come back', () => {
     let stage = step(new Map(), { a: 'edit', b: 'term' });
     stage = step(stage, { a: 'done', b: 'failed' });
-    expect([...stage]).toEqual([['a', 'done'], ['b', 'failed']]);
+    expect([...stage.keys()]).toEqual(['a', 'b']);
     stage = step(new Map(), { a: 'done', b: 'failed' });
     expect(stage.size).toBe(0);
-    expect([...step(stage, { a: 'think', b: 'failed' })]).toEqual([['a', 'live']]);
+    expect([...step(stage, { a: 'think', b: 'failed' }).keys()]).toEqual(['a']);
+  });
+
+  test('a resting swarm member stays only if it was seen active', () => {
+    expect(step(new Map(), { a: 'idle', b: 'idle' }).size).toBe(0);
+    const stage = step(new Map(), { a: 'think', b: 'idle', c: 'queued' });
+    expect([...step(stage, { a: 'idle', b: 'idle', c: 'idle' }).keys()]).toEqual(['a', 'c']);
+  });
+
+  test('a failure remembers the prompt it happened under until the agent works again', () => {
+    const failed = step(step(new Map(), { a: 'edit' }), { a: 'failed' }, 'p1');
+    expect(step(failed, { a: 'failed' }, 'p2').get('a')?.failedAtPrompt).toBe('p1');
+    expect(step(failed, { a: 'think' }, 'p2').get('a')?.failedAtPrompt).toBeNull();
   });
 
   test('a status that is lost for a moment does not remove a buddy', () => {

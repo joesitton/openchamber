@@ -7,6 +7,7 @@ import { everyDelay } from '@/lib/timing/everyDelay';
 import { ClockPausedContext } from './clockPausedContext';
 
 const POLL_MS = 2_000;
+const TIMEOUT_MS = 15_000;
 
 const answerSchema = z.object({
   team: z.object({
@@ -23,19 +24,26 @@ const answerSchema = z.object({
 
 type Team = z.infer<typeof answerSchema>['team'];
 type SwarmMember = NonNullable<Team>['members'][number];
-type SwarmTeam = { runId: string | null; members: ReadonlyMap<string, SwarmMember>; failed: boolean };
+type SwarmTeam = { members: ReadonlyMap<string, SwarmMember>; failed: boolean; answered: boolean };
 
-const NO_TEAM: SwarmTeam = { runId: null, members: new Map(), failed: false };
+const UNANSWERED: SwarmTeam = { members: new Map(), failed: false, answered: false };
+const NO_TEAM: SwarmTeam = { ...UNANSWERED, answered: true };
+const NO_RUNS: ReadonlyMap<string, SwarmTeam> = new Map();
 
-const readTeam = async (runId: string, directory: string): Promise<Team> => {
-  const response = await runtimeFetch(`/api/swarm-team/${encodeURIComponent(runId)}`, { directory, headers: { Accept: 'application/json' } });
+const isJson = (response: Response): boolean => /^application\/json\b/i.test(response.headers.get('content-type') ?? '');
+
+const readTeam = async (runId: string, directory: string): Promise<Team | 'unsupported'> => {
+  const response = await runtimeFetch(`/api/swarm-team/${encodeURIComponent(runId)}`, {
+    directory, headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!isJson(response) && (response.ok || response.status === 404)) return 'unsupported';
   if (!response.ok) throw new Error(`Swarm team request failed with ${response.status}`);
   return answerSchema.parse(await response.json()).team;
 };
 
 export const useSwarmTeam = (runId: string | null, directory: string | null): SwarmTeam => {
   const paused = React.useContext(ClockPausedContext);
-  const [held, setHeld] = React.useState<SwarmTeam>(NO_TEAM);
+  const [runs, setRuns] = React.useState(NO_RUNS);
 
   React.useEffect(() => {
     if (!runId || !directory || paused) return;
@@ -43,6 +51,12 @@ export const useSwarmTeam = (runId: string | null, directory: string | null): Sw
     let stopped = false;
     let reading = false;
     let lastAnswer = '';
+    let stopPolling = () => {};
+    const stop = () => {
+      stopped = true;
+      stopPolling();
+    };
+    const hold = (next: (held: SwarmTeam) => SwarmTeam) => setRuns((held) => new Map(held).set(runId, next(held.get(runId) ?? UNANSWERED)));
     const read = async () => {
       if (reading) return;
       reading = true;
@@ -51,23 +65,26 @@ export const useSwarmTeam = (runId: string | null, directory: string | null): Sw
         const answer = JSON.stringify(team);
         if (stopped || !isCurrentRuntime() || answer === lastAnswer) return;
         lastAnswer = answer;
-        setHeld({ runId, members: new Map(team?.members.map((member) => [member.session, member])), failed: false });
+        if (team === 'unsupported') {
+          stop();
+          hold(() => NO_TEAM);
+        } else {
+          hold(() => ({ members: new Map(team?.members.map((member) => [member.session, member])), failed: false, answered: true }));
+        }
       } catch (error) {
-        if (stopped || !isCurrentRuntime()) return;
-        if (lastAnswer !== 'failed') console.warn('[swarm-team] failed to read:', error);
+        if (stopped || !isCurrentRuntime() || lastAnswer === 'failed') return;
+        console.warn('[swarm-team] failed to read:', error);
         lastAnswer = 'failed';
-        setHeld((current) => ({ runId, members: current.runId === runId ? current.members : NO_TEAM.members, failed: true }));
+        hold((held) => ({ members: held.members, failed: true, answered: true }));
       } finally {
         reading = false;
       }
     };
+    stopPolling = everyDelay(POLL_MS, () => void read());
     void read();
-    const stopPolling = everyDelay(POLL_MS, () => void read());
-    return () => {
-      stopped = true;
-      stopPolling();
-    };
+    return stop;
   }, [directory, paused, runId]);
 
-  return held.runId === runId ? held : NO_TEAM;
+  if (!runId || !directory) return NO_TEAM;
+  return runs.get(runId) ?? UNANSWERED;
 };

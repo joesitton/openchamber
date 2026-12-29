@@ -21,10 +21,10 @@ import { useSessionActivityStartedAt } from '@/sync/session-activity-timing';
 import { useScopedBlockingForms, useScopedBlockingPermissions } from '@/sync/sync-context';
 import type { BuddyState } from './buddyState';
 import { BuddyRequest } from './BuddyRequest';
-import type { TeamBuddy } from './useBuddyTeam';
+import type { StagedBuddy } from './useBuddyTeam';
 
 type Props = {
-  buddy: TeamBuddy;
+  buddy: StagedBuddy;
   state: BuddyState;
   title: string;
   directory: string | null;
@@ -114,7 +114,7 @@ export const BuddyBubble: React.FC<Props> = ({ buddy, state, title, directory, o
         <Glyph icon="external-link" label={t('chat.toast.shareAnswer.openSession')} onClick={goTo(() => openSession(id, directory))} />
       </div>
       {permission ? <BuddyRequest key={permission.id} permission={permission} directory={directory} /> : form ? (
-        <ScrollableOverlay outerClassName="mt-3 max-h-80" disableHorizontal><FormCard form={form} directory={directory ?? undefined} /></ScrollableOverlay>
+        <ScrollableOverlay outerClassName="mt-3 max-h-80" disableHorizontal><FormCard key={form.id} form={form} keepDraft directory={directory ?? undefined} /></ScrollableOverlay>
       ) : (
         <p dir="auto" className="mt-2 line-clamp-4 typography-meta leading-relaxed text-foreground [overflow-wrap:anywhere]">
           <BubbleLine buddy={buddy} state={state} directory={directory} />

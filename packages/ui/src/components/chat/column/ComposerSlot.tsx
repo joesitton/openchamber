@@ -16,6 +16,7 @@ import { registerFloatingPanelClearanceReader } from '@/components/chat/composer
 import ScrollToBottomButton from '../components/ScrollToBottomButton';
 import { StatusRowContainer } from '../StatusRowContainer';
 import { AgentBuddies } from '../buddies/AgentBuddies';
+import { NO_STAGES, type BuddyStages } from '../buddies/useBuddyTeam';
 import { ChatInput } from '../ChatInput';
 import { ConversationContext } from '@/components/dictation/ConversationContext';
 import { BackgroundConversation, VoiceDestination } from './BackgroundConversation';
@@ -42,7 +43,8 @@ const ComposerRiders: React.FC<{
     onResumeToLatest: () => void;
     userOwnsScroll: boolean;
     onStatusOverlayNode: (node: HTMLDivElement | null) => void;
-}> = ({ showScrollToBottom, sessionIsWorking, onResumeToLatest, userOwnsScroll, onStatusOverlayNode }) => (
+    buddyStages: React.RefObject<BuddyStages>;
+}> = ({ showScrollToBottom, sessionIsWorking, onResumeToLatest, userOwnsScroll, onStatusOverlayNode, buddyStages }) => (
     <div className="oc-composer-riders absolute bottom-full inset-x-0" data-composer-riders="true">
         <ScrollToBottomButton
             visible={showScrollToBottom}
@@ -71,7 +73,7 @@ const ComposerRiders: React.FC<{
                 </div>
             </div>
         </div>
-        <AgentBuddies />
+        <AgentBuddies keptStages={buddyStages} />
     </div>
 );
 
@@ -180,6 +182,7 @@ export const ComposerSlot: React.FC<{
     scrollToBottomOnSend,
 }) => {
     const recordingSlot = React.useId();
+    const buddyStages = React.useRef<BuddyStages>(NO_STAGES);
     const { pinned } = useChatColumnActions();
     const paneClosing = React.useContext(ZoneClosingContext);
     const present = !pinned || active || paneClosing;
@@ -212,6 +215,7 @@ export const ComposerSlot: React.FC<{
                         onResumeToLatest={onResumeToLatest}
                         userOwnsScroll={userOwnsScroll}
                         onStatusOverlayNode={onStatusOverlayNode}
+                        buddyStages={buddyStages}
                     />
                 </PauseClock>
             )}

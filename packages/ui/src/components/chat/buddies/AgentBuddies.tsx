@@ -11,14 +11,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useBuddyPlacement } from '@/hooks/useBuddyPlacement';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useI18n } from '@/lib/i18n';
-import type { Message } from '@/lib/opencode/model';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
-import { useDirectorySync } from '@/sync/sync-context';
-import type { State } from '@/sync/types';
 import { arrangeBuddies } from './buddyState';
 import { Buddy } from './Buddy';
-import { useBuddyTeam } from './useBuddyTeam';
+import { useBuddyTeam, type BuddyStages } from './useBuddyTeam';
 
 const SIZE_PX = { small: 28, medium: 36, large: 48 } as const;
 const SHOWN = 6;
@@ -26,25 +23,12 @@ const SHOWN_NARROW = 3;
 const COUNT_PX = 32;
 const PILL_NEEDS_PX = 360;
 
-const lastPromptIdOf = (messages: readonly Message[]): string | null => {
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    if (messages[index].role === 'user') return messages[index].id;
-  }
-  return null;
-};
+type Props = { keptStages: React.RefObject<BuddyStages> };
 
-const useLastPromptId = (sessionId: string | null, directory: string | null): string | null => useDirectorySync(
-  React.useCallback((state: State) => (
-    sessionId ? lastPromptIdOf(state.message[sessionId] ?? []) : null
-  ), [sessionId]),
-  directory ?? undefined,
-);
-
-const BuddyRow: React.FC = () => {
+const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const { t } = useI18n();
   const { session } = useShownSession();
-  const { root, buddies, swarmUnreadable, dismiss } = useBuddyTeam(session.sessionId, session.directory);
-  const lastPromptId = useLastPromptId(root.id, root.directory);
+  const { root, buddies, swarmUnreadable, dismiss } = useBuddyTeam(session.sessionId, session.directory, keptStages);
   const { room, chat, textColumnRef } = useBuddyPlacement();
   const size = useUIStore((state) => state.buddySize);
   const position = useUIStore((state) => state.buddyPosition);
@@ -101,7 +85,6 @@ const BuddyRow: React.FC = () => {
                   <Buddy
                     buddy={buddy}
                     directory={root.directory}
-                    lastPromptId={lastPromptId}
                     beside={beside}
                     named={beside && room.names}
                     chat={chat}
@@ -120,9 +103,9 @@ const BuddyRow: React.FC = () => {
   );
 };
 
-export const AgentBuddies: React.FC = () => {
+export const AgentBuddies: React.FC<Props> = (props) => {
   const { pinned } = useChatColumnActions();
   const surface = useChatSurfaceMode();
   const isMobile = useUIStore((state) => state.isMobile);
-  return pinned || isMobile || surface === 'mini-chat' || isVSCodeRuntime() ? null : <BuddyRow />;
+  return pinned || isMobile || surface === 'mini-chat' || isVSCodeRuntime() ? null : <BuddyRow {...props} />;
 };

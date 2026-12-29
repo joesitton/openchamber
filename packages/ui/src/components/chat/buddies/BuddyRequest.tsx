@@ -41,7 +41,7 @@ const Question: React.FC<{ permission: PermissionRequest }> = ({ permission }) =
 
 const RequestBody: React.FC<{ permission: PermissionRequest }> = ({ permission }) => {
   const { t } = useI18n();
-  const { isResponding, responding, hasResponded, respond, actionsRef } = usePermissionResponse(permission);
+  const { isResponding, responding, hasResponded, respond, actionsRef } = usePermissionResponse(permission, undefined, { shortcuts: false });
   const held = safetyHoldOf(permission.message);
   if (hasResponded) return null;
   return (

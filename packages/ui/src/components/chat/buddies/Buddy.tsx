@@ -10,14 +10,15 @@ import { useBuddyDeparture } from '@/hooks/useBuddyDeparture';
 import { useBuddyStage } from '@/hooks/useBuddyStage';
 import { useShownActivity } from '@/hooks/useShownActivity';
 import { useI18n } from '@/lib/i18n';
+import type { ToolPart } from '@/lib/opencode/model';
 import { copySessionId } from '@/lib/sessionClipboard';
 import { cn } from '@/lib/utils';
 import { sessionReadDirectory } from '@/sync/session-read-directory';
 import { useDirectorySync } from '@/sync/sync-context';
 import type { State } from '@/sync/types';
-import { activityOfTool, type BuddyState } from './buddyState';
+import { activityOfTool, type BuddyState, type LatestCall } from './buddyState';
 import { BuddyBubble } from './BuddyBubble';
-import type { TeamBuddy } from './useBuddyTeam';
+import type { StagedBuddy } from './useBuddyTeam';
 
 const CHEER_MS = 3_000;
 const STATE_KEYS = {
@@ -32,9 +33,8 @@ const STATE_COLORS = { needs: 'text-[var(--status-warning)]', done: 'text-[var(-
 const isSettled = (state: BuddyState): state is keyof typeof STATE_KEYS => state in STATE_KEYS;
 
 type Props = {
-  buddy: TeamBuddy;
+  buddy: StagedBuddy;
   directory: string | null;
-  lastPromptId: string | null;
   beside: boolean;
   named: boolean;
   chat: HTMLElement | null;
@@ -44,32 +44,39 @@ type Props = {
   onGone: (id: string) => void;
 };
 
-const useBuddyActivity = ({ id, state, running }: TeamBuddy, directory: string | null): BuddyState => {
-  const part = useDirectorySync(
-    React.useCallback((store: State) => (running ? readLatestTool(store.message[id], store.part) : null), [id, running]),
+const encodeCall = (part: ToolPart): string => {
+  const call: LatestCall = { id: part.id, activity: activityOfTool(part.tool), running: part.state.status === 'running' || part.state.status === 'pending' };
+  return JSON.stringify(call);
+};
+
+const decodeCall = (encoded: string): LatestCall | null => {
+  if (!encoded) return null;
+  const call: LatestCall = JSON.parse(encoded);
+  return call;
+};
+
+const useBuddyActivity = ({ id, state, running }: StagedBuddy, directory: string | null): BuddyState => {
+  const encoded = useDirectorySync(
+    React.useCallback((store: State) => {
+      const part = running ? readLatestTool(store.message[id], store.part) : null;
+      return part ? encodeCall(part) : '';
+    }, [id, running]),
     directory ?? undefined,
   );
-  const activity = useShownActivity(part && {
-    id: part.id,
-    activity: activityOfTool(part.tool),
-    running: part.state.status === 'running' || part.state.status === 'pending',
-  });
+  const activity = useShownActivity(decodeCall(encoded));
   const [lastKnown, setLastKnown] = React.useState<BuddyState>(state ?? 'think');
   if (state && state !== lastKnown) setLastKnown(state);
   return lastKnown === 'think' && running ? activity : lastKnown;
 };
 
-const useFailureSeen = (failed: boolean, open: boolean, lastPromptId: string | null): boolean => {
+const useFailureSeen = (failed: boolean, open: boolean, promptedSinceFailure: boolean): boolean => {
   const [opened, setOpened] = React.useState(false);
-  const [promptAtFailure, setPromptAtFailure] = React.useState<string | null>(null);
   if (failed && open && !opened) setOpened(true);
   if (!failed && opened) setOpened(false);
-  const expectedPrompt = failed ? promptAtFailure ?? lastPromptId : null;
-  if (expectedPrompt !== promptAtFailure) setPromptAtFailure(expectedPrompt);
-  return failed && !open && (opened || (promptAtFailure !== null && promptAtFailure !== lastPromptId));
+  return failed && !open && (opened || promptedSinceFailure);
 };
 
-export const Buddy: React.FC<Props> = ({ buddy, directory, lastPromptId, beside, named, chat, composerHeight, open, onOpenChange, onGone }) => {
+export const Buddy: React.FC<Props> = ({ buddy, directory, beside, named, chat, composerHeight, open, onOpenChange, onGone }) => {
   const { t } = useI18n();
   const { id, row, look } = buddy;
   const childDirectory = sessionReadDirectory(id, row.child.directory) || directory;
@@ -78,7 +85,7 @@ export const Buddy: React.FC<Props> = ({ buddy, directory, lastPromptId, beside,
   const paused = React.useContext(ClockPausedContext);
   const openSideChat = useOpenChildSession(directory);
 
-  const failureSeen = useFailureSeen(state === 'failed', open, lastPromptId);
+  const failureSeen = useFailureSeen(state === 'failed', open, buddy.promptedSinceFailure);
   const doneStay = state === 'done' && !hovered && !open ? CHEER_MS : null;
   const leaving = useBuddyDeparture(failureSeen ? 0 : doneStay, React.useCallback(() => onGone(id), [id, onGone]));
   const { hostRef, push } = useBuddyStage({ look, state: leaving ? 'leave' : state, hovered, watching: open });

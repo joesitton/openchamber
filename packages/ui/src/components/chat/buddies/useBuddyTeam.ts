@@ -1,14 +1,20 @@
 import React from 'react';
 
 import { useSubagentRows, type SubagentRow } from '@/components/chat/work-status/useSubagentRows';
+import { useKeptState } from '@/hooks/useKeptState';
 import { useRootSession } from '@/hooks/useRootSession';
 import { useSwarmTeam } from '@/hooks/useSwarmTeam';
+import type { Message } from '@/lib/opencode/model';
 import { useBackgroundShellsStore } from '@/sync/background-shells';
 import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
 import { collectSessionAndAncestorIds, hasActiveSubagent, useGlobalSessionStatusStore } from '@/sync/global-session-status';
-import { advancePresence, assignLooks, resolveBuddyState, type BuddyLook, type BuddyPresence, type BuddyState } from './buddyState';
+import { useDirectorySync } from '@/sync/sync-context';
+import type { State } from '@/sync/types';
+import { advancePresence, assignLooks, resolveBuddyState, type BuddyLook, type BuddyState, type Presence } from './buddyState';
 
-export type TeamBuddy = {
+export type StagedBuddy = TeamBuddy & { promptedSinceFailure: boolean };
+
+type TeamBuddy = {
   id: string;
   created: number;
   row: SubagentRow;
@@ -18,9 +24,9 @@ export type TeamBuddy = {
   waitsFor: readonly string[];
 };
 
-type Presence = ReadonlyMap<string, BuddyPresence>;
+export type BuddyStages = ReadonlyMap<string, Presence>;
 const NOBODY: Presence = new Map();
-const NO_STAGES: ReadonlyMap<string, Presence> = new Map();
+export const NO_STAGES: BuddyStages = new Map();
 
 const idsIn = (joined: string): ReadonlySet<string> => new Set(joined ? joined.split('\n') : []);
 
@@ -33,11 +39,26 @@ const useAskingIds = (ids: readonly string[]): ReadonlySet<string> => {
   return React.useMemo(() => idsIn(joined), [joined]);
 };
 
-export const useBuddyTeam = (sessionId: string | null, directory: string | null) => {
+const lastPromptIdOf = (messages: readonly Message[]): string | null => {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index].role === 'user') return messages[index].id;
+  }
+  return null;
+};
+
+const useLastPromptId = (sessionId: string | null, directory: string | null): string | null => useDirectorySync(
+  React.useCallback((state: State) => (
+    sessionId ? lastPromptIdOf(state.message[sessionId] ?? []) : null
+  ), [sessionId]),
+  directory ?? undefined,
+);
+
+export const useBuddyTeam = (sessionId: string | null, directory: string | null, keptStages: React.RefObject<BuddyStages>) => {
   const root = useRootSession(sessionId, directory);
   const rows = useSubagentRows(root.id, root.directory);
   const swarm = useSwarmTeam(rows.length > 0 ? root.id : null, root.directory);
-  const [stages, setStages] = React.useState(NO_STAGES);
+  const lastPromptId = useLastPromptId(root.id, root.directory);
+  const [stages, setStages] = useKeptState(keptStages);
 
   const joinedIds = rows.map((row) => row.child.id).join('\n');
   const ids = React.useMemo(() => [...idsIn(joinedIds)], [joinedIds]);
@@ -70,12 +91,13 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null)
         done: row.done,
         member: member ? { retired: member.retired, queued: member.waitsFor.length > 0 } : null,
       });
-      return [{ id, created: row.child.time.created, row, look, state, running, waitsFor: member?.waitsFor ?? [] }];
+      const isMembershipOpen = !swarm.answered && state === 'done';
+      return [{ id, created: row.child.time.created, row, look, state: isMembershipOpen ? null : state, running, waitsFor: member?.waitsFor ?? [] }];
     });
-  }, [asking, rows, swarm.members, withHelpers, withShell]);
+  }, [asking, rows, swarm.answered, swarm.members, withHelpers, withShell]);
 
   const before = (root.id ? stages.get(root.id) : undefined) ?? NOBODY;
-  const presence = team.length > 0 ? advancePresence(before, new Map(team.map(({ id, state }) => [id, state]))) : before;
+  const presence = team.length > 0 ? advancePresence(before, new Map(team.map(({ id, state }) => [id, state])), lastPromptId) : before;
   if (root.id && presence !== before) setStages(new Map(stages).set(root.id, presence));
 
   const rootId = root.id;
@@ -83,7 +105,13 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null)
     const present = rootId ? held.get(rootId) : undefined;
     if (!rootId || !present?.has(id)) return held;
     return new Map(held).set(rootId, new Map([...present].filter(([heldId]) => heldId !== id)));
-  }), [rootId]);
+  }), [rootId, setStages]);
 
-  return { root, buddies: team.filter(({ id }) => presence.has(id)), swarmUnreadable: swarm.failed, dismiss };
+  const buddies = team.flatMap((buddy) => {
+    const present = presence.get(buddy.id);
+    if (!present || (!swarm.answered && buddy.state === null)) return [];
+    const { failedAtPrompt } = present;
+    return [{ ...buddy, promptedSinceFailure: failedAtPrompt !== null && failedAtPrompt !== lastPromptId }];
+  });
+  return { root, buddies, swarmUnreadable: swarm.failed, dismiss };
 };

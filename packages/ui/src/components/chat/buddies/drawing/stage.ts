@@ -3,6 +3,7 @@ import type { BuddyLook, BuddyState } from '../buddyState';
 import { BODIES, COATS } from './bodies';
 import { createFailedMotion, drawFailed, FAILED_STYLES, type FailedMotion } from './failedPose';
 import { drawFront, FRONT_STYLES } from './frontPose';
+import { joinLoopClock } from './loopClock';
 import { createHoverSpring, prefersStillness, type HoverSpring } from './motion';
 import { buildWorkStyles, drawWork, putWorkAway, type WorkActivity } from './workPose';
 
@@ -53,6 +54,7 @@ export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: num
   let hovered = false;
   let watching = false;
   let cancelWait: (() => void) | null = null;
+  const leaveClock = prefersStillness() ? () => {} : joinLoopClock(host, root);
 
   const applyPointer = () => {
     if (!pose) return;
@@ -152,6 +154,7 @@ export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: num
       if (pose?.type === 'failed') pose.motion.push(movedBy);
     },
     destroy: () => {
+      leaveClock();
       cancelWait?.();
       stopPose();
     },

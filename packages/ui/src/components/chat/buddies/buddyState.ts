@@ -50,24 +50,23 @@ export const planActivity = (shown: ShownActivity, call: LatestCall | null, now:
   return { activity, wait: Math.max(0, shown.since + stays - now) };
 };
 
-export type BuddyPresence = 'live' | 'done' | 'failed';
+type BuddyPresence = { failedAtPrompt: string | null };
+export type Presence = ReadonlyMap<string, BuddyPresence>;
 
-export const advancePresence = (
-  previous: ReadonlyMap<string, BuddyPresence>,
-  states: ReadonlyMap<string, BuddyState | null>,
-): ReadonlyMap<string, BuddyPresence> => {
+const PRESENT: BuddyPresence = { failedAtPrompt: null };
+
+export const advancePresence = (previous: Presence, states: ReadonlyMap<string, BuddyState | null>, lastPromptId: string | null): Presence => {
   const next = new Map<string, BuddyPresence>();
   for (const [id, state] of states) {
     const before = previous.get(id);
-    if (state === 'done' || state === 'failed') {
-      if (before) next.set(id, state);
-    } else if (state) {
-      next.set(id, 'live');
-    } else if (before) {
-      next.set(id, before);
-    }
+    const isResting = state === null || state === 'done' || state === 'failed' || state === 'idle';
+    if (isResting && !before) continue;
+    if (state === null && before) next.set(id, before);
+    else if (state === 'failed') next.set(id, before?.failedAtPrompt ? before : { failedAtPrompt: lastPromptId });
+    else next.set(id, PRESENT);
   }
-  const unchanged = next.size === previous.size && [...next].every(([id, presence]) => previous.get(id) === presence);
+  const unchanged = next.size === previous.size
+    && [...next].every(([id, presence]) => previous.get(id)?.failedAtPrompt === presence.failedAtPrompt);
   return unchanged ? previous : next;
 };
 

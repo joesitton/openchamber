@@ -16,9 +16,15 @@ Not shown on phones, in VS Code, in mini chats or in pinned columns.
 - The team is the direct children of the root session, also while a subagent's
   own session is open. Deeper subagents show as two little ones beside their
   parent and by name in its bubble.
-- An agent that had already ended when the row first saw it never appears.
+- An agent that was already done, failed or resting when the row first saw it
+  never appears, so an old swarm nobody retired leaves no sleeping buddies.
   One seen working stays through its ending: done for 3 s, unless hovered or
   open, failed until its bubble was opened or the next message is sent.
+- Who is on stage is kept in `ComposerSlot`, because the row unmounts while
+  the composer is expanded or a session loads. A failure also remembers the
+  prompt it happened under, so one sent in the meantime still clears it.
+- The bubble's request does not take the permission shortcuts. The dock shows
+  them, and they must answer the request the dock shows.
 - Animal and coat follow the order the team's agents were created in, so a
   reload, a session switch or a new agent never changes an existing look.
 - A call shows its prop at once and keeps it for 3 s (`planActivity`). Reads
@@ -27,7 +33,9 @@ Not shown on phones, in VS Code, in mini chats or in pinned columns.
 - A coat never takes a state colour: a green frog could not turn green. State
   shows through pose, face, flag and light, and as text in the label.
 - A failed swarm read shows a warning mark and keeps the last known members.
-  It never looks like "no swarm".
+  It never looks like "no swarm". Until a run's first answer, an agent that
+  looks done stays hidden: it may be a resting member. A server without the
+  route answers with a web page, which means no swarm support, not a failure.
 - Pills at the start edge and buddies at the end edge share one line. Where
   the chat is too narrow for both, `data-buddies-tight` lifts the pills above
   the row (`styles/design-system.css`).
@@ -42,3 +50,7 @@ names stay out of the page. `stage.ts` moves one buddy between three poses:
 front, working (`workPose.ts`) and failed (`failedPose.ts`, simulated rather
 than keyframed). A prop is always put away before the next pose starts. With
 reduced motion every state is a readable still.
+
+Endless loops do not run on their own: `loopClock.ts` pauses them and advances
+them together 60 times a second. Left alone they repaint at the display's full
+rate, which doubled their cost on a 120 Hz screen.
