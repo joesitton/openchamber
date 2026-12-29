@@ -42,7 +42,10 @@ const { useSessionDisplayStore } = await import('@/stores/useSessionDisplayStore
 const { SessionSidebar } = await import('@/components/session/SessionSidebar');
 const { SidebarFilesPane } = await import('@/components/layout/SidebarFilesPane');
 const { SidebarSectionsManager } = await import('../sections/SidebarSectionsManager');
-const { closeSectionsManager, openSectionsManager, setSwitcherPageShown } = await import('../sections/sectionActions');
+const { useUIStore } = await import('@/stores/useUIStore');
+const { useSessionMultiSelectStore } = await import('@/stores/useSessionMultiSelectStore');
+const { useSidebarTabsHostStore } = await import('@/lib/sessionTabsPlace');
+const { clearSidebarFocus, closeSectionsManager, openSectionsManager, setSwitcherPageShown } = await import('../sections/sectionActions');
 const { EMPTY_SIDEBAR_SECTION_FILTER } = await import('@/lib/sidebarSections');
 const { ensureChatsRootDirectory } = await import('@/lib/chatDirectories');
 const { useProjectSwitcherStore } = await import('./projectSwitcherState');
@@ -99,6 +102,53 @@ test('the tree puts its "+" in the project row, and in its own menu when the pro
   expect(add()).toBe(1);
   await act(async () => useSessionDisplayStore.getState().setProjectSwitcher('strip'));
   expect(add()).toBe(0);
+});
+
+test('the sidebar starts on the tabs when they live there, and any place or filter leads back to sessions', async () => {
+  useProjectsStore.setState({ projects: [{ id: 'one', path: '/repos/one', label: 'one' }] });
+  const before = useUIStore.getState();
+  const button = (name: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+  const isPressed = (name: string) => button(name)?.getAttribute('aria-pressed');
+  const showsTabs = () => useSidebarTabsHostStore.getState().host !== null;
+  try {
+    useUIStore.setState({ sessionTabsEnabled: true, sessionTabsInSidebar: false, sessionTabsPerWorkspace: false, isSidebarOpen: true, isMobile: false });
+    await render(<SessionSidebar />);
+    expect(button('Open tabs')).toBeNull();
+
+    await act(async () => useUIStore.getState().setSessionTabsInSidebar(true));
+    expect([showsTabs(), isPressed('Open tabs'), isPressed('All projects')]).toEqual([true, 'true', 'false']);
+
+    await act(async () => button('one')!.click());
+    expect([showsTabs(), isPressed('Open tabs'), isPressed('one')]).toEqual([false, 'false', 'true']);
+    await act(async () => button('Open tabs')!.click());
+    expect(showsTabs()).toBe(true);
+    await act(async () => button('Open tabs')!.click());
+    expect(showsTabs()).toBe(false);
+
+    for (const listCommand of [
+      () => useSessionMultiSelectStore.getState().toggleMode(),
+      () => button('Chats')!.click(),
+    ]) {
+      await act(async () => button('Open tabs')!.click());
+      expect(showsTabs()).toBe(true);
+      await act(async () => listCommand());
+      expect(showsTabs()).toBe(false);
+    }
+
+    await act(async () => useUIStore.setState({ isSidebarOpen: false }));
+    expect(button('Open tabs')).toBeNull();
+    await act(async () => useUIStore.setState({ isSidebarOpen: true }));
+    expect(showsTabs()).toBe(false);
+
+    await act(async () => useUIStore.setState({ sessionTabsPerWorkspace: true }));
+    await act(async () => button('Open tabs')!.click());
+    await act(async () => button('All projects')!.click());
+    expect([showsTabs(), isPressed('All projects')]).toEqual([true, 'true']);
+  } finally {
+    clearSidebarFocus();
+    useSessionMultiSelectStore.setState(useSessionMultiSelectStore.getInitialState());
+    useUIStore.setState(before);
+  }
 });
 
 test('"+" on the Chats heading in VS Code opens the chat, not only a draft', async () => {

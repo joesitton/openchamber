@@ -92,6 +92,19 @@ shortcut opens the same field there; only the chat header on screen takes it,
 so the compact layout's chat header, mounted behind the sessions list, and a
 new-session draft decline it.
 
+- With `sessionTabsInSidebar` on (off by default) and the project switcher
+  shown, the tabs are a vertical list in the session sidebar and the header
+  shows the plain title. `useSessionTabsPlace` (`lib/sessionTabsPlace.ts`)
+  decides: a closed sidebar, one peeking from the edge or one on files puts
+  them back in the header. The header renders the same `SessionTabsStrip` into
+  the host element of `SidebarTabsView`, so rows, menu, preview, amber tint and
+  shake are shared, and the tab set stays current while the sidebar lists
+  sessions. The list has no edge counts and no tab list button: the switcher's
+  Active button counts waiting sessions, and the command palette reopens a
+  closed tab. Rename opens the title field in the header. A click on the open
+  tab or the draft closes a page that covers the chat. New session is a row
+  that scrolls with the tabs, and the titlebar's button stays hidden under a
+  page too, because the tabs do not leave.
 - The open tab is a neutral raised step (`session-tab-raised` in `index.css`),
   not the theme's selection colour. The scroller clips anything outside a tab,
   so its highlight and edge are inset.

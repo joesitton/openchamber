@@ -1103,6 +1103,17 @@ With it on:
   and on a narrow sidebar it pushed every other project out (2026-12-29). The
   list does not name the place again. Pinned holds the sections with a Pins condition
   too. Hiding Pinned or Chats in Customize sidebar takes its icon away.
+- With `sessionTabsInSidebar` on, a third filter, Open tabs, replaces the list
+  with the header's tabs (`SidebarTabsView.tsx`, see *Header session tabs* in
+  `components/layout/DOCUMENTATION.md`). It is the view the sidebar starts on.
+  Its tabs come from every project, so no place is pressed, the heading reads
+  Open tabs, and picking a place leaves the tabs for that place's sessions.
+  With `sessionTabsPerWorkspace` on, the tabs follow the place instead and
+  picking one keeps them. A search shows its results over the tabs. Selecting
+  sessions and folding or unfolding all lead back to the list they act on. The
+  list stays mounted while hidden, because it publishes the switcher's marks,
+  and laid out (`SidebarViews`), because `display: none` measures its rows as
+  0 px and loses the scroll position.
 - Active lists Needs you, Running, then Recent: what ran in the last 4 hours
   (`activeFocusSections`, `lastRanAt`). A session is listed once, in the first
   that fits. Needs you and Running stay when empty, so an answer or a turn that

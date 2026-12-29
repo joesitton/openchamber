@@ -67,6 +67,7 @@ export const createPreferenceActions: UIStoreSlice<
   | 'setSessionTabsPerWorkspace'
   | 'setSessionTabsForStartedSessions'
   | 'setSessionTabPeekEnabled'
+  | 'setSessionTabsInSidebar'
   | 'setAlwaysShowScrollbars'
   | 'setMobileKeepScreenAwake'
   | 'setQuestionsInChat'
@@ -372,6 +373,10 @@ export const createPreferenceActions: UIStoreSlice<
 
   setSessionTabPeekEnabled: (value) => {
     set({ sessionTabPeekEnabled: value });
+  },
+
+  setSessionTabsInSidebar: (value) => {
+    set({ sessionTabsInSidebar: value });
   },
 
   setAlwaysShowScrollbars: (value) => {

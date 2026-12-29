@@ -445,6 +445,7 @@ const uiStorePersistOptions = {
     sessionTabsPerWorkspace: state.sessionTabsPerWorkspace,
     sessionTabsForStartedSessions: state.sessionTabsForStartedSessions,
     sessionTabPeekEnabled: state.sessionTabPeekEnabled,
+    sessionTabsInSidebar: state.sessionTabsInSidebar,
     suppressMobilePushWhileDesktopActive: state.suppressMobilePushWhileDesktopActive,
     notifyOnSubtasks: state.notifyOnSubtasks,
     dockBadgeEnabled: state.dockBadgeEnabled,
