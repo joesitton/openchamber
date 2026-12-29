@@ -25,3 +25,4 @@ Settings > About shows this table, so the build stops if a row can't be read. `T
 | **Project switcher**: project icons filter the session list, next to All, Active, Pinned and Chats, and a worktree with one session takes one row | feat | Session sidebar, Settings > General > Project switcher | On | 2026-12-28 | No request or PR yet |
 | **Tabs of the selected project**: the top tab bar shows only the tabs of the project picked in the sidebar | feat | Settings > General | Off | 2026-12-28 | No request or PR yet |
 | **Fast sidebar scrolling**: session rows stay visible while you scroll quickly | fix | Session sidebar | On | 2026-12-28 | Fork only |
+| **Live edits in chat**: each edit opens as the agent makes it and stays open above the answer, with long ones cut to 20 lines | feat | Settings > Chat | Off | 2026-12-28 | Earlier PR closed, idea still wanted, [#6250](https://github.com/openchamber/openchamber/pull/6250) |
