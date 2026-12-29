@@ -643,6 +643,7 @@ export const LOCAL_DEVICE_KEYS = [
   'alwaysShowScrollbars',
   'mobileKeepScreenAwake',
   'questionsInChat',
+  'lastOpenEditsMode',
   'agentMemoryViewedAt',
   'lastSelectedModelOrigin',
 ] as const;

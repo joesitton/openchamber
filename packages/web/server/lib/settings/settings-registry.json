@@ -1355,6 +1355,10 @@
       "scope": "device",
       "local": true
     },
+    "lastOpenEditsMode": {
+      "scope": "device",
+      "local": true
+    },
     "agentMemoryViewedAt": {
       "scope": "device",
       "local": true
