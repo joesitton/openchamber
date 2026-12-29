@@ -107,16 +107,16 @@ describe('getWorkStatusPanelPresentation', () => {
     expect(getWorkStatusPanelPresentation({
       visible: true,
       contentMounted: true,
-      renderedSections: 0,
+      hasCards: false,
       allSectionsHidden: true,
     })).toEqual({ interactive: true, showEmptyState: true });
   });
 
-  test('covers the optimistic fresh-mount count when all sections are hidden', () => {
+  test('covers a fresh mount before sections report when all sections are hidden', () => {
     expect(getWorkStatusPanelPresentation({
       visible: true,
       contentMounted: true,
-      renderedSections: 1,
+      hasCards: true,
       allSectionsHidden: true,
     })).toEqual({ interactive: true, showEmptyState: true });
   });
@@ -125,7 +125,7 @@ describe('getWorkStatusPanelPresentation', () => {
     expect(getWorkStatusPanelPresentation({
       visible: true,
       contentMounted: true,
-      renderedSections: 0,
+      hasCards: false,
       allSectionsHidden: false,
     })).toEqual({ interactive: false, showEmptyState: false });
   });
@@ -134,7 +134,7 @@ describe('getWorkStatusPanelPresentation', () => {
     expect(getWorkStatusPanelPresentation({
       visible: false,
       contentMounted: false,
-      renderedSections: 0,
+      hasCards: false,
       allSectionsHidden: true,
     })).toEqual({ interactive: false, showEmptyState: false });
   });

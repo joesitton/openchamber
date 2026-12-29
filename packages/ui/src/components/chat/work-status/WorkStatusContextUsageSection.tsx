@@ -1,14 +1,10 @@
 import React from 'react';
-import { useMobileAppActions } from '@/apps/mobileAppContext';
-import { Icon } from '@/components/icon/Icon';
 import { CONTEXT_CATEGORIES } from '@/components/layout/contextCategories';
 import { composeContext, type ContextComposition } from '@/components/layout/contextComposition';
 import { formatShare, formatTokens } from '@/components/layout/contextFormat';
-import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useContextWindowLimits } from '@/hooks/useContextWindowLimits';
 import { useSessionContextReport } from '@/hooks/useSessionContextReport';
-import { isVSCodeRuntime } from '@/lib/desktop';
 import { useI18n } from '@/lib/i18n';
 import type { Message } from '@/lib/opencode/model';
 import { selectSessionCostSettings, useSessionCostSettingsStore } from '@/stores/useSessionCostSettingsStore';
@@ -20,6 +16,7 @@ import { useReportWorkStatusPresence } from './presenceContext';
 import { SESSION_COST_LEVEL_COLOR, sessionCostLevel } from './sessionCostLevel';
 import { formatCost } from './subagentCost';
 import { WorkStatusTouchContext } from './touchContext';
+import { useSessionMessagesPending } from './useSessionPending';
 import { useSubagentCostRollup } from './useSubagentCostRollup';
 import { WorkStatusCollapsibleSection, WorkStatusMeter, WorkStatusNote, WorkStatusRow, WorkStatusRowAction, WorkStatusValue } from './WorkStatusPrimitives';
 import { WorkStatusWarmingToggle } from './WorkStatusWarmingToggle';
@@ -78,8 +75,6 @@ export const WorkStatusContextUsageSection: React.FC<{
 }> = ({ sessionId, directory, visible }) => {
   const { t } = useI18n();
   const touch = React.useContext(WorkStatusTouchContext);
-  const mobile = useMobileAppActions();
-  const openContextOverview = useUIStore((state) => state.openContextOverview);
   const { context: contextLimit } = useContextWindowLimits(sessionId, directory ?? undefined);
 
   const selectContextMetrics = React.useCallback(
@@ -124,7 +119,8 @@ export const WorkStatusContextUsageSection: React.FC<{
     color: CONTEXT_CATEGORIES[row.id].color,
   })), [composition]);
 
-  useReportWorkStatusPresence('context', usage !== null);
+  const messagesPending = useSessionMessagesPending(sessionId, directory);
+  useReportWorkStatusPresence('context', usage !== null, usage === null && messagesPending);
   if (usage === null) return null;
 
   const percent = usage.state === 'measured' ? usage.percent : null;
@@ -196,29 +192,7 @@ export const WorkStatusContextUsageSection: React.FC<{
           ) : null}
         </>
       )}
-      titleAction={(
-        <>
-          {directory && !mobile && !isVSCodeRuntime() ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="inline-flex shrink-0">
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="size-6 shrink-0 text-muted-foreground"
-                    onClick={() => openContextOverview(directory)}
-                    aria-label={t('chat.workStatus.action.openContext')}
-                  >
-                    <Icon name="external-link" className="size-[0.8125rem]" />
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="top" sideOffset={6}>{t('chat.workStatus.action.openContext')}</TooltipContent>
-            </Tooltip>
-          ) : null}
-          <WorkStatusWarmingToggle sessionId={sessionId} directory={directory} />
-        </>
-      )}
+      titleAction={<WorkStatusWarmingToggle sessionId={sessionId} directory={directory} />}
       collapsedContent={reading}
     >
       {reading}

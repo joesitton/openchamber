@@ -306,7 +306,7 @@ export const WorkStatusContextSection: React.FC<Props> = ({ sessionId, directory
   const [shownBefore, setShownBefore] = React.useState(false);
   const present = hasSources || gallery.count > 0 || (pending && shownBefore);
   if (present !== shownBefore) setShownBefore(present);
-  useReportWorkStatusPresence('context-sources', present);
+  useReportWorkStatusPresence('context-sources', present, pending && !present);
 
   if (!present) {
     return null;
