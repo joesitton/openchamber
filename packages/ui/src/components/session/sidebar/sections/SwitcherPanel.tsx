@@ -20,7 +20,7 @@ import {
   setSwitcherPageShown,
 } from './sectionActions';
 import { isPinListSection } from './sectionMembership';
-import { PageRows, PinListRows, SessionBatchSizeRow, ShownRow, SortableList, SortableRow } from './SidebarPanelRows';
+import { FlatListRow, PageRows, PinListRows, SessionBatchSizeRow, ShownRow, SortableList, SortableRow } from './SidebarPanelRows';
 
 const SUBHEAD_CLASS = 'flex min-h-6 items-center justify-between gap-2 ps-2 typography-micro text-muted-foreground';
 
@@ -101,6 +101,7 @@ export const SwitcherPanel: React.FC = () => {
         </SortableList>
       ) : null}
       <PinListRows />
+      <FlatListRow />
       <SessionBatchSizeRow />
     </ScrollableOverlay>
   );

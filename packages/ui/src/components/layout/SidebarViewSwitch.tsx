@@ -16,7 +16,7 @@ const VIEWS = [
   { view: 'files', icon: 'node-tree', labelKey: 'sessions.sidebar.view.files' },
 ] as const satisfies readonly { view: SidebarView; icon: string; labelKey: I18nKey }[];
 
-const MARK_CLASS = 'absolute -end-px -top-px size-3 rounded-full bg-sidebar';
+const MARK_CLASS = 'absolute -end-1 -top-1 size-3 rounded-full bg-background';
 
 const SessionsMark: React.FC = () => {
   const { t } = useI18n();

@@ -22,8 +22,9 @@ type SessionRowActionLayoutInput = {
   endBadgeCount?: 0 | 1 | 2;
 };
 
+export const ROW_ACTIONS_INSET_CLASS = 'inset-e-[calc(0.25rem*var(--padding-scale,1)+var(--oc-timer-room,0px))]';
 const END_BADGE_ACTIONS_INSET_CLASS = [
-  'inset-e-1',
+  ROW_ACTIONS_INSET_CLASS,
   'inset-e-[calc(1.625rem*var(--padding-scale,1))]',
   'inset-e-[calc(2.625rem*var(--padding-scale,1))]',
 ] as const;

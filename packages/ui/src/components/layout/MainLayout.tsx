@@ -5,7 +5,6 @@ import { Sidebar } from './Sidebar';
 import { SidebarTopBar } from './SidebarTopBar';
 import { SidebarViewSwitch } from './SidebarViewSwitch';
 import { SidebarFilesPane } from './SidebarFilesPane';
-import { SwitcherTopBarPages } from '@/components/session/sidebar/switcher/ProjectSwitcher';
 import { useProjectSwitcher } from '@/components/session/sidebar/switcher/projectSwitcherState';
 import { isSidebarOnFiles, isTreeInSidebar } from '@/lib/workspace/fileTreePlace';
 import { useSidebarPeek } from './useSidebarPeek';
@@ -101,7 +100,7 @@ const LeftSidebar = React.memo<{ isMobile: boolean }>(({ isMobile }) => {
         <Sidebar
             isOpen={isSidebarOpen}
             isMobile={isMobile}
-            topBar={<SidebarTopBar actionsSlotRef={setListControlsSlot} pages={switcher === 'row' ? <SwitcherTopBarPages /> : null}>{holdsFiles ? <SidebarViewSwitch /> : null}</SidebarTopBar>}
+            topBar={<SidebarTopBar actionsSlotRef={setListControlsSlot}>{holdsFiles && switcher === 'off' ? <SidebarViewSwitch /> : null}</SidebarTopBar>}
             peek={peek}
         >
             <SessionSidebar

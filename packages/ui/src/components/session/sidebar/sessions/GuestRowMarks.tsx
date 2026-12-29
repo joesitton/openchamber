@@ -64,15 +64,3 @@ export const GuestRowMarks: React.FC<Props> = ({ marks, onOpen }) => {
     })}
   </>;
 };
-
-export const GuestRowMarkLines: React.FC<{ marks: readonly RowGuestMark[] }> = ({ marks }) => {
-  const { t } = useI18n();
-  return <>
-    {marks.map((mark) => (
-      <div key={mark.guestId} data-guest-mark-line={mark.guestId} className="flex min-w-0 items-start gap-1.5 text-muted-foreground">
-        <GuestRowMarkIcon mark={mark} className="mt-0.5" />
-        <span dir="auto" className="oc-ui-start-align min-w-0 break-words">{t('sessions.sidebar.session.guestMark.label', { name: mark.guestName, text: mark.text })}</span>
-      </div>
-    ))}
-  </>;
-};

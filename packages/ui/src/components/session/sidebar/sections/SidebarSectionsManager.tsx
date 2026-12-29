@@ -56,7 +56,7 @@ import { useProjectsInSidebarOrder } from '../list/useProjectsInSidebarOrder';
 import { useMachineProjects } from '../list/useMachineProjects';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { useArrangedSidebarPages } from '../pages/useSidebarPages';
-import { PageRows, PinListRows, SessionBatchSizeRow, SortableList, SortableRow } from './SidebarPanelRows';
+import { FlatListRow, PageRows, PinListRows, SessionBatchSizeRow, SortableList, SortableRow } from './SidebarPanelRows';
 import { SwitcherPanel } from './SwitcherPanel';
 import {
   canAddSidebarSection,
@@ -223,6 +223,7 @@ const SectionList: React.FC<{ pages: boolean }> = ({ pages }) => {
         {sections.map((entry) => (entry.id !== 'pages' || pages ? <SectionRow key={entry.id} entry={entry} /> : null))}
       </SortableList>
       <p className="typography-micro text-muted-foreground">{t('sessions.sidebar.sections.orderHint')}</p>
+      <FlatListRow />
       <SessionBatchSizeRow />
       <PinListRows />
     </ScrollableOverlay>

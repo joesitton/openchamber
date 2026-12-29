@@ -263,7 +263,8 @@ export function SidebarHeader(props: Props): React.ReactNode {
           value={sessionSearchQuery}
           onSearch={setSessionSearchQuery}
           onClose={closeSessionSearch}
-          placeholder={t('sessions.sidebar.header.search.placeholder')}
+          placeholder={t('settings.common.sidebar.searchPlaceholder')}
+          label={t('sessions.sidebar.header.actions.searchSessions')}
           clearLabel={t('sessions.sidebar.header.search.clear')}
           trailing={<>
             {searchMatchCount !== null ? (

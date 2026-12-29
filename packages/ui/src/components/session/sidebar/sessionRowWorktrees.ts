@@ -1,4 +1,5 @@
 import { compareSessionsByLifecycleOrder, EMPTY_SESSION_ORDER_RANKS } from '@/sync/session-ordering';
+import { getSessionPinTime } from '@/lib/sessionPins';
 import type { SessionFoldersMap } from '@/stores/useSessionFoldersStore';
 import type { WorktreeInFolder } from './sessionSidebarEntries';
 import { getSessionFolderScopes } from './sessions/sessionFolderIdentity';
@@ -27,8 +28,10 @@ export const orderRootNodes = (
   sessionOrderIndex: ReadonlyMap<string, number>,
   worktreePins: ReadonlyMap<string, WorktreePin> | undefined,
 ): SessionNode[] => {
-  const pinRank = (node: SessionNode): number => (worktreePins?.has(node.session.id) ? 0 : 1);
-  return [...nodes].sort((left, right) => pinRank(left) - pinRank(right) || compareNodes(left, right, pinnedSessionIds, sessionOrderIndex));
+  const pinnedAt = (node: SessionNode): number => (
+    getSessionPinTime(pinnedSessionIds, node.session) ?? worktreePins?.get(node.session.id)?.at ?? 0
+  );
+  return [...nodes].sort((left, right) => pinnedAt(right) - pinnedAt(left) || compareNodes(left, right, pinnedSessionIds, sessionOrderIndex));
 };
 
 export const splitSessionWorktrees = (worktrees: readonly WorktreeInFolder[], sessionRows: boolean | undefined) => {

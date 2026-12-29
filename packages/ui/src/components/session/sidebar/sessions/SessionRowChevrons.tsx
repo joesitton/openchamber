@@ -43,7 +43,7 @@ export function SessionTreeChevron({ expanded, onToggle, label }: SessionRowChev
 
 export function TitleWithToggle({ titleClassName, title, toggle }: { titleClassName: string; title: React.ReactNode; toggle: React.ReactNode }): React.ReactNode {
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-1 pe-[calc(var(--oc-actions-reserve,0px)*var(--padding-scale,1))]">
+    <span className="flex min-w-0 flex-1 items-center gap-1 pe-[calc(var(--oc-actions-reserve,0px)*var(--padding-scale,1)+var(--oc-timer-room,0px)*0.35)]">
       <span dir="auto" className={cn('oc-ui-start-align min-w-0 truncate typography-ui-label', titleClassName)}>{title}</span>
       {toggle}
     </span>

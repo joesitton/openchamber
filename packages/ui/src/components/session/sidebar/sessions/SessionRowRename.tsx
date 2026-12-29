@@ -23,7 +23,6 @@ type SessionRowRenameProps = {
   leadingMarks: React.ReactNode;
   leadFace: React.ReactNode;
   primaryRef: SessionRefLine | null;
-  moreRefCount: number;
   goal: React.ReactNode;
   draft: string;
   setDraft: (value: string) => void;
@@ -48,7 +47,6 @@ export function SessionRowRename({
   leadingMarks,
   leadFace,
   primaryRef,
-  moreRefCount,
   goal,
   draft,
   setDraft,
@@ -122,14 +120,10 @@ export function SessionRowRename({
           timeSlot={null}
           directoryIndicator={null}
           prBadge={primaryRef ? (
-            <span
-              className="inline-flex flex-shrink-0 items-center gap-1 typography-micro text-muted-foreground"
-            >
-              <Icon name={primaryRef.icon} className={cn('h-3 w-3', primaryRef.color && 'oc-ref-tint')} style={primaryRef.color ? refTintStyle(primaryRef.color) : undefined} />
-              {isOneLineTimelineRow ? null : <>
-                <span className="leading-none tabular-nums">{primaryRef.label}</span>
-                {moreRefCount > 0 ? <span className="leading-none tabular-nums text-muted-foreground">+{moreRefCount}</span> : null}
-              </>}
+            <span className="inline-flex flex-shrink-0 items-center typography-micro tabular-nums text-muted-foreground">
+              {isOneLineTimelineRow
+                ? <Icon name={primaryRef.icon} className={cn('h-3 w-3', primaryRef.color && 'oc-ref-tint')} style={primaryRef.color ? refTintStyle(primaryRef.color) : undefined} />
+                : primaryRef.label}
             </span>
           ) : null}
           zombieIndicator={null}

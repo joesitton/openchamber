@@ -481,7 +481,8 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
               onClose={variant === 'sidebar' ? toggleSearch : undefined}
               active={open}
               mobile
-              placeholder={t('mobile.sessions.search.placeholder')}
+              placeholder={t('settings.common.sidebar.searchPlaceholder')}
+              label={t('mobile.sessions.search.placeholder')}
               clearLabel={t('mobile.sessions.clearSearchAria')}
               trailing={searchText !== '' ? <>
                 <SearchStatusMark status={searchStatus} scope={searchScope} />

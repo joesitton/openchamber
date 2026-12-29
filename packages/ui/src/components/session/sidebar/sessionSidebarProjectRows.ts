@@ -6,7 +6,7 @@ import { splitSessionWorktrees } from './sessionRowWorktrees';
 import type { SessionSidebarBlock, SessionSidebarProjectGroup } from './sessionSidebarBlocks';
 import type { WorktreeInFolder } from './sessionSidebarEntries';
 import {
-  PROJECTS_CAPTION_COLLAPSE_KEY, QUIET_PROJECTS_KEY, SECTION_HEADER_ESTIMATE, SESSION_ESTIMATE, sidebarSectionActivityKey, STATUS_ESTIMATE,
+  PROJECTS_CAPTION_COLLAPSE_KEY, QUIET_PROJECTS_KEY, SECTION_HEADER_ESTIMATE, sidebarSectionActivityKey, STATUS_ESTIMATE,
   type SessionSidebarRow, type SessionSidebarRowModelArgs, type SessionSidebarStickyHeader,
 } from './sessionSidebarRowModel';
 import { collectGroupActivityNodes } from './sessions/collapsedActivityState';
@@ -86,7 +86,8 @@ export const createProjectRows = ({
     const projectId = section.project.id;
     const descriptors = buildGroupRenderDescriptors(section, { mainWorkspaceOnly: args.showOnlyMainWorkspace });
     const projectCollapsed = !args.singleProjectMode && !args.showOnlyMainWorkspace && args.collapsedProjects.has(projectId);
-    if (!args.showOnlyMainWorkspace) {
+    const namedBySwitcher = args.singleProjectMode && args.switcherRows === true;
+    if (!args.showOnlyMainWorkspace && !namedBySwitcher) {
       const rowIndex = rows.length;
       push({ kind: 'project-header', key: `project:${projectId}:header`, estimateSize: SECTION_HEADER_ESTIMATE, section, collapsed: projectCollapsed, collapsedNodes: projectCollapsed && !args.liveRootIds ? collectGroupActivityNodes(section.groups, { projectId, movedSessionIds, movedGroupKeys }) : undefined });
       stickyHeaders.push(Object.freeze({ rowIndex, kind: 'project', id: projectId }));
@@ -94,11 +95,6 @@ export const createProjectRows = ({
     if (projectCollapsed) {
       if (args.liveRootIds) appendLiveSessions(section, args.liveRootIds);
       return;
-    }
-    if (args.singleProjectMode) {
-      for (const page of args.projectPages ?? []) {
-        push({ kind: 'page', key: `page:${projectId}:${page.id}`, estimateSize: SESSION_ESTIMATE, pageId: page.id, open: page.open, projectId });
-      }
     }
     const worktreesByMemberId = collectFiledWorktrees(descriptors);
     const filedGroupKeys = new Set([...worktreesByMemberId.values()].map((entry) => entry.groupKey));

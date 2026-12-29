@@ -508,7 +508,8 @@ device. With `sessionTabsPerWorkspace` off there is one set, `global`. With it
 on and the project switcher in use the set is still `global`, and the strip
 shows the part of it the sidebar's choice covers (`lib/sessionTabView.ts`): the
 picked project's tabs with its worktrees and spaces, chat tabs under Chats, all
-of them under All, Active and Pinned, and always the open session's. Shortcuts,
+of them under All, and always the open session's. The Active and Pinned filters
+do not change the tabs. Shortcuts,
 closing a tab and Close other tabs act on the shown tabs only. With the
 switcher off (`projectSwitcher`) each project root, worktree, isolated space and
 the chats get their own, keyed by instance and folder

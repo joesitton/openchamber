@@ -8,6 +8,8 @@ import {
   buildSidebarSessionProjection,
   getDescendantIds,
   listedAsRoot,
+  onlySubagentChildren,
+  orderSessionsFlat,
   partitionSidebarSessions,
   projectSidebarActiveSessions,
   projectSidebarCollection,
@@ -393,6 +395,20 @@ describe('withArchivedChildren', () => {
     expect(activeChildren.get('root')).toEqual([live]);
     expect(children.get('other')).toBe(activeChildren.get('other'));
   });
+});
+
+test('the flat list frees workers and reviews from their parent, and keeps subagents under it', () => {
+  const subagent = { ...session('subagent', '/workspace'), parentID: 'root' };
+  const worker = { ...session('worker', '/workspace'), parentID: 'root', metadata: { openchamber: { kind: 'operator-child', parentID: 'root' } } };
+  const review = session('review', '/workspace');
+  const flat = onlySubagentChildren(new Map([['root', [subagent, worker, review]], ['other', [worker]]]));
+  expect([...flat].map(([id, children]) => [id, children.map((child) => child.id)])).toEqual([['root', ['subagent']]]);
+});
+
+test('the flat list orders a worker by its own last activity, not by its parent', () => {
+  const at = (id: string, updated: number, parentID?: string): Session => ({ ...session(id, '/workspace'), parentID, time: { created: 1, updated } });
+  const sessions = [at('coordinator', 90), at('old-worker', 10, 'coordinator'), at('other', 50), at('new-worker', 70, 'coordinator')];
+  expect(orderSessionsFlat(sessions, new Set(), new Map()).map((entry) => entry.id)).toEqual(['coordinator', 'new-worker', 'other', 'old-worker']);
 });
 
 describe('buildActiveSessionNode', () => {

@@ -34,7 +34,7 @@ export const registerSessionRowWorks = (sections: readonly ProjectSection[], wor
     for (const group of section.groups) {
       if (projectsSessionRows(group, sessionRows)) works.set(`${section.project.id}:${group.id}`, Object.freeze({ group, projectId: section.project.id }));
       if (group.isMain || group.space || group.isArchivedBucket || group.worktree?.pinnedAt === undefined) continue;
-      const pin: WorktreePin = { directory: group.directory ?? group.worktree.path, list: group.worktree.pinList ?? DEFAULT_PIN_LIST };
+      const pin: WorktreePin = { directory: group.directory ?? group.worktree.path, list: group.worktree.pinList ?? DEFAULT_PIN_LIST, at: group.worktree.pinnedAt };
       for (const { session } of group.sessions) pinByRootId.set(session.id, pin);
     }
   }

@@ -120,17 +120,14 @@ describe('buildSessionSidebarRowModel', () => {
     expect(kinds()).toEqual(['caption', 'project-header', 'session']);
   });
 
-  test('the one shown project lists its pages over its sessions', () => {
+  test('the project the switcher shows is not named again over its sessions', () => {
     const input = args([project([group([node('a')])])]);
     input.singleProjectMode = true;
     input.singleProjectId = 'project-a';
-    input.projectPages = [{ id: 'archive', open: true }];
+    input.switcherRows = true;
     input.blocks = [{ kind: 'projects' }];
-    const rows = buildSessionSidebarRowModel(input).rows;
-    expect(rows.map((row) => row.kind)).toEqual(['project-header', 'page', 'sessions-heading', 'session']);
-    expect(rows[1]).toMatchObject({ pageId: 'archive', projectId: 'project-a', open: true });
-    // The one-project display without the switcher has no pages here and no heading.
-    input.projectPages = undefined;
+    expect(buildSessionSidebarRowModel(input).rows.map((row) => row.kind)).toEqual(['session']);
+    input.switcherRows = false;
     expect(buildSessionSidebarRowModel(input).rows.map((row) => row.kind)).toEqual(['project-header', 'session']);
   });
 
@@ -299,7 +296,7 @@ describe('buildSessionSidebarRowModel', () => {
     input.workEntries = sessionWorks([timelineItem('review', { node: item, groupDirectory: '/wt' })]);
     const rows = buildSessionSidebarRowModel(input).rows.filter((row) => row.kind === 'session');
     expect(rows).toHaveLength(2);
-    expect(rows.map((row) => [row.ownsWork, row.worktreePin])).toEqual([[true, { directory: '/wt', list: 'pinned' }], [true, { directory: '/wt', list: 'pinned' }]]);
+    expect(rows.map((row) => [row.ownsWork, row.worktreePin])).toEqual([[true, { directory: '/wt', list: 'pinned', at: 10 }], [true, { directory: '/wt', list: 'pinned', at: 10 }]]);
   });
 
   for (const list of ['pinned', 'release']) {
@@ -523,7 +520,7 @@ describe('buildSessionSidebarRowModel', () => {
     ];
     const factsOf = (): SidebarWorkFacts => ({
       kind: 'session', inWorktree: false, projectId: null, folderId: null, pins: [], inWork: false, done: false, running: true, needsAnswer: false,
-      unread: false, failed: false, looksDone: false, waitingOnYou: false, hasPr: false, hasIssue: false, hasTrackerItem: false, hasPlan: false, planKnown: false, hasGoal: false, lastActivityAt: 0, texts: [], lead: false, scheduled: false,
+      unread: false, failed: false, looksDone: false, waitingOnYou: false, hasPr: false, hasIssue: false, hasTrackerItem: false, hasPlan: false, planKnown: false, hasGoal: false, lastActivityAt: 0, lastRanAt: 0, texts: [], lead: false, scheduled: false,
     });
     const membership = resolveComputersMembership({
       sections: hubVisible,
@@ -1523,7 +1520,7 @@ describe('buildSessionSidebarRowModel', () => {
       expect(listedOf(buildSessionSidebarRowModel(input).rows)).toEqual(['project:project-a', 'project:r0@0', 'work:worktree:/wt@0', 'project:r1@0']);
     });
 
-    test('a pinned worktree is listed in Pinned after the pinned sessions, and leads its project while the section is hidden', () => {
+    test('Pinned lists the newest pin first, session or worktree, and a pinned worktree leads its project while the section is hidden', () => {
       const pinnedWork = group([node('a1')], {
         id: 'worktree:/wt', label: 'wt', branch: 'feature/wt', isMain: false, directory: '/wt', folderScopeKey: '/wt',
         worktree: { path: '/wt', projectDirectory: '/repo', branch: 'feature/wt', label: 'wt', pinnedAt: 1 },
@@ -1531,14 +1528,24 @@ describe('buildSessionSidebarRowModel', () => {
       const input = args([project([group([node('r0'), node('pinned')]), pinnedWork])]);
       input.sessionOrderIndex = new Map([['r0', 0], ['a1', 1]]);
       input.collapsedGroups = new Set(['project-a:worktree:/wt']);
-      input.pinnedItems = [timelineItem('pinned')];
+      const pinSessionAt = (at: number) => {
+        input.pinnedItems = [timelineItem('pinned', { node: { session: { ...session('pinned'), metadata: { openchamber: { pinned: { at } } } }, children: [], worktree: null } })];
+      };
+      input.pinnedSessionIds = pinnedIds('pinned');
       input.pinnedWorktrees = [{ kind: 'group', groupKey: 'project-a:worktree:/wt', projectId: 'project-a', group: pinnedWork }];
       input.movedSessionIds = new Set(['pinned']);
       input.movedGroupKeys = new Set(['project-a:worktree:/wt']);
+      pinSessionAt(2);
       expect(listedOf(buildSessionSidebarRowModel(input).rows)).toEqual([
         'zone:pinned', 'mixed-compact:pinned@0', 'work:worktree:/wt@0:mixed', 'project:project-a', 'project:r0@0',
       ]);
+      pinSessionAt(0);
+      expect(listedOf(buildSessionSidebarRowModel(input).rows).slice(0, 3)).toEqual(['zone:pinned', 'work:worktree:/wt@0:mixed', 'mixed-compact:pinned@0']);
+      // A pin the server has not confirmed yet has no time and goes first.
+      input.pinnedItems = [timelineItem('pinned')];
+      expect(listedOf(buildSessionSidebarRowModel(input).rows).slice(0, 3)).toEqual(['zone:pinned', 'mixed-compact:pinned@0', 'work:worktree:/wt@0:mixed']);
 
+      input.pinnedSessionIds = new Set();
       input.pinnedItems = [];
       input.pinnedWorktrees = [];
       input.movedSessionIds = new Set();

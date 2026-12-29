@@ -8,6 +8,7 @@ import { getSessionPinList } from '@/lib/sessionPins';
 import { getBtwSessionID } from '@/lib/sessionBtwMetadata';
 import { getSessionWork, isDoneSuggested, isWaitingOnYou } from '@/lib/sessionWorkMetadata';
 import { DEFAULT_PIN_LIST, type SidebarWorkFacts } from '@/lib/sidebarSections';
+import { getSessionActivityTime } from '@/sync/session-ordering';
 import type { SessionGroup, SessionNode } from '../types';
 import { findWorkFolderId, type SidebarFolderMembership, type SidebarWorkRef } from '../works/sidebarWorks';
 
@@ -178,6 +179,7 @@ class WorkFacts implements SidebarWorkFacts {
   }
   get hasGoal() { return this.someTop((facts) => facts.openGoal); }
   get lastActivityAt() { return this.sessions.all.reduce((latest, session) => Math.max(latest, session.time.updated), 0); }
+  get lastRanAt() { return this.sessions.all.reduce((latest, session) => Math.max(latest, getSessionActivityTime(session)), 0); }
   get texts() {
     return [
       ...this.sessions.top.map((session) => session.title ?? ''),

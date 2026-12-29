@@ -547,8 +547,8 @@
     {
       "id": "row-state",
       "name": "What a row says about its session",
-      "sources": ["packages/ui/src/components/session/sidebar/sessions/useSessionRowLiveState.ts", "packages/ui/src/components/session/sidebar/sessions/sessionRowMarks.tsx", "packages/ui/src/components/session/sidebar/sessions/SessionNodeItem.tsx", "packages/ui/src/components/session/sidebar/sessions/SessionRowTooltipBody.tsx", "packages/ui/src/components/session/sidebar/sessions/useScrollDismissedTooltip.ts", "packages/ui/src/components/session/SessionActivityIndicator.tsx", "packages/ui/src/components/session/SessionActivityDuration.tsx", "packages/ui/src/components/session/sidebar/list/sessionCollection.ts"],
-      "what": "A row shows a running mark and the elapsed time while the agent works, an unread mark, the turn's time and a bold title once a turn ends unseen, a shield or a question mark while the agent waits on the user, the goal mark while it works toward a goal, and a tooltip with the title and project.",
+      "sources": ["packages/ui/src/components/session/sidebar/sessions/useSessionRowLiveState.ts", "packages/ui/src/components/session/sidebar/sessions/sessionRowMarks.tsx", "packages/ui/src/components/session/sidebar/sessions/SessionNodeItem.tsx", "packages/ui/src/components/session/SessionActivityIndicator.tsx", "packages/ui/src/components/session/SessionActivityDuration.tsx", "packages/ui/src/components/session/sidebar/list/sessionCollection.ts"],
+      "what": "A row shows a running mark and the elapsed time while the agent works, an unread mark, the turn's time and a bold title once a turn ends unseen, a shield or a question mark while the agent waits on the user, and the goal mark while it works toward a goal. Each mark names itself in a tooltip.",
       "reach": "Watch a session's row while it works in the background; point at a row.",
       "proof": "Each mark shows in its state and leaves when the state ends: opening the session clears unread; Alt+click marks a read session unread and back.",
       "scenarios": [

@@ -7,6 +7,7 @@ import {
   type SidebarSectionEntry,
   type SidebarSectionFilter,
   type SidebarWorkFacts,
+  type SwitcherPanel,
 } from '@/lib/sidebarSections';
 import type { SidebarWorkRef } from '../works/sidebarWorks';
 
@@ -41,7 +42,7 @@ export const resolveVisibleSidebarSections = ({
   keepPinnedInPlace: boolean;
   customSections: boolean;
   pages: boolean;
-  panel?: 'projects' | 'pinned' | 'chats';
+  panel?: SwitcherPanel;
 }): VisibleSidebarSection[] => {
   if (customSections && focus) return focus.map((section) => ({ kind: 'custom', section, preview: false, focus: true }));
   const entries: SidebarSectionEntry[] = [...sections];

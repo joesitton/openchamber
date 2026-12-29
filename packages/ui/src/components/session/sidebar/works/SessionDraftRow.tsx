@@ -10,7 +10,7 @@ import { TimelineProjectIcon, TimelineProjectName } from '../sessions/SessionTim
 import { useTimelineRowProject } from '../sessions/useTimelineRowProject';
 import { useZoneProjectNames } from '../sessions/useZoneProjectNames';
 import { isRowBoxClick } from '../sessions/rowBoxClick';
-import { useDetailedRowIndent } from '../sessions/rowProjectMark';
+import { useRowIndent } from '../sessions/rowProjectMark';
 import { sessionTreeRowPaddingLeft } from '../sessions/sessionTreeGeometry';
 import { useSessionDraftRow } from './useSessionDraftRow';
 
@@ -31,7 +31,7 @@ export function SessionDraftRow({ draft, projectId, depth, detailed: detailedReq
     if (mobileVariant) setSessionSwitcherOpen(false);
   });
   const project = useTimelineRowProject(detailedRequested && mixed, projectId);
-  const detailedIndent = useDetailedRowIndent(depth);
+  const { detailedPaddingInlineStart } = useRowIndent(depth);
   const projectNamed = useZoneProjectNames();
   const branch = useGitBranchLabel(detailedRequested ? draft.directory : null);
   const detailed = detailedRequested && Boolean(project || branch || (firstLine && attachmentCount > 0));
@@ -42,7 +42,7 @@ export function SessionDraftRow({ draft, projectId, depth, detailed: detailedReq
 
   return (
     <div
-      style={{ paddingInlineStart: detailed ? detailedIndent.paddingInlineStart : sessionTreeRowPaddingLeft(depth) }}
+      style={{ paddingInlineStart: detailed ? detailedPaddingInlineStart : sessionTreeRowPaddingLeft(depth) }}
       onClick={(event) => {
         if (isRowBoxClick(event)) open();
       }}

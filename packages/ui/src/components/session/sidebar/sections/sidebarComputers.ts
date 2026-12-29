@@ -1,4 +1,4 @@
-import type { SidebarWorkFacts } from '@/lib/sidebarSections';
+import type { SidebarWorkFacts, SwitcherPanel } from '@/lib/sidebarSections';
 import type { MachineSidebar } from '../list/machineProjects';
 import type { SessionSidebarBlock } from '../sessionSidebarBlocks';
 import type { SessionSidebarWorkEntry } from '../sessionSidebarRowModel';
@@ -22,7 +22,7 @@ export const resolveSidebarComputer = (machine: MachineSidebar, options: {
   work: boolean;
   keepWorkInPlace: boolean;
   keepPinnedInPlace: boolean;
-  panel?: 'projects' | 'pinned' | 'chats';
+  panel?: SwitcherPanel;
 }): SidebarComputer => ({
   nodeId: machine.nodeId,
   listsProjects: !options.panel || options.panel === 'projects',

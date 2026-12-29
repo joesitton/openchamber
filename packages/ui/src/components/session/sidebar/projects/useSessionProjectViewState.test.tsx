@@ -9,7 +9,7 @@ import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { getDeferredSafeStorage } from '@/stores/utils/safeStorage';
-import { ATTENTION_FOCUS_SECTION_ID } from '@/lib/sidebarSections';
+import { ATTENTION_FOCUS_SECTION_ID, CHATS_PLACE } from '@/lib/sidebarSections';
 import { focusSidebarSection, useSidebarSectionsUiStore } from '../sections/sectionActions';
 import { sidebarSectionActivityKey } from '../sessionSidebarRowModel';
 import { useSessionProjectViewState } from './useSessionProjectViewState';
@@ -136,7 +136,8 @@ describe('useSessionProjectViewState', () => {
       expect(capture.state?.collapsedActivities).toEqual(new Set(['retired-zone', 'pages', 'chats', 'pinned', 'work', 'timeline']));
       await act(async () => initialActions.expandAll());
       expect(capture.state?.collapsedProjects).toEqual(new Set());
-      expect(capture.state?.collapsedActivities).toEqual(new Set(['retired-zone']));
+      // Quiet projects start folded, so their key means open.
+      expect(capture.state?.collapsedActivities).toEqual(new Set(['retired-zone', 'quiet-projects']));
 
       await act(async () => initialActions.toggleGroup('project-a:group-a'));
       expect(capture.state?.collapsedGroups).toEqual(new Set(['project-a:group-a']));
@@ -145,7 +146,7 @@ describe('useSessionProjectViewState', () => {
       const storage = getDeferredSafeStorage();
       expect(JSON.parse(storage.getItem('oc.sessions.projectCollapse') ?? 'null')).toEqual([]);
       expect(JSON.parse(storage.getItem('oc.sessions.groupCollapse') ?? 'null')).toEqual(['project-a:group-a']);
-      expect(JSON.parse(storage.getItem('oc.sessions.activityCollapse') ?? 'null')).toEqual(['retired-zone']);
+      expect(JSON.parse(storage.getItem('oc.sessions.activityCollapse') ?? 'null')).toEqual(['retired-zone', 'quiet-projects']);
     } finally {
       await act(async () => root.unmount());
       dom.restore();
@@ -177,6 +178,28 @@ describe('useSessionProjectViewState', () => {
       await act(async () => root.unmount());
       dom.restore();
       useSidebarSectionsUiStore.setState({ focus: null });
+    }
+  });
+
+  test('a reload with Chats picked opens a Chats section that was folded before', async () => {
+    getDeferredSafeStorage().setItem('oc.sessions.activityCollapse', JSON.stringify(['chats', 'work']));
+    const display = useSessionDisplayStore.getState();
+    useSessionDisplayStore.setState({ projectSwitcher: 'row', switcherProjectId: CHATS_PLACE });
+    const dom = installMinimalDom();
+    const root = createRoot(dom.container);
+    const capture: HookCapture = { renderCount: 0 };
+    const Harness = () => {
+      capture.state = useSessionProjectViewState({ isVSCode: false, projects: NO_PROJECTS, writeSettings }).state;
+      return null;
+    };
+
+    try {
+      await act(async () => root.render(React.createElement(Harness)));
+      expect(capture.state?.collapsedActivities).toEqual(new Set(['work']));
+    } finally {
+      await act(async () => root.unmount());
+      dom.restore();
+      useSessionDisplayStore.setState({ projectSwitcher: display.projectSwitcher, switcherProjectId: display.switcherProjectId });
     }
   });
 

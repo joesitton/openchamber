@@ -1,8 +1,8 @@
-export type ChildLink = { parentID: string; directory?: string; archived: boolean; linked: boolean }
+export type ChildLink = { parentID: string; directory?: string; archived: boolean; linked: boolean; worker?: boolean }
 
 export type ChildLinkChange =
   | { kind: "set"; childId: string; link: ChildLink }
-  | { kind: "link"; childId: string; parentID: string; directory?: string; archived: boolean }
+  | { kind: "link"; childId: string; parentID: string; directory?: string; archived: boolean; worker?: boolean }
   | { kind: "remove"; childId: string }
   | { kind: "unlink"; childId: string }
   | { kind: "archive"; childId: string; archived: boolean }
@@ -34,6 +34,15 @@ export class ChildLinkMap {
     return this.byParent.get(parentId) ?? []
   }
 
+  isActiveWorker(childId: string): boolean {
+    const link = this.links.get(childId)
+    return link?.worker === true && !link.archived
+  }
+
+  activeWorkers(): string[] {
+    return [...this.links.keys()].filter((childId) => this.isActiveWorker(childId))
+  }
+
   beginRead(): void {
     this.pending = []
   }
@@ -63,6 +72,7 @@ export class ChildLinkMap {
       directory: current?.directory ?? change.directory,
       archived: current?.archived ?? change.archived,
       linked: true,
+      worker: change.worker,
     })
     else if (change.kind === "remove" || (change.kind === "unlink" && current?.linked)) this.drop(change.childId)
     else if (change.kind === "archive" && current) this.links.set(change.childId, { ...current, archived: change.archived })

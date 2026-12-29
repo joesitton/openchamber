@@ -126,8 +126,16 @@ export function CrossfadeZoneHeaders({ suspended = false, layoutKey = '', scroll
         animation.onfinish = clearAnimation;
       }
     };
+    let fadeStart = 0;
+    const syncFade = () => {
+      const next = active ? headerHeight : 0;
+      if (next === fadeStart) return;
+      fadeStart = next;
+      root.parentElement?.style.setProperty('--oc-pinned-header-height', `${next}px`);
+    };
     const syncHeader = () => {
       sync();
+      syncFade();
       if (rows) rows.style.clipPath = active ? clipBehindHeader(root.scrollTop, headerHeight) : '';
     };
     const measure = () => {
@@ -183,6 +191,7 @@ export function CrossfadeZoneHeaders({ suspended = false, layoutKey = '', scroll
       cancelAnimationFrame(frame);
       root.removeEventListener('scroll', syncHeader);
       rows?.style.removeProperty('clip-path');
+      root.parentElement?.style.removeProperty('--oc-pinned-header-height');
       resize.disconnect();
       positionObserver.disconnect();
       clearAnimation();

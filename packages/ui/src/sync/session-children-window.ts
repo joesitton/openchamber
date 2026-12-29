@@ -9,7 +9,8 @@ import { runSessionListNetworkTask } from "@/lib/background-network"
 import { isWindowedChildSession } from "@/lib/windowedChildSession"
 import { traitsOf } from "@/lib/locations/traits"
 import { captureRuntimeInstance, getRuntimeKey, subscribeRuntimeEndpointChanged } from "@/lib/runtime-switch"
-import { FULL_PAGE_SIZE, listChildPages, readChildTree, readFresh } from "./session-child-reads"
+import { isOperatorChildSession } from "@/lib/sessionOperatorChild"
+import { FULL_PAGE_SIZE, listChildPages, readChildTree, readFresh, readIndexedRecords } from "./session-child-reads"
 import { resolveGlobalSessionDirectory, useGlobalSessionsStore } from "@/stores/useGlobalSessionsStore"
 import { areChildSessionsWindowed, isChildSessionsWindowDecided, subscribeChildSessionsWindowDecision } from "@/stores/childSessionsWindow"
 import { readGlobalSessionLineage } from "@/stores/sessionLineage"
@@ -33,6 +34,7 @@ const MAX_DEPTH = 32
 const LINEAGE_ROUNDS = 8
 const GAP_RETRIES = 3
 const RELEASE_DELAY_MS = 1_500
+const EVERY_WORKER = "every-worker"
 
 type WindowState = {
   runtimeKey: string
@@ -110,7 +112,9 @@ const current = (): WindowState => {
 
 const heldSession = (sessionId: string): Session | undefined => useGlobalSessionsStore.getState().entityById.get(sessionId)
 
-const { shownHeldChild, ancestorsOf, sidebarChildIdsAmong } = createChildDemand({ childIds: (id) => getIndexedChildIds(id), parentOf: (id) => getIndexedParentId(id), held: heldSession })
+const { shownHeldChild, ancestorsOf, subtreeOf, sidebarChildIdsAmong } = createChildDemand({
+  childIds: (id) => getIndexedChildIds(id), parentOf: (id) => getIndexedParentId(id), held: heldSession, isActiveWorker: (id) => current().links.isActiveWorker(id),
+})
 
 const isLoaded = (sessionId: string): boolean => hasKnownCost(heldSession(sessionId))
 
@@ -228,7 +232,7 @@ export function noteSessionChildEvent(event: SyncEvent): void {
     const { info } = event.properties
     touch(target, info.id)
     if (info.parentID) {
-      target.links.apply({ kind: "set", childId: info.id, link: { parentID: info.parentID, directory: info.directory, archived: Boolean(info.time?.archived), linked: metadataParent(info) === info.parentID } })
+      target.links.apply({ kind: "set", childId: info.id, link: { parentID: info.parentID, directory: info.directory, archived: Boolean(info.time?.archived), linked: metadataParent(info) === info.parentID, worker: isOperatorChildSession(info) } })
       notifyChildLinksChanged()
     }
     return
@@ -247,7 +251,7 @@ export function noteSessionChildEvent(event: SyncEvent): void {
     const link = target.links.get(sessionID)
     if (linkedParent && (!link || link.linked)) {
       const held = heldSession(sessionID)
-      target.links.apply({ kind: "link", childId: sessionID, parentID: linkedParent, directory: held?.directory, archived: Boolean(held?.time?.archived) })
+      target.links.apply({ kind: "link", childId: sessionID, parentID: linkedParent, directory: held?.directory, archived: Boolean(held?.time?.archived), worker: isOperatorChildSession({ metadata: patch.metadata }) })
       notifyChildLinksChanged()
     } else if (!linkedParent) {
       target.links.apply({ kind: "unlink", childId: sessionID })
@@ -332,7 +336,7 @@ const publishOnce = (reader: Reader, records: readonly Session[]): string[] => {
     if (!isWindowedChildSession(session) || !session.parentID) continue
     const link = target.links.get(session.id)
     const archived = Boolean(session.time?.archived)
-    if (!link || link.parentID !== session.parentID || link.directory !== session.directory) target.links.apply({ kind: "set", childId: session.id, link: { parentID: session.parentID, directory: session.directory, archived, linked: metadataParent(session) === session.parentID } })
+    if (!link || link.parentID !== session.parentID || link.directory !== session.directory) target.links.apply({ kind: "set", childId: session.id, link: { parentID: session.parentID, directory: session.directory, archived, linked: metadataParent(session) === session.parentID, worker: isOperatorChildSession(session) } })
     else if (link.archived !== archived) target.links.apply({ kind: "archive", childId: session.id, archived })
   }
   if (!reader.keep) for (const session of fresh) target.windowLoaded.add(session.id)
@@ -367,13 +371,22 @@ const loadChildrenOf = async (reader: Reader, parents: string[]): Promise<boolea
   return parents.every((id) => target.links.childrenOf(id).every(isLoaded))
 }
 
-const ensureParent = (target: WindowState, parentId: string, keep = false): Promise<boolean> => {
-  const pending = target.loading.get(parentId)
+const loadOnce = (target: WindowState, key: string, read: () => Promise<boolean>): Promise<boolean> => {
+  const pending = target.loading.get(key)
   if (pending) return pending
-  const load = loadChildrenOf(startReading(target, keep), [parentId]).finally(() => { target.loading.delete(parentId) })
-  target.loading.set(parentId, load)
+  const load = read().finally(() => { target.loading.delete(key) })
+  target.loading.set(key, load)
   return load
 }
+
+const ensureParent = (target: WindowState, parentId: string, keep = false) => loadOnce(target, parentId, () => loadChildrenOf(startReading(target, keep), [parentId]))
+
+const ensureWorkers = (target: WindowState) => loadOnce(target, EVERY_WORKER, async () => {
+  const reader = startReading(target, false)
+  const missing = target.links.activeWorkers().filter((id) => !heldSession(id))
+  const records = await readIndexedRecords(missing, target.links, reader.isCurrent, (ids) => readRecords(target, ids, reader.isCurrent, reader.startedAt))
+  return records !== null && publish(reader, records)
+})
 
 const loadSubtreesDirectly = async (target: WindowState, parentIds: Iterable<string>): Promise<boolean> => {
   const reader = { ...startReading(target, true), refresh: true }
@@ -482,7 +495,7 @@ const runSidebarRequest = async (request: SidebarChildrenRequest) => {
     target.probeRejected.clear()
   }
   const expanded = request.expanded.filter((id) => getIndexedChildIds(id).some((childId) => !heldSession(childId)))
-  await Promise.all(expanded.map((id) => ensureParent(target, id)))
+  await Promise.all([...expanded.map((id) => ensureParent(target, id)), ...(request.everyWorker ? [ensureWorkers(target)] : [])])
   for (const { id, archived } of request.collapsed) {
     if (state !== target) return
     if (getIndexedChildIds(id).length > 0) await probeFirstChild(target, id, archived, request.listed, request.filterKey)
@@ -499,18 +512,6 @@ export function requestSidebarChildren(request: SidebarChildrenRequest): void {
     updateChatOnlyChildren(current())
     if (lastSidebarRequest) void runSidebarRequest(lastSidebarRequest)
   })
-}
-
-const subtreeOf = (rootId: string): Set<string> => {
-  const ids = new Set<string>()
-  const pending = [...getIndexedChildIds(rootId)]
-  while (pending.length > 0) {
-    const id = pending.pop()
-    if (!id || ids.has(id)) continue
-    ids.add(id)
-    pending.push(...getIndexedChildIds(id))
-  }
-  return ids
 }
 
 const loadOpenTree = async (target: WindowState, id: string): Promise<boolean> => {
