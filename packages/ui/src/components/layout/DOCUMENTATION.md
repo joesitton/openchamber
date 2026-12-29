@@ -468,11 +468,10 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   through the route a click on it would have taken. The popover opens below
   the opener with its edge on the opener's starting edge (`align: 'start'` in
   `positionGuestPopover`), so it stays over the reply column.
-- A focused `GuestPopover` gives the frame focus when it mounts and again when
-  it loads, unless the user moved focus elsewhere in between. A block
-  popover's frame mounts after the popover, once its chunk and document arrive, and
-  focus given to an iframe before its document exists does not reach that
-  document.
+- A focused `GuestPopover` gives the frame focus when it loads, unless the user
+  moved focus elsewhere in between, and never before: focus given to an iframe
+  before its document exists does not reach that document, and focusing the
+  same iframe again does nothing, so Escape would stay without effect.
 - The frame shell (`guestFrameShell.ts`) hands focus to the guest's own
   document through `contentWindow.focus()` when the shell receives focus or
   the guest loads. Focusing the guest's iframe element from the shell leaves
