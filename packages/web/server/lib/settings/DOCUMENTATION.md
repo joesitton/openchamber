@@ -192,6 +192,23 @@ To restore the old profile from that copy:
 3. Copy the fields you want back (for example `fontSize`) from `settings.legacy-profile.json` into `settings.json`, keeping everything else in `settings.json` as it is.
 4. Start OpenChamber. It seeds a new `preferences.json` from `settings.json`.
 
+### Why entries this build does not know stay in preferences.json
+
+Another OpenChamber build can share the settings folder and know more settings than this one. `buildPreferencesFields` used to rebuild the file from the registry, so one save erased the other build's settings. It now keeps every entry the registry snapshot lacks, base value and surfaces alike. Such an entry is still never read as a setting, sent to a client, accepted from one or copied into `settings.json`; a removed per-surface setting leaking into `settings.json` was the reason `flattenPreferences` returns registry keys only. An entry cannot say whether it is newer or was removed on purpose, so removed keys that should go are named in `RETIRED_PREFERENCE_KEYS` here and in the VS Code extension host.
+
+### Why the fork's own settings have a second copy
+
+Official builds erase entries they do not know on any save, and this fork cannot change that. `fork-profile-copy.ts` names the profile keys only the fork has. Every write of `preferences.json` first writes those entries to `preferences.fork.json` beside it, under the settings lock and with an atomic replace, and the first migrated read of a process writes the copy if it is missing or behind. Reading `preferences.json` fills in the listed keys it lacks from the copy, so a restored setting is no change to announce. The file returns to full on the next profile write.
+
+- An entry in `preferences.json` always wins, so a newer choice is never replaced.
+- A setting the fork clears leaves the copy in the same write. Deleting `preferences.json` starts over from `settings.json` and rewrites the copy. Deleting one fork entry by hand from `preferences.json` looks the same as another build erasing it, so it comes back unless it is removed from the copy too.
+- A blank `preferences.json` is a crash, not a choice: it is rebuilt from `settings.json` with the copy's entries on top.
+- Every read and save in a running process compares the copy as well as `preferences.json` (the idle file watch does so only when `preferences.json` changed), because another fork process can change a setting between two official saves that leave the same bytes. The copy it wrote itself is no change, so a read between its two writes does not raise a write conflict.
+- A copy that does not parse is ignored (the server logs a warning) and replaced by the next write. A copy that cannot be read pauses preference writes, because writing then could drop what it holds.
+- These keys stay out of account sync. An official build drops them from the profile it uploads, so a fork that kept sending them would never settle with it. The cost is that each computer keeps its own values.
+
+Reading the base values official builds leave behind in `settings.json` was rejected: per-surface values are never there.
+
 ### Why orphan recovery runs once and not on every settings read
 
 Unmatched orphan files remain on disk, so repeating the scan adds filesystem work without new evidence. The process remembers the first attempt, including before its first await, to prevent concurrent and frequent settings reads from repeating it.
@@ -212,6 +229,8 @@ Each canonical project ID starts at version zero. Removing a project advances th
 - `packages/web/server/lib/settings/settings-helpers.js`: Settings payload sanitization/format helpers runtime for response shaping and persisted merge prep. `lastDirectory: ''` is kept as written: the UI sends it when the last project is removed, and every reader (the warm-up, the legacy last-directory-to-project migration, request directory resolution) treats it as unset.
 - `packages/web/server/lib/settings/settings-projects.js`: Server-side project registry merge (`mergePersistedProjects`) and transient `removedProjectIds` sanitization (`sanitizeRemovedProjectIds`).
 - `packages/web/server/lib/settings/settings-legacy-profile-backup.js`: the copy of hidden legacy profile values taken before a mirror rewrite would erase profile values `preferences.json` does not hold (see *Why a mirror rewrite keeps a copy of hidden legacy profile values*).
+- `packages/web/server/lib/settings/fork-profile-copy.ts`: the fork's own profile keys and the copy that restores them (see *Why the fork's own settings have a second copy*). The VS Code extension host uses it too.
+- `packages/web/server/lib/settings/settings-folder-upkeep.ts`: what runs beside a settings write (the legacy profile backup and the fork's copy) and before the first migrated read (temporary-file cleanup and a missing fork copy).
 - `packages/web/server/lib/settings/settings-normalization-runtime.js`: path/settings/tunnel normalization and sanitization helpers runtime used by settings/routes/config wiring. Project records keep `labelSource` beside `label` so every client can tell a derived label from one the user typed; an unknown value, or a source without a label, is dropped.
 
 ## Public exports (settings-runtime.js)
