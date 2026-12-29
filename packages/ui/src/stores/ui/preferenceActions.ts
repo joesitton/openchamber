@@ -86,6 +86,7 @@ export const createPreferenceActions: UIStoreSlice<
   | 'setKeepEarlierReplies'
   | 'setKeepStepNotes'
   | 'setExpandAllSteps'
+  | 'setOpenEditsWhileWorking'
   | 'setTimeFormatPreference'
   | 'setWeekStartPreference'
   | 'setDesktopWindowControlsPosition'
@@ -441,6 +442,10 @@ export const createPreferenceActions: UIStoreSlice<
 
   setExpandAllSteps: (value) => {
     set({ expandAllSteps: value });
+  },
+
+  setOpenEditsWhileWorking: (value) => {
+    set({ openEditsWhileWorking: value });
   },
 
   setShowTurnChangedFiles: (value) => {

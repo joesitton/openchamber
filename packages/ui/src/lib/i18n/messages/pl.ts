@@ -1623,6 +1623,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': 'zatrzymane',
   'chat.toolPart.background.stoppedNotice': 'Zatrzymane przez ciebie. Agent wie, że to twoje zatrzymanie, a nie błąd.',
   'chat.toolPart.lspErrors': 'Błędy LSP',
+  'chat.toolPart.showAllLines': 'Pokaż wszystkie wiersze: {count}',
   'chat.toolPart.moreErrors': '+{count} kolejnych błędów',
   'chat.toolPart.moreRows': '+{count} kolejnych wierszy',
   'chat.toolPart.noOutputProduced': 'Brak wygenerowanego wyniku',

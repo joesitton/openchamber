@@ -2460,6 +2460,7 @@ export const dict: LocaleDictionary = {
   'chat.toolPart.background.stoppedLabel': 'arrêtée',
   'chat.toolPart.background.stoppedNotice': 'Arrêtée par vous. L\'agent sait qu\'il s\'agit de votre arrêt, pas d\'un échec.',
   'chat.toolPart.lspErrors': 'Erreurs LSP',
+  'chat.toolPart.showAllLines': 'Afficher les {count} lignes',
   'chat.toolPart.moreErrors': '+ {count} erreurs de plus',
   'chat.toolPart.moreRows': '+{count} lignes de plus',
   'chat.toolPart.error': 'Erreur:',

@@ -2548,6 +2548,7 @@ export const dict = {
   'chat.toolPart.background.stoppedLabel': 'durduruldu',
   'chat.toolPart.background.stoppedNotice': 'Sen durdurdun. Ajana bunun bir hata değil, senin durdurman olduğu bildirildi.',
   'chat.toolPart.lspErrors': 'LSP hataları',
+  'chat.toolPart.showAllLines': '{count} satırın tümünü göster',
   'chat.toolPart.moreErrors': '+{count} hata daha',
   'chat.toolPart.moreRows': '+{count} satır daha',
   'chat.toolPart.error': 'Hata:',

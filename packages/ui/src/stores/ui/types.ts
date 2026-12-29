@@ -380,6 +380,7 @@ export interface UIStore {
   keepEarlierReplies: boolean;
   keepStepNotes: boolean;
   expandAllSteps: boolean;
+  openEditsWhileWorking: boolean;
   timeFormatPreference: TimeFormatPreference;
   weekStartPreference: WeekStartPreference;
   desktopWindowControlsPosition: DesktopWindowControlsPosition;
@@ -690,6 +691,7 @@ export interface UIStore {
   setKeepEarlierReplies: (value: boolean) => void;
   setKeepStepNotes: (value: boolean) => void;
   setExpandAllSteps: (value: boolean) => void;
+  setOpenEditsWhileWorking: (value: boolean) => void;
   setTimeFormatPreference: (value: TimeFormatPreference) => void;
   setWeekStartPreference: (value: WeekStartPreference) => void;
   setDesktopWindowControlsPosition: (value: DesktopWindowControlsPosition) => void;

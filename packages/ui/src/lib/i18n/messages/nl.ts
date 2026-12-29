@@ -2716,6 +2716,7 @@ export const dict: LocaleDictionary = {
   'chat.toolPart.background.stoppedLabel': 'gestopt',
   'chat.toolPart.background.stoppedNotice': 'Door jou gestopt. De agent weet dat dit jouw stop was, geen fout.',
   'chat.toolPart.lspErrors': 'LSP-fouten',
+  'chat.toolPart.showAllLines': 'Alle {count} regels tonen',
   'chat.toolPart.moreErrors': '+{count} meer fouten',
   'chat.toolPart.moreRows': '+{count} meer rijen',
   'chat.toolPart.error': 'Fout:',

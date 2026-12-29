@@ -2431,6 +2431,8 @@ export const settingsDict = {
   "settings.openchamber.visual.field.keepEarlierRepliesInfo": "Respostas substituídas por uma atualização mais recente em segundo plano ficam completas em vez de se recolherem em uma linha.",
   "settings.openchamber.visual.field.keepStepNotes": "Manter o texto entre etapas",
   "settings.openchamber.visual.field.keepStepNotesInfo": "Mostra o que o agente escreve entre suas etapas, enquanto trabalha e depois da resposta. Comandos e raciocínio continuam recolhidos.",
+  "settings.openchamber.visual.field.openEditsWhileWorking": "Abrir as edições enquanto o agente trabalha",
+  "settings.openchamber.visual.field.openEditsWhileWorkingInfo": "Cada edição abre assim que o agente a faz e continua aberta. Edições longas mostram suas primeiras 20 linhas.",
   "settings.openchamber.visual.field.expandAllSteps": "Manter todas as etapas abertas",
   "settings.openchamber.visual.field.expandAllStepsInfo": "Cada turno mostra todas as suas etapas, abertas. Alt-clique no cabeçalho de um turno faz o mesmo para esse turno.",
   "settings.openchamber.visual.field.showTurnChangedFiles": "Mostrar arquivos alterados em turnos concluídos",

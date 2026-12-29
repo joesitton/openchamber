@@ -2714,6 +2714,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': '停止済み',
   'chat.toolPart.background.stoppedNotice': 'あなたが停止しました。失敗ではなくユーザーによる停止だとエージェントに伝えています。',
   'chat.toolPart.lspErrors': 'LSPエラー',
+  'chat.toolPart.showAllLines': '全 {count} 行を表示',
   'chat.toolPart.moreErrors': '+{count}件のエラー',
   'chat.toolPart.moreRows': '+{count}行',
   'chat.toolPart.error': 'エラー:',

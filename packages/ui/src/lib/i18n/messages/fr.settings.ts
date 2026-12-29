@@ -2511,6 +2511,8 @@ export const settingsDict = {
   'settings.openchamber.visual.field.keepEarlierRepliesInfo': 'Les réponses remplacées par une mise à jour en arrière-plan plus récente restent entières au lieu de se replier sur une ligne.',
   'settings.openchamber.visual.field.keepStepNotes': 'Garder le texte entre les étapes',
   'settings.openchamber.visual.field.keepStepNotesInfo': 'Affiche ce que l’agent écrit entre ses étapes, pendant qu’il travaille et après la réponse. Les commandes et la réflexion restent repliées.',
+  'settings.openchamber.visual.field.openEditsWhileWorking': 'Ouvrir les modifications pendant que l’agent travaille',
+  'settings.openchamber.visual.field.openEditsWhileWorkingInfo': 'Chaque modification s’ouvre dès que l’agent la fait et reste ouverte. Les longues modifications affichent leurs 20 premières lignes.',
   'settings.openchamber.visual.field.expandAllSteps': 'Garder toutes les étapes ouvertes',
   'settings.openchamber.visual.field.expandAllStepsInfo': 'Chaque tour affiche toutes ses étapes, ouvertes. Alt-clic sur l’en-tête d’un tour fait de même pour ce tour.',
   'settings.openchamber.visual.field.showTurnChangedFiles': 'Afficher les fichiers modifiés pour les tours terminés',

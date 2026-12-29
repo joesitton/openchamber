@@ -2564,6 +2564,7 @@ export const dict = {
   'chat.toolPart.subagent.stop': 'עצור סוכן משנה',
   'chat.toolPart.subagent.stopFailed': 'לא ניתן היה לעצור את סוכן המשנה',
   'chat.toolPart.lspErrors': 'שגיאות LSP',
+  'chat.toolPart.showAllLines': 'הצגת כל {count} השורות',
   'chat.toolPart.moreErrors': '+{count} שגיאות נוספות',
   'chat.toolPart.moreRows': '+{count} שורות נוספות',
   'chat.toolPart.error': 'שגיאה:',

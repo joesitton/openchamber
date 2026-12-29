@@ -2333,6 +2333,8 @@ export const settingsDict = {
   'settings.openchamber.visual.field.keepEarlierRepliesInfo': 'Antworten, die ein neueres Hintergrund-Update ersetzt hat, bleiben vollständig sichtbar, statt zu einer Zeile zu werden.',
   'settings.openchamber.visual.field.keepStepNotes': 'Text zwischen Schritten behalten',
   'settings.openchamber.visual.field.keepStepNotesInfo': 'Zeigt, was der Agent zwischen seinen Schritten schreibt, während er arbeitet und nach der Antwort. Befehle und Denkprozesse werden weiterhin eingeklappt.',
+  'settings.openchamber.visual.field.openEditsWhileWorking': 'Änderungen öffnen, während der Agent arbeitet',
+  'settings.openchamber.visual.field.openEditsWhileWorkingInfo': 'Jede Änderung öffnet sich, sobald der Agent sie vornimmt, und bleibt geöffnet. Lange Änderungen zeigen ihre ersten 20 Zeilen.',
   'settings.openchamber.visual.field.expandAllSteps': 'Alle Schritte geöffnet lassen',
   'settings.openchamber.visual.field.expandAllStepsInfo': 'Jeder Durchgang zeigt alle seine Schritte geöffnet. Alt-Klick auf die Kopfzeile eines Durchgangs macht dasselbe für diesen einen Durchgang.',
   'settings.openchamber.visual.field.showTurnChangedFiles': 'Geänderte Dateien für abgeschlossene Züge anzeigen',

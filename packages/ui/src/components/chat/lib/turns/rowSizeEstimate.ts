@@ -1,6 +1,8 @@
 import type { Part } from '@/lib/opencode/model';
-import { isShownInPlace } from '@/lib/opencode/tools';
+import { isFileChangeTool, isShownInPlace } from '@/lib/opencode/tools';
 import { mcpAppViews } from '@/lib/opencode/mcp-apps';
+import { OPEN_EDIT_MAX_LINES } from '../../message/parts/cappedEdit';
+import { parseDiffStats, parseWriteLineCount } from '../../message/parts/toolRow/toolChangeSummary';
 import { filterVisibleParts, isEmptyTextPart } from '../../message/partUtils';
 import { AFTER_LAST_PART, type TimelineRow } from './timelineRows';
 import type { ChatMessageEntry } from './types';
@@ -34,6 +36,9 @@ const UNGROUPED_PX = 120;
 const PATCH_FILE_CHIP_PX = 155;
 const PATCH_FILES_EXTRA_PX = 18;
 const PATCH_FILE_ROW_PX = 22;
+const DIFF_CONTEXT_LINES = 8;
+const DIFF_LINE_PX = 24;
+const DIFF_CHROME_PX = 48;
 
 const patchFileCount = (part: Part & { type: 'tool' }): number => {
     const files = 'metadata' in part.state ? part.state.metadata?.files : undefined;
@@ -47,6 +52,13 @@ const toolHeight = (part: Part & { type: 'tool' }, metrics: RowSizeMetrics): num
         return metrics.lineHeight + PATCH_FILES_EXTRA_PX + (Math.ceil(files / perRow) - 1) * PATCH_FILE_ROW_PX;
     }
     return metrics.lineHeight + (DETAILED_TOOLS.has(part.tool) ? DETAILED_TOOL_EXTRA_PX : 0);
+};
+
+const openEditHeight = (part: Part & { type: 'tool' }): number => {
+    if (part.state.status !== 'completed' || !isFileChangeTool(part.tool)) return 0;
+    const stats = parseDiffStats(part.state.metadata);
+    const changed = stats ? stats.added + stats.removed + DIFF_CONTEXT_LINES : parseWriteLineCount(part.state.input) ?? 0;
+    return changed > 0 ? DIFF_CHROME_PX + Math.min(changed, OPEN_EDIT_MAX_LINES) * DIFF_LINE_PX : 0;
 };
 
 const textLines = (text: string, charsPerLine: number): number => {
@@ -109,7 +121,7 @@ const messageRowHeight = (row: TurnRowOf<'turn-message'>, metrics: RowSizeMetric
         } else if (part.type === 'tool' && isShownInPlace(part.tool, part.state)) {
             height += SHOWN_PAGE_PX;
         } else if (part.type === 'tool') {
-            height += toolHeight(part, metrics) + mcpAppViews(part).length * MCP_APP_PX;
+            height += toolHeight(part, metrics) + mcpAppViews(part).length * MCP_APP_PX + (row.openEdits ? openEditHeight(part) : 0);
         } else {
             height += metrics.lineHeight;
         }

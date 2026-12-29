@@ -2707,6 +2707,7 @@ export const dict: Record<I18nKey, string> = {
   "chat.toolPart.background.stoppedLabel": "detenido",
   "chat.toolPart.background.stoppedNotice": "Lo detuviste tú. Se le indicó al agente que fue una detención tuya, no un fallo.",
   "chat.toolPart.lspErrors": "Errores LSP",
+  "chat.toolPart.showAllLines": "Mostrar las {count} líneas",
   "chat.toolPart.moreErrors": "+{count} errores más",
   "chat.toolPart.moreRows": "+{count} filas más",
   "chat.toolPart.error": "Error:",

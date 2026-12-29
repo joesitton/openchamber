@@ -2707,6 +2707,7 @@ export const dict: Record<I18nKey, string> = {
   "chat.toolPart.background.stoppedLabel": "зупинено",
   "chat.toolPart.background.stoppedNotice": "Зупинено тобою. Агенту пояснено, що це твоя зупинка, а не помилка.",
   "chat.toolPart.lspErrors": "LSP помилки",
+  "chat.toolPart.showAllLines": "Показати всі рядки: {count}",
   "chat.toolPart.moreErrors": "+ ще помилок: {count}",
   "chat.toolPart.moreRows": "+ ще рядків: {count}",
   "chat.toolPart.error": "Помилка:",

@@ -2421,6 +2421,7 @@ export const dict = {
   'chat.toolPart.subagent.stop': 'Subagent stoppen',
   'chat.toolPart.subagent.stopFailed': 'Der Subagent konnte nicht gestoppt werden',
   'chat.toolPart.lspErrors': 'LSP-Fehler',
+  'chat.toolPart.showAllLines': 'Alle {count} Zeilen anzeigen',
   'chat.toolPart.moreErrors': '+{count} weitere Fehler',
   'chat.toolPart.moreRows': '+{count} weitere Zeilen',
   'chat.toolPart.error': 'Fehler:',

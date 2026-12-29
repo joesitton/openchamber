@@ -2699,6 +2699,7 @@ export const dict: LocaleDictionary = {
   "chat.toolPart.background.stoppedLabel": "detido",
   "chat.toolPart.background.stoppedNotice": "Detívolo ti. Indicóuselle ao axente que foi unha detención túa, non un fallo.",
   "chat.toolPart.lspErrors": "Erros LSP",
+  "chat.toolPart.showAllLines": "Amosar as {count} liñas",
   "chat.toolPart.moreErrors": "+{count} erros máis",
   "chat.toolPart.moreRows": "+{count} filas máis",
   "chat.toolPart.error": "Erro:",

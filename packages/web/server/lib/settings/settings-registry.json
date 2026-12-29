@@ -560,6 +560,9 @@
     "expandAllSteps": {
       "scope": "profile"
     },
+    "openEditsWhileWorking": {
+      "scope": "profile"
+    },
     "showTurnChangedFiles": {
       "scope": "profile"
     },

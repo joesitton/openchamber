@@ -31,6 +31,7 @@ import { GROW_DURATION_S, HeightMotion, isUnseen, prefersReducedMotion } from '.
 export type AssistantMessageInput = {
     slice?: MessageSlice | null;
     rollingPreview?: boolean;
+    openEdits?: boolean;
     message: ChatMessageEntry;
     nextMessage?: ChatMessageEntry;
     turnGroupingContext?: TurnGroupingContext;
@@ -197,6 +198,7 @@ export function createNativeAssistantMessage(initial: AssistantMessageInput, ini
             && input.activeStreamingPhase === current.activeStreamingPhase
             && input.reviewTransferDirection === current.reviewTransferDirection
             && input.rollingPreview === current.rollingPreview
+            && input.openEdits === current.openEdits
             && input.assistantHeaderMessageId === current.assistantHeaderMessageId
             && sameSlice(input.slice, current.slice)
             && sameTurnGrouping(input.turnGroupingContext, current.turnGroupingContext)

@@ -2431,6 +2431,8 @@ export const settingsDict = {
   'settings.openchamber.visual.field.keepEarlierRepliesInfo': '더 최근의 백그라운드 업데이트로 대체된 답변을 한 줄로 접지 않고 전체로 표시합니다.',
   'settings.openchamber.visual.field.keepStepNotes': '단계 사이의 텍스트 유지',
   'settings.openchamber.visual.field.keepStepNotesInfo': '에이전트가 단계 사이에 쓴 내용을 작업 중에도, 답변 후에도 표시합니다. 명령과 사고 과정은 계속 접힙니다.',
+  'settings.openchamber.visual.field.openEditsWhileWorking': '에이전트가 작업하는 동안 편집 내용 펼치기',
+  'settings.openchamber.visual.field.openEditsWhileWorkingInfo': '에이전트가 편집할 때마다 해당 내용이 펼쳐지고 계속 펼쳐져 있습니다. 긴 편집은 처음 20줄을 표시합니다.',
   'settings.openchamber.visual.field.expandAllSteps': '모든 단계를 펼친 채로 두기',
   'settings.openchamber.visual.field.expandAllStepsInfo': '모든 턴이 자신의 단계를 모두 펼친 상태로 표시합니다. 턴 헤더를 Alt-클릭하면 해당 턴에만 같은 효과가 적용됩니다.',
   'settings.openchamber.visual.field.showTurnChangedFiles': '완료된 턴의 변경 파일 표시',

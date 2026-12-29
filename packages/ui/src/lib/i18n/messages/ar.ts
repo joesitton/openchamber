@@ -2565,6 +2565,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.subagent.stop': 'إيقاف الوكيل الفرعي',
   'chat.toolPart.subagent.stopFailed': 'تعذّر إيقاف الوكيل الفرعي',
   'chat.toolPart.lspErrors': 'أخطاء LSP',
+  'chat.toolPart.showAllLines': 'عرض كل الأسطر: {count}',
   'chat.toolPart.moreErrors': '+{count} أخطاء أخرى',
   'chat.toolPart.moreRows': '+{count} صفوف أخرى',
   'chat.toolPart.error': 'خطأ:',

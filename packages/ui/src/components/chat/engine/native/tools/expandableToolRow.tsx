@@ -8,17 +8,19 @@ import { readBackgroundShellID, readRunningShellID, shellTitleFromCallInput } fr
 import { toolContentShellChars } from '@/lib/opencode/toolContentShells';
 import { guestToolHeaderReadsOutput, renderGuestToolHeader, type GuestToolRule } from '@/lib/guests/tool-presentation';
 import {
-    isEditTool, isExecuteTool, isPatchTool, isShellTool, isSubagentTool,
+    isEditTool, isExecuteTool, isFileChangeTool, isPatchTool, isShellTool, isSubagentTool,
     isWriteTool, normalizeToolName, soleDirectCall, subagentAgent,
 } from '@/lib/opencode/tools';
 import { cn } from '@/lib/utils';
 import { dispatchRowExpand } from '../../../lib/scroll/timelineScrollIntent';
 import { isToolExpandedInCache, readExpandedToolsCache, writeExpandedToolsCache } from '../../../message/expandedToolsCache';
+import { readOpenEditChoice, writeOpenEditChoice } from '../../../message/openEditChoices';
+import { OPEN_EDIT_MAX_LINES } from '../../../message/parts/cappedEdit';
 import { scheduleDeferredToolBodyMount } from '../../../message/parts/toolRow/deferredExpandedContent';
 import { formatDuration } from '../../../message/parts/toolRow/formatDuration';
 import { scriptPresentation } from '../../../message/parts/toolRow/scriptPresentation';
 import { SHELL_DESCRIBED_NAME_CLASS } from '../../../message/parts/toolRow/shellCallLabelClasses';
-import { FOLD_DURATION_S, HeightMotion, prefersReducedMotion } from '../../heightMotion';
+import { FOLD_DURATION_S, GROW_DURATION_S, HeightMotion, prefersReducedMotion } from '../../heightMotion';
 import { subtaskAgentLabel } from '../../../message/parts/toolRow/useOpenSubtask';
 import { parseDiffStats, parseWriteLineCount } from '../../../message/parts/toolRow/toolChangeSummary';
 import {
@@ -37,7 +39,15 @@ import {
 import { patchFiles } from './patchFiles';
 import { ExpandedToolIsland, GuestHeaderContentCompletion, ToolBoundary, ToolControllerIsland, type ToolController } from './toolRowIslands';
 
-export type ExpandableToolRowInput = Pick<ToolPartProps, 'part' | 'animateTailText' | 'onShowPopup' | 'failureReason'>;
+export type ExpandableToolRowInput = Pick<ToolPartProps, 'part' | 'animateTailText' | 'onShowPopup' | 'failureReason'> & { openEdits?: boolean };
+
+const opensByItself = ({ openEdits, part }: ExpandableToolRowInput): boolean => (
+    openEdits === true && part.state.status === 'completed' && isFileChangeTool(part.tool)
+);
+
+const isOpen = ({ part: { messageID, id } }: ExpandableToolRowInput, byItself: boolean): boolean => (
+    isToolExpandedInCache(messageID, id) || (byItself && readOpenEditChoice(messageID, id) !== 'closed')
+);
 
 const descriptionString = z.string().optional();
 
@@ -174,7 +184,8 @@ export function createExpandableToolRow(input: ExpandableToolRowInput, context: 
 
     let current = input;
     let nextContext = context;
-    let expanded = isToolExpandedInCache(input.part.messageID, input.part.id);
+    let byItself = opensByItself(input);
+    let expanded = isOpen(input, byItself);
     let motion: HeightMotion | undefined;
     let bodyReady = expanded;
     let cancelMount: (() => void) | undefined;
@@ -211,8 +222,22 @@ export function createExpandableToolRow(input: ExpandableToolRowInput, context: 
     };
     const controllerFallback = { host: element, onFailureChange: (failed: boolean) => onFailureChange('controller', failed) };
     const bodyFallback = { host: element, onFailureChange: (failed: boolean) => onFailureChange('body', failed) };
+    const naturalBodyHeight = () => body.firstElementChild?.getBoundingClientRect().height ?? 0;
+    const growBody = () => {
+        if (!body.isConnected || prefersReducedMotion()) return;
+        motion = new HeightMotion({
+            element: body, from: 0, open: true, durationS: GROW_DURATION_S, fold: false,
+            natural: naturalBodyHeight,
+            viewport: () => body.closest('[data-transcript]')?.getBoundingClientRect() ?? null,
+            onRest: () => { motion = undefined; },
+        });
+    };
     const moveScript = () => {
-        if (!isExecuteTool(current.part.tool) || !body.isConnected || prefersReducedMotion()) return;
+        if (!isExecuteTool(current.part.tool)) {
+            motion?.finish();
+            return;
+        }
+        if (!body.isConnected || prefersReducedMotion()) return;
         if (motion) {
             if (expanded) motion.show();
             else motion.hide();
@@ -220,7 +245,7 @@ export function createExpandableToolRow(input: ExpandableToolRowInput, context: 
         }
         motion = new HeightMotion({
             element: body, from: expanded ? 0 : null, open: expanded, durationS: FOLD_DURATION_S, fold: true,
-            natural: () => body.firstElementChild?.getBoundingClientRect().height ?? 0,
+            natural: naturalBodyHeight,
             viewport: () => null,
             onRest: (open) => {
                 motion = undefined;
@@ -232,6 +257,17 @@ export function createExpandableToolRow(input: ExpandableToolRowInput, context: 
             },
         });
     };
+    const mountBody = () => {
+        cancelMount?.();
+        cancelMount = undefined;
+        if (!expanded) return;
+        cancelMount = scheduleDeferredToolBodyMount(() => {
+            cancelMount = undefined;
+            bodyReady = true;
+            refresh();
+            commitIslands();
+        });
+    };
     const onToggle = () => {
         if (!expanded) dispatchRowExpand(element);
         expanded = !expanded;
@@ -241,19 +277,22 @@ export function createExpandableToolRow(input: ExpandableToolRowInput, context: 
         if (expanded) stored.add(id);
         else stored.delete(id);
         writeExpandedToolsCache(messageID, stored);
-        cancelMount?.();
-        cancelMount = undefined;
+        if (current.openEdits && isFileChangeTool(current.part.tool)) writeOpenEditChoice(messageID, id, expanded ? undefined : 'closed');
         bodyReady = !!motion && bodyReady;
-        if (expanded) {
-            cancelMount = scheduleDeferredToolBodyMount(() => {
-                cancelMount = undefined;
-                bodyReady = true;
-                refresh();
-                commitIslands();
-            });
-        }
+        mountBody();
         refresh();
         commitIslands();
+    };
+    const showWholeEdit = () => {
+        dispatchRowExpand(element);
+        writeOpenEditChoice(current.part.messageID, current.part.id, 'whole');
+        refresh();
+        commitIslands();
+    };
+    const editLineLimit = () => {
+        const { messageID, id } = current.part;
+        const shownWhole = !byItself || isToolExpandedInCache(messageID, id) || readOpenEditChoice(messageID, id) === 'whole';
+        return shownWhole ? undefined : OPEN_EDIT_MAX_LINES;
     };
 
     headerNode.onclick = (event) => {
@@ -429,6 +468,7 @@ export function createExpandableToolRow(input: ExpandableToolRowInput, context: 
             const react = <ToolBoundary part={part} context={nextContext} fallback={bodyFallback}>
                 <ExpandedToolIsland part={part} directory={directory} onToggle={onToggle}
                     scriptSource={part !== current.part && isExecuteTool(current.part.tool) ? current.part : undefined}
+                    editLineLimit={editLineLimit()} onShowWholeEdit={showWholeEdit}
                     onShowPopup={current.onShowPopup} presentation={presentation} headerActionsSlot={multi ? null : actionsSlot} />
             </ToolBoundary>;
             if (bodyIsland) bodyIsland.update(react);
@@ -497,16 +537,25 @@ export function createExpandableToolRow(input: ExpandableToolRowInput, context: 
     return {
         element,
         update(next, nextCtx) {
-            if (current.part.id !== next.part.id || current.part.messageID !== next.part.messageID) {
+            const otherPart = current.part.id !== next.part.id || current.part.messageID !== next.part.messageID;
+            const wasByItself = byItself;
+            byItself = opensByItself(next);
+            current = next;
+            nextContext = nextCtx;
+            if (otherPart) {
                 cancelMount?.();
                 cancelMount = undefined;
                 motion?.finish();
-                expanded = isToolExpandedInCache(next.part.messageID, next.part.id);
+                expanded = isOpen(next, byItself);
                 bodyReady = expanded;
                 rowProps = undefined;
+            } else if (byItself !== wasByItself && isOpen(next, byItself) !== expanded) {
+                expanded = !expanded;
+                motion?.finish();
+                bodyReady = false;
+                if (expanded) growBody();
+                mountBody();
             }
-            current = next;
-            nextContext = nextCtx;
             refresh();
         },
         dispose() {

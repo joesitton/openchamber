@@ -2431,6 +2431,8 @@ export const settingsDict = {
   'settings.openchamber.visual.field.keepEarlierRepliesInfo': '被较新的后台更新取代的回复会完整显示，而不是折叠成一行。',
   'settings.openchamber.visual.field.keepStepNotes': '保留步骤之间的文本',
   'settings.openchamber.visual.field.keepStepNotesInfo': '显示智能体在各步骤之间写下的内容，无论是工作时还是回答之后。命令和思考过程仍会折叠。',
+  'settings.openchamber.visual.field.openEditsWhileWorking': '智能体工作时展开编辑内容',
+  'settings.openchamber.visual.field.openEditsWhileWorkingInfo': '智能体每完成一处编辑，该编辑就会展开并保持展开。较长的编辑只显示前 20 行。',
   'settings.openchamber.visual.field.expandAllSteps': '保持所有步骤展开',
   'settings.openchamber.visual.field.expandAllStepsInfo': '每一轮都会展开显示其全部步骤。按住 Alt 点击某一轮的标题，可仅对该轮这样做。',
   'settings.openchamber.visual.field.showTurnChangedFiles': '显示已完成回合的更改文件',

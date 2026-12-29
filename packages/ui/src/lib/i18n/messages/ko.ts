@@ -2715,6 +2715,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': '중지됨',
   'chat.toolPart.background.stoppedNotice': '직접 중지했습니다. 실패가 아니라 사용자가 중지한 것이라고 에이전트에 알렸습니다.',
   'chat.toolPart.lspErrors': 'LSP 오류',
+  'chat.toolPart.showAllLines': '{count}줄 모두 보기',
   'chat.toolPart.moreErrors': '+오류 {count}개 더 보기',
   'chat.toolPart.moreRows': '+행 {count}개 더 보기',
   'chat.toolPart.error': '오류:',

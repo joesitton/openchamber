@@ -2300,6 +2300,8 @@ export const settingsDict = {
   'settings.openchamber.visual.field.keepEarlierRepliesInfo': '被較新的背景更新取代的回覆會完整顯示，而不會摺疊成一行。',
   'settings.openchamber.visual.field.keepStepNotes': '保留步驟之間的文字',
   'settings.openchamber.visual.field.keepStepNotesInfo': '顯示代理在各步驟之間寫下的內容，無論是工作時還是回答之後。指令和思考過程仍會摺疊。',
+  'settings.openchamber.visual.field.openEditsWhileWorking': '代理工作時展開編輯內容',
+  'settings.openchamber.visual.field.openEditsWhileWorkingInfo': '代理每完成一處編輯，該編輯就會展開並保持展開。較長的編輯只顯示前 20 行。',
   'settings.openchamber.visual.field.expandAllSteps': '保持所有步驟展開',
   'settings.openchamber.visual.field.expandAllStepsInfo': '每一輪都會展開顯示其所有步驟。按住 Alt 點擊某一輪的標題，可只對該輪這樣做。',
   'settings.openchamber.visual.field.showTurnChangedFiles': '顯示已完成回合的變更檔案',

@@ -2402,6 +2402,8 @@ export const settingsDict = {
   'settings.openchamber.visual.field.keepEarlierRepliesInfo': 'تبقى الردود التي حلّ محلها تحديث أحدث في الخلفية كاملة بدلاً من طيّها في سطر واحد.',
   'settings.openchamber.visual.field.keepStepNotes': 'الإبقاء على النص بين الخطوات',
   'settings.openchamber.visual.field.keepStepNotesInfo': 'يعرض ما يكتبه الوكيل بين خطواته، أثناء عمله وبعد الإجابة. تبقى الأوامر والتفكير مطوية.',
+  'settings.openchamber.visual.field.openEditsWhileWorking': 'فتح التعديلات أثناء عمل الوكيل',
+  'settings.openchamber.visual.field.openEditsWhileWorkingInfo': 'يُفتح كل تعديل فور أن يجريه الوكيل ويبقى مفتوحًا. تعرض التعديلات الطويلة أول 20 سطرًا منها.',
   'settings.openchamber.visual.field.expandAllSteps': 'إبقاء كل الخطوات مفتوحة',
   'settings.openchamber.visual.field.expandAllStepsInfo': 'تعرض كل جولة جميع خطواتها مفتوحة. النقر مع Alt على عنوان جولة يفعل الشيء نفسه لتلك الجولة وحدها.',
   'settings.openchamber.visual.field.showTurnChangedFiles': 'إظهار الملفات المتغيرة للأدوار المكتملة',

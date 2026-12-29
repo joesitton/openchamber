@@ -2726,6 +2726,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.toolPart.background.stoppedLabel': '已停止',
   'chat.toolPart.background.stoppedNotice': '由你停止。已告知代理程式這是你的停止操作，而非失敗。',
   'chat.toolPart.lspErrors': 'LSP 錯誤',
+  'chat.toolPart.showAllLines': '顯示全部 {count} 行',
   'chat.toolPart.moreErrors': '+{count} 個更多錯誤',
   'chat.toolPart.moreRows': '+{count} 行更多',
   'chat.toolPart.error': '錯誤：',

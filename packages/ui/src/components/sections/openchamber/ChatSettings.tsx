@@ -114,6 +114,8 @@ const MessagesTab: React.FC = () => {
   const setKeepStepNotes = useUIStore((state) => state.setKeepStepNotes);
   const expandAllSteps = useUIStore((state) => state.expandAllSteps);
   const setExpandAllSteps = useUIStore((state) => state.setExpandAllSteps);
+  const openEditsWhileWorking = useUIStore((state) => state.openEditsWhileWorking);
+  const setOpenEditsWhileWorking = useUIStore((state) => state.setOpenEditsWhileWorking);
   const showTurnChangedFiles = useUIStore((state) => state.showTurnChangedFiles);
   const setShowTurnChangedFiles = useUIStore((state) => state.setShowTurnChangedFiles);
   const chatWidth = useUIStore((state) => state.chatWidth);
@@ -203,6 +205,14 @@ const MessagesTab: React.FC = () => {
             ariaLabel={t('settings.openchamber.visual.field.expandAllSteps')}
             info={t('settings.openchamber.visual.field.expandAllStepsInfo')}
             settingsItem="chat.expand-all-steps"
+          />
+          <SettingsCheckboxRow
+            checked={openEditsWhileWorking}
+            onChange={setOpenEditsWhileWorking}
+            label={t('settings.openchamber.visual.field.openEditsWhileWorking')}
+            ariaLabel={t('settings.openchamber.visual.field.openEditsWhileWorking')}
+            info={t('settings.openchamber.visual.field.openEditsWhileWorkingInfo')}
+            settingsItem="chat.open-edits"
           />
           <SettingsCheckboxRow
             checked={showTurnChangedFiles}

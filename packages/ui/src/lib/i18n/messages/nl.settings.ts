@@ -2421,6 +2421,8 @@ export const settingsDict = {
   'settings.openchamber.visual.field.keepEarlierRepliesInfo': 'Antwoorden die door een nieuwere achtergrondupdate zijn vervangen, blijven volledig zichtbaar in plaats van één regel te worden.',
   'settings.openchamber.visual.field.keepStepNotes': 'Tekst tussen stappen behouden',
   'settings.openchamber.visual.field.keepStepNotesInfo': 'Toont wat de agent tussen zijn stappen schrijft, terwijl hij werkt en na het antwoord. Opdrachten en denkwerk worden nog steeds ingeklapt.',
+  'settings.openchamber.visual.field.openEditsWhileWorking': 'Bewerkingen openen terwijl de agent werkt',
+  'settings.openchamber.visual.field.openEditsWhileWorkingInfo': 'Elke bewerking klapt open zodra de agent die maakt en blijft open. Lange bewerkingen tonen hun eerste 20 regels.',
   'settings.openchamber.visual.field.expandAllSteps': 'Alle stappen open houden',
   'settings.openchamber.visual.field.expandAllStepsInfo': 'Elke beurt toont al zijn stappen, opengeklapt. Alt-klik op de kop van een beurt doet hetzelfde voor die ene beurt.',
   'settings.openchamber.visual.field.showTurnChangedFiles': 'Gewijzigde bestanden voor afgeronde beurten tonen',

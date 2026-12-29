@@ -2707,6 +2707,7 @@ export const dict: Record<I18nKey, string> = {
   "chat.toolPart.background.stoppedLabel": "parado",
   "chat.toolPart.background.stoppedNotice": "Parado por você. O agente foi avisado de que foi uma parada sua, não uma falha.",
   "chat.toolPart.lspErrors": "Erros LSP",
+  "chat.toolPart.showAllLines": "Mostrar todas as {count} linhas",
   "chat.toolPart.moreErrors": "+{count} erros a mais",
   "chat.toolPart.moreRows": "+{count} linhas a mais",
   "chat.toolPart.error": "Erro:",
