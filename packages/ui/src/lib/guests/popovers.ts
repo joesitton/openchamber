@@ -152,3 +152,18 @@ export const positionGuestPopover = (request: PopoverPositionRequest): GuestPopo
     side,
   };
 };
+
+export const positionGuestPopoverInFrame = (
+  frame: HTMLElement,
+  { anchor, width, height, side }: Pick<GuestPopoverRequest, 'anchor' | 'width' | 'height' | 'side'>,
+): GuestPopoverPosition | null => {
+  const bounds = frame.getBoundingClientRect();
+  return positionGuestPopover({
+    anchor, width, height, side,
+    frame: {
+      left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height,
+      clientWidth: frame.clientWidth, clientHeight: frame.clientHeight,
+    },
+    viewport: { width: window.innerWidth, height: window.innerHeight },
+  });
+};
