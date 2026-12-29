@@ -11,6 +11,7 @@ import { WorkStatusTasksSection } from './WorkStatusTasksSection';
 import { WorkStatusMcpSection } from './WorkStatusMcpSection';
 import { WorkStatusPinnedSection } from './WorkStatusPinnedSection';
 import { WorkStatusContextSection } from './WorkStatusContextSection';
+import { WorkStatusContextUsageSection } from './WorkStatusContextUsageSection';
 import { WorkStatusRecapSection } from './WorkStatusRecapSection';
 import { WorkStatusExtensionSection } from './WorkStatusExtensionSection';
 import { useSessionRecordDemand } from '@/sync/use-sync';
@@ -31,6 +32,7 @@ export const WorkStatusSectionList: React.FC<{
   useSessionRecordDemand(sessionId, visible && sectionVisible('contextSources'));
 
   const secondarySections = {
+    context: <WorkStatusContextUsageSection sessionId={sessionId} directory={directory} visible={visible} />,
     recap: <WorkStatusRecapSection sessionId={sessionId} directory={directory} />,
     usage: <GuestMachine nodeId={nodeIdOfLocation(directory)}><WorkStatusUsageSection visible={visible} directory={directory} /></GuestMachine>,
     telemetry: <WorkStatusTelemetrySection sessionId={sessionId} directory={directory} />,
