@@ -135,7 +135,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
           </div>
         </div>
       ) : null}
-      <div ref={layerRef} aria-hidden className="oc-buddy-mail pointer-events-none absolute inset-x-0 bottom-full h-0" style={aboveComposer}>
+      <div ref={layerRef} aria-hidden className="oc-buddy-mail pointer-events-none absolute inset-x-0 bottom-full h-0">
         <div className="chat-input-column h-0" />
       </div>
     </>

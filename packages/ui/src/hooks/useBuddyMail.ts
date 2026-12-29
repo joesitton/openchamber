@@ -5,6 +5,7 @@ import { prefersStillness } from '@/components/chat/buddies/drawing/motion';
 import { deliverable, enqueueMail, type Mail, type MailPhase } from '@/components/chat/buddies/swarmMail';
 import type { StagedBuddy } from '@/components/chat/buddies/useBuddyTeam';
 import { afterDelay } from '@/lib/timing/afterDelay';
+import { useLatestRef } from './useLatestRef';
 
 const RAISE_ARM_MS = 350;
 const PUT_AWAY_MS = 1_150;
@@ -44,8 +45,9 @@ const takeOut = (layer: HTMLElement, { from, to, toLead }: Mail): Flight[] => {
   return toLead ? [...planes, holdItem(layer, 'letter', hand, composerSpot(layer, hand, hand.size), hand.size * 1.1)] : planes;
 };
 
-export const useBuddyMail = (rootId: string | null, arrived: readonly Mail[], shown: readonly StagedBuddy[]) => {
+export const useBuddyMail = (rootId: string | null, arrived: readonly Mail[], shown: readonly Pick<StagedBuddy, 'id' | 'state'>[]) => {
   const layerRef = React.useRef<HTMLDivElement>(null);
+  const latestShown = useLatestRef(shown);
   const [queue, setQueue] = React.useState(NO_MAIL);
   const [phase, setPhase] = React.useState<MailPhase>('aim');
   const [seen, setSeen] = React.useState(arrived);
@@ -84,14 +86,16 @@ export const useBuddyMail = (rootId: string | null, arrived: readonly Mail[], sh
       cancel = afterDelay(FLIGHT_MS, land);
     };
     cancel = afterDelay(RAISE_ARM_MS + (isEmptyHanded ? 0 : PUT_AWAY_MS), () => {
-      flights = takeOut(layer, current);
-      cancel = afterDelay(HOLD_MS, launch);
+      const allowed = deliverable(current, latestShown.current);
+      flights = allowed ? takeOut(layer, allowed) : [];
+      if (flights.length === 0) finish();
+      else cancel = afterDelay(HOLD_MS, launch);
     });
     return () => {
       cancel();
       for (const { element } of flights) element.remove();
     };
-  }, [current]);
+  }, [current, latestShown]);
 
   return { layerRef, mail: current, phase };
 };

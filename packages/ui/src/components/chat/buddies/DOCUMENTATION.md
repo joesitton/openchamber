@@ -106,9 +106,11 @@ a brim would go. When the verifier fails, the hat falls off beside it.
 A post between two swarm members flies as a paper plane, one to the lead drops
 into the composer as a letter (`swarmMail.ts`, `hooks/useBuddyMail.ts`). Only
 posts that arrive while the chat is polling fly, so opening a chat replays
-nothing. Mail plays one at a time and a burst keeps the newest two. There is no
+nothing. Mail plays one at a time and a burst keeps the newest two. Each is
+checked again at take-off, because it may have waited for seconds. There is no
 flight to or from a buddy behind the `+N` count, one that needs the user or the
-subagent whose chat is open, which has left the row, or with reduced motion. A waiting member sits facing the buddy it waits for and
+subagent whose chat is open, which has left the row, or with reduced motion. A
+waiting member sits facing the buddy it waits for and
 hops up when its wait ends.
 
 A member that posted `blocked` holds up a stop sign until the lead answers. It
