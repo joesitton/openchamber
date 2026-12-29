@@ -20,6 +20,7 @@ type Pose =
 
 export type BuddyStage = {
   show: (state: StagedState) => void;
+  helpers: (count: number) => void;
   hover: (on: boolean) => void;
   watch: (on: boolean) => void;
   push: (movedBy: number) => void;
@@ -71,6 +72,17 @@ const startFromRest = (element: HTMLElement): void => {
   element.getBoundingClientRect();
 };
 
+const babiesFor = (helpers: number): number => Math.min(Math.max(helpers, 1), 2);
+const showBabies = (element: HTMLElement, count: number): void => {
+  ['.k1', '.k2'].forEach((name, index) => {
+    const baby = element.querySelector(name);
+    const isHere = index < count;
+    if (!baby || baby.classList.contains('here') === isHere) return;
+    baby.classList.toggle('here', isHere);
+    baby.classList.toggle('gone', !isHere);
+  });
+};
+
 const isWork = (state: StagedState): state is WorkActivity => (
   state === 'read' || state === 'find' || state === 'edit' || state === 'term'
 );
@@ -87,6 +99,7 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
   let wanted: StagedState | null = null;
   let hovered = false;
   let watching = false;
+  let helpers = 0;
   let cancelWait: (() => void) | null = null;
   let leaveClock: (() => void) | null = null;
   const setStill = (on: boolean) => {
@@ -140,8 +153,7 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
     pose.element.classList.toggle('woke', pose.state === 'queued' && state !== 'queued');
     pose.state = state;
     pose.element.dataset.state = state;
-    if (state === 'kids') pose.element.classList.remove('parting');
-    pose.element.classList.toggle('helpers', state === 'kids');
+    showBabies(pose.element, state === 'kids' ? babiesFor(helpers) : 0);
   };
 
   const showWork = (activity: WorkActivity) => {
@@ -197,8 +209,7 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
       return SIGN_AWAY_MS;
     }
     if (pose.type !== 'front' || pose.state !== 'kids') return 0;
-    pose.element.classList.remove('helpers');
-    pose.element.classList.add('parting');
+    showBabies(pose.element, 0);
     return isWork(next) || next === 'failed' ? HELPERS_GONE_MS : HELPERS_LEAVE_BEFORE_CHEER_MS;
   };
 
@@ -216,6 +227,10 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
         cancelWait = null;
         if (wanted) enter(wanted);
       });
+    },
+    helpers: (count) => {
+      helpers = count;
+      if (pose?.type === 'front' && pose.state === 'kids' && !cancelWait) showBabies(pose.element, babiesFor(count));
     },
     hover: (on) => {
       hovered = on;

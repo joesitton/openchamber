@@ -9,6 +9,7 @@ import { useOwnBuddyState } from '@/hooks/useOwnBuddyState';
 import { useThrowable } from '@/hooks/useThrowable';
 import { useI18n } from '@/lib/i18n';
 import { useUIStore } from '@/stores/useUIStore';
+import { countActiveSubagents, useGlobalSessionStatusStore } from '@/sync/global-session-status';
 import { useSession } from '@/sync/sync-context';
 import { BUDDY_COATS, type BuddyState, type DressedLook } from './buddyState';
 import { BuddyName } from './BuddyName';
@@ -38,16 +39,16 @@ const useMainLook = (): DressedLook => {
   return { kind, coat: BUDDY_COATS.indexOf(coat), hasHat: false };
 };
 
-type Standing = { id: string; state: OwnState; look: DressedLook; watching?: boolean; aloft?: boolean; gesture?: Gesture | null };
+type Standing = { id: string; state: OwnState; look: DressedLook; watching?: boolean; aloft?: boolean; gesture?: Gesture | null; helpers?: number };
 
-const useStanding = ({ id, state, look, watching = false, aloft = false, gesture = null }: Standing) => {
+const useStanding = ({ id, state, look, watching = false, aloft = false, gesture = null, helpers }: Standing) => {
   const { t } = useI18n();
   const paused = React.useContext(ClockPausedContext);
   const [pointed, setHovered] = React.useState(false);
   const hovered = pointed || aloft;
   const acted = canGesture(state) ? gesture : null;
   const isMotionless = (state === 'rest' || state === 'failed') && !acted;
-  const { hostRef, push } = useBuddyStage({ look, state: acted?.act ?? state, hovered, watching, still: isMotionless && !hovered && !watching });
+  const { hostRef, push } = useBuddyStage({ look, state: acted?.act ?? state, hovered, watching, helpers, still: isMotionless && !hovered && !watching });
   return {
     stateLabel: t(labelKeyOf(state)),
     drawing: <span ref={hostRef} aria-hidden data-buddy-id={id} data-toward={acted?.toward ?? undefined} data-paused={paused ? '' : undefined} />,
@@ -85,7 +86,8 @@ const PickableBuddy: React.FC<MainProps & { chat: HTMLElement | null }> = ({ mai
 const SubagentBuddy: React.FC<{ session: SessionRef; look: DressedLook }> = ({ session, look }) => {
   const { t } = useI18n();
   const title = useSession(session.id, session.directory ?? undefined)?.title?.trim() || t('chat.workStatus.subagent.untitled');
-  const { drawing, pointer, stateLabel } = useStanding({ id: session.id, state: useOwnBuddyState(session.id, session.directory, true), look });
+  const helpers = useGlobalSessionStatusStore((state) => countActiveSubagents(session.id, state.activeSessionIds));
+  const { drawing, pointer, stateLabel } = useStanding({ id: session.id, state: useOwnBuddyState(session.id, session.directory, true), look, helpers });
   return <span role="img" aria-label={`${title}, ${stateLabel}`} className="pointer-events-auto" {...pointer}>{drawing}</span>;
 };
 

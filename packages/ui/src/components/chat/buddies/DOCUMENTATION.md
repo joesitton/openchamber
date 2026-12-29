@@ -41,8 +41,9 @@ Change both together.
   their own hands.
 - The team is the direct children of the root session, also while a subagent's
   own session is open; that subagent then leaves the row and the finished
-  list, because it stands at the start. Deeper subagents show as two little
-  ones beside their parent and by name in its bubble. In their own chat they,
+  list, because it stands at the start. Deeper subagents show as little ones
+  beside their parent, one for one and two for more, and by name in its bubble.
+  The main agent never has any, because its subagents have buddies. In their own chat they,
   and workflow agents, get a look outside the team's order, which can match a
   team member's.
 - An agent that has ended is either on stage or in the finished list

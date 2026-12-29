@@ -4,7 +4,7 @@ import { Window } from 'happy-dom';
 import React, { act } from 'react';
 import type { Root } from 'react-dom/client';
 
-import type { FormRequest, Message, Session } from '@/lib/opencode/model';
+import type { FormRequest, Message, Part, Session } from '@/lib/opencode/model';
 import type { State } from '@/sync/types';
 import type { BuddyStages } from './useBuddyTeam';
 
@@ -220,6 +220,28 @@ test("switching chats never shows the previous agent's tool", async () => {
   expect(shownState()).toBe('edit');
   await show('other');
   expect(shownState()).toBe('think');
+});
+
+test('starting a subagent gives babies to a subagent, never to the main agent', async () => {
+  const shownStates = () => [...document.querySelectorAll<HTMLElement>('[data-own-buddy-state]')].map((buddy) => buddy.dataset.ownBuddyState);
+  const step = (sessionID: string): Message => ({ id: `${sessionID}-step`, sessionID, role: 'assistant', agent: 'build', providerID: 'test', modelID: 'test', time: { created: 2 } });
+  const call = (sessionID: string): Part => ({ id: `${sessionID}-call`, callID: `${sessionID}-call`, sessionID, messageID: `${sessionID}-step`, type: 'tool', tool: 'subagent', state: { status: 'running', input: {}, time: { start: 2 } } });
+  await publish({
+    session: [lead, agent],
+    session_status: { lead: { type: 'busy' }, agent: { type: 'busy' } },
+    message: { lead: [step('lead')], agent: [step('agent')] },
+    part: { 'lead-step': [call('lead')], 'agent-step': [call('agent')] },
+  });
+  await render(<Own session={{ id: agent.id, directory }} main={{ id: lead.id, directory }} look={{ kind: 'cat', coat: 0, hasHat: false }} chat={null} size="medium" tight={undefined} />);
+  const own = document.querySelector<HTMLElement>('[role="img"] [data-buddy-id]')?.shadowRoot;
+  expect(shownStates()[0]).toBe('think');
+  expect(own?.querySelectorAll('.here')).toHaveLength(1);
+});
+
+test('babies count the direct subagents that still work, also through their own', () => {
+  const parents = new Map([['a', 'top'], ['b', 'top'], ['a1', 'a'], ['a2', 'a'], ['x', 'elsewhere']]);
+  const count = (...active: string[]) => modules.countActiveSubagents('top', new Set(active), (id) => parents.get(id));
+  expect([count(), count('top', 'x'), count('a1', 'a2'), count('a', 'a1', 'b')]).toEqual([0, 0, 1, 2]);
 });
 
 test("an open subagent answers for its helpers, the main agent does not", async () => {

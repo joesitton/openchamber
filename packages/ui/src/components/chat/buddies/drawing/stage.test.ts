@@ -147,6 +147,29 @@ test('a tail that did not move is not blended when the hidden outline reports no
   expect(blend).not.toHaveBeenCalled();
 });
 
+const babies = () => ['.k1', '.k2'].map((name) => {
+  const { classList } = drawnPart(name);
+  return classList.contains('here') ? 'here' : classList.contains('gone') ? 'gone' : 'none';
+});
+
+test('a buddy has one baby for one subagent and never more than two', () => {
+  start('cat', 'kids');
+  expect(babies()).toEqual(['here', 'none']);
+  stage.helpers(3);
+  expect(babies()).toEqual(['here', 'here']);
+  stage.helpers(1);
+  expect(babies()).toEqual(['here', 'gone']);
+
+  stage.show('think');
+  expect(babies()).toEqual(['gone', 'gone']);
+  stage.helpers(2);
+  expect(babies()).toEqual(['gone', 'gone']);
+  jest.advanceTimersByTime(2_000);
+  expect(drawnState()?.state).toBe('think');
+  stage.show('kids');
+  expect(babies()).toEqual(['here', 'here']);
+});
+
 test('with reduced motion a hovered buddy that works again after failing stays on the ground', () => {
   withReducedMotion(() => {
     start('cat', 'think');

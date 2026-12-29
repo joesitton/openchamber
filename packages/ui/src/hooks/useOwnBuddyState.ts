@@ -35,6 +35,6 @@ export const useOwnBuddyState = (sessionId: string, directory: string | null, an
     helpersRunning,
     failed: outcome === 'failed' || (!outcome && observedFailure),
   });
-  const activity = useBuddyActivity({ id: sessionId, state: 'think', running: state === 'think' }, directory);
+  const activity = useBuddyActivity({ id: sessionId, state: 'think', running: state === 'think', hidesHelpers: !answersForHelpers }, directory);
   return state === 'think' ? activity : state;
 };
