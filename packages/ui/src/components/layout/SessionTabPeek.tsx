@@ -7,12 +7,14 @@ import { closeOnceTypingEnds, isTypingIn, type SessionTabPeekControl } from '@/h
 import { lazyWithChunkRecovery } from '@/lib/chunkLoadRecovery';
 import { useI18n } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
+import { afterDelay } from '@/lib/timing/afterDelay';
 import { SessionTabPeekSkeleton } from './SessionTabPeekSkeleton';
 
 const SessionTabPeekBody = lazyWithChunkRecovery(() => import('./SessionTabPeekBody'));
 
 const OPEN_DELAY_MS = 500;
 const CLOSE_DELAY_MS = 220;
+const CONTROL_REST_MS = 300;
 
 const isOnNestedControl = (tab: Element, target: EventTarget): boolean => {
   const control = target instanceof Element ? target.closest('[data-slot=tooltip-trigger]') : null;
@@ -37,10 +39,15 @@ export function SessionTabHover({ peek, sessionId, title, shortcut, children }: 
       if (event.buttons !== 0) return;
       if (!(event.target instanceof Node) || !tab.contains(event.target) || (event.movementX === 0 && event.movementY === 0)) return;
       if (isOnNestedControl(tab, event.target)) {
-        if (peek.pointedTabRef.current === null) return;
         peek.pointedTabRef.current = null;
-        if (!isTypingIn(peek.popupRef.current)) peek.handle.close();
+        peek.cancelControlRestRef.current ??= afterDelay(CONTROL_REST_MS, () => {
+          peek.cancelControlRestRef.current = null;
+          const popup = peek.popupRef.current;
+          if (!popup?.matches(':hover') && !isTypingIn(popup)) peek.handle.close();
+        });
       } else if (peek.pointedTabRef.current !== tab) {
+        peek.cancelControlRestRef.current?.();
+        peek.cancelControlRestRef.current = null;
         peek.pointedTabRef.current = tab;
         tab.dispatchEvent(new MouseEvent('mouseenter', { clientX: event.clientX, clientY: event.clientY }));
       }

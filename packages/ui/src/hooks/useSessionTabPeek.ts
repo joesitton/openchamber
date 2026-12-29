@@ -9,6 +9,7 @@ export type SessionTabPeekControl = {
   popupRef: React.RefObject<HTMLDivElement | null>;
   dismissedRef: React.RefObject<boolean>;
   pointedTabRef: React.RefObject<Element | null>;
+  cancelControlRestRef: React.RefObject<(() => void) | null>;
 };
 
 const TEXT_ENTRY = 'textarea, input:not([type=radio], [type=checkbox]), [contenteditable=true]';
@@ -35,5 +36,6 @@ export function useSessionTabPeek(): SessionTabPeekControl | null {
   const popupRef = React.useRef<HTMLDivElement | null>(null);
   const dismissedRef = React.useRef(false);
   const pointedTabRef = React.useRef<Element | null>(null);
-  return React.useMemo(() => (isEnabled ? { handle, popupRef, dismissedRef, pointedTabRef } : null), [handle, isEnabled]);
+  const cancelControlRestRef = React.useRef<(() => void) | null>(null);
+  return React.useMemo(() => (isEnabled ? { handle, popupRef, dismissedRef, pointedTabRef, cancelControlRestRef } : null), [handle, isEnabled]);
 }
