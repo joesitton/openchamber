@@ -194,6 +194,10 @@ export const HelpDialog: React.FC = () => {
           icon: 'list-unordered',
         },
         {
+          id: 'reopen_session_tab',
+          icon: 'arrow-go-back',
+        },
+        {
           id: 'pin_current_session',
           icon: 'pushpin',
         },

@@ -536,6 +536,12 @@ loaded, a destination never shown stays unseen, as in the strip, and its first
 visit seeds it with the moved session among the rest. Without it the folder the session left
 kept showing its tab, because the strip renders any tab whose session exists.
 The global set is left alone, since it is the other setting's.
+`closed` remembers the last 50 tabs the user closed, with the set and place each
+had, newest first. Close other tabs adds its tabs in bar order, so reopening them
+one by one restores that order. Only tabs of the shown set can be reopened. A
+session that is gone, moved out of that set's folder or opened again in it is
+forgotten; a preview
+tab replaced by the next one was not closed and is not remembered.
 A session an agent starts joins its starter's set pinned (`addStartedTab`),
 after the starter's tab and those it started before, with the ones they started
 in turn, or at the end when the starter has no tab. A starter missing from the

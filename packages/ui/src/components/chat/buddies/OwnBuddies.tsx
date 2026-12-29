@@ -48,7 +48,7 @@ const useStanding = ({ id, state, look, watching = false, aloft = false, gesture
   const hovered = pointed || aloft;
   const acted = canGesture(state) ? gesture : null;
   const isMotionless = (state === 'rest' || state === 'failed') && !acted;
-  const { hostRef, push } = useBuddyStage({ look, state: acted?.act ?? state, hovered, watching, helpers, still: isMotionless && !hovered && !watching });
+  const { hostRef, push } = useBuddyStage({ look, state: acted?.act ?? state, hovered, watching, helpers, still: isMotionless && !hovered && !watching, scene: id });
   return {
     stateLabel: t(labelKeyOf(state)),
     drawing: <span ref={hostRef} aria-hidden data-buddy-id={id} data-toward={acted?.toward ?? undefined} data-paused={paused ? '' : undefined} />,
@@ -136,7 +136,7 @@ export const OwnBuddies: React.FC<Props> = ({ session, main, gesture, isNamed, l
       data-buddies-tight={tight}
       className="flex items-end gap-[calc(var(--size)/5)] ps-3"
     >
-      {inSubagent ? <MainBuddyBehind key={main.id} {...mainProps} /> : <PickableBuddy key={main.id} {...mainProps} chat={chat} />}
+      {inSubagent ? <MainBuddyBehind {...mainProps} /> : <PickableBuddy {...mainProps} chat={chat} />}
       {inSubagent && look ? <SubagentBuddy key={session.id} session={session} look={look} /> : null}
       {children}
     </div>

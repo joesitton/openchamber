@@ -31,6 +31,7 @@ const LAPTOPS = 3;
 const LAPTOPS_NARROW = 1;
 const COUNT_PX = 32;
 const PILL_NEEDS_PX = 360;
+const SCROLL_PILL_HALF_PX = 36;
 const PROPS_AWAY_MS = 1_150;
 
 type Props = { keptStages: React.RefObject<BuddyStages>; keptSpot: KeptSpot };
@@ -59,7 +60,8 @@ const BuddyRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
   const rowWidth = onComposer * SIZE_PX[size] * 1.5 + (!beside && overflow > 0 ? COUNT_PX : 0) + (hasFinished ? COUNT_PX : 0);
   const laptopsWidth = laptops.shown.length > 0 ? SIZE_PX[size] * (laptops.shown.length + 0.25) + (laptops.hidden.length > 0 ? COUNT_PX : 0) : 0;
   const ownWidth = SIZE_PX[size] * (session.sessionId === root.id ? 1.6 : 2.5) + laptopsWidth;
-  const tight = room !== null && room.width - rowWidth - ownWidth < PILL_NEEDS_PX ? size : undefined;
+  const isCrowded = room !== null && (room.width - rowWidth - ownWidth < PILL_NEEDS_PX || room.width / 2 - SCROLL_PILL_HALF_PX < Math.max(rowWidth, ownWidth));
+  const tight = isCrowded ? size : undefined;
   const shownIds = shown.map(({ id }) => id);
   const order = shownIds.join(' ');
   const leadId = root.id ?? '';
@@ -77,7 +79,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
     <>
       <div ref={textColumnRef} aria-hidden className="chat-message-column pointer-events-none h-0" />
       {room && root.id && session.sessionId ? (
-        <div ref={registerFloatingPanelClearanceReader} className="pointer-events-none absolute inset-x-0 bottom-full" style={aboveComposer}>
+        <div ref={registerFloatingPanelClearanceReader} className="pointer-events-none absolute inset-x-0 bottom-full" style={aboveComposer} data-buddies-stand="">
           <div className="chat-input-column">
             <OwnBuddies
               session={{ id: session.sessionId, directory: session.directory }}
@@ -107,6 +109,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
           ref={registerFloatingPanelClearanceReader}
           className={cn('pointer-events-none absolute bottom-full', beside ? 'inset-s-3.5 mb-3.5' : 'inset-x-0')}
           style={beside ? sized : aboveComposer}
+          data-buddies-stand=""
         >
           <div className={beside ? undefined : 'chat-input-column'}>
             <div

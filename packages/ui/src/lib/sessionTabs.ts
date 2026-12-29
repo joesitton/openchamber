@@ -1,4 +1,4 @@
-import { GLOBAL_SESSION_TAB_SCOPE, useSessionTabsStore } from '@/stores/useSessionTabsStore';
+import { closedSessionTabIds, GLOBAL_SESSION_TAB_SCOPE, useSessionTabsStore } from '@/stores/useSessionTabsStore';
 import { useGlobalSessionsStore, resolveGlobalSessionDirectory } from '@/stores/useGlobalSessionsStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useProjectsStore } from '@/stores/useProjectsStore';
@@ -63,6 +63,24 @@ export const closeSessionTabAndActivateNeighbour = (sessionId: string): void => 
     }
   }
   closeTab(sessionId);
+};
+
+const findClosedTabSession = (sessionId?: string): Session | undefined => {
+  const sessionsById = tabSessionsById();
+  const id = shownSessionTabIds(closedSessionTabIds(useSessionTabsStore.getState())).find((candidate) => (
+    sessionsById.has(candidate) && (sessionId === undefined || candidate === sessionId)
+  ));
+  return id ? sessionsById.get(id) : undefined;
+};
+
+export const hasClosedSessionTab = (): boolean => findClosedTabSession() !== undefined;
+
+export const reopenClosedSessionTab = (sessionId?: string): boolean => {
+  const session = findClosedTabSession(sessionId);
+  if (!session) return false;
+  useSessionTabsStore.getState().reopenTab(session.id);
+  useSessionUIStore.getState().setCurrentSession(session.id, resolveGlobalSessionDirectory(session));
+  return true;
 };
 
 const seedFromLoadedSessions = (directory: string | null): string[] | null => {

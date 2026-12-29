@@ -3,10 +3,6 @@ import { TooltipLabelWithShortcut } from '@/components/ui/action-toolbar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { scrollTabsWithWheel } from '@/components/ui/tab-strip-wheel';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo, getEffectiveShortcutPrefix, UNASSIGNED_SHORTCUT } from '@/lib/shortcuts';
-import { collectSessionAndAncestorIds, useSessionTurnActivity } from '@/sync/global-session-status';
-import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
-import { PendingRequestIcon } from '@/components/session/PendingRequestIcon';
-import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
 import {
   DndContext,
   TouchSensor,
@@ -49,13 +45,17 @@ import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useWithoutPendingRemovals } from '@/sync/session-optimistic-edits';
 import { useSessionDraftsStore } from '@/stores/useSessionDraftsStore';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
-import { useSessionMarkedUnread, useSessionUnread } from '@/sync/session-unread';
+import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
+import { useSessionUnread } from '@/sync/session-unread';
 import { getLeadAvatar } from '@/lib/sessionLead';
 import { LeadAvatarIcon } from '@/components/session/LeadAvatarIcon';
-import { useIsSessionAiRenamePending } from '@/sync/use-session-ai-rename';
+import { useHiddenWaitingTabs } from '@/hooks/useHiddenWaitingTabs';
 import { useMultiRunMemberIds } from '@/lib/multirun/useMultiRuns';
 import { SessionProjectIcon } from './SessionProjectIcon';
-import { SESSION_TAB_EDGE_FADE_PX, sessionTabRevealDelta } from './sessionTabReveal';
+import { SessionTabEdgeAlert } from './SessionTabEdgeAlert';
+import { SessionTabList } from './SessionTabList';
+import { SessionTabMark } from './SessionTabMark';
+import { SESSION_TAB_EDGE_ALERT_PX, SESSION_TAB_EDGE_FADE_PX, sessionTabRevealDelta } from './sessionTabReveal';
 
 const restrictToXAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
 
@@ -68,20 +68,6 @@ export type SessionTabMenuArgs = {
   select: () => void;
   closeOtherTabs: () => void;
   components: SessionMenuSlots;
-};
-
-const PendingRequestMark: React.FC<{ kind: 'permission' | 'form' }> = ({ kind }) => {
-  const { t } = useI18n();
-  return (
-    <span
-      className="ms-1.5 inline-flex shrink-0 items-center text-status-warning"
-      aria-label={t(kind === 'permission'
-        ? 'sessions.sidebar.session.status.permissionRequired'
-        : 'sessions.sidebar.session.status.questionPending')}
-    >
-      <PendingRequestIcon kind={kind} />
-    </span>
-  );
 };
 
 const SessionTabItem: React.FC<{
@@ -110,23 +96,7 @@ const SessionTabItem: React.FC<{
 
   const title = tab.session.title?.trim() || t('sessions.sidebar.session.untitled');
 
-  const isAiRenaming = useIsSessionAiRenamePending(tab.id, resolveGlobalSessionDirectory(tab.session));
-  const turnActivity = useSessionTurnActivity(tab.id);
-  const isStreaming = turnActivity !== null;
-  const isFailed = !isStreaming && tab.session.outcome === 'failed';
-  const pendingRequest = useGlobalBlockingRequestsStore(React.useCallback((state): 'permission' | 'form' | null => {
-    let result: 'permission' | 'form' | null = null;
-    for (const [sessionId, pending] of state.bySession) {
-      if (sessionId !== tab.id && !collectSessionAndAncestorIds(sessionId).includes(tab.id)) continue;
-      if (pending.permissions.length > 0) return 'permission';
-      if (pending.forms.length > 0 || pending.pages.length > 0) result = 'form';
-    }
-    return result;
-  }, [tab.id]));
   const isUnread = useSessionUnread(tab.id);
-  const markedUnread = useSessionMarkedUnread(tab.id);
-  const showUnread = isUnread && (!isActive || markedUnread) && !isStreaming;
-  const showDot = isStreaming || isFailed || showUnread;
   const leadAvatar = getLeadAvatar(tab.session);
 
   const menuArgs: SessionTabMenuArgs = {
@@ -235,13 +205,7 @@ const SessionTabItem: React.FC<{
                         </div>
                       )}
                     </div>
-                    {isAiRenaming ? (
-                      <Icon name="loader-4" className="ms-1.5 size-3 shrink-0 animate-spin text-primary" aria-label={t('sessions.aiRename.generating')} />
-                    ) : pendingRequest ? (
-                      <PendingRequestMark kind={pendingRequest} />
-                    ) : showDot ? (
-                      <SessionActivityIndicator state={turnActivity ?? (isFailed ? 'failed' : 'unread')} className="ms-1.5 shrink-0" />
-                    ) : null}
+                    <SessionTabMark session={tab.session} isActive={isActive} className="ms-1.5" />
                   </div>
                 </div>
               )}
@@ -409,29 +373,42 @@ export const SessionTabsStrip: React.FC<{
     const node = scrollRef.current;
     const tab = node?.querySelector<HTMLElement>('[data-active-session-tab]');
     if (!node || !tab) return;
-    const delta = sessionTabRevealDelta(node.getBoundingClientRect(), tab.getBoundingClientRect());
+    const alertRoom = useGlobalBlockingRequestsStore.getState().bySession.size > 0 ? SESSION_TAB_EDGE_ALERT_PX : 0;
+    const delta = sessionTabRevealDelta(node.getBoundingClientRect(), tab.getBoundingClientRect(), SESSION_TAB_EDGE_FADE_PX + alertRoom);
     if (delta === 0) return;
     node.scrollLeft += delta;
     updateEdges();
   }, [currentSessionId, updateEdges]);
 
-  const maskImage = edges.left && edges.right
-    ? `linear-gradient(to right, transparent, black ${SESSION_TAB_EDGE_FADE_PX}px, black calc(100% - ${SESSION_TAB_EDGE_FADE_PX}px), transparent)`
-    : edges.left
-      ? `linear-gradient(to right, transparent, black ${SESSION_TAB_EDGE_FADE_PX}px)`
-      : edges.right
-        ? `linear-gradient(to right, black calc(100% - ${SESSION_TAB_EDGE_FADE_PX}px), transparent)`
-        : undefined;
-
   const tabIdsInOrder = React.useMemo(() => tabs.map((tab) => tab.id), [tabs]);
+  const tabSessions = React.useMemo(() => tabs.map((tab) => tab.session), [tabs]);
+
+  const hiddenWaiting = useHiddenWaitingTabs({ stripRef: scrollRef, tabIds: tabIdsInOrder, currentSessionId });
+  const [leftWaiting, rightWaiting] = isRtl ? [hiddenWaiting.end, hiddenWaiting.start] : [hiddenWaiting.start, hiddenWaiting.end];
+  const clearLeft = leftWaiting.length > 0 ? SESSION_TAB_EDGE_ALERT_PX : 0;
+  const clearRight = rightWaiting.length > 0 ? SESSION_TAB_EDGE_ALERT_PX : 0;
+  const maskStops = [
+    ...(edges.left ? [`transparent ${clearLeft}px`, `black ${clearLeft + SESSION_TAB_EDGE_FADE_PX}px`] : ['black']),
+    ...(edges.right ? [`black calc(100% - ${clearRight + SESSION_TAB_EDGE_FADE_PX}px)`, `transparent calc(100% - ${clearRight}px)`] : ['black']),
+  ];
+  const maskImage = edges.left || edges.right ? `linear-gradient(to right, ${maskStops.join(', ')})` : undefined;
+
+  const hiddenSessions = (ids: readonly string[]) => tabSessions.filter((session) => ids.includes(session.id));
+  const selectListed = (session: Session) => handleSelect({ id: session.id, session });
 
   const showPendingTab = Boolean(currentSessionId) && !tabs.some((tab) => tab.id === currentSessionId);
 
   return (
     <div className="flex h-full min-w-0 flex-1 items-center" role="tablist" aria-label={t('header.sessionTabs.stripAria')}>
+      <div role="presentation" className="relative flex min-w-0 flex-initial items-center">
+      {/* external: https://github.com/clauderic/dnd-kit/blob/master/packages/core/src/hooks/utilities/useRect.ts dnd-kit re-measures a dragged tab when a child is added to one of its ancestors, so each alert appears inside a holder of its own. */}
+      <span className="contents"><SessionTabEdgeAlert side="start" sessions={hiddenSessions(hiddenWaiting.start)} onOpen={selectListed} /></span>
       <div
         ref={scrollRef}
-        onScroll={updateEdges}
+        onScroll={() => {
+          updateEdges();
+          hiddenWaiting.update();
+        }}
         onWheel={scrollTabsWithWheel}
         className="session-tabs-scroll flex min-w-0 flex-initial items-center gap-1.5 overflow-x-auto overscroll-x-contain"
         style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
@@ -494,6 +471,8 @@ export const SessionTabsStrip: React.FC<{
           ) : null}
         </div>
       </div>
+      <span className="contents"><SessionTabEdgeAlert side="end" sessions={hiddenSessions(hiddenWaiting.end)} onOpen={selectListed} /></span>
+      </div>
       <Tooltip>
         <TooltipTrigger asChild>
           <button
@@ -509,6 +488,7 @@ export const SessionTabsStrip: React.FC<{
           <TooltipLabelWithShortcut label={t('sessions.sidebar.header.actions.newSession')} shortcut={formatShortcutForDisplay(getEffectiveShortcutCombo('new_chat', shortcutOverrides), '')} />
         </TooltipContent>
       </Tooltip>
+      <SessionTabList sessions={tabSessions} currentSessionId={currentSessionId} onSelect={selectListed} />
     </div>
   );
 };

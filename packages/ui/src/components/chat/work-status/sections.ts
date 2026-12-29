@@ -128,15 +128,15 @@ export const areAllWorkStatusSectionsHidden = (
 export const getWorkStatusPanelPresentation = ({
   visible,
   contentMounted,
-  renderedSections,
+  hasCards,
   allSectionsHidden,
 }: {
   visible: boolean;
   contentMounted: boolean;
-  renderedSections: number;
+  hasCards: boolean;
   allSectionsHidden: boolean;
 }): { interactive: boolean; showEmptyState: boolean } => ({
-  interactive: visible && (renderedSections > 0 || allSectionsHidden),
+  interactive: visible && (hasCards || allSectionsHidden),
   showEmptyState: contentMounted && allSectionsHidden,
 });
 

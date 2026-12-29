@@ -101,7 +101,8 @@ Change both together.
   looks done stays hidden: it may be a resting member. A server without the
   route answers with a web page, which means no swarm support, not a failure.
 - The own agent, its laptops, the pills and the team share one line, in that
-  order. The pills start after the laptops (`--oc-own-buddies-width`). Where the chat is
+  order. The status pill starts after the laptops (`--oc-own-buddies-width`);
+  the scroll-to-bottom pill is centred in the column. Where the chat is
   too narrow for all, `data-buddies-tight` lifts the pills above the row
   (`styles/design-system.css`).
 - A read-only box drops its top padding where buddies stand, or they would
@@ -117,7 +118,14 @@ Change both together.
 names stay out of the page. `stage.ts` moves one buddy between three poses:
 front, working (`workPose.ts`) and failed (`failedPose.ts`, simulated rather
 than keyframed). A prop is put away before the next pose starts, except the
-laptop: between editing and a command only its screen changes. Each
+laptop and the paper: between editing and a command only the laptop's screen
+changes, and between reading and searching the paper stays in hand while the
+page turns and the magnifying glass comes or goes. A prop also stays out for
+2.5 seconds after its call ends, so a short think between calls does not put it
+away. A thinking buddy taps its chin under a small bubble over its head. The
+main agent's buddy is one drawing across chat switches: it moves to the new
+chat's state, and a chat whose agent already failed shows it lying down
+without the fall. Each
 pose is its own drawing, so the stage hands the hover lift to the next one and
 eases the moving parts over from where they were; without that a lifted buddy
 drops to the ground at every change. With reduced motion every state is a

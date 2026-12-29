@@ -30,6 +30,7 @@ export const WorkStatusMcpSection: React.FC<Props> = ({ sessionId, directory: se
   const mcpStatus = useMcpStore(
     React.useCallback((state) => directory ? state.getStatusForDirectory(directory) : null, [directory]),
   );
+  const mcpPending = useMcpStore((state) => directory !== null && state.isFirstReadPending(directory));
   const ensureMcpFresh = useMcpStore((state) => state.ensureFresh);
   const setEnabled = useMcpStore((state) => state.setEnabled);
   const connect = useMcpStore((state) => state.connect);
@@ -121,7 +122,7 @@ export const WorkStatusMcpSection: React.FC<Props> = ({ sessionId, directory: se
     }
   }, [directory, mcpStatus, setBusy, setEnabled, startSignIn, t]);
 
-  useReportWorkStatusPresence('mcp', mcpServers.length > 0);
+  useReportWorkStatusPresence('mcp', mcpServers.length > 0, mcpPending);
 
   if (mcpServers.length === 0) return null;
 

@@ -4,7 +4,8 @@ import { Icon } from '@/components/icon/Icon';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import type { useI18n } from '@/lib/i18n';
 import { shortcutRegistry, type ShortcutActionId } from '@/lib/shortcuts';
-import { copyCurrentSessionId, copyCurrentSessionLink, openNewWorktreeDialog, toggleSessionGoal } from '@/lib/paletteCommands';
+import { copyCurrentSessionId, copyCurrentSessionLink, openNewWorktreeDialog, pinCurrentSession, toggleSessionGoal } from '@/lib/paletteCommands';
+import { reopenClosedSessionTab } from '@/lib/sessionTabs';
 import { createWorktreeSession } from '@/lib/worktreeSessionCreator';
 import { machineProjectInView } from '@/lib/worktrees/machineProjectInView';
 import { openOrToggleLeadDraft } from '@/sync/session-lead';
@@ -78,7 +79,25 @@ export const createCommands = ({ t, run, isMobile, startSession }: { t: ReturnTy
   }]),
 ];
 
-export const sessionCopyCommands = ({ t, run }: { t: ReturnType<typeof useI18n>['t']; run: Run }): CommandEntry[] => [
+export const sessionCommands = ({ t, run, canReopenTab }: { t: ReturnType<typeof useI18n>['t']; run: Run; canReopenTab: boolean }): CommandEntry[] => [
+  {
+    id: 'pin-session',
+    secondary: true,
+    title: t('commandPalette.item.pinSession'),
+    icon: <Icon name="pushpin" className="me-2 h-4 w-4" />,
+    shortcutId: 'pin_current_session',
+    searchText: t('commandPalette.item.pinSession'),
+    onSelect: run(pinCurrentSession(t)),
+  },
+  ...(canReopenTab ? [{
+    id: 'reopen-session-tab',
+    secondary: true,
+    title: t('settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label'),
+    icon: <Icon name="arrow-go-back" className="me-2 h-4 w-4" />,
+    shortcutId: 'reopen_session_tab' as const,
+    searchText: t('settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label'),
+    onSelect: run(() => reopenClosedSessionTab()),
+  }] : []),
   {
     id: 'copy-session-id',
     secondary: true,

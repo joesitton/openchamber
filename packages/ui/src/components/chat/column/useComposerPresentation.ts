@@ -61,11 +61,16 @@ export const useComposerPresentation = ({
             const node = slot.querySelector<HTMLElement>('[data-composer-persistent-rows]');
             return node ? Math.round(node.getBoundingClientRect().height) : 0;
         };
+        const standingBuddies = () => [...slot.querySelectorAll<HTMLElement>('[data-buddies-stand]')];
+        const isOverTranscript = (node: HTMLElement) => !node.querySelector('[data-agent-buddies="beside"]');
+        const measureBuddiesHeight = () => Math.round(Math.max(0, ...standingBuddies()
+            .filter(isOverTranscript)
+            .map((node) => node.getBoundingClientRect().height)));
         const applyHeight = (height: number, persistentHeight: number) => {
             cachedHeight = height;
             cachedPersistentHeight = persistentHeight;
             const transient = slot.style.height !== '' || slot.querySelector('[data-composer-transient]') !== null;
-            const { tailInset } = recordComposerSlotHeight(column, height, !transient, persistentHeight);
+            const { tailInset } = recordComposerSlotHeight(column, height, !transient, persistentHeight, measureBuddiesHeight());
             publishComposerInsets(column, { inset: height, tailInset: workingTailInset(column, tailInset, height, workingRef.current) });
         };
         const measureAndApply = () => {
@@ -80,10 +85,24 @@ export const useComposerPresentation = ({
             const boxHeight = entry?.borderBoxSize?.[0]?.blockSize;
             applyHeight(Math.round(boxHeight !== undefined ? boxHeight : slot.getBoundingClientRect().height), measurePersistentHeight());
         });
+        const buddiesObserver = new ResizeObserver(() => publishSlotRef.current?.());
+        const watchBuddies = () => {
+            buddiesObserver.disconnect();
+            for (const node of standingBuddies()) buddiesObserver.observe(node);
+        };
+        const riders = slot.querySelector('[data-composer-riders]');
+        const ridersObserver = new MutationObserver(() => {
+            watchBuddies();
+            publishSlotRef.current?.();
+        });
+        if (riders) ridersObserver.observe(riders, { childList: true });
         observer.observe(slot);
+        watchBuddies();
         measureAndApply();
         return () => {
             publishSlotRef.current = null;
+            ridersObserver.disconnect();
+            buddiesObserver.disconnect();
             observer.disconnect();
             forgetComposerSlot(column);
             withdrawComposerInsets(column);

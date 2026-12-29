@@ -7,7 +7,7 @@ import { drawFront, FRONT_STYLES } from './frontPose';
 import { HAT_STYLES } from './hat';
 import { joinLoopClock } from './loopClock';
 import { createHoverSpring, prefersStillness, type Carried, type HoverSpring } from './motion';
-import { buildWorkStyles, drawWork, isOnLaptop, putWorkAway, switchWindow, type WorkActivity } from './workPose';
+import { buildWorkStyles, drawWork, isOnLaptop, keepsProp, putWorkAway, switchPaper, switchWindow, type WorkActivity } from './workPose';
 
 export type StagedState = BuddyState | Gesture['act'] | 'leave' | 'rest' | 'ready';
 
@@ -19,7 +19,7 @@ type Pose =
   | { type: 'failed'; element: HTMLElement; state: 'failed'; motion: FailedMotion };
 
 export type BuddyStage = {
-  show: (state: StagedState) => void;
+  show: (state: StagedState, arriving?: boolean) => void;
   helpers: (count: number) => void;
   hover: (on: boolean) => void;
   watch: (on: boolean) => void;
@@ -97,6 +97,7 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
 
   let pose: Pose | null = null;
   let wanted: StagedState | null = null;
+  let arrived = false;
   let hovered = false;
   let watching = false;
   let helpers = 0;
@@ -157,8 +158,9 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
   };
 
   const showWork = (activity: WorkActivity) => {
-    if (pose?.type === 'work' && !pose.element.classList.contains('in') && isOnLaptop(pose.state) && isOnLaptop(activity)) {
-      switchWindow(pose.element, activity, prefersStillness());
+    if (pose?.type === 'work' && !pose.element.classList.contains('in') && keepsProp(pose.state, activity)) {
+      if (isOnLaptop(activity)) switchWindow(pose.element, activity, prefersStillness());
+      else switchPaper(pose.element, activity, prefersStillness());
       pose.state = activity;
       return;
     }
@@ -191,7 +193,7 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
     const before = first || prefersStillness() ? null : readParts(root);
     host.toggleAttribute('data-leaving', state === 'leave' && pose?.type === 'front');
     host.toggleAttribute('data-fading', state === 'leave' && pose?.type === 'failed');
-    if (state === 'failed') showFailed(first);
+    if (state === 'failed') showFailed(first || arrived);
     else if (isWork(state)) showWork(state);
     else if (state === 'ready') {
       if (pose?.type !== 'front' || (pose.state !== 'idle' && pose.state !== 'done')) showFront('rest');
@@ -203,7 +205,7 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
 
   const finishCurrent = (next: StagedState): number => {
     if (!pose || prefersStillness()) return 0;
-    if (pose.type === 'work') return isOnLaptop(pose.state) && isOnLaptop(next) ? 0 : putWorkAway(pose.element, pose.state);
+    if (pose.type === 'work') return keepsProp(pose.state, next) ? 0 : putWorkAway(pose.element, pose.state);
     if (pose.type === 'front' && pose.state === 'blocked' && (isWork(next) || next === 'failed')) {
       pose.element.dataset.state = 'rest';
       return SIGN_AWAY_MS;
@@ -214,9 +216,10 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
   };
 
   return {
-    show: (state) => {
+    show: (state, arriving = false) => {
       if (state === wanted) return;
       wanted = state;
+      arrived = arriving;
       if (cancelWait) return;
       const wait = finishCurrent(state);
       if (wait === 0) {
