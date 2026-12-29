@@ -14,7 +14,7 @@ export type FileDraft = {
 
 export type HeldFileTextResult = 'done' | 'conflict' | 'busy' | 'failed';
 
-export type HeldFileText = {
+type HeldFileText = {
   runtimeKey: string;
   path: string;
   save: () => Promise<HeldFileTextResult>;

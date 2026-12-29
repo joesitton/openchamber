@@ -100,6 +100,12 @@ new-session draft decline it.
   tab, the same as a double-click on the preview tab or a sent message; the
   item hides when the session already has a kept tab in the tab set on
   screen; for a session kept in another project's set it switches to that tab.
+- With `sessionTabsForStartedSessions` on (off by default), a session an agent
+  creates or forks for the user gets a kept tab after its starter's, without
+  opening it (`useStartedSessionTabs`). The `session-created` event names the
+  starter in `startedBySessionId`; an agent's own work (`ownWork`) carries no
+  starter and gets no tab. Only live events count: a session started while the
+  window is closed, disconnected or on another server gets none.
 - The store keeps ids and order only. An id whose session is not in the
   loaded list stays stored and does not render, so a partial session list
   never destroys the working set.

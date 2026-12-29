@@ -48,6 +48,7 @@ import { cn } from '@/lib/utils';
 import { useOnDemandComponent } from '@/hooks/useOnDemandComponent';
 import { usePaletteShortcuts } from '@/hooks/usePaletteShortcuts';
 import { useSessionListSync } from '@/components/session/sidebar/list/useSessionListSync';
+import { useStartedSessionTabs } from '@/hooks/useStartedSessionTabs';
 import { setChatCovered, setWorkStatusHost } from './rightSlot';
 
 import { ChatView } from '@/components/views/ChatView';
@@ -116,6 +117,7 @@ LeftSidebar.displayName = 'LeftSidebar';
 
 export const MainLayout: React.FC = () => {
     useSessionListSync({ isVSCode: false });
+    useStartedSessionTabs();
     usePaletteShortcuts();
     useTerminalSessionKeepalive();
     const isolatedSpacesEnabled = useUIStore((state) => state.isolatedSpacesEnabled);

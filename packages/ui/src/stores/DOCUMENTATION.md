@@ -535,7 +535,14 @@ when the destination was never shown. Before the global session list has
 loaded, a destination never shown stays unseen, as in the strip, and its first
 visit seeds it with the moved session among the rest. Without it the folder the session left
 kept showing its tab, because the strip renders any tab whose session exists.
-The global set is left alone, since it is the other setting's. Version 1 moved the version-0 single
+The global set is left alone, since it is the other setting's.
+A session an agent starts joins its starter's set pinned (`addStartedTab`),
+after the starter's tab and those it started before, with the ones they started
+in turn, or at the end when the starter has no tab. A starter missing from the
+loaded list, such as a subagent, is placed by the folder the event names. A set never shown is seeded first, and stays unseen before
+the session list has loaded. Who started which tab (`startedBy`) is kept in
+memory only, so after a reload the next one goes right beside the starter.
+Version 1 moved the version-0 single
 set into the global scope. How the strip itself looks and behaves is in
 `components/layout/DOCUMENTATION.md`.
 

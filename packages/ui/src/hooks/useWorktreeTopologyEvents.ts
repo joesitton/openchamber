@@ -1,5 +1,6 @@
 import React from 'react';
 import { subscribeOpenchamberEvents } from '@/lib/openchamberEvents';
+import { nodeIdOfLocation, spaceIdOfLocation } from '@/lib/locations/location';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
@@ -64,7 +65,7 @@ export const useWorktreeTopologyEvents = ({
       if (event.type === 'session-created') {
         const project = resolveProjectForCreatedSession(event.directory, useProjectsStore.getState().projects);
         if (!project) {
-          requestDiscovery();
+          if (nodeIdOfLocation(event.directory) === null && spaceIdOfLocation(event.directory) === null) requestDiscovery();
           return;
         }
         refreshProjects([project]);

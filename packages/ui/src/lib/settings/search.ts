@@ -276,7 +276,7 @@ const SETTINGS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     page: 'general',
     titleKey: 'settings.openchamber.visual.field.sessionTabsGroup',
     descriptionKey: 'settings.openchamber.visual.field.sessionTabsInfo',
-    keywords: ['session', 'tabs', 'header', 'working set'],
+    keywords: ['session', 'tabs', 'header', 'working set', 'agent', 'started', 'spawned'],
     isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
   },
   {
