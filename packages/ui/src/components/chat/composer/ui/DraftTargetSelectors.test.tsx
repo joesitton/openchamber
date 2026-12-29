@@ -25,7 +25,8 @@ const project: DraftTargetProject = { id: 'p1', path: '/repo', label: 'repo', ki
 const renderBranchSheet = (onCreateCustomWorktree?: () => void) => renderSheet('branch', onCreateCustomWorktree);
 
 const renderSheet = async (openPicker: 'project' | 'branch' | 'machine', onCreateCustomWorktree?: () => void, onDirectoryChange = (_directory: string) => {}) => {
-    const win = new Window({ url: 'http://localhost' });
+    // A closed sheet stays in the page while it slides away; reduced motion removes it at once.
+    const win = new Window({ url: 'http://localhost', settings: { device: { prefersReducedMotion: 'reduce' } } });
     const values = {
         window: win,
         document: win.document, Event: win.Event, CustomEvent: win.CustomEvent,
@@ -128,7 +129,7 @@ describe('draft machine targets', () => {
     });
 
     test("list a machine's worktrees under it and create one there, quick or through the dialog", async () => {
-        const win = new Window({ url: 'http://localhost' });
+        const win = new Window({ url: 'http://localhost', settings: { device: { prefersReducedMotion: 'reduce' } } });
         const values = { window: win, document: win.document, Event: win.Event, CustomEvent: win.CustomEvent, navigator: win.navigator, localStorage: win.localStorage, IS_REACT_ACT_ENVIRONMENT: true };
         for (const [key, value] of Object.entries(values)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
         const container = document.createElement('div');
