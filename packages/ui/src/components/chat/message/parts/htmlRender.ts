@@ -134,8 +134,8 @@ const OPTION_CSS = '.oc-options{display:grid;gap:12px;grid-template-columns:repe
     + '.oc-option:hover{background-color:color-mix(in srgb,var(--foreground) var(--oc-tile-hover-tone),transparent)}'
     + '.oc-option[aria-pressed=true]{background-color:var(--oc-selection);color:var(--oc-selection-foreground)}'
     + '.oc-option:disabled{cursor:default}.oc-option:disabled:not([aria-pressed=true]){opacity:.5;pointer-events:none}'
-    + `.oc-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:${rem(0.5)};box-sizing:border-box;height:${rem(2)};padding:0 ${rem(0.75)};border:0;border-radius:${radius(0.4375)};background-color:var(--foreground);color:var(--oc-ink);font:inherit;font-size:${rem(0.84375)};line-height:1.45;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .15s,color .15s,opacity .15s}`
-    + '.oc-button:hover{background-color:color-mix(in srgb,var(--foreground) 90%,var(--oc-ink))}.oc-button:active{background-color:color-mix(in srgb,var(--foreground) 83%,var(--oc-ink))}'
+    + `.oc-button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:${rem(0.5)};box-sizing:border-box;height:${rem(2)};padding:0 ${rem(0.75)};border:0;border-radius:${radius(0.4375)};background-color:var(--primary);color:var(--primary-foreground);font:inherit;font-size:${rem(0.84375)};line-height:1.45;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .15s,color .15s,opacity .15s}`
+    + '.oc-button:hover{background-color:color-mix(in srgb,var(--primary) 90%,var(--primary-foreground))}.oc-button:active{background-color:color-mix(in srgb,var(--primary) 83%,var(--primary-foreground))}'
     + '.oc-button:disabled{opacity:.5;cursor:default;pointer-events:none}'
     + `.oc-button:is([data-variant=outline],[data-oc-decline]){background-color:${wash(7)};color:var(--foreground)}`
     + `.oc-button:is([data-variant=outline],[data-oc-decline]):hover{background-color:${wash(11)}}.oc-button:is([data-variant=outline],[data-oc-decline]):active{background-color:${wash(15)}}`
