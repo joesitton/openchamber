@@ -1,15 +1,17 @@
 import { afterDelay } from '@/lib/timing/afterDelay';
-import type { BuddyLook, BuddyState } from '../buddyState';
+import type { BuddyState, DressedLook } from '../buddyState';
+import type { Gesture } from '../swarmMail';
 import { BODIES, COATS } from './bodies';
 import { createFailedMotion, drawFailed, FAILED_STYLES, type FailedMotion } from './failedPose';
 import { drawFront, FRONT_STYLES } from './frontPose';
+import { HAT_STYLES } from './hat';
 import { joinLoopClock } from './loopClock';
-import { createHoverSpring, prefersStillness, type HoverSpring } from './motion';
-import { buildWorkStyles, drawWork, putWorkAway, type WorkActivity } from './workPose';
+import { createHoverSpring, prefersStillness, type Carried, type HoverSpring } from './motion';
+import { buildWorkStyles, drawWork, isOnLaptop, putWorkAway, switchWindow, type WorkActivity } from './workPose';
 
-export type StagedState = BuddyState | 'leave' | 'rest';
+export type StagedState = BuddyState | Gesture['act'] | 'leave' | 'rest' | 'ready';
 
-type FrontState = Exclude<StagedState, WorkActivity | 'failed'>;
+type FrontState = Exclude<StagedState, WorkActivity | 'failed' | 'ready'>;
 
 type Pose =
   | { type: 'front'; element: HTMLElement; state: FrontState; spring: HoverSpring }
@@ -18,6 +20,7 @@ type Pose =
 
 export type BuddyStage = {
   show: (state: StagedState) => void;
+  helpers: (count: number) => void;
   hover: (on: boolean) => void;
   watch: (on: boolean) => void;
   push: (movedBy: number) => void;
@@ -27,22 +30,64 @@ export type BuddyStage = {
 
 const HELPERS_LEAVE_BEFORE_CHEER_MS = 620;
 const HELPERS_GONE_MS = 1050;
+const SIGN_AWAY_MS = 350;
 
 const sheets = new Map<Pose['type'], CSSStyleSheet>();
 const sheetFor = (type: Pose['type']): CSSStyleSheet => {
   const known = sheets.get(type);
   if (known) return known;
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(type === 'front' ? FRONT_STYLES : type === 'work' ? buildWorkStyles() : FAILED_STYLES);
+  sheet.replaceSync((type === 'front' ? FRONT_STYLES : type === 'work' ? buildWorkStyles() : FAILED_STYLES) + HAT_STYLES);
   sheets.set(type, sheet);
   return sheet;
+};
+
+const EASE_OUT = 'cubic-bezier(.23,1,.32,1)';
+const BLEND_MS = 320;
+const TURN_MS = 420;
+const FLOATING_HEIGHT = 7;
+const VIEW_UNITS_PER_PIXEL = 40 / 36;
+const MOVING_PARTS = ['.jump', '.lean', '.top', '.tail', '.eyes'] as const;
+
+const transformOf = (element: Element): DOMMatrix => new DOMMatrix(getComputedStyle(element).transform);
+
+const readParts = (root: ShadowRoot): Map<string, DOMMatrix> => new Map(MOVING_PARTS.flatMap((name) => {
+  const part = [...root.querySelectorAll(name)].find((candidate) => !candidate.closest('.under'));
+  return part ? [[name, transformOf(part)] as const] : [];
+}));
+
+const blendParts = (root: ShadowRoot, before: ReadonlyMap<string, DOMMatrix>, isSameDrawing: boolean): void => {
+  for (const [name, held] of before) {
+    if (name === '.eyes' && !isSameDrawing) continue;
+    for (const part of root.querySelectorAll(name)) {
+      const gap = transformOf(part).inverse().multiply(held);
+      const size = Math.abs(gap.a - 1) + Math.abs(gap.b) + Math.abs(gap.c) + Math.abs(gap.d - 1) + Math.abs(gap.e) + Math.abs(gap.f);
+      if (Number.isFinite(size) && size > 0.002) part.animate([{ transform: gap.toString() }, { transform: 'none' }], { duration: BLEND_MS, easing: EASE_OUT, composite: 'add' });
+    }
+  }
+};
+
+const startFromRest = (element: HTMLElement): void => {
+  element.dataset.state = 'rest';
+  element.getBoundingClientRect();
+};
+
+const babiesFor = (helpers: number): number => Math.min(Math.max(helpers, 1), 2);
+const showBabies = (element: HTMLElement, count: number): void => {
+  ['.k1', '.k2'].forEach((name, index) => {
+    const baby = element.querySelector(name);
+    const isHere = index < count;
+    if (!baby || baby.classList.contains('here') === isHere) return;
+    baby.classList.toggle('here', isHere);
+    baby.classList.toggle('gone', !isHere);
+  });
 };
 
 const isWork = (state: StagedState): state is WorkActivity => (
   state === 'read' || state === 'find' || state === 'edit' || state === 'term'
 );
 
-export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: number): BuddyStage => {
+export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: number): BuddyStage => {
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
   COATS[look.kind][look.coat].forEach((color, index) => {
     if (color) host.style.setProperty(`--r${index + 1}`, color);
@@ -54,6 +99,7 @@ export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: num
   let wanted: StagedState | null = null;
   let hovered = false;
   let watching = false;
+  let helpers = 0;
   let cancelWait: (() => void) | null = null;
   let leaveClock: (() => void) | null = null;
   const setStill = (on: boolean) => {
@@ -91,50 +137,79 @@ export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: num
     return element;
   };
 
+  const carried = (): Carried | undefined => {
+    if (!pose) return undefined;
+    if (pose.type !== 'failed') return pose.spring.carry();
+    return { height: hovered && !prefersStillness() ? FLOATING_HEIGHT : 0, speed: 0, tilt: 0, swing: 0, hovered, watching: false, elapsed: 0 };
+  };
+
   const showFront = (state: FrontState) => {
     if (pose?.type !== 'front') {
-      const element = mount('front', `<div class="v${BODIES[look.kind].floats ? ' fl' : ''}">${drawFront(look.kind)}</div>`);
-      pose = { type: 'front', element, state, spring: createHoverSpring(element) };
+      const motion = carried();
+      const element = mount('front', `<div class="v${BODIES[look.kind].floats ? ' fl' : ''}">${drawFront(look.kind, look.hasHat)}</div>`);
+      pose = { type: 'front', element, state, spring: createHoverSpring(element, motion) };
+      if (motion) startFromRest(element);
     }
+    pose.element.classList.toggle('woke', pose.state === 'queued' && state !== 'queued');
     pose.state = state;
     pose.element.dataset.state = state;
-    if (state === 'kids') pose.element.classList.remove('parting');
-    pose.element.classList.toggle('helpers', state === 'kids');
+    showBabies(pose.element, state === 'kids' ? babiesFor(helpers) : 0);
   };
 
   const showWork = (activity: WorkActivity) => {
-    const element = mount('work', drawWork(look.kind, activity));
+    if (pose?.type === 'work' && !pose.element.classList.contains('in') && isOnLaptop(pose.state) && isOnLaptop(activity)) {
+      switchWindow(pose.element, activity, prefersStillness());
+      pose.state = activity;
+      return;
+    }
+    const motion = carried();
+    const element = mount('work', drawWork(look.kind, activity, look.hasHat));
+    if (motion && !prefersStillness()) {
+      for (const part of element.querySelectorAll('.face,.side')) part.animate([{ transform: 'none' }, {}], { duration: TURN_MS, easing: EASE_OUT });
+    }
     if (prefersStillness()) element.classList.add('held');
     element.addEventListener('animationend', (event) => {
       if (event.animationName.startsWith('swing') && !element.classList.contains('in')) element.classList.add('held');
     });
-    pose = { type: 'work', element, state: activity, spring: createHoverSpring(element) };
+    pose = { type: 'work', element, state: activity, spring: createHoverSpring(element, motion) };
   };
 
   const showFailed = (instantly: boolean) => {
-    const element = mount('failed', drawFailed(look.kind));
+    const lift = Math.max(0, carried()?.height ?? 0) * VIEW_UNITS_PER_PIXEL;
+    const element = mount('failed', drawFailed(look.kind, look.hasHat));
+    element.style.setProperty('--lift', `${lift.toFixed(2)}px`);
+    element.classList.toggle('falls', !instantly);
     const doll = element.querySelector<SVGElement>('.doll');
     if (!doll) throw new Error('A failed buddy needs a .doll element');
     pose = { type: 'failed', element, state: 'failed', motion: createFailedMotion(doll, look.kind) };
-    pose.motion.fail(instantly);
+    pose.motion.fail(instantly, lift);
   };
 
   const enter = (state: StagedState) => {
     const first = pose === null;
+    const drawn = pose?.element;
+    const before = first || prefersStillness() ? null : readParts(root);
     host.toggleAttribute('data-leaving', state === 'leave' && pose?.type === 'front');
     host.toggleAttribute('data-fading', state === 'leave' && pose?.type === 'failed');
     if (state === 'failed') showFailed(first);
     else if (isWork(state)) showWork(state);
+    else if (state === 'ready') {
+      if (pose?.type !== 'front' || (pose.state !== 'idle' && pose.state !== 'done')) showFront('rest');
+    }
     else if (state !== 'leave' || pose?.type !== 'failed') showFront(state);
     applyPointer();
+    if (before && pose?.type !== 'failed') blendParts(root, before, pose?.element === drawn);
   };
 
   const finishCurrent = (next: StagedState): number => {
     if (!pose || prefersStillness()) return 0;
-    if (pose.type === 'work') return putWorkAway(pose.element, pose.state);
+    if (pose.type === 'work') return isOnLaptop(pose.state) && isOnLaptop(next) ? 0 : putWorkAway(pose.element, pose.state);
+    if (pose.type === 'front' && pose.state === 'blocked' && (isWork(next) || next === 'failed')) {
+      pose.element.dataset.state = 'rest';
+      return SIGN_AWAY_MS;
+    }
     if (pose.type !== 'front' || pose.state !== 'kids') return 0;
-    pose.element.classList.remove('helpers');
-    pose.element.classList.add('parting');
+    showBabies(pose.element, 0);
     return isWork(next) || next === 'failed' ? HELPERS_GONE_MS : HELPERS_LEAVE_BEFORE_CHEER_MS;
   };
 
@@ -152,6 +227,10 @@ export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: num
         cancelWait = null;
         if (wanted) enter(wanted);
       });
+    },
+    helpers: (count) => {
+      helpers = count;
+      if (pose?.type === 'front' && pose.state === 'kids' && !cancelWait) showBabies(pose.element, babiesFor(count));
     },
     hover: (on) => {
       hovered = on;

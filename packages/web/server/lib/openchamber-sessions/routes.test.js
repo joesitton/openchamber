@@ -1232,6 +1232,32 @@ describe('openchamber session routes', () => {
     }));
   });
 
+  it('names the session that started the new one, unless it is that session\'s own work', async () => {
+    const emitSessionCreatedEvent = vi.fn();
+    const { sessionService } = createApp({ emitSessionCreatedEvent });
+    const payload = { directory: '/repo/app', title: 'Side task', promptedBySessionId: 'ses_origin' };
+    await sessionService.create(payload);
+    await sessionService.create(payload, { operatorParentId: 'ses_origin' });
+    await sessionService.create(payload, { remoteOwner: { hub: 'hub', hubLabel: 'Laptop', sessionId: 'ses_origin' } });
+    await sessionService.create({ directory: '/repo/app', title: 'By hand' });
+
+    expect(emitSessionCreatedEvent.mock.calls.map(([event]) => event.startedBySessionID)).toEqual(['ses_origin', undefined, undefined, undefined]);
+  });
+
+  it('names the starter\'s own folder, and still names the starter when that folder cannot be read', async () => {
+    const emitSessionCreatedEvent = vi.fn();
+    const { sessionService } = createApp({ emitSessionCreatedEvent });
+    const payload = { directory: '/repo/app', title: 'Side task', promptedBySessionId: 'ses_origin' };
+    sessionGetMock.mockImplementation(async ({ sessionID }) => ({ id: sessionID, location: { directory: '/repo/origin' } }));
+    await sessionService.create(payload);
+    sessionGetMock.mockImplementation(async () => { throw new Error('not found'); });
+    await sessionService.create(payload);
+
+    expect(emitSessionCreatedEvent.mock.calls.map(([event]) => [event.startedBySessionID, event.startedByDirectory])).toEqual([
+      ['ses_origin', '/repo/origin'], ['ses_origin', undefined],
+    ]);
+  });
+
   it('resolves a default agent stored by v1 under its display name', async () => {
     useCatalog({ agents: [{ id: 'build', name: 'Build', mode: 'primary' }, { id: 'plan', name: 'Plan', mode: 'primary' }] });
     const { app } = createApp({
@@ -2714,6 +2740,19 @@ describe('openchamber session routes', () => {
       sourceSessionID: 'ses_source',
       directory: '/repo/app',
       promptDispatched: true,
+    }));
+  });
+
+  it('names the session whose agent forked, which can differ from the forked one', async () => {
+    const emitSessionCreatedEvent = vi.fn();
+    const { app } = createApp({ emitSessionCreatedEvent });
+    await request(app)
+      .post('/api/openchamber/sessions/ses_source/fork')
+      .send({ directory: '/repo/app', prompt: 'Try another way', model: 'openai/gpt-5.5', promptedBySessionId: 'ses_origin' })
+      .expect(200);
+
+    expect(emitSessionCreatedEvent).toHaveBeenCalledWith(expect.objectContaining({
+      sessionID: 'ses_fork', sourceSessionID: 'ses_source', startedBySessionID: 'ses_origin',
     }));
   });
 

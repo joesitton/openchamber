@@ -1,4 +1,5 @@
 import React from 'react';
+import type { OpenEditsMode } from '@/stores/useUIStore';
 
 const WATCHED_TURNS_MAX = 4000;
 const watchedTurns = new Set<string>();
@@ -15,6 +16,8 @@ const watchedTurnsWith = (runningTurnId: string | undefined): ReadonlySet<string
     return new Set(watchedTurns);
 };
 
-export const useOpenEditTurns = (enabled: boolean, runningTurnId: string | undefined): ReadonlySet<string> | undefined => (
-    React.useMemo(() => (enabled ? watchedTurnsWith(runningTurnId) : undefined), [enabled, runningTurnId])
-);
+export const useOpenEditTurns = (mode: OpenEditsMode, wide: boolean, runningTurnId: string | undefined): ReadonlySet<string> | undefined => {
+    const enabled = mode !== 'off';
+    const turns = React.useMemo(() => (enabled ? watchedTurnsWith(runningTurnId) : undefined), [enabled, runningTurnId]);
+    return mode === 'auto' && !wide ? undefined : turns;
+};

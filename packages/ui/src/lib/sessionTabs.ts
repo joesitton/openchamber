@@ -1,4 +1,4 @@
-import { useSessionTabsStore } from '@/stores/useSessionTabsStore';
+import { GLOBAL_SESSION_TAB_SCOPE, useSessionTabsStore } from '@/stores/useSessionTabsStore';
 import { useGlobalSessionsStore, resolveGlobalSessionDirectory } from '@/stores/useGlobalSessionsStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useProjectsStore } from '@/stores/useProjectsStore';
@@ -6,7 +6,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { isChatDirectoryPath } from '@/lib/chatDirectories';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { sessionTabScopeFor, sessionTabSeedFor } from '@/lib/sessionTabScope';
-import { shownSessionTabIds } from '@/lib/sessionTabView';
+import { shownSessionTabIds, tabsFollowSidebar } from '@/lib/sessionTabView';
 import { usePendingSessionRemovalStore, withoutPendingRemovals } from '@/sync/session-optimistic-edits';
 import type { Session } from '@/lib/opencode/model';
 
@@ -65,15 +65,31 @@ export const closeSessionTabAndActivateNeighbour = (sessionId: string): void => 
   closeTab(sessionId);
 };
 
+const seedFromLoadedSessions = (directory: string | null): string[] | null => {
+  const { hasLoaded, activeSessions } = useGlobalSessionsStore.getState();
+  if (!hasLoaded) return null;
+  return sessionTabSeedFor(directory, activeSessions, useProjectsStore.getState().projects.map((project) => project.path));
+};
+
 export const followSessionTabMove = (sessionId: string, destinationDirectory: string): void => {
   const runtimeKey = getRuntimeKey();
   const scope = sessionTabScopeFor(runtimeKey, destinationDirectory);
   if (!scope) return;
-  useSessionTabsStore.getState().followSessionMove(sessionId, scope, `${runtimeKey}|`, () => {
-    const { hasLoaded, activeSessions } = useGlobalSessionsStore.getState();
-    if (!hasLoaded) return null;
-    return sessionTabSeedFor(destinationDirectory, activeSessions, useProjectsStore.getState().projects.map((project) => project.path));
-  });
+  useSessionTabsStore.getState().followSessionMove(sessionId, scope, `${runtimeKey}|`, () => seedFromLoadedSessions(destinationDirectory));
+};
+
+export const openStartedSessionTab = (sessionId: string, starterId: string, starterDirectory: string | null = null): void => {
+  const { sessionTabsEnabled, sessionTabsForStartedSessions, sessionTabsPerWorkspace } = useUIStore.getState();
+  if (!sessionTabsEnabled || !sessionTabsForStartedSessions) return;
+  const { addStartedTab } = useSessionTabsStore.getState();
+  if (!sessionTabsPerWorkspace || tabsFollowSidebar()) {
+    addStartedTab(sessionId, starterId, GLOBAL_SESSION_TAB_SCOPE, () => []);
+    return;
+  }
+  const starter = useGlobalSessionsStore.getState().entityById.get(starterId);
+  const directory = (starter ? resolveGlobalSessionDirectory(starter) : null) ?? starterDirectory;
+  const scope = sessionTabScopeFor(getRuntimeKey(), directory);
+  if (scope) addStartedTab(sessionId, starterId, scope, () => seedFromLoadedSessions(directory));
 };
 
 export const leaveFinishedSessions = (sessionIds: readonly string[], options?: { projectId?: string | null }): void => {

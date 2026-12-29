@@ -11,6 +11,7 @@ import type { ContextPanelMode, PluginContextPanelMode } from '@/lib/surfaces/mo
 import type { MobileWorkspaceTab } from '@/lib/mobileWorkspaceTabs';
 import type { ContextSurfaceSizes, ContextZone, ContextZonePlacement, MovedZoneViews, RailDock } from '@/lib/workspace/zones';
 import type { FileTreeSide, SidebarView } from '@/lib/workspace/fileTreePlace';
+import type { BuddyCoat, BuddyKind } from '@/components/chat/buddies/buddyState';
 import type { WorkStatusPanelSectionId } from '@/components/chat/work-status/sections';
 import type { CommentLocationRequest } from '@/lib/commentLocation';
 import type { UpstreamKey } from '@/lib/locations/location';
@@ -50,6 +51,7 @@ export type AttachmentSaveMode = 'none' | 'pasted-images' | 'all';
 export type ImageExportTarget = 'file' | 'clipboard' | 'both';
 
 export type ChatWidth = 'default' | 'wider' | 'full';
+export type OpenEditsMode = 'off' | 'auto' | 'always';
 export type BuddySize = 'small' | 'medium' | 'large';
 export type BuddyPosition = 'automatic' | 'composer' | 'left';
 
@@ -332,6 +334,7 @@ export interface UIStore {
   showTerminalQuickKeysOnDesktop: boolean;
   sessionTabsEnabled: boolean;
   sessionTabsPerWorkspace: boolean;
+  sessionTabsForStartedSessions: boolean;
   showOpenCodeUpdateNotifications: boolean;
   agentControlToolEnabled: boolean;
   agentScheduleToolEnabled: boolean;
@@ -374,6 +377,8 @@ export interface UIStore {
   chatWidth: ChatWidth;
   buddySize: BuddySize;
   buddyPosition: BuddyPosition;
+  mainBuddyKind: BuddyKind;
+  mainBuddyCoat: BuddyCoat;
   codeBlockLineWrap: boolean;
   tableCellWrap: boolean;
   copyMessagesAsPlainText: boolean;
@@ -384,7 +389,7 @@ export interface UIStore {
   keepEarlierReplies: boolean;
   keepStepNotes: boolean;
   expandAllSteps: boolean;
-  openEditsWhileWorking: boolean;
+  openEditsWhileWorking: OpenEditsMode;
   timeFormatPreference: TimeFormatPreference;
   weekStartPreference: WeekStartPreference;
   desktopWindowControlsPosition: DesktopWindowControlsPosition;
@@ -625,6 +630,7 @@ export interface UIStore {
   setShowTerminalQuickKeysOnDesktop: (value: boolean) => void;
   setSessionTabsEnabled: (value: boolean) => void;
   setSessionTabsPerWorkspace: (value: boolean) => void;
+  setSessionTabsForStartedSessions: (value: boolean) => void;
   setSuppressMobilePushWhileDesktopActive: (value: boolean) => void;
   setNotifyOnSubtasks: (value: boolean) => void;
   setDockBadgeEnabled: (value: boolean) => void;
@@ -695,7 +701,7 @@ export interface UIStore {
   setKeepEarlierReplies: (value: boolean) => void;
   setKeepStepNotes: (value: boolean) => void;
   setExpandAllSteps: (value: boolean) => void;
-  setOpenEditsWhileWorking: (value: boolean) => void;
+  setOpenEditsWhileWorking: (value: OpenEditsMode) => void;
   setTimeFormatPreference: (value: TimeFormatPreference) => void;
   setWeekStartPreference: (value: WeekStartPreference) => void;
   setDesktopWindowControlsPosition: (value: DesktopWindowControlsPosition) => void;

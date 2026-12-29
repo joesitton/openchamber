@@ -31,7 +31,7 @@ export type NeovimCommand =
   | { t: 'close'; path: string; discard?: boolean }
   | { t: 'move'; path: string; to: string };
 
-export type NeovimOpenRequest = {
+type NeovimOpenRequest = {
   sessionId: string;
   cwd: string;
   path: string;

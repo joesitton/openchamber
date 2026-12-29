@@ -20,7 +20,7 @@ import {
   type NeovimState,
 } from './neovimApi';
 
-export type NeovimSession = {
+type NeovimSession = {
   directory: string;
   sessionId: string;
   state: NeovimState | null;

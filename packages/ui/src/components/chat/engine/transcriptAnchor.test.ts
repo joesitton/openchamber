@@ -54,12 +54,22 @@ test('the last row that starts inside the viewport stays the anchor, also when i
 
 test('a removed anchor passes to the next kept row below it, else above it', () => {
     const slots = slotsOf([100, 200, 300, 100]);
-    expect(nearestKeptAnchor(slots, new Set(['row-0', 'row-2']), { slot: slots[1], offset: -20 })).toEqual({ slot: slots[2], offset: 180 });
-    expect(nearestKeptAnchor(slots, new Set(['row-0']), { slot: slots[1], offset: -20 })).toEqual({ slot: slots[0], offset: -120 });
+    expect(nearestKeptAnchor(slots, new Set(['row-0', 'row-2']), { slot: slots[1], offset: -20 }, 600)).toEqual({ slot: slots[2], offset: 180 });
+    expect(nearestKeptAnchor(slots, new Set(['row-0']), { slot: slots[1], offset: -20 }, 600)).toEqual({ slot: slots[0], offset: -120 });
 });
 
 test('a removed anchor counts every removed row between it and the kept row', () => {
     const slots = slotsOf([100, 200, 300, 50, 100]);
-    expect(nearestKeptAnchor(slots, new Set(['row-0', 'row-4']), { slot: slots[1], offset: -20 })).toEqual({ slot: slots[4], offset: 530 });
-    expect(nearestKeptAnchor(slots, new Set(['row-0']), { slot: slots[3], offset: 10 })).toEqual({ slot: slots[0], offset: -590 });
+    expect(nearestKeptAnchor(slots, new Set(['row-0', 'row-4']), { slot: slots[1], offset: -20 }, 600)).toEqual({ slot: slots[4], offset: 530 });
+    expect(nearestKeptAnchor(slots, new Set(['row-0']), { slot: slots[3], offset: 10 }, 600)).toEqual({ slot: slots[0], offset: -590 });
+});
+
+test('when the removed rows filled the screen, the next kept row comes into view', () => {
+    const slots = slotsOf([100, 400, 400, 400, 100]);
+    expect(nearestKeptAnchor(slots, new Set(['row-0', 'row-4']), { slot: slots[1], offset: -50 }, 600)).toEqual({ slot: slots[4], offset: 300 });
+});
+
+test('a kept row above that is on screen stays when the next one below is not', () => {
+    const slots = slotsOf([500, 400, 400, 100]);
+    expect(nearestKeptAnchor(slots, new Set(['row-0', 'row-3']), { slot: slots[1], offset: 450 }, 600)).toEqual({ slot: slots[0], offset: -50 });
 });

@@ -44,12 +44,14 @@ const skippingAdoptions = <S>(storage: DeferredPersistStorage<S> | undefined): D
 
 const uiStorePersistOptions = {
   name: 'ui-store',
-  version: 36,
+  version: 37,
   migrate: (persistedState, version) => {
     if (!persistedState || typeof persistedState !== 'object') {
       return persistedState;
     }
     const state = persistedState as Record<string, unknown>;
+    if (version < 37) state.openEditsWhileWorking = state.openEditsWhileWorking === true ? 'always' : 'off';
+
     if (version < 36 && typeof state.terminalFontSize === 'number') {
       state.terminalFontSize = Math.min(32, state.terminalFontSize);
     }
@@ -443,6 +445,7 @@ const uiStorePersistOptions = {
     showTerminalQuickKeysOnDesktop: state.showTerminalQuickKeysOnDesktop,
     sessionTabsEnabled: state.sessionTabsEnabled,
     sessionTabsPerWorkspace: state.sessionTabsPerWorkspace,
+    sessionTabsForStartedSessions: state.sessionTabsForStartedSessions,
     suppressMobilePushWhileDesktopActive: state.suppressMobilePushWhileDesktopActive,
     notifyOnSubtasks: state.notifyOnSubtasks,
     dockBadgeEnabled: state.dockBadgeEnabled,
@@ -493,6 +496,8 @@ const uiStorePersistOptions = {
     chatWidth: state.chatWidth,
     buddySize: state.buddySize,
     buddyPosition: state.buddyPosition,
+    mainBuddyKind: state.mainBuddyKind,
+    mainBuddyCoat: state.mainBuddyCoat,
     codeBlockLineWrap: state.codeBlockLineWrap,
     tableCellWrap: state.tableCellWrap,
     copyMessagesAsPlainText: state.copyMessagesAsPlainText,

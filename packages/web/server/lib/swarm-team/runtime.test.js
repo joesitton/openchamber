@@ -34,12 +34,39 @@ describe('swarm team route', () => {
     const team = {
       run: RUN,
       members: [
-        { name: 'api', agent: 'general', session: 'ses_api', task: 'Write the API', retired: false, waitsFor: [] },
-        { name: 'verifier', agent: 'general', session: 'ses_verifier', task: null, retired: false, waitsFor: ['api'] },
+        { name: 'api', agent: 'general', session: 'ses_api', task: 'Write the API', retired: false, done: false, blocked: false, waitsFor: [] },
+        { name: 'verifier', agent: 'general', session: 'ses_verifier', task: null, retired: false, done: false, blocked: false, waitsFor: ['api'] },
       ],
+      posts: [],
     };
     expect((await read(RUN)).body).toEqual({ team });
     expect((await read('ses_verifier')).body).toEqual({ team });
+  });
+
+  it('tells who posted to whom, without the text', async () => {
+    const posts = [
+      { n: 1, from: 'coordinator', to: ['api'], text: 'private brief', time: 5 },
+      { n: 2, from: 'api', to: ['verifier', 'coordinator'], text: 'private report', time: null },
+    ];
+    write(`${RUN}.json`, JSON.stringify(snapshot({ posts })));
+    expect((await read(RUN)).body.team.posts).toEqual([
+      { n: 1, from: 'coordinator', to: ['api'] },
+      { n: 2, from: 'api', to: ['verifier', 'coordinator'] },
+    ]);
+  });
+
+  it('tells who reported done and who is blocked, also for a plugin that does not say', async () => {
+    write(`${RUN}.json`, JSON.stringify(snapshot({ members: [member('api', { done: true, blocked: false }), member('ui', { blocked: true }), member('old')] })));
+    const flags = (await read(RUN)).body.team.members.map(({ name, done, blocked }) => [name, done, blocked]);
+    expect(flags).toEqual([['api', true, false], ['ui', false, true], ['old', false, false]]);
+  });
+
+  it('sends only the latest posts of a long run', async () => {
+    const posts = Array.from({ length: 50 }, (_, index) => ({ n: index + 1, from: 'api', to: ['coordinator'], text: 'x' }));
+    write(`${RUN}.json`, JSON.stringify(snapshot({ posts })));
+    const sent = (await read(RUN)).body.team.posts;
+    expect(sent).toHaveLength(20);
+    expect(sent.at(-1).n).toBe(50);
   });
 
   it('answers no team for other sessions and before any swarm has run', async () => {

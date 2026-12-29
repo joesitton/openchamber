@@ -315,6 +315,27 @@ describe('createNodeEventSources', () => {
     expect(taken).toEqual({ nodeId: NODE, sessionId: 'ses_machine', messageId: 'msg_1', turnId: 'turn_1', kind: 'error', hub: 'hub-server-id', replyId: 'msg_reply', announcedAt: 1_000 });
   });
 
+  it('passes on a session a machine\'s own agent started, only when starter and session are that machine\'s', async () => {
+    const { events, streams, ui, sessions } = start();
+    await events.follow();
+    await ui.next((event) => event.type === 'openchamber:node-queue-stream');
+    sessions.index.observeHostRecords([{ id: 'ses_hub' }]);
+    sessions.index.acceptList(`node:${NODE}`, [{ id: 'ses_lead', location: { directory: '/home/me/repo' } }], { complete: true });
+    const type = 'openchamber:session-created';
+    const created = (properties) => send(streams.control, { type, properties: { sessionId: 'ses_new', directory: '/home/me/repo', createdAt: 5, promptDispatched: true, dispatchedAsCommand: false, startedBySessionId: 'ses_lead', startedByDirectory: '/home/me/repo', ...properties } });
+    created({ startedBySessionId: undefined });
+    created({ startedBySessionId: 'ses_hub' });
+    created({ startedBySessionId: 'ses_unclaimed' });
+    created({ sessionId: 'ses_hub' });
+    created({ directory: '/nodes/0f0f0f0f0f0f/x' });
+    created({});
+    send(streams.control, { type: 'openchamber:guests-changed' });
+    await ui.next((event) => event.type === 'openchamber:node-guests-changed');
+    expect(ui.seen.filter((event) => event.type === type).map((event) => event.properties)).toEqual([
+      { sessionId: 'ses_new', directory: KEY, createdAt: 5, promptDispatched: true, dispatchedAsCommand: false, startedBySessionId: 'ses_lead', startedByDirectory: KEY },
+    ]);
+  });
+
   it.each(['overview', 'brief'])('relays a %s notice only for the claimed owner after a partial list and reconnect', async (view) => {
     shortenTimer(1_000, 20);
     const { events, streams, ui, sessions, injected } = start();

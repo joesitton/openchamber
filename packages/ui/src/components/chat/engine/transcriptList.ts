@@ -60,6 +60,7 @@ export type TranscriptListOptions = {
     memoryScope: string;
     renderer: RowRenderer;
     sizeAnchoring: () => boolean;
+    uncoveredHeight: () => number;
     onTotalSize: () => void;
     onIsAtEndChange: (isAtEnd: boolean) => void;
     onMetricsChange: (metrics: ListMetrics) => void;
@@ -131,10 +132,7 @@ export class TranscriptList {
         if (this.connected || this.disposed) return;
         this.connected = true;
         const { scroller, list, header, footer } = this.options;
-        this.listObserver.observe(list);
-        this.listObserver.observe(header);
-        this.listObserver.observe(footer);
-        this.listObserver.observe(scroller);
+        for (const node of [list, header, footer, scroller]) this.listObserver.observe(node);
         for (const slot of this.slots) this.observe(slot);
         scroller.addEventListener('scroll', this.onScroll, { passive: true });
         list.addEventListener('focusout', this.retryRelease);
@@ -210,7 +208,7 @@ export class TranscriptList {
         });
         this.window.setStickyHeads(next, turnIdOf);
         const removed = previous.filter((slot) => !seen.has(slot.key));
-        if (this.anchor && removed.includes(this.anchor.slot)) this.anchor = nearestKeptAnchor(previous, seen, this.anchor);
+        if (this.anchor && removed.includes(this.anchor.slot)) this.anchor = nearestKeptAnchor(previous, seen, this.anchor, this.options.uncoveredHeight());
         this.slots = next;
         this.rowList = rows;
         this.placeSlots();

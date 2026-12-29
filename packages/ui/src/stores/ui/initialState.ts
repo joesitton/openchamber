@@ -204,6 +204,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'showTerminalQuickKeysOnDesktop'
   | 'sessionTabsEnabled'
   | 'sessionTabsPerWorkspace'
+  | 'sessionTabsForStartedSessions'
   | 'showOpenCodeUpdateNotifications'
   | 'agentControlToolEnabled'
   | 'agentScheduleToolEnabled'
@@ -246,6 +247,8 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'chatWidth'
   | 'buddySize'
   | 'buddyPosition'
+  | 'mainBuddyKind'
+  | 'mainBuddyCoat'
   | 'codeBlockLineWrap'
   | 'tableCellWrap'
   | 'copyMessagesAsPlainText'
@@ -478,6 +481,7 @@ export const createInitialUIState = (): Pick<UIStore,
   showTerminalQuickKeysOnDesktop: false,
   sessionTabsEnabled: false,
   sessionTabsPerWorkspace: false,
+  sessionTabsForStartedSessions: false,
   showOpenCodeUpdateNotifications: true,
   agentControlToolEnabled: true,
   agentScheduleToolEnabled: true,
@@ -520,6 +524,8 @@ export const createInitialUIState = (): Pick<UIStore,
   chatWidth: 'default',
   buddySize: 'medium',
   buddyPosition: 'automatic',
+  mainBuddyKind: 'wisp',
+  mainBuddyCoat: 'first',
   codeBlockLineWrap: true,
   tableCellWrap: true,
   copyMessagesAsPlainText: true,
@@ -530,7 +536,7 @@ export const createInitialUIState = (): Pick<UIStore,
   keepEarlierReplies: true,
   keepStepNotes: false,
   expandAllSteps: false,
-  openEditsWhileWorking: false,
+  openEditsWhileWorking: 'off',
   timeFormatPreference: 'auto',
   weekStartPreference: 'auto',
   desktopWindowControlsPosition: 'right',

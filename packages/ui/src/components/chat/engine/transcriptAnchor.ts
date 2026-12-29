@@ -36,19 +36,23 @@ export function anchorAtEdge<S extends AnchorSlot>(slots: readonly S[], anchor: 
     return bottomEdge === null ? anchorAtTop(slots, anchor, topOf) : anchorAtBottom(slots, anchor, topOf, bottomEdge);
 }
 
-export function nearestKeptAnchor<S extends AnchorSlot>(previous: readonly S[], kept: ReadonlySet<string>, anchor: RowAnchor<S>): RowAnchor<S> | null {
+export function nearestKeptAnchor<S extends AnchorSlot>(previous: readonly S[], kept: ReadonlySet<string>, anchor: RowAnchor<S>, viewport: number): RowAnchor<S> | null {
     const index = previous.indexOf(anchor.slot);
-    let below = anchor.offset;
-    for (let next = index + 1; next < previous.length; next += 1) {
-        below += Math.max(0, previous[next - 1].height);
-        if (kept.has(previous[next].key)) return { slot: previous[next], offset: below };
+    let below: RowAnchor<S> | null = null;
+    let offset = anchor.offset;
+    for (let next = index + 1; next < previous.length && !below; next += 1) {
+        offset += Math.max(0, previous[next - 1].height);
+        if (kept.has(previous[next].key)) below = { slot: previous[next], offset };
     }
-    let above = anchor.offset;
-    for (let back = index - 1; back >= 0; back -= 1) {
-        above -= Math.max(0, previous[back].height);
-        if (kept.has(previous[back].key)) return { slot: previous[back], offset: above };
+    if (below && below.offset < viewport) return below;
+    let above: RowAnchor<S> | null = null;
+    offset = anchor.offset;
+    for (let back = index - 1; back >= 0 && !above; back -= 1) {
+        offset -= Math.max(0, previous[back].height);
+        if (kept.has(previous[back].key)) above = { slot: previous[back], offset };
     }
-    return null;
+    if (!below || (above && above.offset + above.slot.height > 0)) return above;
+    return { slot: below.slot, offset: viewport / 2 };
 }
 
 export function slotOfNode<S>(node: Node | null, list: HTMLElement, slotByCarrier: { get(element: Element): S | undefined }): S | null {

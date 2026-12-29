@@ -54,7 +54,7 @@ Hovering is a pointer gesture; stealing focus would interrupt wherever the user 
 
 ### Why mirror status text and not reuse status-row animation
 
-The scroll pill keeps a compact one-line status presentation because the status row's animation machinery does not fit its 28 px height. Its label takes the shimmer through the shared `ShimmerText` leaf and nothing else from the status row.
+The scroll pill keeps a compact one-line status presentation because the status row's animation machinery does not fit its 28 px height. Its label takes the shimmer through the shared `ShimmerText` leaf and nothing else from the status row. Where buddies show, the pill has no label, because the main agent's buddy shows the same.
 
 ### Why delay the background-work tooltip and not show it immediately
 

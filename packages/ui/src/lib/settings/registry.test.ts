@@ -481,6 +481,13 @@ describe('settings registry', () => {
       .toEqual({ chatRenderMode: 'sorted', activityRenderMode: 'text' });
   });
 
+  test('reads the old live edits switch as Always or Off', () => {
+    expect(parseSettingsDocument({ openEditsWhileWorking: true })).toEqual({ openEditsWhileWorking: 'always' });
+    expect(parseSettingsDocument({ openEditsWhileWorking: false })).toEqual({ openEditsWhileWorking: 'off' });
+    expect(parseSettingsDocument({ openEditsWhileWorking: 'auto' })).toEqual({ openEditsWhileWorking: 'auto' });
+    expect(parseSettingsDocument({ openEditsWhileWorking: 'sometimes' })).toEqual({});
+  });
+
   test('reads the old Wide chat layout switch as the Full chat width until a width is picked', () => {
     expect(parseSettingsDocument({ wideChatLayoutEnabled: true }))
       .toEqual({ wideChatLayoutEnabled: true, chatWidth: 'full' });

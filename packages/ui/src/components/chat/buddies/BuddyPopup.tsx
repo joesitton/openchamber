@@ -5,7 +5,7 @@ type Props = {
   label: string;
   chat: HTMLElement | null;
   anchor?: React.RefObject<HTMLElement | null>;
-  sideOffset: number;
+  sideOffset: Popover.Positioner.Props['sideOffset'];
   besideComposerHeight?: number;
   children: React.ReactNode;
 };
@@ -28,7 +28,7 @@ export const BuddyPopup: React.FC<Props> = ({ label, chat, anchor, sideOffset, b
         <Popover.Popup
           initialFocus={false}
           aria-label={label}
-          className="oc-buddy-bubble w-[304px] has-[[data-buddy-report]]:w-[480px] max-w-[min(calc(100vw-1rem),var(--available-width))] rounded-[14px] px-3.5 py-3 text-foreground outline-none"
+          className="oc-buddy-bubble w-[304px] has-[[data-buddy-report]]:w-[480px] has-[[data-laptop-details]]:w-[400px] has-[[data-buddy-picker]]:w-[232px] max-w-[min(calc(100vw-1rem),var(--available-width))] rounded-[14px] px-3.5 py-3 text-foreground outline-none"
         >
           <Popover.Arrow className="oc-buddy-bubble-arrow" />
           {children}

@@ -229,7 +229,8 @@ import { openCodePluginDelivery } from './lib/guests/opencode-plugin.js';
 import { createSessionDirectoryCanonicalizer, relocateSessionsFromDriveTargets } from './lib/opencode/directory-canonicalization.js';
 import { createLimitFailover } from './lib/limit-failover/wiring.js';
 import { prepareInstanceDir } from './lib/opencode/instance-dir.js';
-import { createOpenChamberSessionService, type SessionCreatedEvent } from './lib/openchamber-sessions/routes.js';
+import { createOpenChamberSessionService } from './lib/openchamber-sessions/routes.js';
+import { sessionCreatedUiEvent, type SessionCreatedEvent } from './lib/openchamber-sessions/session-created-event.js';
 import { createSessionMetadataStore, createOpenCodeSessionMetadata, type MetadataDecider, type MetadataReadOptions, type SessionMetadata } from './lib/openchamber-sessions/session-metadata-store.js';
 import { createUnreadBaseline } from './lib/openchamber-sessions/unread-baseline.js';
 import { createTurnDurationRecorder } from './lib/openchamber-sessions/turn-duration.js';
@@ -271,16 +272,6 @@ interface ScheduledTaskRanProperties {
   ranAt: number;
   status: string;
   sessionId?: string;
-}
-
-interface SessionCreatedProperties {
-  sessionId: string;
-  directory: string;
-  createdAt: number;
-  promptDispatched: boolean;
-  dispatchedAsCommand: boolean;
-  projectId?: string;
-  title?: string;
 }
 
 interface WebUiServerOptions extends DesktopHostOptions, StartupUiPasswordOptions {
@@ -1828,16 +1819,7 @@ const scheduledTasksRuntime = createScheduledTasksRuntime({
   logger: console,
 });
 const emitSessionCreatedEvent = (event: SessionCreatedEvent) => {
-  const properties: SessionCreatedProperties = {
-    sessionId: event.sessionID,
-    directory: event.directory,
-    createdAt: event.createdAt,
-    promptDispatched: event.promptDispatched === true,
-    dispatchedAsCommand: event.dispatchedAsCommand === true,
-  };
-  if (event.projectID) properties.projectId = event.projectID;
-  if (event.title) properties.title = event.title;
-  writeToUiSseClients({ type: 'openchamber:session-created', properties });
+  writeToUiSseClients(sessionCreatedUiEvent(event));
 };
 const resolveMemoryProjectId = createMemoryProjectResolver({
   listProjectPaths: async () => {

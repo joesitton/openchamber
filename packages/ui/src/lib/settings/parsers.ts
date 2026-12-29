@@ -408,6 +408,12 @@ export const parseChatWidth: SettingsParser<'default' | 'wider' | 'full'> = (val
   return legacy.data ? 'full' : 'default';
 };
 
+export const parseOpenEditsMode: SettingsParser<'off' | 'auto' | 'always'> = (value) => {
+  const legacy = z.boolean().safeParse(value);
+  if (legacy.success) return legacy.data ? 'always' : 'off';
+  return z.enum(['off', 'auto', 'always']).safeParse(value).data;
+};
+
 export const parseKeepEarlierReplies: SettingsParser<boolean> = (value, raw) => {
   const direct = z.boolean().safeParse(value);
   if (direct.success) return direct.data;

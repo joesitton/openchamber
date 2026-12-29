@@ -4,6 +4,44 @@ import { createRoot } from 'react-dom/client';
 
 import { installDom } from '@/components/chat/engine/native/testing/dom';
 
+test('beside a buddy the status is only announced, except for a retry and the background button', async () => {
+    const dom = installDom(() => new Promise<Response>(() => {}));
+    const { I18nProvider } = await import('@/lib/i18n');
+    const { ChatColumnSessionContext } = await import('./chatColumnSession');
+    const { StatusRow } = await import('./StatusRow');
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const draw = (props: Partial<React.ComponentProps<typeof StatusRow>>) => act(async () => root.render(
+        <I18nProvider>
+            <ChatColumnSessionContext.Provider value={{ sessionId: 's1', directory: '/repo' }}>
+                <StatusRow isWorking status={{ key: 'chat.agentStatus.thinking' }} {...props} />
+            </ChatColumnSessionContext.Provider>
+        </I18nProvider>,
+    ));
+    const status = () => host.querySelector('[role="status"]');
+    const isSeen = (element: Element | null) => element !== null && element.closest('.sr-only') === null;
+    try {
+        await draw({});
+        expect(isSeen(status())).toBe(true);
+
+        await draw({ besideBuddy: true });
+        expect(status()?.textContent).not.toBe('');
+        expect(isSeen(status())).toBe(false);
+        expect(host.querySelector('[data-oc-shimmer]')).toBeNull();
+
+        await draw({ besideBuddy: true, onBackground: () => {} });
+        expect(isSeen(status())).toBe(false);
+        expect(isSeen(host.querySelector('button'))).toBe(true);
+
+        await draw({ besideBuddy: true, retryInfo: { attempt: 2 } });
+        expect(isSeen(status())).toBe(true);
+    } finally {
+        await act(async () => root.unmount());
+        await dom.restore();
+    }
+});
+
 test('the status has no timer and stops shimmering during a permission wait', async () => {
     const dom = installDom(() => new Promise<Response>(() => {}));
     const { I18nProvider } = await import('@/lib/i18n');

@@ -6,7 +6,7 @@ import { isJsonObject, isString } from '../event-stream/guards.js';
 import type { createGlobalMessageStreamHub } from '../event-stream/global-hub.js';
 import { UPSTREAM_STALL_TIMEOUT_CONCURRENT_MS } from '../event-stream/upstream-reader.js';
 import { SERVICE_EVENT_CHARS_PER_SECOND, createEventRate } from '../guests/event-rate.js';
-import { autoReviewUpdateSchema, queueUpdateSchema } from '../spaces/space-events.js';
+import { SESSION_CREATED, autoReviewUpdateSchema, queueUpdateSchema, sessionStartedEventSchema } from '../spaces/space-events.js';
 import { createUpstreamEventSources } from '../upstreams/event-sources.js';
 import { createNoticePacer } from '../upstreams/notice-pacer.js';
 import type { UpstreamPending } from '../upstreams/event-sources.js';
@@ -155,6 +155,16 @@ export function createNodeEventSources({ host, sessions, hub, broadcastUiEvent, 
     broadcastUiEvent({ type: AUTO_REVIEW_UPDATED, properties: { revision, originalSessionID, directory: key, run: keyedRun, nodeId } });
   };
 
+  const forwardSessionStarted = (nodeId: string, payload: JsonValue) => {
+    const started = sessionStartedEventSchema.safeParse(payload).data?.properties;
+    if (!started || index.claimedBy(started.startedBySessionId) !== keyOf(nodeId)) return;
+    if (!speaksFor(nodeId, 'a started session', started.sessionId, started.directory)) return;
+    broadcastUiEvent({
+      type: SESSION_CREATED,
+      properties: { ...started, directory: directoryKeyOf(nodeId, started.directory), startedByDirectory: directoryKeyOf(nodeId, started.startedByDirectory ?? '') || null },
+    });
+  };
+
   const forwardTurnEnd = (nodeId: string, payload: JsonValue) => {
     const parsed = turnEndEventSchema.safeParse(payload);
     if (!parsed.success) return;
@@ -247,6 +257,7 @@ export function createNodeEventSources({ host, sessions, hub, broadcastUiEvent, 
           const parsed = settingsEventSchema.safeParse(payload);
           if (parsed.success && changesNodeSidebar(parsed.data.properties.changedKeys)) host.rereadProjects(nodeId);
         } else if (type === TURN_END_EVENT) forwardTurnEnd(nodeId, payload);
+        else if (type === SESSION_CREATED) forwardSessionStarted(nodeId, payload);
         else if (type === LEAD_OVERVIEW_CHANGED || type === LEAD_BRIEF_CHANGED) {
           const sessionId = leadChangeEventSchema.safeParse(payload).data?.properties.sessionId;
           if (sessionId && index.claimedBy(sessionId) === keyOf(nodeId)) broadcastUiEvent({ type, properties: { sessionId } });

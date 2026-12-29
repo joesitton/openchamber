@@ -4,7 +4,7 @@ export const VISIBLE_CHANGES = 10;
 
 export type ChangeFilter = 'all' | ForkChange['type'];
 
-export type ChangeMonth = { month: string; rows: ForkChange[] };
+type ChangeMonth = { month: string; rows: ForkChange[] };
 
 export const newestFirst = (changes: readonly ForkChange[]): ForkChange[] => (
   [...changes].reverse().sort((a, b) => b.added.localeCompare(a.added))

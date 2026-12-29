@@ -9,7 +9,8 @@ import { clearSidebarFocus, focusSidebarSection } from '@/components/session/sid
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useUIStore } from '@/stores/useUIStore';
-import { activateAdjacentSessionTab, activateSessionTabByIndex, closeSessionTabAndActivateNeighbour } from './sessionTabs';
+import { activateAdjacentSessionTab, activateSessionTabByIndex, closeSessionTabAndActivateNeighbour, openStartedSessionTab } from './sessionTabs';
+import { getRuntimeKey } from './runtime-switch';
 import { shownSessionTabIds } from './sessionTabView';
 import { CHATS_PLACE } from './sidebarSections';
 
@@ -41,6 +42,61 @@ describe('activateSessionTabByIndex', () => {
     release();
 
     expect(opened).toEqual(['b']);
+  });
+});
+
+describe('a tab for a session an agent starts', () => {
+  const ui = useUIStore.getState();
+  const display = useSessionDisplayStore.getState();
+  const tabs = () => useSessionTabsStore.getState();
+
+  beforeEach(() => {
+    useGlobalSessionsStore.getState().upsertSessions([{ ...session('lead'), directory: '/app' }]);
+    useSessionTabsStore.setState({ tabIds: ['lead', 'other'], previewTabId: null, pinOnOpenIds: [], startedBy: {}, scope: GLOBAL_SESSION_TAB_SCOPE, sets: {} });
+    useUIStore.setState({ sessionTabsEnabled: true, sessionTabsPerWorkspace: false, sessionTabsForStartedSessions: true });
+  });
+
+  afterEach(() => {
+    useUIStore.setState({ sessionTabsEnabled: ui.sessionTabsEnabled, sessionTabsPerWorkspace: ui.sessionTabsPerWorkspace, sessionTabsForStartedSessions: ui.sessionTabsForStartedSessions });
+    useSessionDisplayStore.setState({ projectSwitcher: display.projectSwitcher });
+  });
+
+  test('opens beside its starter only while both switches are on', () => {
+    useUIStore.setState({ sessionTabsForStartedSessions: false });
+    openStartedSessionTab('new', 'lead');
+    useUIStore.setState({ sessionTabsForStartedSessions: true, sessionTabsEnabled: false });
+    openStartedSessionTab('new', 'lead');
+    expect(tabs().tabIds).toEqual(['lead', 'other']);
+
+    useUIStore.setState({ sessionTabsEnabled: true });
+    openStartedSessionTab('new', 'lead');
+    expect(tabs().tabIds).toEqual(['lead', 'new', 'other']);
+  });
+
+  test('with separate tabs per folder it joins the folder of its starter', () => {
+    const starterScope = `${getRuntimeKey()}|/app`;
+    useUIStore.setState({ sessionTabsPerWorkspace: true });
+    useSessionDisplayStore.setState({ projectSwitcher: 'off' });
+    useSessionTabsStore.setState({ scope: `${getRuntimeKey()}|/elsewhere`, tabIds: ['x'], sets: { [starterScope]: { tabIds: ['lead'], previewTabId: null } } });
+    openStartedSessionTab('new', 'lead');
+    expect(tabs().tabIds).toEqual(['x']);
+    expect(tabs().sets[starterScope]?.tabIds).toEqual(['lead', 'new']);
+  });
+
+  test('a starter that is not in the loaded list is placed by the folder the event names', () => {
+    const starterScope = `${getRuntimeKey()}|/app`;
+    useUIStore.setState({ sessionTabsPerWorkspace: true });
+    useSessionDisplayStore.setState({ projectSwitcher: 'off' });
+    useSessionTabsStore.setState({ scope: starterScope, tabIds: ['lead'], sets: {} });
+    openStartedSessionTab('new', 'subagent', '/app');
+    expect(tabs().tabIds).toEqual(['lead', 'new']);
+  });
+
+  test('with the project switcher in use there is one set for all folders', () => {
+    useUIStore.setState({ sessionTabsPerWorkspace: true });
+    useSessionDisplayStore.setState({ projectSwitcher: 'row' });
+    openStartedSessionTab('new', 'lead');
+    expect(tabs().tabIds).toEqual(['lead', 'new', 'other']);
   });
 });
 

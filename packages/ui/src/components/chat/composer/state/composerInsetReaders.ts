@@ -37,6 +37,10 @@ const createReaderChannel = <TValue>(attribute: string, apply: (reader: HTMLElem
         read(column: HTMLElement): TValue | undefined {
             return publishedByColumn.get(column);
         },
+        readAround(element: HTMLElement): TValue | undefined {
+            const column = element.closest<HTMLElement>(`[${attribute}]`);
+            return column ? publishedByColumn.get(column) : undefined;
+        },
         publish(column: HTMLElement, value: TValue) {
             column.setAttribute(attribute, '');
             publishedByColumn.set(column, value);
@@ -79,6 +83,10 @@ export const registerFloatingPanelClearanceReader = (reader: HTMLElement | null)
     if (!reader) return undefined;
     return floatingPanelClearance.register(reader);
 };
+
+export const readComposerCover = (element: HTMLElement): number => (
+    (composerInsets.readAround(element)?.inset ?? 0) + (floatingPanelClearance.readAround(element)?.clearance ?? 0)
+);
 
 export const publishComposerInsets = (column: HTMLElement, insets: ComposerInsets): void => {
     composerInsets.publish(column, insets);

@@ -763,6 +763,12 @@ The merged list and the rules for it live in `space-sessions.js`, pure; `host.js
 
 **Queues and permission modes.** A session of a space is queued in the message queue of the server inside and its auto-review runs in the auto-review of the server inside: both see that space's OpenCode, and the host's act on the host's OpenCode only. Its permission mode lives in its own session metadata and the OpenCode inside applies it through the managed permission hook of the server inside, so the host forwards nothing about modes. `space-events.js` opens one more connection per space, with its own backoff and the same stop, to `/api/openchamber/events` inside, the control stream, for `openchamber:message-queue.updated` and `openchamber:auto-review.updated`. The stream inside is quiet but for a heartbeat every 25 seconds, so the reader gives up only after 60 silent seconds; the reader's default of 20 measured three needless reconnects a minute on an idle space. A change passes only for a session that is neither one of the host's ids nor one another space holds, and whose directory, when the change names one, lies under the space's root (`spaceSessionDropCode` of the index, which claims nothing); an auto-review change passes only when the space speaks for both the reviewed and the review session in the change's directory, and every drop is logged as a code with the space id. What passes is rebuilt from the fields the browsers read, marked with `spaceId`, and written to the browsers on the host's control stream. `openchamber:space-queue-stream` announces that connection, so a client re-reads both the space's queue and its auto-review runs after it. Without the host's stream, in the tests, the connection is not made. The mode a new chat starts in comes from the host, see "Default permission mode" under "The journey".
 
+**Started sessions.** When an agent inside starts a session for the user, the
+control stream's `openchamber:session-created` names the starter, and the host
+passes it on so the app can give the session a tab. The index must already
+assign the starter to that space, and the space must speak for the new session
+and both folders. An event without a starter is not passed on.
+
 **Lead Overview and Brief.** The host relays `openchamber:lead-overview-changed`
 and `openchamber:lead-brief-changed` only when the session index already assigns
 the session to the source space. Unknown IDs cannot establish ownership.

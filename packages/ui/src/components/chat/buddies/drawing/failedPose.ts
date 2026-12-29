@@ -1,12 +1,13 @@
 import type { BuddyKind } from '../buddyState';
 import { COAT_STYLES, CREST, FLAME, FLAME_CORE, FROG, LEAVES, LONG_EARS, ROUND, STEM } from './bodies';
+import { fallenHat } from './hat';
 import { clamp, createMotionLoop, lerp, prefersStillness, ramp } from './motion';
 
 const GROUND = 41.4;
 const DEGREES = 180 / Math.PI;
 
 export type FailedMotion = {
-  fail: (instantly: boolean) => void;
+  fail: (instantly: boolean, lift: number) => void;
   grab: (on: boolean) => void;
   push: (movedBy: number) => void;
   stop: () => void;
@@ -283,7 +284,8 @@ const createEnding = (doll: SVGElement, ending: Ending): FailedMotion => {
     for (let index = 0; index < SETTLED_FRAMES; index += 1) advance(0.016);
   };
   return {
-    fail: (instantly) => {
+    fail: (instantly, lift) => {
+      height = -lift;
       draw();
       go(instantly || prefersStillness());
     },
@@ -453,8 +455,9 @@ const createFall = (doll: SVGElement, { grip, hull }: Doll): FailedMotion => {
     for (let index = 0; index < SETTLED_FRAMES; index += 1) advance(0.016);
   };
   return {
-    fail: (instantly) => {
-      y = GROUND - lowest();
+    fail: (instantly, lift) => {
+      y = GROUND - lowest() - lift;
+      landed = lift < 0.5;
       draw();
       go(instantly || prefersStillness());
     },
@@ -487,8 +490,8 @@ const isEndingKind = (kind: BuddyKind): kind is keyof typeof ENDINGS => kind in 
 
 const drawingOf = (kind: BuddyKind): string => (isEndingKind(kind) ? ENDINGS[kind].drawing : DOLLS[kind].drawing);
 
-export const drawFailed = (kind: BuddyKind): string => (
-  `<div class="v" data-k="${kind}"><svg viewBox="0 0 40 44" aria-hidden="true"><g class="doll">${drawingOf(kind)}</g></svg></div>`
+export const drawFailed = (kind: BuddyKind, hasHat: boolean): string => (
+  `<div class="v" data-k="${kind}"><svg viewBox="0 0 40 44" aria-hidden="true"><g class="doll">${drawingOf(kind)}</g>${hasHat ? fallenHat(kind) : ''}</svg></div>`
 );
 
 export const createFailedMotion = (doll: SVGElement, kind: BuddyKind): FailedMotion => (

@@ -24,6 +24,7 @@ const BY_ID_ACTIONS = new Set(['session.send', 'session.fork', 'session.status',
 const STATUS_TIMEOUT_MS = 5_000;
 
 const createdSchema = z.object({ sessionId: z.string().min(1), promptDispatched: z.boolean().optional() }).passthrough();
+const startedSchema = createdSchema.extend({ directory: z.string().min(1) });
 const listedRecordSchema = z.object({
   id: z.string(),
   title: z.string().nullable().optional(),
@@ -62,6 +63,15 @@ interface MachineWorkDependencies {
   localName: () => string;
   blockedMessage: string;
   reread: (nodeId: string) => void;
+  announceCreated: (session: StartedSession) => void;
+}
+
+export interface StartedSession {
+  sessionId: string;
+  directory: string;
+  promptDispatched: boolean;
+  startedBySessionId: string;
+  startedByDirectory: string | null;
 }
 
 type Here<Answer> = (input?: ControlInput, chosenByAuto?: true) => Promise<Answer>;
@@ -140,6 +150,13 @@ export function createMachineWork(dependencies: MachineWorkDependencies) {
     };
   };
 
+  const announceStarted = (answer: JsonObject, context: MachineWorkContext) => {
+    const created = startedSchema.safeParse(answer);
+    if (!created.success || !context.contextSessionId) return;
+    const { sessionId, directory, promptDispatched = false } = created.data;
+    dependencies.announceCreated({ sessionId, directory, promptDispatched, startedBySessionId: context.contextSessionId, startedByDirectory: context.contextDirectory });
+  };
+
   const createOn = (node: NodeRecord, chosenBy: 'caller' | 'auto', input: ControlInput, context: MachineWorkContext, requireSlot: boolean) => {
     if (checkDispatchFlags('session.create', input)) throw new OpenChamberControlError('A lead runs on this computer; create it without target', 400);
     if (input.folder !== undefined) throw new OpenChamberControlError('Sidebar folders are kept on this computer; create a session on another machine without folder', 400);
@@ -148,6 +165,7 @@ export function createMachineWork(dependencies: MachineWorkDependencies) {
     return delegation.start({ node, chosenBy, parentSessionId: context.contextSessionId, input, contextDirectory: context.contextDirectory, owned, requireSlot })
       .then((answer) => {
         dependencies.reread(node.id);
+        if (!owned) announceStarted(answer, context);
         return answer;
       });
   };
@@ -246,6 +264,7 @@ export function createMachineWork(dependencies: MachineWorkDependencies) {
         return status;
       }
       const { remoteResultScheduled, remoteOwnerConfirmed, baselineIdleRecordId: _idle, baselineAssistantMessageId: _assistant, commandPosition: _position, ...sent } = answer;
+      if (action === 'session.fork') announceStarted(sent, context);
       const ownerConfirmed = remoteOwnerConfirmed === true || remoteResultScheduled !== undefined;
       if (closed && ownerConfirmed && sent.promptDispatched === true) await delegations.reopen(nodeId, sessionId);
       if (input.returnResult !== true && remoteResultScheduled === undefined) return sent;

@@ -15,7 +15,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { useGlobalSyncStore } from '@/sync/global-sync-store';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 
-const tabsFollowSidebar = (): boolean => (
+export const tabsFollowSidebar = (): boolean => (
   useUIStore.getState().sessionTabsPerWorkspace && resolveProjectSwitcher(useSessionDisplayStore.getState()) !== 'off'
 );
 

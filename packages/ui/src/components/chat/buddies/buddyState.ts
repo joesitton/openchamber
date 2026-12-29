@@ -1,7 +1,7 @@
 import { isFileChangeTool, isShellTool, isSubagentTool, normalizeToolName, OPENCODE_TOOLS } from '@/lib/opencode/tools';
 
 export type BuddyActivity = 'read' | 'find' | 'edit' | 'term' | 'think' | 'kids';
-export type BuddyState = BuddyActivity | 'needs' | 'queued' | 'idle' | 'done' | 'failed';
+export type BuddyState = BuddyActivity | 'needs' | 'blocked' | 'queued' | 'idle' | 'done' | 'failed';
 
 export type BuddyFacts = {
   asksUser: boolean;
@@ -12,7 +12,7 @@ export type BuddyFacts = {
   waitingOnBackground: boolean;
   failed: boolean;
   done: boolean;
-  member: { retired: boolean; queued: boolean } | null;
+  member: { over: boolean; queued: boolean; blocked: boolean } | null;
 };
 
 export const activityOfTool = (tool: string | null): BuddyActivity => {
@@ -33,21 +33,36 @@ export const resolveBuddyState = (facts: BuddyFacts): BuddyState | null => {
   if (facts.waitingOnBackground) return 'think';
   if (facts.failed) return 'failed';
   if (facts.member?.queued) return 'queued';
-  if (facts.member && !facts.member.retired) return 'idle';
+  if (facts.member?.blocked) return 'blocked';
+  if (facts.member && !facts.member.over) return 'idle';
   return facts.done || facts.member ? 'done' : null;
 };
 
+type OwnFacts = Pick<BuddyFacts, 'asksUser' | 'running' | 'helpersRunning' | 'failed'> & { retrying: boolean };
+
+export const resolveOwnState = ({ asksUser, retrying, running, helpersRunning, failed }: OwnFacts): 'needs' | 'idle' | 'think' | 'kids' | 'failed' | 'rest' => {
+  if (asksUser) return 'needs';
+  if (retrying) return 'idle';
+  if (running) return 'think';
+  if (helpersRunning) return 'kids';
+  return failed ? 'failed' : 'rest';
+};
+
+export const CHEER_MS = 3_000;
 const PROP_STAYS_MS = 3_000;
+const LAPTOP_LINGERS_MS = 2_500;
 
 export type ShownActivity = { activity: BuddyActivity; since: number; callId: string | null };
-export type LatestCall = { id: string; activity: BuddyActivity; running: boolean };
+export type LatestCall = { id: string; activity: BuddyActivity; running: boolean; handedOver?: boolean };
 
 export const planActivity = (shown: ShownActivity, call: LatestCall | null, now: number) => {
   const unseen = call !== null && call.id !== shown.callId;
-  const activity = call && (call.running || unseen) ? call.activity : 'think';
+  const activity = call && !call.handedOver && (call.running || unseen) ? call.activity : 'think';
   if (activity === shown.activity && !unseen) return null;
+  if (call?.handedOver) return { activity, wait: 0 };
   const stays = shown.activity === 'think' || activity === shown.activity ? 0 : PROP_STAYS_MS;
-  return { activity, wait: Math.max(0, shown.since + stays - now) };
+  const isLaptopIdle = activity === 'think' && (shown.activity === 'edit' || shown.activity === 'term');
+  return { activity, wait: Math.max(isLaptopIdle ? LAPTOP_LINGERS_MS : 0, shown.since + stays - now) };
 };
 
 type BuddyPresence = { failedAtPrompt: string | null };
@@ -72,14 +87,17 @@ export const advancePresence = (previous: Presence, states: ReadonlyMap<string, 
 
 export const BUDDY_KINDS = ['ghost', 'cat', 'sprout', 'bunny', 'mushroom', 'chick', 'frog', 'wisp'] as const;
 export type BuddyKind = (typeof BUDDY_KINDS)[number];
-const COAT_COUNT = 3;
-export type BuddyLook = { kind: BuddyKind; coat: number };
+export const BUDDY_COATS = ['first', 'second', 'third'] as const;
+export type BuddyCoat = (typeof BUDDY_COATS)[number];
+type BuddyLook = { kind: BuddyKind; coat: number };
+export type DressedLook = BuddyLook & { hasHat: boolean };
 
-export const assignLooks = (agents: readonly { id: string; created: number }[]): ReadonlyMap<string, BuddyLook> => {
+export const assignLooks = (agents: readonly { id: string; created: number }[], mainKind: BuddyKind): ReadonlyMap<string, BuddyLook> => {
+  const kinds = BUDDY_KINDS.filter((kind) => kind !== mainKind);
   const ordered = [...agents].sort((left, right) => left.created - right.created || left.id.localeCompare(right.id));
   return new Map(ordered.map(({ id }, index) => [id, {
-    kind: BUDDY_KINDS[index % BUDDY_KINDS.length],
-    coat: Math.floor(index / BUDDY_KINDS.length) % COAT_COUNT,
+    kind: kinds[index % kinds.length],
+    coat: Math.floor(index / kinds.length) % BUDDY_COATS.length,
   }]));
 };
 

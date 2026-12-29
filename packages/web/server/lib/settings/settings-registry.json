@@ -614,6 +614,12 @@
       "scope": "profile",
       "perSurface": true
     },
+    "mainBuddyKind": {
+      "scope": "profile"
+    },
+    "mainBuddyCoat": {
+      "scope": "profile"
+    },
     "gitmojiEnabled": {
       "scope": "profile"
     },
@@ -729,6 +735,13 @@
       ]
     },
     "sessionTabsPerWorkspace": {
+      "scope": "profile",
+      "surfaces": [
+        "web",
+        "desktop"
+      ]
+    },
+    "sessionTabsForStartedSessions": {
       "scope": "profile",
       "surfaces": [
         "web",

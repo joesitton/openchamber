@@ -2,6 +2,20 @@ import type { SettingsSearchItem } from './search';
 
 export const CHAT_SENDING_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
+    id: 'chat.main-buddy',
+    page: 'chat',
+    titleKey: 'chat.buddies.pick',
+    keywords: ['buddy', 'buddies', 'main', 'agent', 'animals', 'ghost', 'cat', 'sprout', 'bunny', 'mushroom', 'chick', 'frog', 'flame'],
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+  },
+  {
+    id: 'chat.main-buddy-color',
+    page: 'chat',
+    titleKey: 'chat.buddies.color',
+    keywords: ['buddy', 'buddies', 'main', 'agent', 'colour'],
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+  },
+  {
     id: 'chat.buddy-size',
     page: 'chat',
     titleKey: 'settings.openchamber.buddies.size',

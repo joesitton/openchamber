@@ -250,8 +250,8 @@ its lines and its scroll rules stay one.
 
 ### Why open edits belong to turns seen running
 
-With `openEditsWhileWorking` on, `timeline/useOpenEditTurns.ts` remembers the
-turns this window saw running, and `buildTimelineRows` takes them as
+With `openEditsWhileWorking` on `auto` or `always`, `timeline/useOpenEditTurns.ts`
+remembers the turns this window saw running, and `buildTimelineRows` takes them as
 `openEditTurns`. In those turns an edit group shows every row by default, not
 its latest 7, so an edit does not leave while it is being read, and
 `unifiedRows` pins the group and its rows outside the six-item window and the
@@ -259,8 +259,15 @@ turn's fold, so they stay above the answer. Closing the turn's header or the
 group hides them. Rows carry `openEdits`, and the tool row opens its body from
 that flag (`engine/native/tools/DOCUMENTATION.md`).
 
+On `auto` the hook hands out no turns while that chat is narrow, so its edits
+close and the turns fold as usual. A chat becomes wide at 560 px and narrow
+below 520 px (the two limits in `MessageList.tsx`), so dragging a panel near one
+width does not close and reopen every edit. Each chat measures its own transcript, so a side chat can
+be narrow beside a wide one. Turns are still remembered meanwhile, and widening
+opens their edits again. An edit the reader opened by hand stays open.
+
 The removed "show tools opened by default" option opened every loaded edit at
-once and froze the chat. Turns from history, or that ran while the switch was
+once and froze the chat. Turns from history, or that ran while the setting was
 off, never enter the set, so opening a long session draws no diff. The set
 lives in memory: after a reload those turns fold like any other.
 

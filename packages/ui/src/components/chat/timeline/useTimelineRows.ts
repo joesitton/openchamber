@@ -28,9 +28,10 @@ export const useTimelineRows = (
         sessionIsWorking: boolean;
         directory?: string;
         turnExpansion: Map<string, boolean>;
+        wideEnoughForEdits: boolean;
     },
 ) => {
-    const { showTurnChangedFiles, showReasoningTraces, stickyUserHeader, sessionIsWorking, directory, turnExpansion } = options;
+    const { showTurnChangedFiles, showReasoningTraces, stickyUserHeader, sessionIsWorking, directory, turnExpansion, wideEnoughForEdits } = options;
     const { projection, staticTurns, streamingTurn, waitingTurns } = useTurnRecords(displayMessages, {
         sessionKey,
         showTurnChangedFiles,
@@ -135,7 +136,7 @@ export const useTimelineRows = (
     }, [allEntries, expandAllSteps, turnExpansion]);
 
     const openEditsWhileWorking = useUIStore((state) => state.openEditsWhileWorking);
-    const openEditTurns = useOpenEditTurns(openEditsWhileWorking, trailingTurnAwaitsAnswer ? streamingTurn?.turnId : undefined);
+    const openEditTurns = useOpenEditTurns(openEditsWhileWorking, wideEnoughForEdits, trailingTurnAwaitsAnswer ? streamingTurn?.turnId : undefined);
 
     const previousRowsRef = React.useRef<RenderRow[]>([]);
     const rows = React.useMemo(() => streamPerfMeasure('ui.message_list.render_rows_ms', () => {

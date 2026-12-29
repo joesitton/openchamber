@@ -6,6 +6,8 @@ export function useWidthAtLeast<T extends HTMLElement>(enterPx: number, leavePx:
     if (!element) return;
     const measure = () => {
       const { width } = element.getBoundingClientRect();
+      const hidden = width <= 0;
+      if (hidden) return;
       setWide((previous) => (previous ? width >= leavePx : width >= enterPx));
     };
     measure();

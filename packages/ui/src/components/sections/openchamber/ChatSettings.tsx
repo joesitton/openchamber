@@ -31,7 +31,7 @@ import { updateDesktopSettings } from '@/lib/persistence';
 import { useInputHistoryStore } from '@/stores/useInputHistoryStore';
 import { useMessageQueueStore, type FollowUpBehavior } from '@/stores/messageQueueStore';
 import { selectSafetyNetAvailable, useRoutingStore } from '@/stores/useRoutingStore';
-import { useUIStore, type ChatWidth, type DocumentAttachBehavior, type LargeTextPasteBehavior } from '@/stores/useUIStore';
+import { useUIStore, type ChatWidth, type DocumentAttachBehavior, type LargeTextPasteBehavior, type OpenEditsMode } from '@/stores/useUIStore';
 import { BuddySettings } from './BuddySettings';
 import { ChatImageSettingsSection } from './ChatImageSettings';
 
@@ -61,6 +61,12 @@ const CHAT_WIDTH_OPTIONS: ChipOption<ChatWidth>[] = [
   { id: 'default', labelKey: 'settings.openchamber.visual.option.chatWidth.default.label' },
   { id: 'wider', labelKey: 'settings.openchamber.visual.option.chatWidth.wider.label' },
   { id: 'full', labelKey: 'settings.openchamber.visual.option.chatWidth.full.label' },
+];
+
+const OPEN_EDITS_OPTIONS: ChipOption<OpenEditsMode>[] = [
+  { id: 'off', labelKey: 'settings.openchamber.visual.option.openEdits.off.label' },
+  { id: 'auto', labelKey: 'settings.openchamber.visual.option.openEdits.auto.label' },
+  { id: 'always', labelKey: 'settings.openchamber.visual.option.openEdits.always.label' },
 ];
 
 const FOLLOW_UP_BEHAVIOR_OPTIONS: ChipOption<FollowUpBehavior>[] = [
@@ -138,6 +144,7 @@ const MessagesTab: React.FC = () => {
   const mermaidOptions = useChipOptions(MERMAID_RENDERING_OPTIONS);
   const diffLayoutOptions = useChipOptions(DIFF_LAYOUT_OPTIONS);
   const chatWidthOptions = useChipOptions(CHAT_WIDTH_OPTIONS);
+  const openEditsOptions = useChipOptions(OPEN_EDITS_OPTIONS);
 
   return (
     <>
@@ -201,14 +208,6 @@ const MessagesTab: React.FC = () => {
             settingsItem="chat.expand-all-steps"
           />
           <SettingsCheckboxRow
-            checked={openEditsWhileWorking}
-            onChange={setOpenEditsWhileWorking}
-            label={t('settings.openchamber.visual.field.openEditsWhileWorking')}
-            ariaLabel={t('settings.openchamber.visual.field.openEditsWhileWorking')}
-            info={t('settings.openchamber.visual.field.openEditsWhileWorkingInfo')}
-            settingsItem="chat.open-edits"
-          />
-          <SettingsCheckboxRow
             checked={showTurnChangedFiles}
             onChange={setShowTurnChangedFiles}
             label={t('settings.openchamber.visual.field.showTurnChangedFiles')}
@@ -216,6 +215,18 @@ const MessagesTab: React.FC = () => {
             settingsItem="chat.changed-files"
           />
         </div>
+        <SettingsFieldRow
+          label={t('settings.openchamber.visual.field.openEditsWhileWorking')}
+          info={t('settings.openchamber.visual.field.openEditsWhileWorkingInfo')}
+          settingsItem="chat.open-edits"
+        >
+          <SettingsChipGroup
+            value={openEditsWhileWorking}
+            options={openEditsOptions}
+            onChange={setOpenEditsWhileWorking}
+            aria-label={t('settings.openchamber.visual.field.openEditsWhileWorking')}
+          />
+        </SettingsFieldRow>
       </SettingsSection>
 
       <SettingsSection

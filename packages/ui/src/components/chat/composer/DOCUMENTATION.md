@@ -554,8 +554,10 @@ composer's right edge as from its bottom edge.
 `BackgroundShellsStrip` lists the commands that went to the background (not the ones
 a turn is waiting for, see `background` in `sync/background-shells.ts`) of
 the session and of its subagents at any depth (`sessionsInTree` over the global
-sessions store, a subagent missing from it keeps its commands out). A command
-row shows the description its shell call carried, with the command in the space
+sessions store, a subagent missing from it keeps its commands out). Where
+buddies show, commands are laptops on the composer instead and the strip keeps
+only images and videos, except while the composer is expanded
+(`buddies/DOCUMENTATION.md`). A command row shows the description its shell call carried, with the command in the space
 left beside it (`ShellCallLabel`, shared with the chat's shell rows); a command
 without a description is its own label, unshortened, folder change and absolute
 paths included. The index reads the description from the call's
