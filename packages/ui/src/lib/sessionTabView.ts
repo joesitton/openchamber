@@ -11,7 +11,9 @@ import { useSpacesStore } from '@/lib/spaces/spaces-store';
 import { resolveGlobalSessionDirectory, useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { resolveProjectSwitcher, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { closedSessionTabIds, useSessionTabsStore } from '@/stores/useSessionTabsStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { useWithoutPendingRemovals } from '@/sync/session-optimistic-edits';
 import { useGlobalSyncStore } from '@/sync/global-sync-store';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 
@@ -39,7 +41,7 @@ const sidebarProjectIdOf = (session: Session): string | null => {
   return projectId;
 };
 
-const projectIdOf = (session: Session): string | null => {
+export const projectIdOf = (session: Session): string | null => {
   const directory = resolveGlobalSessionDirectory(session);
   if (isChatDirectoryPath(directory)) return null;
   const project = resolveProjectForSessionDirectory(useProjectsStore.getState().projects, useSessionUIStore.getState().availableWorktreesByProject, directory)
@@ -83,6 +85,20 @@ export const useShownSessionTabIds = (tabIds: readonly string[]): readonly strin
     const shown = new Set<unknown>(JSON.parse(key));
     return tabIds.filter((id) => shown.has(id));
   }, [key, tabIds]);
+};
+
+export const useClosedSessionTabs = (): Session[] => {
+  const closed = useSessionTabsStore((state) => state.closed);
+  const scope = useSessionTabsStore((state) => state.scope);
+  const tabIds = useSessionTabsStore((state) => state.tabIds);
+  const closedIds = React.useMemo(() => closedSessionTabIds({ closed, scope, tabIds }), [closed, scope, tabIds]);
+  const shownIds = useShownSessionTabIds(closedIds);
+  const activeSessions = useWithoutPendingRemovals(useGlobalSessionsStore((state) => state.activeSessions));
+  return React.useMemo(() => {
+    if (shownIds.length === 0) return [];
+    const sessionsById = new Map(activeSessions.map((session) => [session.id, session]));
+    return shownIds.flatMap((id) => sessionsById.get(id) ?? []);
+  }, [activeSessions, shownIds]);
 };
 
 export const useTabsFollowSidebar = (): boolean => (

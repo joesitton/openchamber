@@ -290,6 +290,12 @@ const SHORTCUT_GROUPS = {
         'settings.openchamber.keyboardShortcuts.action.switch_session_tab.label',
     },
     {
+      id: 'reopen_session_tab',
+      defaultBinding: UNASSIGNED_SHORTCUT,
+      customizable: true,
+      settingsLabelKey: 'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label',
+    },
+    {
       id: 'switch_context_surface',
       defaultBinding: 'mod+alt',
       prefixStyle: true,

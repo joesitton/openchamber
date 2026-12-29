@@ -147,6 +147,20 @@ new-session draft decline it.
   titlebar's New session button is hidden (`TitlebarLeftControls.tsx`), since
   it would be a second button starting the session in the project root; a
   full-page surface hides the tabs and brings it back.
+- After the "+", the number of tabs opens the tab list (`SessionTabList.tsx`):
+  the shown tabs grouped by state, those that need the user first, then the
+  recently closed ones. The search field matches titles and project names, and
+  Enter opens the first match. A closed tab reopens kept, at its old place. The
+  command palette and the `reopen_session_tab` shortcut, which has no key by
+  default, reopen the last one.
+- A tab with a pending request whose middle is scrolled out of view counts in a
+  yellow button on its side of the strip (`SessionTabEdgeAlert.tsx`), which
+  opens the nearest one. The open session never counts. The button lies over the
+  strip's edge, where the tabs fade out beneath it. It must take no room of its
+  own, and it appears inside a holder that is always there: a strip that changes
+  width, scroll or children under a drag loses the dragged tab. While it shows,
+  waiting tabs beneath it count too. Tab, list and button read the request through
+  `sessionTabRequests.ts`, so they always agree.
 - An open new-session draft is a tab at the end, titled with the first line of
   its saved text, else "New session". Leaving the draft removes the tab; the
   draft stays in the sidebar.
