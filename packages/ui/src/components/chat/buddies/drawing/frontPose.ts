@@ -22,7 +22,8 @@ export const drawFront = (kind: BuddyKind, hasHat: boolean): string => {
   return `${beam('ask')}${beam('won')}
 <svg viewBox="0 0 40 44" aria-hidden="true" style="--ey:${y}px;--ty:${body.topY ?? 12}px;--glance:${kind === 'frog' ? 2.4 : 3.6}px"><defs><clipPath id="stem"><path d="${STEM}"/></clipPath></defs>
 <g class="lift"><g class="lean"><g class="jump">
-<g class="paw"><g class="wave"><g class="sign"><path class="pole" d="M38 21V4"/><path class="plate" d="M34.7-10h6.6l4.7 4.7v6.6L41.3 6h-6.6L30 1.3v-6.6z"/><path class="stripe" d="M34-2h8"/></g>${limb}</g></g>
+<g class="wave"><g class="sign"><path class="pole" d="M38 21V4"/><path class="plate" d="M34.7-10h6.6l4.7 4.7v6.6L41.3 6h-6.6L30 1.3v-6.6z"/><path class="stripe" d="M34-2h8"/></g></g>
+<g class="paw"><g class="wave">${limb}</g></g>
 <g transform="matrix(-1 0 0 1 40 0)"><g class="pl"><g class="paw">${limb}</g></g></g>
 ${dressed.behind}<g class="under">${dressed.outline}</g><g class="body">${dressed.outline}</g><g class="marks">${dressed.marks}</g>${cheek(9.8)}${cheek(30.2)}<g class="face"><g class="marks">${dressed.faceMarks}</g>
 <path class="fx happy" d="${eyes.map((x) => `M${x - 2.7} ${y + 1}q2.7-4 5.4 0`).join('')}"/><path class="fx shut" d="${eyes.map((x) => `M${x - 2.7} ${y}q2.7 2.6 5.4 0`).join('')}"/>
@@ -45,7 +46,7 @@ export const FRONT_STYLES = `${COAT_STYLES}
 .p{fill:var(--b);transition:fill .35s}.p.c2{fill:var(--n2)}.tl{fill:none;stroke:var(--b);stroke-width:3.4;stroke-linecap:round;transition:stroke .35s}.slim{stroke-width:2.6}
 .ln,.fx{fill:none;stroke:var(--e);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.fx{stroke-width:2}
 .shade{fill:none;stroke:var(--e);stroke-width:3;opacity:.3}.ck{fill:#e0526a;opacity:.32}.bkS,.under{display:none}
-.mo,.fx,.sign,.bit,.pl,.think,.zz,.beam{opacity:0}
+.mo,.fx,.bit,.pl,.think,.zz,.beam{opacity:0}
 .jump,.lean{transform-origin:20px 41px}.top{transform-origin:20px var(--ty)}.tail{transform-origin:12px 32px}.lid{transform-origin:20px var(--ey)}
 .jump{animation:breathe 2.4s ease-in-out var(--d) infinite}.fl .jump{animation-name:float}.top{animation:sway 3.2s ease-in-out var(--d) infinite}.tail{animation:swish 2.8s ease-in-out var(--d) infinite}.lid{animation:blink 5.2s linear var(--d) infinite}
 .eyes{transform-origin:20px var(--ey);transition:transform .2s cubic-bezier(.23,1,.32,1),opacity .14s}.mo,.fx,.mn,.bkF{transition:opacity .14s}
@@ -55,7 +56,7 @@ export const FRONT_STYLES = `${COAT_STYLES}
 .lean,.face{transition:transform .35s cubic-bezier(.23,1,.32,1)}[data-state=queued] .lean{transform:translateY(1px) scale(1.07,.84)}
 .v{--ahead:1}.v:dir(rtl){--ahead:-1}:host([data-toward=before]) .face{transform:translateX(calc(var(--glance)*var(--ahead)*-1))}:host([data-toward=after]) .face{transform:translateX(calc(var(--glance)*var(--ahead)))}
 :host([data-free][data-toward=before]) .face{transform:translateY(-1.8px)}:host([data-free][data-toward=after]) .face{transform:translateY(1.8px)}
-:is([data-state=aim],[data-state=catch]) .paw{transform:none;opacity:1}:is([data-state=throw],[data-state=catch],.woke[data-state=think]) .jump{animation:leap .66s linear,breathe 2.4s ease-in-out .66s infinite}[data-state=catch] .eyes{opacity:0}[data-state=catch] .happy{opacity:1}
+:is([data-state=aim],[data-state=catch]) .paw{transform:none;opacity:1}:is([data-state=throw],.woke[data-state=think]) .jump{animation:leap .66s linear,breathe 2.4s ease-in-out .66s infinite}[data-state=catch] .eyes{opacity:0}[data-state=catch] .happy{opacity:1}
 [data-state=idle]{--n1:color-mix(in srgb,var(--r1) 45%,#85868c);--n2:color-mix(in srgb,var(--r2) 45%,#75767c);--n3:color-mix(in srgb,var(--r3) 50%,#999aa0);--n4:color-mix(in srgb,var(--r4) 45%,#65666c)}[data-state=idle] .eyes{opacity:0}[data-state=idle] .shut{opacity:1}[data-state=idle] .jump{animation:breathe2 4.4s ease-in-out infinite}[data-state=idle] :is(.top,.tail){animation:none}
 [data-state=idle] .zz{opacity:1;animation:drift 4.4s ease-in-out infinite}.zz{fill:none;stroke:var(--muted-foreground);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 [data-state=think] .think{opacity:1}.think{transition:opacity .2s}[data-state=think] .lean{animation:ponder 5s ease-in-out var(--d) infinite}[data-state=think] .eyes{animation:gaze 5s cubic-bezier(.77,0,.175,1) var(--d) infinite}.cloud{fill:color-mix(in srgb,var(--foreground) 88%,var(--background))}.dot{fill:var(--background);animation:dots 1.5s ease-in-out infinite}
@@ -72,7 +73,9 @@ export const FRONT_STYLES = `${COAT_STYLES}
 .beam i{position:absolute;bottom:12%;left:var(--x);width:2px;height:2px;border-radius:2px;background:var(--light);opacity:0}[data-state=needs] .ask i{animation:mote 5s linear var(--w) infinite}[data-state=done] .won i{animation:mote 3s linear var(--w) infinite}
 ${FINISHED} :is(.paw,.pl,.happy){transform:none;opacity:1}[data-state=done] .paw{transition-delay:.14s}${FINISHED} .eyes{opacity:0}.pl{transform:none!important}
 [data-state=done] .jump{animation:cheer 1.35s linear,glad 1.6s ease-in-out 1.35s infinite}[data-state=done] .top{animation:whip 1.1s linear .05s,sway 3.2s ease-in-out 1.15s infinite}[data-state=done] .bit{animation:burst 1.15s linear calc(.34s + var(--w)) both}[data-state=stay] .jump{animation:glad 1.6s ease-in-out infinite}[data-state=leave] .jump{animation:duck .5s linear both}
-[data-state=blocked] :is(.paw,.sign){transform:none;opacity:1}[data-state=blocked] .jump{animation:leap .66s linear,breathe 2.4s ease-in-out .66s infinite}.plate{fill:#c8463c;stroke:#fff;stroke-width:1.1}.stripe{stroke:#fff;stroke-width:2.6;stroke-linecap:round}
+.sign{transform-origin:38px -2px;transform:translate(-18px,26px) scale(.5);visibility:hidden;transition:transform .35s cubic-bezier(.5,0,.8,.5),visibility 0s .35s}
+[data-state=blocked] :is(.paw,.sign){transform:none;opacity:1;visibility:visible;transition:none}[data-state=blocked] .paw{animation:reach .5s linear backwards}[data-state=blocked] .sign{animation:draw .7s linear backwards}[data-state=blocked] .wave{animation:signal 4s ease-in-out .9s infinite}
+@keyframes reach{0%,25%{opacity:0;transform:rotate(115deg);animation-timing-function:cubic-bezier(.3,0,.3,1)}45%{opacity:1}100%{opacity:1;transform:none}}@keyframes draw{0%,18%{transform:translate(-18px,26px) scale(.5);animation-timing-function:cubic-bezier(.3,0,.3,1)}72%{transform:translate(0,-3px) scale(1.06);animation-timing-function:ease-in-out}100%{transform:none}}@keyframes signal{0%,60%,100%{transform:none}8%,28%,48%{transform:rotate(15deg)}18%,38%{transform:rotate(-13deg)}}.plate{fill:#c8463c;stroke:#fff;stroke-width:1.1}.stripe{stroke:#fff;stroke-width:2.6;stroke-linecap:round}
 .pole{stroke:#8f8a80;stroke-width:1.5;stroke-linecap:round}
 ${OPEN_MOUTHED} .mo{opacity:1}${OPEN_MOUTHED} :is(.mn,.bkF){opacity:0}${SURPRISED} .eyes{opacity:1;animation:none;transform:translateY(-1px) scale(1.16)}${SURPRISED} .fx{opacity:0}.watching .eyes{animation:none;transform:translateY(-1.8px)}
 @keyframes breathe{50%{transform:scale(1.015,.972)}}@keyframes breathe2{50%{transform:scale(1.03,.94)}}@keyframes float{50%{transform:translateY(-2px)}}@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}@keyframes swish{0%,100%{transform:none}50%{transform:rotate(-14deg)}}

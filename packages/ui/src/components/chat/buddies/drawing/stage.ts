@@ -29,6 +29,7 @@ export type BuddyStage = {
 
 const HELPERS_LEAVE_BEFORE_CHEER_MS = 620;
 const HELPERS_GONE_MS = 1050;
+const SIGN_AWAY_MS = 350;
 
 const sheets = new Map<Pose['type'], CSSStyleSheet>();
 const sheetFor = (type: Pose['type']): CSSStyleSheet => {
@@ -183,6 +184,10 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
   const finishCurrent = (next: StagedState): number => {
     if (!pose || prefersStillness()) return 0;
     if (pose.type === 'work') return putWorkAway(pose.element, pose.state);
+    if (pose.type === 'front' && pose.state === 'blocked' && (isWork(next) || next === 'failed')) {
+      pose.element.dataset.state = 'rest';
+      return SIGN_AWAY_MS;
+    }
     if (pose.type !== 'front' || pose.state !== 'kids') return 0;
     pose.element.classList.remove('helpers');
     pose.element.classList.add('parting');
