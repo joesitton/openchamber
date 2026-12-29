@@ -125,8 +125,9 @@ new-session draft decline it.
   and does not select the session. The request shows only after the messages
   loaded or failed, and the messages hold still while it shows, because a change
   would move its buttons under the pointer. The card needs a real pointer move on
-  the tab, so one that slides under a still pointer opens nothing, and the close
-  button shows only its own tooltip. A press, a key on the tab or a scroll closes the card; leaving it does
+  the tab, so one that slides under a still pointer opens nothing, and
+  resting on the close button closes the card in favour of the button's own
+  tooltip, while crossing it on the way to another tab does not. A press, a key on the tab or a scroll closes the card; leaving it does
   not while its text field has focus. Project, branch and PR cards were removed
   upstream as noise, so keep the preview to what is inside the session.
 - The tabs sit in one content element inside the scroller that clips to their

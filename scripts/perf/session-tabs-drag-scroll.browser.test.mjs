@@ -1040,6 +1040,42 @@ test('a preview opens only on a tab the pointer moved on, and not on its close b
   await mouse.send('mouseReleased', middle);
 }));
 
+test('an open preview follows the pointer from tab to tab, at any speed', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const { move, centerOf } = tooltipHelpers(page);
+  const peek = peekHelpers(page);
+  await evaluate('window.__enablePeek()');
+  const first = await peek.restOn(0);
+  await waitUntil(evaluate, `!!${peek.card}`, 'the first preview');
+  const third = await centerOf(TAB, 2);
+  await evaluate(`(() => {
+    window.__closedFrames = 0;
+    const watch = () => { if (!${peek.card}) window.__closedFrames += 1; if (!window.__stopWatch) requestAnimationFrame(watch); };
+    watch();
+  })()`);
+  const lost = [];
+  for (const [step, pause] of [[4, 16], [12, 16], [40, 16], [4, 5]]) {
+    for (const [from, to, tab] of [[first.x, third.x, 'ses_fixture_2'], [third.x, first.x, 'ses_fixture_0']]) {
+      const sign = Math.sign(to - from);
+      for (let x = from; (to - x) * sign > 0; x += step * sign) {
+        await move(x, first.y);
+        await wait(pause);
+      }
+      await move(to, first.y);
+      await wait(200);
+      const shown = await evaluate(`${peek.card}?.dataset.sessionTabPeek ?? null`);
+      if (shown !== tab) lost.push({ step, pause, tab, shown });
+    }
+  }
+  assert.deepEqual(lost, []);
+  assert.equal(await evaluate('window.__stopWatch = true, window.__closedFrames'), 0, 'the preview never closes on the way');
+
+  const button = await centerOf(`${TAB} button`, 1);
+  await move(button.x, button.y);
+  await move(button.x + 1, button.y);
+  await peek.gone();
+}));
+
 test('the preview closes after a typed answer is sent with the pointer elsewhere', browserTest, () => withFixtureStrip(async (page) => {
   const { client, evaluate } = page;
   const mouse = pointer(page);
