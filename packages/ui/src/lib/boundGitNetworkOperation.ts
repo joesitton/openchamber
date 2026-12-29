@@ -478,17 +478,18 @@ export const validateGitPublishSelection = async ({
 export const prepareGitPublish = async ({
   choose, assertCurrent, ...dependencies
 }: Parameters<typeof readGitPublishContext>[0] & {
-  choose: (context: GitPublishContext) => Promise<GitPublishTargets | null>;
+  choose: (context: GitPublishContext) => GitPublishTargets | Promise<GitPublishTargets | null>;
   assertCurrent?: () => void;
 }): Promise<GitPublishSelection> => {
   const context = await readGitPublishContext(dependencies);
   assertCurrent?.();
-  const targets = await choose(context);
+  const choice = choose(context);
+  const targets = await choice;
   requireCurrentRuntime(dependencies.runtimeKey ?? getRuntimeKey, context.runtime);
   assertCurrent?.();
   if (!targets) throw new BoundGitNetworkOperationError('publish-cancelled');
   const selection = { ...context, targets };
-  await validateGitPublishSelection({ ...dependencies, selection });
+  if (choice instanceof Promise) await validateGitPublishSelection({ ...dependencies, selection });
   if (context.action === 'sync') {
     buildBoundGitNetworkOperationRequest({ ...context, action: 'sync', remoteName: '', targets });
   } else {
@@ -500,16 +501,18 @@ export const prepareGitPublish = async ({
 };
 
 export const runPreparedGitPublish = async ({
-  selection, git, sourceControl, runtimeKey = getRuntimeKey, allowNewCommit = false, assertCurrent, onOperation, isCurrentVisit,
+  selection, git, sourceControl, runtimeKey = getRuntimeKey, allowNewCommit = false, justRead = false, assertCurrent, onOperation, isCurrentVisit,
 }: BoundGitNetworkDependencies & {
   selection: GitPublishSelection;
+  justRead?: boolean;
   git: Pick<GitAPI, 'getGitStatus' | 'getGitBranches' | 'planNetworkOperation' | 'executeNetworkOperation' | 'getNetworkOperation'>;
   allowNewCommit?: boolean;
   assertCurrent?: () => void;
   isCurrentVisit?: () => boolean;
 }): Promise<GitNetworkOperation> => {
   assertCurrent?.();
-  const current = await validateGitPublishSelection({ selection, git, sourceControl, runtimeKey, allowNewCommit });
+  requireCurrentRuntime(runtimeKey, selection.runtime);
+  const current = justRead ? selection : await validateGitPublishSelection({ selection, git, sourceControl, runtimeKey, allowNewCommit });
   assertCurrent?.();
   const request = selection.action === 'sync'
     ? buildBoundGitNetworkOperationRequest({ ...current, action: 'sync', remoteName: '', targets: selection.targets })
