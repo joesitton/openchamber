@@ -805,6 +805,7 @@ export const dict: Record<I18nKey, string> = {
   "header.sessionTabs.group.working": "En curso",
   "header.sessionTabs.group.quiet": "Inactivo",
   "header.sessionTabs.group.closed": "Cerradas hace poco",
+  "header.sessionTabs.peek.loadFailed": "No se pudieron cargar los últimos mensajes.",
   "sessions.switcher.empty": "No hay sesiones recientes",
   "sessions.switcher.draftTitle": "Nueva sesión",
   "sessions.sidebar.updateCheck.errorTitle": "No se pudo comprobar actualizaciones",

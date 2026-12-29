@@ -800,6 +800,7 @@ export const dict = {
   'header.sessionTabs.group.working': 'Working',
   'header.sessionTabs.group.quiet': 'Quiet',
   'header.sessionTabs.group.closed': 'Recently closed',
+  'header.sessionTabs.peek.loadFailed': 'Could not load the last messages.',
   'sessions.switcher.empty': 'No recent sessions',
   'sessions.switcher.draftTitle': 'New session',
   'sessions.sidebar.updateCheck.errorTitle': 'Failed to check for updates',

@@ -3391,6 +3391,7 @@ export const dict = {
   'header.sessionTabs.group.working': 'Çalışıyor',
   'header.sessionTabs.group.quiet': 'Hareketsiz',
   'header.sessionTabs.group.closed': 'Son kapatılanlar',
+  'header.sessionTabs.peek.loadFailed': 'Son mesajlar yüklenemedi.',
   'contextRail.configure.open': 'Panelleri yapılandır',
   'contextRail.configure.dialogTitle': 'Rail panelleri',
   'contextRail.configure.reorder': 'Sıralamayı değiştirmek için {label} öğesini sürükleyin',

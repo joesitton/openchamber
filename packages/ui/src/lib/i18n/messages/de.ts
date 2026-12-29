@@ -732,6 +732,7 @@ export const dict = {
   'header.sessionTabs.group.working': 'In Arbeit',
   'header.sessionTabs.group.quiet': 'Ruhig',
   'header.sessionTabs.group.closed': 'Kürzlich geschlossen',
+  'header.sessionTabs.peek.loadFailed': 'Die letzten Nachrichten konnten nicht geladen werden.',
   'sessions.switcher.empty': 'Keine kürzlichen Sitzungen',
   'sessions.switcher.draftTitle': 'Neue Sitzung',
   'sessions.sidebar.updateCheck.errorTitle': 'Fehler beim Prüfen auf Aktualisierungen',

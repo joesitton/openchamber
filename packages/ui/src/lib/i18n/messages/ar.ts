@@ -674,6 +674,7 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.group.working': 'قيد العمل',
   'header.sessionTabs.group.quiet': 'بلا نشاط',
   'header.sessionTabs.group.closed': 'أُغلقت مؤخرًا',
+  'header.sessionTabs.peek.loadFailed': 'تعذّر تحميل آخر الرسائل.',
   'sessions.switcher.empty': 'لا توجد جلسات حديثة',
   'sessions.switcher.draftTitle': 'جلسة جديدة',
   'sessions.sidebar.updateCheck.errorTitle': 'تعذّر التحقق من وجود تحديثات',

@@ -801,6 +801,7 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.group.working': '作業中',
   'header.sessionTabs.group.quiet': '動きなし',
   'header.sessionTabs.group.closed': '最近閉じたタブ',
+  'header.sessionTabs.peek.loadFailed': '最後のメッセージを読み込めませんでした。',
   'sessions.switcher.empty': '最近のセッションはありません',
   'sessions.switcher.draftTitle': '新しいセッション',
   'sessions.sidebar.updateCheck.errorTitle': '更新の確認に失敗しました',

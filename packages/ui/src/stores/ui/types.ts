@@ -335,6 +335,7 @@ export interface UIStore {
   sessionTabsEnabled: boolean;
   sessionTabsPerWorkspace: boolean;
   sessionTabsForStartedSessions: boolean;
+  sessionTabPeekEnabled: boolean;
   showOpenCodeUpdateNotifications: boolean;
   agentControlToolEnabled: boolean;
   agentScheduleToolEnabled: boolean;
@@ -631,6 +632,7 @@ export interface UIStore {
   setSessionTabsEnabled: (value: boolean) => void;
   setSessionTabsPerWorkspace: (value: boolean) => void;
   setSessionTabsForStartedSessions: (value: boolean) => void;
+  setSessionTabPeekEnabled: (value: boolean) => void;
   setSuppressMobilePushWhileDesktopActive: (value: boolean) => void;
   setNotifyOnSubtasks: (value: boolean) => void;
   setDockBadgeEnabled: (value: boolean) => void;

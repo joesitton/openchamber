@@ -673,6 +673,7 @@ export const dict = {
   'header.sessionTabs.group.working': 'בעבודה',
   'header.sessionTabs.group.quiet': 'ללא פעילות',
   'header.sessionTabs.group.closed': 'נסגרו לאחרונה',
+  'header.sessionTabs.peek.loadFailed': 'לא ניתן לטעון את ההודעות האחרונות.',
   'sessions.switcher.empty': 'אין הפעלות אחרונות',
   'sessions.switcher.draftTitle': 'הפעלה חדשה',
   'sessions.sidebar.updateCheck.errorTitle': 'לא ניתן היה לבדוק אם יש עדכונים',

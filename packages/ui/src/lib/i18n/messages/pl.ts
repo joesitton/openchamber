@@ -638,6 +638,7 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.group.working': 'W toku',
   'header.sessionTabs.group.quiet': 'Bez aktywności',
   'header.sessionTabs.group.closed': 'Ostatnio zamknięte',
+  'header.sessionTabs.peek.loadFailed': 'Nie udało się wczytać ostatnich wiadomości.',
   'sessions.switcher.empty': 'Brak ostatnich sesji',
   'sessions.switcher.draftTitle': 'Nowa sesja',
   'sessions.sidebar.updateCheck.errorTitle': 'Nie udało się sprawdzić aktualizacji',

@@ -50,11 +50,13 @@ import { useSessionUnread } from '@/sync/session-unread';
 import { getLeadAvatar } from '@/lib/sessionLead';
 import { LeadAvatarIcon } from '@/components/session/LeadAvatarIcon';
 import { useHiddenWaitingTabs } from '@/hooks/useHiddenWaitingTabs';
+import { useSessionTabPeek, type SessionTabPeekControl } from '@/hooks/useSessionTabPeek';
 import { useMultiRunMemberIds } from '@/lib/multirun/useMultiRuns';
 import { SessionProjectIcon } from './SessionProjectIcon';
 import { SessionTabEdgeAlert } from './SessionTabEdgeAlert';
 import { SessionTabList } from './SessionTabList';
 import { SessionTabMark } from './SessionTabMark';
+import { SessionTabHover, SessionTabPeek } from './SessionTabPeek';
 import { SESSION_TAB_EDGE_ALERT_PX, SESSION_TAB_EDGE_FADE_PX, sessionTabRevealDelta } from './sessionTabReveal';
 
 const restrictToXAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
@@ -72,6 +74,7 @@ export type SessionTabMenuArgs = {
 
 const SessionTabItem: React.FC<{
   tab: SessionTab;
+  peek: SessionTabPeekControl | null;
   tabNumber: number;
   isActive: boolean;
   isPreview: boolean;
@@ -84,7 +87,7 @@ const SessionTabItem: React.FC<{
   onMenuOpenChangeComplete?: (open: boolean) => void;
   menuReturnsFocus?: () => boolean;
   children?: React.ReactNode;
-}> = ({ tab, tabNumber, isActive, isPreview, suppressControls, onSelect, onPin, onClose, renderMenu, closeOtherTabs, onMenuOpenChangeComplete, menuReturnsFocus, children }) => {
+}> = ({ tab, peek, tabNumber, isActive, isPreview, suppressControls, onSelect, onPin, onClose, renderMenu, closeOtherTabs, onMenuOpenChangeComplete, menuReturnsFocus, children }) => {
   const { t } = useI18n();
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
   const tabPrefix = getEffectiveShortcutPrefix('switch_session_tab', shortcutOverrides);
@@ -124,8 +127,7 @@ const SessionTabItem: React.FC<{
         onOpenChange={setContextMenuOpen}
         onOpenChangeComplete={(open) => onMenuOpenChangeComplete?.(open)}
       >
-        <Tooltip>
-        <TooltipTrigger asChild>
+        <SessionTabHover peek={peek} sessionId={tab.id} title={title} shortcut={tabShortcut}>
         <ContextMenu.Trigger
               render={(triggerProps) => (
                 <div
@@ -210,14 +212,7 @@ const SessionTabItem: React.FC<{
                 </div>
               )}
         />
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6} className="max-w-xs text-wrap">
-          <span className="flex items-start gap-2">
-            <span dir="auto" className="line-clamp-4 min-w-0 wrap-anywhere">{title}</span>
-            {tabShortcut ? <span className="shrink-0 whitespace-nowrap text-muted-foreground">{tabShortcut}</span> : null}
-          </span>
-        </TooltipContent>
-        </Tooltip>
+        </SessionTabHover>
         <ContextMenuContent finalFocus={() => menuReturnsFocus?.() ?? true} className="min-w-[190px]">
           {renderMenu(menuArgs)}
         </ContextMenuContent>
@@ -396,6 +391,7 @@ export const SessionTabsStrip: React.FC<{
   const hiddenSessions = (ids: readonly string[]) => tabSessions.filter((session) => ids.includes(session.id));
   const selectListed = (session: Session) => handleSelect({ id: session.id, session });
 
+  const peek = useSessionTabPeek();
   const showPendingTab = Boolean(currentSessionId) && !tabs.some((tab) => tab.id === currentSessionId);
 
   return (
@@ -428,6 +424,7 @@ export const SessionTabsStrip: React.FC<{
                   tabNumber={index + 1}
                   key={tab.id}
                   tab={tab}
+                  peek={peek}
                   isActive={tab.id === currentSessionId}
                   isPreview={tab.id === previewTabId}
                   suppressControls={tab.id === currentSessionId && suppressActiveTabControls}
@@ -489,6 +486,7 @@ export const SessionTabsStrip: React.FC<{
           <TooltipLabelWithShortcut label={t('sessions.sidebar.header.actions.newSession')} shortcut={formatShortcutForDisplay(getEffectiveShortcutCombo('new_chat', shortcutOverrides), '')} />
         </TooltipContent>
       </Tooltip>
+      {peek ? <SessionTabPeek peek={peek} sessions={tabSessions} currentSessionId={currentSessionId} /> : null}
     </div>
   );
 };

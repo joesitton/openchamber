@@ -34,6 +34,10 @@ async function createTabsFixture() {
     import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
     import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
     import { useSessionUIStore } from '@/sync/session-ui-store';
+    import { ChildStoreManager } from '@/sync/child-store';
+    import { setSyncRefs } from '@/sync/sync-refs';
+    import { useConfigStore } from '@/stores/useConfigStore';
+    import { useUIStore } from '@/stores/useUIStore';
     import '@/index.css';
 
     const directory = '/fixture/project';
@@ -53,11 +57,67 @@ async function createTabsFixture() {
     window.__tabNumbers = () => useSessionTabsStore.getState().tabIds.map(numberOf);
     window.__openNumber = () => numberOf(useSessionUIStore.getState().currentSessionId);
 
+    // Previews are off unless a test turns them on, so the other tests see the title tooltips.
+    useUIStore.getState().setSessionTabPeekEnabled(false);
+    useConfigStore.setState({ isConnected: true, connectionPhase: 'connected' });
+    const childStores = new ChildStoreManager();
+    const sessionStore = childStores.ensureChild(directory, { bootstrap: false });
+    sessionStore.setState({ status: 'complete', session: useGlobalSessionsStore.getState().activeSessions });
+    setSyncRefs(null, childStores, directory);
+    const patchStore = (key, id, value) => sessionStore.setState((state) => ({ [key]: { ...state[key], [id]: value } }));
+    window.__history = {};
+    window.__retained = new Set();
+    window.__reply = (number, text) => {
+      const id = ids[number - 1] + '_msg_1';
+      patchStore('part', id, [{ id: id + '_text', sessionID: ids[number - 1], messageID: id, type: 'text', text }]);
+    };
+    window.__settleForm = (number) => {
+      patchStore('form', ids[number - 1], []);
+      useGlobalBlockingRequestsStore.setState({ bySession: new Map() });
+    };
+    const messageLoader = {
+      coversHistory: () => true,
+      subscribe: () => () => {},
+      retainSessionHistory: ({ sessionID }) => {
+        window.__retained.add(numberOf(sessionID));
+        return () => window.__retained.delete(numberOf(sessionID));
+      },
+      ensure: async ({ sessionID }) => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const history = window.__history[numberOf(sessionID)];
+        if (history === 'fails') return;
+        const messages = (history ?? []).map(([role], index) => ({ id: sessionID + '_msg_' + index, sessionID, role, time: { created: index } }));
+        messages.forEach(({ id }, index) => patchStore('part', id, [{ id: id + '_text', sessionID, messageID: id, type: 'text', text: history[index][1] }]));
+        patchStore('message', sessionID, messages);
+      },
+    };
+    const syncRuntime = { runtimeKey: 'fixture', childStores, messageLoader, currentDirectory: { get: () => directory, subscribe: () => () => {} } };
+    window.__enablePeek = () => useUIStore.getState().setSessionTabPeekEnabled(true);
+    window.__ask = (number, resources) => {
+      const sessionID = ids[number - 1];
+      const permissions = resources ? [{ id: 'per_' + number, sessionID, action: 'bash', resources }] : [];
+      patchStore('permission', sessionID, permissions);
+      useGlobalBlockingRequestsStore.setState({ bySession: new Map(resources ? [[sessionID, { directory, permissions, forms: [], pages: [] }]] : []) });
+    };
+    window.__askQuestion = (number) => {
+      const sessionID = ids[number - 1];
+      const forms = [{ id: 'frm_' + number, sessionID, title: 'Which one?', fields: [{ key: 'name', type: 'string', title: 'Name' }] }];
+      patchStore('form', sessionID, forms);
+      useGlobalBlockingRequestsStore.setState({ bySession: new Map([[sessionID, { directory, permissions: [], forms, pages: [] }]]) });
+    };
+    window.__replies = [];
+
     const chartView = { rows: ids.map((_, index) => ({ kind: 'line', id: 'chart-' + index, label: 'CPU', content: { kind: 'chart', values: [10, 20, 30] } })) };
     const realFetch = window.fetch.bind(window);
-    window.fetch = async (input, init) => (String(input?.url ?? input).includes('/api/guests/monitor/service/request')
-      ? Response.json({ status: 200, body: JSON.stringify(chartView) })
-      : realFetch(input, init));
+    window.fetch = async (input, init) => {
+      const url = String(input?.url ?? input);
+      if (url.includes('/api/guests/monitor/service/request')) return Response.json({ status: 200, body: JSON.stringify(chartView) });
+      if (url.includes('/permission/') && (init?.method ?? input?.method) === 'POST') {
+        window.__replies.push([new URL(url, location.href).pathname, await new Request(input, init).text()]);
+        return new Response(null, { status: 204 });
+      }
+      return realFetch(input, init);
+    };
     const ignoreControls = () => {};
     const sectionScroller = React.createRef();
 
@@ -65,7 +125,7 @@ async function createTabsFixture() {
       <I18nProvider>
         <ThemeSystemProvider>
           <TooltipProvider skipDelayDuration={150}>
-            <SyncRuntimeContext.Provider value={{ runtimeKey: 'fixture' }}>
+            <SyncRuntimeContext.Provider value={syncRuntime}>
               <div className="app-region-drag" style={{ height: 40, width: 560, marginLeft: 220 }}>
                 <SessionTabsStrip renderMenu={({ session, components: { Item } }) => <Item onClick={() => { window.__picked = session.id; }}>Pick</Item>}>active session</SessionTabsStrip>
               </div>
@@ -815,6 +875,218 @@ test('the tab list finds a tab by name and reopens a closed one where it was', b
   assert.equal((await listed())['Recently closed'], undefined, 'a reopened tab leaves the closed ones');
   await press('Escape', 27);
   await waitUntil(evaluate, `!document.querySelector('[data-slot="command-input"]')`, 'Escape to close the list');
+}));
+
+const peekHelpers = (page) => {
+  const { move, centerOf } = tooltipHelpers(page);
+  const card = `document.querySelector('[data-session-tab-peek]:not([data-ending-style])')`;
+  const shows = (text) => waitUntil(page.evaluate, `!!${card}?.textContent.includes(${JSON.stringify(text)})`, `the preview to show "${text}"`);
+  return {
+    card,
+    shows,
+    isOpen: () => page.evaluate(`!!${card}`),
+    gone: () => waitUntil(page.evaluate, `!${card}`, 'the preview to close'),
+    restOn: async (index) => {
+      const at = await centerOf(TAB, index);
+      await move(at.x - 4, at.y);
+      await move(at.x, at.y);
+      return at;
+    },
+    /** Moves in steps, since the card stays open only while the pointer travels toward it. */
+    moveInto: async (from, selector, index = 0) => {
+      const to = await centerOf(selector, index);
+      for (let step = 1; step <= 8; step += 1) {
+        await move(Math.round(from.x + ((to.x - from.x) * step) / 8), Math.round(from.y + ((to.y - from.y) * step) / 8));
+        await wait(15);
+      }
+      return to;
+    },
+  };
+};
+
+test('resting on a tab previews its last messages, and a press, a drag or a scroll puts the preview away', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const mouse = pointer(page);
+  const { tooltips, scrollAndWatch } = tooltipHelpers(page);
+  const peek = peekHelpers(page);
+  await evaluate(`window.__history = { 2: [['user', 'Old question'], ['assistant', 'Old answer'], ['user', 'Fix the totals'], ['assistant', 'The **totals** add up now.']], 3: 'fails' }`);
+  await evaluate('window.__enablePeek()');
+
+  await peek.restOn(1);
+  await peek.shows('The totals add up now.');
+  await peek.shows('Fix the totals');
+  assert.equal(await evaluate(`${peek.card}.textContent.includes('Old')`), false, 'only the last exchange shows');
+  assert.deepEqual(await tooltips(), [], 'the preview replaces the title tooltip');
+  assert.equal(await evaluate('window.__openNumber()'), 0, 'looking does not open the session');
+
+  const own = await peek.restOn(1);
+  await mouse.send('mousePressed', own);
+  await peek.gone();
+  const end = await mouse.slide(own, 40, { held: true });
+  await wait(POINTER_REST_MS);
+  assert.equal((await mouse.lifted(DRAGGABLES['header tab'].lifted)).length, 1);
+  assert.equal(await peek.isOpen(), false, 'no preview during a drag');
+  await mouse.slide(end, -40, { held: true });
+  await mouse.send('mouseReleased', own);
+  await wait(400);
+
+  await mouse.send('mouseMoved', EMPTY_SPOT);
+  await peek.restOn(2);
+  await waitUntil(evaluate, `!!${peek.card}?.querySelector('[role=status]')`, 'a failed load to say so');
+  await mouse.send('mouseMoved', EMPTY_SPOT);
+  await peek.gone();
+
+  const second = await peek.restOn(1);
+  await peek.shows('Fix the totals');
+  await scrollAndWatch('.session-tabs-scroll', { ...second, xDistance: -400 });
+  await peek.gone();
+  await wait(POINTER_REST_MS);
+  assert.equal(await peek.isOpen(), false, 'the tab that arrived under a still pointer opens nothing');
+}));
+
+test('a permission is answered from the preview without opening the session', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const mouse = pointer(page);
+  const peek = peekHelpers(page);
+  await evaluate(`window.__history = { 2: [['user', 'Clean up the project and then build it again. '.repeat(6)], ['assistant', 'I need to remove the old build first. '.repeat(12)]] }`);
+  await evaluate(`window.__enablePeek(), window.__ask(2, ['rm -rf build'])`);
+  await evaluate(`(() => {
+    window.__loadingFrames = [];
+    const watch = () => {
+      const card = document.querySelector('[data-session-tab-peek]');
+      if (card?.querySelector('[data-slot=skeleton]')) window.__loadingFrames.push(card.querySelectorAll('button').length);
+      requestAnimationFrame(watch);
+    };
+    watch();
+  })()`);
+  const from = await peek.restOn(1);
+  await peek.shows('rm -rf build');
+  await wait(400);
+  assert.deepEqual(await evaluate('[...new Set(window.__loadingFrames)]'), [0], 'no button shows while loading messages could still move it');
+  assert.equal(await evaluate(`document.querySelectorAll('[data-session-tab-peek] button')[1].textContent`), 'Allow once');
+  const allow = await peek.moveInto(from, '[data-session-tab-peek] button', 1);
+  await wait(POINTER_REST_MS);
+  assert.ok(await peek.isOpen(), 'the preview stays while the pointer is on it');
+  await mouse.click(allow);
+  await waitUntil(evaluate, 'window.__replies.length === 1', 'the reply to be sent');
+  const [[url, body]] = await evaluate('window.__replies');
+  assert.match(url, /ses_fixture_1\/permission\/per_2/);
+  assert.match(body, /once/);
+  assert.equal(await evaluate('window.__openNumber()'), 0);
+}));
+
+test('the preview holds the messages above a request still, and follows them once it is answered', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const peek = peekHelpers(page);
+  await evaluate(`window.__history = { 2: [['user', 'Go'], ['assistant', 'Short.']] }`);
+  await evaluate(`window.__enablePeek(), window.__ask(2, ['rm -rf build'])`);
+  await peek.restOn(1);
+  await peek.shows('rm -rf build');
+  await wait(300);
+  assert.deepEqual(await evaluate('[...window.__retained]'), [2], 'the open preview keeps its history cached');
+  const top = () => evaluate(`Math.round(document.querySelectorAll('[data-session-tab-peek] button')[1].getBoundingClientRect().top)`);
+  const before = await top();
+  await evaluate(`window.__reply(2, 'A much longer reply that arrives late. '.repeat(10))`);
+  await wait(200);
+  assert.equal(await top(), before);
+  await evaluate('window.__ask(2, null)');
+  await peek.shows('A much longer reply');
+  await tooltipHelpers(page).move(30, 290);
+  await peek.gone();
+  await waitUntil(evaluate, 'window.__retained.size === 0', 'the closed preview to let its history go');
+}));
+
+test('a preview opens only on a tab the pointer moved on, and not on its close button', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const mouse = pointer(page);
+  const { move, tooltips } = tooltipHelpers(page);
+  const peek = peekHelpers(page);
+  await evaluate('window.__enablePeek()');
+
+  const second = await peek.restOn(1);
+  await evaluate(`document.querySelector('.session-tabs-scroll').scrollLeft = 182`);
+  await wait(1_200);
+  assert.equal(await peek.isOpen(), false, 'a tab that slid under the pointer before any preview opened');
+  await move(second.x + 4, second.y);
+  await waitUntil(evaluate, `${peek.card}?.dataset.sessionTabPeek === 'ses_fixture_2'`, 'a move to open the preview of the tab now there');
+
+  const close = await tooltipHelpers(page).centerOf(`${TAB} button`, 2);
+  await move(close.x + 2, close.y);
+  await move(close.x, close.y);
+  await peek.gone();
+  await wait(POINTER_REST_MS);
+  assert.equal(await peek.isOpen(), false);
+  assert.match((await tooltips()).join(), /^Close tab/, 'only the button says what it does');
+
+  await mouse.click(close);
+  await wait(1_200);
+  assert.equal(await evaluate('window.__tabNumbers().length'), 7);
+  assert.equal(await peek.isOpen(), false, 'the neighbour now under a still pointer opens nothing');
+
+  await mouse.send('mouseMoved', EMPTY_SPOT);
+  const middle = await peek.restOn(1);
+  await waitUntil(evaluate, `!!${peek.card}`, 'the preview to open');
+  await mouse.click(middle, { button: 'middle' });
+  await wait(1_200);
+  assert.equal(await evaluate('window.__tabNumbers().length'), 6);
+  assert.equal(await peek.isOpen(), false, 'nor after a middle-click close');
+
+  await mouse.send('mouseMoved', EMPTY_SPOT);
+  await mouse.send('mousePressed', EMPTY_SPOT);
+  await mouse.send('mouseMoved', { x: middle.x - 4, y: middle.y }, { held: true });
+  await mouse.send('mouseMoved', middle, { held: true });
+  await wait(1_200);
+  assert.equal(await peek.isOpen(), false, 'something dragged onto a tab opens nothing');
+  await mouse.send('mouseReleased', middle);
+}));
+
+test('the preview closes after a typed answer is sent with the pointer elsewhere', browserTest, () => withFixtureStrip(async (page) => {
+  const { client, evaluate } = page;
+  const mouse = pointer(page);
+  const peek = peekHelpers(page);
+  await evaluate('window.__enablePeek(), window.__askQuestion(2)');
+  const from = await peek.restOn(1);
+  await peek.shows('Name');
+  await wait(300);
+  await mouse.click(await peek.moveInto(from, '[data-session-tab-peek] :is(textarea, input)'));
+  await client.send('Input.insertText', { text: 'done' });
+  await mouse.send('mouseMoved', { x: 30, y: 290 });
+  await wait(POINTER_REST_MS);
+  assert.ok(await peek.isOpen());
+
+  const close = await tooltipHelpers(page).centerOf(`${TAB} button`, 0);
+  await mouse.send('mouseMoved', { x: close.x + 40, y: close.y });
+  await mouse.send('mouseMoved', close);
+  await wait(POINTER_REST_MS);
+  assert.ok(await peek.isOpen(), 'the close button of another tab does not end the typing');
+
+  await mouse.send('mouseMoved', from);
+  await evaluate('window.__settleForm(2)');
+  await wait(200);
+  await mouse.send('mouseMoved', { x: from.x + 6, y: from.y });
+  await wait(POINTER_REST_MS);
+  assert.ok(await peek.isOpen(), 'the preview stays while the pointer is on its own tab');
+  await mouse.send('mouseMoved', { x: 40, y: 285 });
+  await peek.gone();
+}));
+
+test('a half-typed answer keeps the preview open when the pointer slips off it', browserTest, () => withFixtureStrip(async (page) => {
+  const { client, evaluate } = page;
+  const mouse = pointer(page);
+  const peek = peekHelpers(page);
+  await evaluate('window.__enablePeek(), window.__askQuestion(2)');
+  const from = await peek.restOn(1);
+  await peek.shows('Name');
+  const field = '[data-session-tab-peek] :is(textarea, input)';
+  await waitUntil(evaluate, `!!document.querySelector('${field}')`, 'the answer field');
+  await wait(300);
+  await mouse.click(await peek.moveInto(from, field));
+  await client.send('Input.insertText', { text: 'half' });
+  await mouse.send('mouseMoved', { x: 30, y: 290 });
+  await wait(POINTER_REST_MS);
+  assert.equal(await evaluate(`document.querySelector('${field}')?.value`), 'half');
+  for (const type of ['keyDown', 'keyUp']) await client.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  await peek.gone();
 }));
 
 test('a list button tooltip closes when its button scrolls away', browserTest, () => withFixtureStrip(async (page) => {

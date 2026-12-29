@@ -748,6 +748,13 @@
         "desktop"
       ]
     },
+    "sessionTabPeekEnabled": {
+      "scope": "profile",
+      "surfaces": [
+        "web",
+        "desktop"
+      ]
+    },
     "allowPromptingSubagentSessions": {
       "scope": "profile"
     },
