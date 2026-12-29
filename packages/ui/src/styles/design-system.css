@@ -975,6 +975,12 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   }
 }
 
+/* Planes and letters between swarm buddies (chat/buddies/drawing/flight.ts).
+   The clip lets a letter drop behind the composer's top edge. */
+.oc-buddy-mail {
+  clip-path: inset(-100vh 0 0);
+}
+
 /* An agent buddy's bubble (chat/buddies/BuddyPopup.tsx). Opaque, because glass
    would show a seam where the arrow overlaps the popup. */
 .oc-buddy-bubble {

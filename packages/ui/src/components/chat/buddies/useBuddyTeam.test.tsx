@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, jest, spyOn, test } from 'bun:test';
 import { OpenCode } from '@opencode/client';
 import { Window } from 'happy-dom';
 import React, { act } from 'react';
@@ -113,6 +113,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  jest.useRealTimers();
   fetchSpy.mockRestore();
   document.body.replaceChildren();
 });
@@ -152,6 +153,28 @@ test('only the verifier of a swarm wears the hat', async () => {
   answer = async () => Response.json({ team: { run: lead.id, members: [member, { ...member, name: 'check', agent: 'verifier', session: checker.id }] } });
   await render(<Slot sessionId="lead" shown />);
   expect(Object.fromEntries(team.buddies.map(({ id, look }) => [id, look.hasHat]))).toEqual({ agent: false, checker: true });
+});
+
+test('only posts made while the chat is open are delivered, once', async () => {
+  const post = (n: number) => ({ n, from: 'api', to: ['coordinator'] });
+  const posted = (...numbers: number[]) => async () => Response.json({ team: { run: lead.id, members: [member], posts: numbers.map(post) } });
+  const nextRead = () => act(async () => { jest.advanceTimersByTime(2_000); });
+  jest.useFakeTimers();
+  answer = posted(1, 2);
+  await render(<Slot sessionId="lead" shown />);
+  expect(team.mail).toEqual([]);
+
+  answer = posted(1, 2, 3);
+  await nextRead();
+  const delivered = team.mail;
+  expect(delivered).toEqual([{ from: agent.id, to: [], toLead: true }]);
+
+  await render(<Slot sessionId="other" shown />);
+  await render(<Slot sessionId="lead" shown />);
+  expect(team.mail).toBe(delivered);
+  await render(<Slot sessionId="lead" shown={false} />);
+  await render(<Slot sessionId="lead" shown />);
+  expect(team.mail).toEqual([]);
 });
 
 test('switching sessions keeps the last answer, also when the next read fails', async () => {

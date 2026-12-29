@@ -1,5 +1,6 @@
 import { afterDelay } from '@/lib/timing/afterDelay';
 import type { BuddyState, DressedLook } from '../buddyState';
+import type { Gesture } from '../swarmMail';
 import { BODIES, COATS } from './bodies';
 import { createFailedMotion, drawFailed, FAILED_STYLES, type FailedMotion } from './failedPose';
 import { drawFront, FRONT_STYLES } from './frontPose';
@@ -8,7 +9,7 @@ import { joinLoopClock } from './loopClock';
 import { createHoverSpring, prefersStillness, type HoverSpring } from './motion';
 import { buildWorkStyles, drawWork, putWorkAway, type WorkActivity } from './workPose';
 
-export type StagedState = BuddyState | 'leave' | 'rest';
+export type StagedState = BuddyState | Gesture['act'] | 'leave' | 'rest';
 
 type FrontState = Exclude<StagedState, WorkActivity | 'failed'>;
 
@@ -97,6 +98,7 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
       const element = mount('front', `<div class="v${BODIES[look.kind].floats ? ' fl' : ''}">${drawFront(look.kind, look.hasHat)}</div>`);
       pose = { type: 'front', element, state, spring: createHoverSpring(element) };
     }
+    pose.element.classList.toggle('woke', pose.state === 'queued' && state !== 'queued');
     pose.state = state;
     pose.element.dataset.state = state;
     if (state === 'kids') pose.element.classList.remove('parting');

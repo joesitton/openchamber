@@ -19,14 +19,14 @@ export const drawFront = (kind: BuddyKind, hasHat: boolean): string => {
   const cheek = (x: number) => `<ellipse class="ck" cx="${x}" cy="${cheekY}" rx="2.3" ry="1.5"/>`;
   const helper = (name: string, x: number) => `<g class="${name}" transform="translate(${x} 24.5) scale(.43)">${PUFFS.map(([dx, dy, size]) => `<circle class="puff" cx="20" cy="26" r="${size}" style="--x:${dx}px;--y:${dy}px"/>`).join('')}<g class="kidin"><g class="kid"><g class="halo">${still}</g>${still}<g class="look">${eyes.map((x) => `<ellipse class="sp" cx="${x}" cy="${y}" rx="3" ry="4"/>`).join('')}</g></g></g></g>`;
   return `<span class="beam">${MOTES.map(([x, wait]) => `<i style="--x:${x}%;--w:${wait}s"></i>`).join('')}</span>
-<svg viewBox="0 0 40 44" aria-hidden="true" style="--ey:${y}px;--ty:${body.topY ?? 12}px"><defs><clipPath id="stem"><path d="${STEM}"/></clipPath></defs>
+<svg viewBox="0 0 40 44" aria-hidden="true" style="--ey:${y}px;--ty:${body.topY ?? 12}px;--glance:${kind === 'frog' ? 2.4 : 3.6}px"><defs><clipPath id="stem"><path d="${STEM}"/></clipPath></defs>
 <g class="lift"><g class="lean"><g class="jump">
 <g class="paw"><g class="wave"><g class="flag"><path class="pole" d="M38 21V-6"/><g class="flagin"><path class="cloth" d="M38-6h13l-2.5 4.5L51 3H38z"/><path class="tick" d="m40.6-1.5 2 2 3.6-3.8"/></g></g>${limb}</g></g>
 <g transform="matrix(-1 0 0 1 40 0)"><g class="pl"><g class="paw">${limb}</g></g></g>
-${dressed.behind}<g class="under">${dressed.outline}</g><g class="body">${dressed.outline}</g><g class="marks">${dressed.marks}${dressed.faceMarks}</g>${cheek(9.8)}${cheek(30.2)}
+${dressed.behind}<g class="under">${dressed.outline}</g><g class="body">${dressed.outline}</g><g class="marks">${dressed.marks}</g>${cheek(9.8)}${cheek(30.2)}<g class="face"><g class="marks">${dressed.faceMarks}</g>
 <path class="fx happy" d="${eyes.map((x) => `M${x - 2.7} ${y + 1}q2.7-4 5.4 0`).join('')}"/><path class="fx shut" d="${eyes.map((x) => `M${x - 2.7} ${y}q2.7 2.6 5.4 0`).join('')}"/>
 <g class="eyes"><g class="lid">${eyes.map((x) => `<ellipse class="sp" cx="${x}" cy="${y}" rx="${radius}" ry="${radius * 1.33}"/><circle class="gl" cx="${x + 0.8}" cy="${y - 1.2}" r=".85"/>`).join('')}</g></g>
-${body.nose ?? ''}${body.mouthY ? `<path class="ln mn" d="M17.6 ${body.mouthY}q1.2 1.5 2.4 0q1.2 1.5 2.4 0"/>` : ''}<g class="mo">${body.openMouth ?? roundMouth(body.mouthY + 0.8)}</g>
+${body.nose ?? ''}${body.mouthY ? `<path class="ln mn" d="M17.6 ${body.mouthY}q1.2 1.5 2.4 0q1.2 1.5 2.4 0"/>` : ''}<g class="mo">${body.openMouth ?? roundMouth(body.mouthY + 0.8)}</g></g>
 <g class="under">${dressed.poking}</g><g class="body">${dressed.poking}</g><g class="marks">${dressed.pokingMarks}</g>${dressed.hat}
 </g></g></g>
 <g class="think"><circle class="cloud" cx="32.5" cy="7.5" r="1.5"/><rect class="cloud" x="31" y="-8" width="18" height="11.5" rx="5.7"/>${[36, 40, 44].map((x, index) => `<circle class="dot" cx="${x}" cy="-2" r="1.5" style="animation-delay:${index * 0.18}s"/>`).join('')}</g>
@@ -51,6 +51,10 @@ export const FRONT_STYLES = `${COAT_STYLES}
 .paw{transform-origin:31px 28px;transform:rotate(115deg);opacity:0;transition:transform .3s cubic-bezier(.23,1,.32,1),opacity .12s}.limb{fill:none;stroke:var(--b);stroke-width:5;stroke-linecap:round}.wave{transform-origin:31px 28px}
 [data-state=queued]{--e:color-mix(in srgb,var(--r1) 75%,var(--background))}[data-state=queued] .body :is(.p,.c2){fill:var(--background)}[data-state=queued] .body .tl{fill:none;stroke:var(--background)}[data-state=queued] :is(.mk,.shade,.marks,.ck,.gl,.bill){display:none}[data-state=queued] .beak{fill:var(--e)}
 [data-state=queued] .under{display:block}.under .p{fill:var(--n1);stroke:var(--n1);stroke-width:3;stroke-linejoin:round}.under .p.c2{fill:var(--n2);stroke:var(--n2)}.under .tl{stroke-width:6.2}.under .slim{stroke-width:5.4}[data-state=queued] :is(.jump,.top,.tail,.lid){animation:none}
+.lean,.face{transition:transform .35s cubic-bezier(.23,1,.32,1)}[data-state=queued] .lean{transform:translateY(1px) scale(1.07,.84)}
+.v{--ahead:1}.v:dir(rtl){--ahead:-1}:host([data-toward=before]) .face{transform:translateX(calc(var(--glance)*var(--ahead)*-1))}:host([data-toward=after]) .face{transform:translateX(calc(var(--glance)*var(--ahead)))}
+:host([data-free][data-toward=before]) .face{transform:translateY(-1.8px)}:host([data-free][data-toward=after]) .face{transform:translateY(1.8px)}
+:is([data-state=aim],[data-state=catch]) .paw{transform:none;opacity:1}:is([data-state=throw],[data-state=catch],.woke[data-state=think]) .jump{animation:leap .66s linear,breathe 2.4s ease-in-out .66s infinite}[data-state=catch] .eyes{opacity:0}[data-state=catch] .happy{opacity:1}
 [data-state=idle]{--n1:color-mix(in srgb,var(--r1) 45%,#85868c);--n2:color-mix(in srgb,var(--r2) 45%,#75767c);--n3:color-mix(in srgb,var(--r3) 50%,#999aa0);--n4:color-mix(in srgb,var(--r4) 45%,#65666c)}[data-state=idle] .eyes{opacity:0}[data-state=idle] .shut{opacity:1}[data-state=idle] .jump{animation:breathe2 4.4s ease-in-out infinite}[data-state=idle] :is(.top,.tail){animation:none}
 [data-state=idle] .zz{opacity:1;animation:drift 4.4s ease-in-out infinite}.zz{fill:none;stroke:var(--muted-foreground);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 [data-state=think] .think{opacity:1}.think{transition:opacity .2s}[data-state=think] .lean{animation:ponder 5s ease-in-out var(--d) infinite}[data-state=think] .eyes{animation:gaze 5s cubic-bezier(.77,0,.175,1) var(--d) infinite}.cloud{fill:color-mix(in srgb,var(--foreground) 88%,var(--background))}.dot{fill:var(--background);animation:dots 1.5s ease-in-out infinite}

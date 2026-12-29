@@ -77,6 +77,14 @@ the brim is clipped away, and ears, leaves and flames are drawn again beside or
 above the crown. The frog's hat sits behind its head, because its eyes are where
 a brim would go. When the verifier fails, the hat falls off beside it.
 
+A post between two swarm members flies as a paper plane, one to the lead drops
+into the composer as a letter (`swarmMail.ts`, `hooks/useBuddyMail.ts`). Only
+posts that arrive while the chat is polling fly, so opening a chat replays
+nothing. Mail plays one at a time and a burst keeps the newest two. There is no
+flight to or from a buddy behind the `+N` count, one that needs the user, or
+with reduced motion. A waiting member sits facing the buddy it waits for and
+hops up when its wait ends.
+
 Endless loops do not run on their own: `loopClock.ts` pauses them and advances
 them together 60 times a second. Left alone they repaint at the display's full
 rate, which doubled their cost on a 120 Hz screen. A `still` drawing has no

@@ -24,6 +24,7 @@ export type TeamBuddy = {
   state: BuddyState | null;
   running: boolean;
   waitsFor: readonly string[];
+  waitsForIds: readonly string[];
 };
 
 export type BuddyStages = ReadonlyMap<string, Presence>;
@@ -103,6 +104,7 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
     const helped = idsIn(withHelpers);
     const inShell = idsIn(withShell);
     const looks = assignLooks(rows.map(({ child }) => ({ id: child.id, created: child.time.created })));
+    const idsByName = new Map([...swarm.members.values()].map(({ name, session }) => [name, session]));
     return rows.flatMap((row): TeamBuddy[] => {
       const { id } = row.child;
       const look = looks.get(id);
@@ -121,7 +123,11 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
         member: member ? { retired: member.retired, queued: member.waitsFor.length > 0 } : null,
       });
       const isMembershipOpen = !swarm.answered && state === 'done';
-      return [{ id, created: row.child.time.created, row, look: { ...look, hasHat: member?.agent === VERIFIER }, state: isMembershipOpen ? null : state, running, waitsFor: member?.waitsFor ?? [] }];
+      const waitsFor = member?.waitsFor ?? [];
+      return [{
+        id, created: row.child.time.created, row, look: { ...look, hasHat: member?.agent === VERIFIER }, state: isMembershipOpen ? null : state, running,
+        waitsFor, waitsForIds: waitsFor.flatMap((name) => idsByName.get(name) ?? []),
+      }];
     });
   }, [asking, rows, swarm.answered, swarm.members, withHelpers, withShell]);
 
@@ -141,5 +147,5 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
   }), [rootId, setStages]);
 
   const finished = React.useMemo(() => listFinished(team, presence), [presence, team]);
-  return { root, buddies, overflow: hidden.length - endedUnseen.size, finished, swarmUnreadable: swarm.failed, dismiss };
+  return { root, buddies, overflow: hidden.length - endedUnseen.size, finished, swarmUnreadable: swarm.failed, mail: swarm.mail, dismiss };
 };

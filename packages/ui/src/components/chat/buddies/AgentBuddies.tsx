@@ -8,6 +8,7 @@ import { registerFloatingPanelClearanceReader } from '@/components/chat/composer
 import { useChatSurfaceMode } from '@/components/chat/useChatSurfaceMode';
 import { Icon } from '@/components/icon/Icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useBuddyMail } from '@/hooks/useBuddyMail';
 import { useBuddyPlacement } from '@/hooks/useBuddyPlacement';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useI18n } from '@/lib/i18n';
@@ -15,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
 import { Buddy } from './Buddy';
 import { FinishedAgents } from './FinishedAgents';
+import { gestureOf, towardOf } from './swarmMail';
 import { useBuddyTeam, type BuddyStages } from './useBuddyTeam';
 
 const SIZE_PX = { small: 28, medium: 36, large: 48 } as const;
@@ -29,9 +31,10 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const { t } = useI18n();
   const { session } = useShownSession();
   const { room, chat, textColumnRef } = useBuddyPlacement();
-  const { root, buddies: shown, overflow, finished, swarmUnreadable, dismiss } = useBuddyTeam(
+  const { root, buddies: shown, overflow, finished, swarmUnreadable, mail: arrived, dismiss } = useBuddyTeam(
     session.sessionId, session.directory, keptStages, room?.narrow ? SHOWN_NARROW : SHOWN,
   );
+  const { layerRef, mail, phase } = useBuddyMail(root.id, arrived, shown);
   const size = useUIStore((state) => state.buddySize);
   const position = useUIStore((state) => state.buddyPosition);
   const [openId, setOpenId] = React.useState<string | null>(null);
@@ -42,7 +45,8 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const onComposer = (beside ? 0 : shown.length) + (hasFinished ? 1 : 0);
   const rowWidth = onComposer * SIZE_PX[size] * 1.5 + (!beside && overflow > 0 ? COUNT_PX : 0) + (hasFinished ? COUNT_PX : 0);
   const tight = room !== null && onComposer > 0 && room.width - rowWidth < PILL_NEEDS_PX ? size : undefined;
-  const order = shown.map(({ id }) => id).join(' ');
+  const orderedIds = shown.map(({ id }) => id);
+  const order = orderedIds.join(' ');
   // SAFETY: CSS custom properties are valid inline styles; React's type lists only standard ones.
   const sized = { '--size': `${SIZE_PX[size]}px` } as React.CSSProperties;
   const aboveComposer = { ...sized, transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' };
@@ -99,6 +103,8 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
                 <motion.div key={`${root.id}:${buddy.id}`} layout={reducedMotion ? false : 'position'} layoutDependency={order} transition={{ duration: 0.32, ease: [0.23, 1, 0.32, 1] }}>
                   <Buddy
                     buddy={buddy}
+                    gesture={gestureOf(mail, phase, buddy.id, orderedIds)}
+                    waitsToward={towardOf(orderedIds, buddy.id, buddy.waitsForIds)}
                     directory={root.directory}
                     beside={beside}
                     named={beside && room.names}
@@ -114,6 +120,9 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
           </div>
         </div>
       ) : null}
+      <div ref={layerRef} aria-hidden className="oc-buddy-mail pointer-events-none absolute inset-x-0 bottom-full h-0" style={aboveComposer}>
+        <div className="chat-input-column h-0" />
+      </div>
     </>
   );
 };

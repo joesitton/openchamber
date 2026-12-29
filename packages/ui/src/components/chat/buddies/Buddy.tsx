@@ -19,6 +19,7 @@ import type { State } from '@/sync/types';
 import { activityOfTool, type BuddyState, type LatestCall } from './buddyState';
 import { BuddyBubble } from './BuddyBubble';
 import { BuddyPopup } from './BuddyPopup';
+import { canGesture, type Gesture, type Toward } from './swarmMail';
 import type { StagedBuddy } from './useBuddyTeam';
 
 const CHEER_MS = 3_000;
@@ -35,6 +36,8 @@ const isSettled = (state: BuddyState): state is keyof typeof STATE_KEYS => state
 
 type Props = {
   buddy: StagedBuddy;
+  gesture: Gesture | null;
+  waitsToward: Toward | null;
   directory: string | null;
   beside: boolean;
   named: boolean;
@@ -77,7 +80,7 @@ const useFailureSeen = (failed: boolean, open: boolean, promptedSinceFailure: bo
   return failed && !open && (opened || promptedSinceFailure);
 };
 
-export const Buddy: React.FC<Props> = ({ buddy, directory, beside, named, chat, composerHeight, open, onOpenChange, onGone }) => {
+export const Buddy: React.FC<Props> = ({ buddy, gesture, waitsToward, directory, beside, named, chat, composerHeight, open, onOpenChange, onGone }) => {
   const { t } = useI18n();
   const { id, row, look } = buddy;
   const childDirectory = sessionReadDirectory(id, row.child.directory) || directory;
@@ -89,7 +92,9 @@ export const Buddy: React.FC<Props> = ({ buddy, directory, beside, named, chat, 
   const failureSeen = useFailureSeen(state === 'failed', open, buddy.promptedSinceFailure);
   const doneStay = state === 'done' && !hovered && !open ? CHEER_MS : null;
   const leaving = useBuddyDeparture(failureSeen ? 0 : doneStay, React.useCallback(() => onGone(id), [id, onGone]));
-  const { hostRef, push } = useBuddyStage({ look, state: leaving ? 'leave' : state, hovered, watching: open });
+  const acted = canGesture(state) ? gesture : null;
+  const toward = state === 'queued' ? waitsToward : acted?.toward;
+  const { hostRef, push } = useBuddyStage({ look, state: leaving ? 'leave' : acted?.act ?? state, hovered, watching: open });
 
   const title = row.child.title?.trim() || t('chat.workStatus.subagent.untitled');
   const stateLabel = t(isSettled(state) ? STATE_KEYS[state] : 'chat.buddies.state.working');
@@ -116,7 +121,7 @@ export const Buddy: React.FC<Props> = ({ buddy, directory, beside, named, chat, 
               beside ? 'gap-3' : 'before:absolute before:-top-3 before:bottom-0 before:inset-x-[calc(var(--size)/-4)]',
             )}
           >
-            <span ref={hostRef} aria-hidden data-free={beside ? '' : undefined} data-paused={paused ? '' : undefined} />
+            <span ref={hostRef} aria-hidden data-buddy-id={id} data-toward={toward ?? undefined} data-free={beside ? '' : undefined} data-paused={paused ? '' : undefined} />
             {named ? (
               <span className="flex w-24 min-w-0 flex-col pb-0.5">
                 <span dir="auto" className="truncate typography-meta text-foreground">{title}</span>
