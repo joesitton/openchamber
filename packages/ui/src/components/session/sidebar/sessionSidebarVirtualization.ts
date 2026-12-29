@@ -34,7 +34,7 @@ export const sessionSidebarRowSizeKey = (row: SessionSidebarRow): string => {
   const detailed = 'detailed' in row && row.detailed;
   const variableHeight = (row.kind === 'session' && (detailed || context === 'timeline-mixed'))
     || (row.kind === 'draft' && detailed);
-  return `${row.kind}:${context}${detailed ? ':detailed' : ''}${variableHeight ? `:${row.key}` : ''}`;
+  return `${row.kind}:${context}${row.kind === 'session' && row.nested ? ':nested' : ''}${detailed ? ':detailed' : ''}${variableHeight ? `:${row.key}` : ''}`;
 };
 
 export const sessionSidebarRowVirtualKey = (row: SessionSidebarRow, nextRow: SessionSidebarRow | undefined): string => (
@@ -44,6 +44,7 @@ export const sessionSidebarRowVirtualKey = (row: SessionSidebarRow, nextRow: Ses
 const rowUserState = (row: SessionSidebarRow): string | undefined => {
   switch (row.kind) {
     case 'group-header':
+      return row.empty || row.sole?.expandable === false ? undefined : String(row.collapsed);
     case 'folder-header':
       return row.empty ? undefined : String(row.collapsed);
     case 'activity-header':
@@ -72,8 +73,10 @@ export const isSessionSidebarUserChange = (previous: SessionSidebarRowList, next
   for (const row of previous.rows) {
     const index = next.rowIndexByKey.get(row.key);
     if (index === undefined) continue;
+    const following = next.rows[index];
+    if (row.kind === 'group-header' && following.kind === 'group-header' && Boolean(row.sole) !== Boolean(following.sole)) continue;
     const before = rowUserState(row);
-    const after = rowUserState(next.rows[index]);
+    const after = rowUserState(following);
     if (before !== undefined && after !== undefined && before !== after) return true;
   }
   return false;
@@ -214,13 +217,29 @@ export const sectionWrapperClass = (row: SessionSidebarRow, nextRow: SessionSide
   return spacing ?? '';
 };
 
+const endsNesting = (row: SessionSidebarRow, nextRow: SessionSidebarRow | undefined): boolean => {
+  if (row.kind !== 'session' || !row.nested) return false;
+  switch (nextRow?.kind) {
+    case 'session':
+      return !nextRow.nested;
+    case 'group-header':
+    case 'folder-header':
+    case 'draft':
+    case 'run':
+      return nextRow.depth < row.depth;
+    default:
+      return false;
+  }
+};
+
 export const sectionSpacingAfter = (row: SessionSidebarRow, nextRow: SessionSidebarRow | undefined): SectionSpacing | undefined => {
   if (row.kind === 'caption' && row.computer) return undefined;
   if (nextRow?.kind === 'project-header') {
     if (row.kind === 'caption') return undefined;
     return row.kind === 'project-header' ? 'pb-0.5' : 'pb-3';
   }
-  if (nextRow?.kind === 'activity-header' || nextRow?.kind === 'caption' || nextRow?.kind === 'search-archived-caption') return 'pb-4';
+  if (nextRow?.kind === 'activity-header' || nextRow?.kind === 'caption' || nextRow?.kind === 'search-archived-caption' || nextRow?.kind === 'sessions-heading' || nextRow?.kind === 'folders-heading') return 'pb-4';
   if (nextRow?.kind === 'date-header') return row.kind === 'activity-header' ? undefined : 'pb-2';
+  if (endsNesting(row, nextRow)) return 'pb-1.5';
   return nextRow?.kind === 'group-header' && !isGroupWork(nextRow.group) && row.kind !== 'project-header' ? 'pb-1.5' : undefined;
 };

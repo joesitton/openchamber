@@ -1,4 +1,4 @@
-import { hiddenSidebarSectionsSchema, SIDEBAR_SESSION_BATCH_MAX, SIDEBAR_SESSION_BATCH_MIN, sidebarPageIdsSchema, sidebarPinListsSchema, sidebarSectionsSchema } from '@/lib/sidebarSections';
+import { hiddenSidebarSectionsSchema, PROJECT_SWITCHERS, SIDEBAR_SESSION_BATCH_MAX, SIDEBAR_SESSION_BATCH_MIN, sidebarPageIdsSchema, sidebarPinListsSchema, sidebarSectionsSchema } from '@/lib/sidebarSections';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 
 import { fromSchema, parseBoolean, parseIntegerInRange, parseOneOf } from './parsers';
@@ -18,6 +18,7 @@ const sessionDisplayField = <K extends keyof SessionDisplayState>(
 });
 
 export const createSidebarFields = (field: <T>(spec: SettingsFieldSpec<T>) => SettingsFieldSpec<T>) => ({
+  sidebarProjectSwitcher: field({ scope: 'profile', perSurface: true, parse: parseOneOf(PROJECT_SWITCHERS), ui: sessionDisplayField('projectSwitcher') }),
   sidebarProjectDisplayMode: field({ scope: 'profile', parse: parseOneOf(['all', 'single']), ui: sessionDisplayField('projectDisplayMode') }),
   sidebarViewMode: field({ scope: 'profile', perSurface: true, parse: parseOneOf(['projects', 'timeline']), ui: sessionDisplayField('sidebarViewMode') }),
   sidebarListSessionGrouping: field({ scope: 'profile', perSurface: true, parse: parseOneOf(['project', 'time']), ui: sessionDisplayField('listSessionGrouping') }),

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Icon } from "@/components/icon/Icon";
+import { SEARCH_ACTIVE_CLASS, SEARCH_BARE_INPUT_CLASS, SEARCH_FILLED_CLASS } from '@/components/ui/searchField.styles';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 
@@ -27,8 +28,10 @@ export const FileTreeSearchField: React.FC<{
   onSearchQueryChange: (query: string) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
   folderName?: string;
+  filled?: boolean;
 }> = ({
   folderName,
+  filled = false,
   canSearchContents,
   contentSearchActive,
   searchMode,
@@ -40,8 +43,11 @@ export const FileTreeSearchField: React.FC<{
   inputRef: searchInputRef,
 }) => {
   const { t } = useI18n();
+  const [focused, setFocused] = React.useState(false);
+  const atRest = !focused && searchQuery.length === 0;
+  const iconClass = filled ? 'size-4' : 'size-3.5';
   return (
-    <div className="relative min-w-0 flex-1">
+    <div className={cn('relative min-w-0 flex-1', filled && 'ms-[3px] flex h-8 items-center', filled && (atRest ? SEARCH_FILLED_CLASS : SEARCH_ACTIVE_CLASS))}>
       {canSearchContents ? (
         <DropdownMenu>
           <Tooltip>
@@ -54,7 +60,7 @@ export const FileTreeSearchField: React.FC<{
                     className="relative size-6 p-0 text-muted-foreground hover:text-foreground"
                     aria-label={t('sidebarFilesTree.search.mode.aria')}
                   >
-                    <Icon name={contentSearchActive ? 'file-search' : 'search'} className="size-3.5" />
+                    <Icon name={contentSearchActive ? 'file-search' : 'search'} className={iconClass} />
                   </Button>
                 </DropdownMenuTrigger>
               </span>
@@ -78,7 +84,7 @@ export const FileTreeSearchField: React.FC<{
           </DropdownMenuContent>
         </DropdownMenu>
       ) : (
-        <Icon name="search" className="pointer-events-none absolute inset-s-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Icon name="search" className={cn('pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted-foreground', filled ? 'inset-s-1.5' : 'inset-s-2', iconClass)} />
       )}
       <Input
         ref={searchInputRef}
@@ -88,7 +94,9 @@ export const FileTreeSearchField: React.FC<{
         placeholder={contentSearchActive
           ? t('sidebarFilesTree.search.contentsPlaceholder')
           : folderName ? t('sidebarFilesTree.search.placeholderInFolder', { name: folderName }) : t('sidebarFilesTree.search.placeholder')}
-        className={cn('ps-7 text-ellipsis', contentSearchActive ? 'pe-14' : searchQuery.trim().length > 0 ? 'pe-7' : 'pe-2')}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        className={cn(filled && SEARCH_BARE_INPUT_CLASS, 'ps-7 text-ellipsis', contentSearchActive ? 'pe-14' : searchQuery.trim().length > 0 ? 'pe-7' : 'pe-2')}
       />
       {contentSearchActive ? (
         <Tooltip>

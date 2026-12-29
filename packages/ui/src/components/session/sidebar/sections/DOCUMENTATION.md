@@ -29,6 +29,12 @@ with its named pin lists. How the rows are drawn stays with the row model
   number for every limited list: the manager is where sections are arranged,
   and a number field reads badly in a menu or far away in Settings. A limit
   per section was rejected as more controls for a need one number covers.
+- `SwitcherPanel.tsx`: what the popover holds while the project switcher is on:
+  Pinned, Chats and each page to show or hide, the project groups with the
+  other projects' place among them, sections of a named pin list, and the batch
+  size. A Pages section hidden as a whole reads as every page off, and turning
+  one on leaves the others hidden (`setSwitcherPageShown`). Rows both panels
+  use are in `SidebarPanelRows.tsx`.
 - `PinToMenu.tsx`, `NewPinListDialog.tsx`, `apps/mobileSidebar/MobilePinToSheet.tsx`:
   Pin to on the row menus, the swipe on the phone, and naming a new list.
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { Session } from '@/lib/opencode/model';
 import type { SessionGroup, SessionNode } from './types';
+import type { SessionDraft } from '@/stores/useSessionDraftsStore';
 import type { ProjectSection } from './projects/sessionProjectRender';
 import { getWorkFolderOwnerKey } from './sessions/sessionFolderIdentity';
 import type { SessionSidebarBlock } from './sessionSidebarBlocks';
@@ -9,6 +10,9 @@ import { createProjectIdFromPath } from '@/lib/projectId';
 import type { MachineSidebar } from './list/machineProjects';
 import { buildSidebarBlocks, resolveComputersMembership, resolveSidebarComputer } from './sections/sidebarComputers';
 import { buildSessionSidebarRowModel, resolveSessionSidebarStickyHeader, runExpansionKey, type SessionSidebarActivityItem, type SessionSidebarGroupStatus, type SessionSidebarRowModelArgs, type SessionSidebarTimelineEntry, type SessionSidebarWorkEntry } from './sessionSidebarRowModel';
+import { sidebarChildrenRequest } from './retainSidebarRows';
+import { findSessionSidebarDisclosure } from './sessionSidebarDisclosure';
+import { isSessionSidebarUserChange } from './sessionSidebarVirtualization';
 import { getSessionNodesActivityState } from './sessions/collapsedActivityState';
 import { deriveSessionRowBulkSelectAll } from './sessions/sessionRowOrder';
 import { buildMultiRunIndex } from '@/lib/multirun/runs';
@@ -95,6 +99,121 @@ const args = (sections: ProjectSection[]): SessionSidebarRowModelArgs => ({
 });
 
 describe('buildSessionSidebarRowModel', () => {
+  test('a folded project keeps its live sessions in view, except those shown in Pinned', () => {
+    const input = args([project([group([node('live'), node('settled'), node('pinned')])])]);
+    input.collapsedProjects = new Set(['project-a']);
+    input.liveRootIds = new Set(['live', 'pinned']);
+    input.movedSessionIds = new Set(['pinned']);
+    const shown = () => buildSessionSidebarRowModel(input).rows.flatMap((row) => (row.kind === 'session' ? [row.node.session.id] : []));
+    expect(shown()).toEqual(['live']);
+    input.liveRootIds = undefined;
+    expect(shown()).toEqual([]);
+  });
+
+  test('quiet projects start folded and open from their caption', () => {
+    const input = args([project([group([node('old')])])]);
+    const quiet = { kind: 'quiet-projects' as const, name: 'Quiet', projectIds: new Set(['project-a']) };
+    input.blocks = [{ kind: 'projects', excludedProjectIds: quiet.projectIds }, quiet];
+    const kinds = () => buildSessionSidebarRowModel(input).rows.map((row) => row.kind);
+    expect(kinds()).toEqual(['caption']);
+    input.collapsedActivities = new Set(['quiet-projects']);
+    expect(kinds()).toEqual(['caption', 'project-header', 'session']);
+  });
+
+  test('the one shown project lists its pages over its sessions', () => {
+    const input = args([project([group([node('a')])])]);
+    input.singleProjectMode = true;
+    input.singleProjectId = 'project-a';
+    input.projectPages = [{ id: 'archive', open: true }];
+    input.blocks = [{ kind: 'projects' }];
+    const rows = buildSessionSidebarRowModel(input).rows;
+    expect(rows.map((row) => row.kind)).toEqual(['project-header', 'page', 'sessions-heading', 'session']);
+    expect(rows[1]).toMatchObject({ pageId: 'archive', projectId: 'project-a', open: true });
+    // The one-project display without the switcher has no pages here and no heading.
+    input.projectPages = undefined;
+    expect(buildSessionSidebarRowModel(input).rows.map((row) => row.kind)).toEqual(['project-header', 'session']);
+  });
+
+  describe('worktrees in the project switcher', () => {
+    const worktree = (sessions: SessionNode[]) => group(sessions, {
+      id: 'wt', isMain: false, directory: '/wt', folderScopeKey: '/wt',
+      worktree: { path: '/wt', projectDirectory: '/repo', branch: 'feat', label: 'feat' },
+    });
+    const switcherArgs = (sessions: SessionNode[]) => {
+      const input = args([project([group([]), worktree(sessions)])]);
+      input.switcherRows = true;
+      return input;
+    };
+    const drawnRows = (input: SessionSidebarRowModelArgs) => buildSessionSidebarRowModel(input).rows.flatMap((row) => (
+      row.kind === 'group-header' ? [`worktree@${row.depth}${row.sole ? `=${row.sole.node.session.id}` : ''}${row.collapsed ? ':folded' : ''}`]
+        : row.kind === 'session' ? [`${row.node.session.id}@${row.depth}${row.nested ? ':nested' : ''}`] : []
+    ));
+
+    test('one session shares its row with the worktree, whose arrow opens what the session started', () => {
+      const input = switcherArgs([node('root', [node('worker')])]);
+      // The worktree's own stored fold does not hide the merged session's children.
+      input.collapsedGroups = new Set(['project-a:wt']);
+      expect(drawnRows(input)).toEqual(['worktree@0=root:folded']);
+      input.expandedParents = new Set(['project:active:root']);
+      expect(drawnRows(input)).toEqual(['worktree@0=root', 'worker@1:nested']);
+      expect(buildSessionSidebarRowModel(input).rows.every((row) => row.treeGuides === undefined)).toBe(true);
+    });
+
+    test('children arriving under a row left open, or leaving it, are not the user opening or closing it', () => {
+      const built = (children: SessionNode[]) => {
+        const input = switcherArgs([node('root', children)]);
+        input.expandedParents = new Set(['project:active:root']);
+        return buildSessionSidebarRowModel(input);
+      };
+      const [alone, parent] = [built([]), built([node('worker')])];
+      expect(isSessionSidebarUserChange(alone, parent)).toBe(false);
+      expect(isSessionSidebarUserChange(parent, alone)).toBe(false);
+      expect(findSessionSidebarDisclosure(alone.rows, parent.rows)).toBeNull();
+      const folded = buildSessionSidebarRowModel(switcherArgs([node('root', [node('worker')])]));
+      expect(isSessionSidebarUserChange(folded, parent)).toBe(true);
+    });
+
+    test('a merged row asks for the children of its session, folded or open', () => {
+      const input = switcherArgs([node('root')]);
+      expect(sidebarChildrenRequest(buildSessionSidebarRowModel(input), true)).toMatchObject({ expanded: [], collapsed: [{ id: 'root', archived: false }] });
+      const open = switcherArgs([node('root', [node('worker')])]);
+      open.expandedParents = new Set(['project:active:root']);
+      expect(sidebarChildrenRequest(buildSessionSidebarRowModel(open), true)).toMatchObject({ expanded: ['root'], collapsed: [{ id: 'worker', archived: false }] });
+    });
+
+    test('a second session or a draft lists the sessions under the worktree again', () => {
+      expect(drawnRows(switcherArgs([node('a'), node('b')]))).toEqual(['worktree@0', 'a@1:nested', 'b@1:nested']);
+      const drafting = switcherArgs([node('a')]);
+      // SAFETY: the row model reads only a draft's id.
+      drafting.draftsByGroupKey = new Map([['project-a:wt', [{ id: 'draft' } as SessionDraft]]]);
+      expect(drawnRows(drafting)).toEqual(['worktree@0', 'a@1:nested']);
+    });
+
+    test('without the switcher a lone session keeps its own row', () => {
+      const input = switcherArgs([node('root')]);
+      input.switcherRows = false;
+      expect(drawnRows(input)).toEqual(['worktree@0', 'root@1']);
+    });
+  });
+
+  test('an open Pinned view without pins says so, and Pinned elsewhere stays away', () => {
+    const input = args([project([group([node('a')])])]);
+    input.blocks = [{ kind: 'pinned', showsEmpty: true }];
+    expect(buildSessionSidebarRowModel(input).rows.map((row) => row.kind)).toEqual(['activity-header', 'empty']);
+    input.blocks = [{ kind: 'pinned' }];
+    expect(buildSessionSidebarRowModel(input).rows).toMatchObject([{ kind: 'empty', emptyKind: 'sidebar' }]);
+  });
+
+  test('an open Chats view says when there are no chats, and not beside one', () => {
+    const input = args([project([group([node('a')])])]);
+    input.blocks = [{ kind: 'chats', showsEmpty: true }];
+    const kinds = () => buildSessionSidebarRowModel(input).rows.map((row) => row.kind);
+    input.chatGroup = group([], { id: 'chats' });
+    expect(kinds()).toEqual(['activity-header', 'empty']);
+    input.chatGroup = group([node('chat')], { id: 'chats' });
+    expect(kinds()).toEqual(['activity-header', 'session']);
+  });
+
   test('Sessions keeps space and machine worktree rows grouped, including machine pins', () => {
     const space = group([node('space-root')], {
       id: 'space:one', isMain: false, directory: '/spaces/one',

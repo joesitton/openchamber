@@ -504,8 +504,13 @@ host switcher, a mobile instance switch). Four rules hold that:
   has a directory, and it is recorded.
 
 `useSessionTabsStore` keeps the header's working sets of session tabs on the
-device. With "Separate tabs for each project, worktree and space" off there is
-one set, `global`. With it on each project root, worktree, isolated space and
+device. With `sessionTabsPerWorkspace` off there is one set, `global`. With it
+on and the project switcher in use the set is still `global`, and the strip
+shows the part of it the sidebar's choice covers (`lib/sessionTabView.ts`): the
+picked project's tabs with its worktrees and spaces, chat tabs under Chats, all
+of them under All, Active and Pinned, and always the open session's. Shortcuts,
+closing a tab and Close other tabs act on the shown tabs only. With the
+switcher off (`projectSwitcher`) each project root, worktree, isolated space and
 the chats get their own, keyed by instance and folder
 (`lib/sessionTabScope.ts`), so switching servers never mixes their tabs and
 another browser keeps its own sets (tabs are what one window looks at;

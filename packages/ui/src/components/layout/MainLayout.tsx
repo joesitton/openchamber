@@ -5,6 +5,8 @@ import { Sidebar } from './Sidebar';
 import { SidebarTopBar } from './SidebarTopBar';
 import { SidebarViewSwitch } from './SidebarViewSwitch';
 import { SidebarFilesPane } from './SidebarFilesPane';
+import { SwitcherTopBarPages } from '@/components/session/sidebar/switcher/ProjectSwitcher';
+import { useProjectSwitcher } from '@/components/session/sidebar/switcher/projectSwitcherState';
 import { isSidebarOnFiles, isTreeInSidebar } from '@/lib/workspace/fileTreePlace';
 import { useSidebarPeek } from './useSidebarPeek';
 import { useLayoutAnimationMs } from '@/hooks/useLayoutAnimationMs';
@@ -93,12 +95,13 @@ const LeftSidebar = React.memo<{ isMobile: boolean }>(({ isMobile }) => {
     const [listControlsSlot, setListControlsSlot] = React.useState<HTMLDivElement | null>(null);
     const holdsFiles = useUIStore(isTreeInSidebar);
     const showsFiles = useUIStore(isSidebarOnFiles);
+    const switcher = useProjectSwitcher(true);
     const isShown = isSidebarOpen || peek.state !== false;
     return (
         <Sidebar
             isOpen={isSidebarOpen}
             isMobile={isMobile}
-            topBar={<SidebarTopBar actionsSlotRef={setListControlsSlot}>{holdsFiles ? <SidebarViewSwitch /> : null}</SidebarTopBar>}
+            topBar={<SidebarTopBar actionsSlotRef={setListControlsSlot} pages={switcher === 'row' ? <SwitcherTopBarPages /> : null}>{holdsFiles ? <SidebarViewSwitch /> : null}</SidebarTopBar>}
             peek={peek}
         >
             <SessionSidebar
@@ -126,6 +129,7 @@ export const MainLayout: React.FC = () => {
     const isArchivePageOpen = useUIStore((state) => state.isArchivePageOpen);
     const isIntegrationsCatalogOpen = useUIStore((state) => state.isIntegrationsCatalogOpen);
     const isUsageStatsPageOpen = useUIStore((state) => state.isUsageStatsPageOpen);
+    const pageOpened = useUIStore((state) => state.pageProject.opened);
     const isSourceBoardOpen = useUIStore((state) => state.isSourceBoardOpen);
     const isOverviewOpen = useUIStore((state) => state.isOverviewOpen);
     const worktreesPageProjectId = useUIStore((state) => state.worktreesPageProjectId);
@@ -238,7 +242,7 @@ export const MainLayout: React.FC = () => {
                                             <ErrorBoundary><OnDemand needed={isArchivePageOpen} load={loadArchiveView} onFailure={closeMainSurfaces} /></ErrorBoundary>
                                             <ErrorBoundary><OnDemand needed={isIntegrationsCatalogOpen} load={loadIntegrationsCatalogView} onFailure={closeMainSurfaces} /></ErrorBoundary>
                                             {isUsageStatsPageOpen && (
-                                                <div className="absolute inset-0 z-10 bg-background">
+                                                <div key={pageOpened} className="absolute inset-0 z-10 bg-background">
                                                     <ErrorBoundary><OnDemand needed load={loadUsageStatsView} onFailure={closeMainSurfaces} /></ErrorBoundary>
                                                 </div>
                                             )}

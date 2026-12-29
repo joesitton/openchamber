@@ -51,7 +51,7 @@ describe('useProjectsInSidebarOrder', () => {
     renders = 0;
     useGlobalSessionsStore.getState().resetForRuntimeSwitch();
     useProjectsStore.setState({ projects, manualProjectOrder: ['delta', 'bravo', 'charlie', 'alpha'] });
-    useSessionDisplayStore.setState({ sidebarViewMode: 'projects', projectSortOrder: 'manual' });
+    useSessionDisplayStore.setState({ projectSwitcher: 'off', sidebarViewMode: 'projects', projectSortOrder: 'manual' });
   });
 
   afterEach(async () => {
@@ -77,6 +77,12 @@ describe('useProjectsInSidebarOrder', () => {
       await act(async () => useSessionDisplayStore.setState({ projectSortOrder: order }));
       expect(shown).toEqual(ids);
     }
+  });
+
+  test('follows last use while the project switcher is on', async () => {
+    useSessionDisplayStore.setState({ projectSwitcher: 'row', projectSortOrder: 'a-z' });
+    await act(async () => root.render(<Harness items={projects} />));
+    expect(shown).toEqual(['alpha', 'charlie', 'delta', 'bravo']);
   });
 
   test('follows the stored sort whatever the old List view setting says', async () => {

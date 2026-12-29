@@ -53,6 +53,7 @@ export type SessionNodeItemProps = {
   renderContext?: SessionSidebarRenderContext;
   detailed?: boolean;
   repeat?: boolean;
+  nested?: boolean;
   blockingBadgeSessionScopes?: readonly BlockingBadgeSessionScope[];
   rowKey?: string;
   dragKey?: string;

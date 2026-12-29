@@ -38,6 +38,7 @@ type Props = {
   showProjectDisplayControls: boolean;
   showSectionControls: boolean;
   showPagesSection: boolean;
+  projectSwitcher?: boolean;
   headerActionIconClass: string;
   headerActionButtonClass: string;
   listControlsSlot?: HTMLElement | null;
@@ -78,6 +79,7 @@ export function SidebarHeader(props: Props): React.ReactNode {
     showProjectDisplayControls,
     showSectionControls,
     showPagesSection,
+    projectSwitcher = false,
     headerActionIconClass,
     headerActionButtonClass,
     listControlsSlot = null,
@@ -115,8 +117,8 @@ export function SidebarHeader(props: Props): React.ReactNode {
   const setSplitByComputer = useSessionDisplayStore((state) => state.setSplitByComputer);
   const projectDisplayMode = useSessionDisplayStore((state) => state.projectDisplayMode);
   const setProjectDisplayMode = useSessionDisplayStore((state) => state.setProjectDisplayMode);
-  const timeGrouping = showProjectDisplayControls && sidebarGrouping === 'time';
-  const isSingleProjectMode = showProjectDisplayControls && projectDisplayMode === 'single' && !timeGrouping;
+  const timeGrouping = showProjectDisplayControls && !projectSwitcher && sidebarGrouping === 'time';
+  const isSingleProjectMode = showProjectDisplayControls && !projectSwitcher && projectDisplayMode === 'single' && !timeGrouping;
 
   const checkMark = <Icon name="check" className="h-4 w-4 text-foreground" />;
   const choiceSubmenu = <T extends string>(
@@ -161,7 +163,7 @@ export function SidebarHeader(props: Props): React.ReactNode {
       </DropdownMenuItem>
     </>,
   ];
-  if (showProjectDisplayControls) {
+  if (showProjectDisplayControls && !projectSwitcher) {
     displayMenuSections.push(choiceSubmenu({ labelKey: 'sessions.sidebar.header.listGrouping.label', icon: sidebarGrouping === 'time' ? 'time' : 'folders' }, [
       ['project', 'sessions.sidebar.header.listGrouping.project'],
       ['time', 'sessions.sidebar.header.listGrouping.time'],
@@ -170,7 +172,12 @@ export function SidebarHeader(props: Props): React.ReactNode {
       void updateDesktopSettings({ sidebarGrouping: grouping });
     }));
   }
-  if (!timeGrouping) displayMenuSections.push(<>
+  const splitItem = showProjectDisplayControls && hasMachines && !isSingleProjectMode ? toggleItem({ labelKey: 'sessions.sidebar.header.displayMode.splitByComputer', icon: 'computer' }, splitByComputer, () => {
+    setSplitByComputer(!splitByComputer);
+    void updateDesktopSettings({ sidebarSplitByComputer: !splitByComputer });
+  }) : null;
+  if (projectSwitcher && splitItem) displayMenuSections.push(splitItem);
+  if (!timeGrouping && !projectSwitcher) displayMenuSections.push(<>
     {choiceSubmenu({ labelKey: 'sessions.sidebar.header.actions.sortProjects', icon: 'arrow-up-down' }, [
       ['manual', 'sessions.sidebar.header.projectSort.manual'],
       ['a-z', 'sessions.sidebar.header.projectSort.aToZ'],
@@ -188,10 +195,7 @@ export function SidebarHeader(props: Props): React.ReactNode {
       setProjectDisplayMode(mode);
       void updateDesktopSettings({ sidebarProjectDisplayMode: mode });
     }) : null}
-    {showProjectDisplayControls && hasMachines && !isSingleProjectMode ? toggleItem({ labelKey: 'sessions.sidebar.header.displayMode.splitByComputer', icon: 'computer' }, splitByComputer, () => {
-      setSplitByComputer(!splitByComputer);
-      void updateDesktopSettings({ sidebarSplitByComputer: !splitByComputer });
-    }) : null}
+    {splitItem}
   </>);
   if (showSectionControls) {
     displayMenuSections.push(<>
@@ -229,7 +233,7 @@ export function SidebarHeader(props: Props): React.ReactNode {
   displayMenuSections.push(<MarkAllReadItem />);
 
   const searchText = sessionSearchQuery.trim();
-  const canSaveSearch = showSectionControls && searchText !== '' && !searchText.toLowerCase().startsWith('ses_')
+  const canSaveSearch = showSectionControls && !projectSwitcher && searchText !== '' && !searchText.toLowerCase().startsWith('ses_')
     && canAddSidebarSection(sidebarSections);
   const saveSearchAsSection = () => {
     const section = createSidebarSectionFromTemplate('blank', searchText.slice(0, SIDEBAR_SECTION_NAME_MAX));
@@ -284,13 +288,13 @@ export function SidebarHeader(props: Props): React.ReactNode {
                   type="button"
                   onClick={sectionsManagerOpen ? closeSectionsManager : openSectionsManager}
                   className={cn(headerActionButtonClass, IDLE_BUTTON_CLASS, sectionsManagerOpen && 'text-foreground')}
-                  aria-label={t('sessions.sidebar.sections.customize')}
+                  aria-label={t(projectSwitcher ? 'sessions.sidebar.panel.title' : 'sessions.sidebar.sections.customize')}
                   aria-expanded={sectionsManagerOpen}
                 >
                   <Icon name="list-settings" className={headerActionIconClass} />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={4}><p>{t('sessions.sidebar.sections.customize')}</p></TooltipContent>
+              <TooltipContent side="bottom" sideOffset={4}><p>{t(projectSwitcher ? 'sessions.sidebar.panel.title' : 'sessions.sidebar.sections.customize')}</p></TooltipContent>
             </Tooltip>
           ) : null}
           {showSectionControls && SectionsManager ? <SectionsManager anchor={headerRef} trigger={sectionsTriggerRef} pages={showPagesSection} /> : null}
@@ -336,6 +340,7 @@ export function SidebarHeader(props: Props): React.ReactNode {
               label={t('sessions.sidebar.header.actions.searchSessions')}
               clearLabel={t('sessions.sidebar.header.search.clear')}
               quiet
+              inset={projectSwitcher}
               trailing={searchTrailing}
             />
           </div>

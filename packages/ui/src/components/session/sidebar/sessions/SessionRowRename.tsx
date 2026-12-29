@@ -5,13 +5,13 @@ import { useI18n } from '@/lib/i18n';
 import { refTintStyle } from '@/lib/source-control/prVisualState';
 import { cn } from '@/lib/utils';
 import { SessionTimelineRowBody, type TimelineRowProject } from './SessionTimelineRowBody';
-import { sessionDetailedRowPaddingLeft, sessionTreeRowPaddingLeft } from './sessionTreeGeometry';
 import type { SessionRefLine } from './useSessionRefLines';
 import type { RowPlaceMark } from './rowPlace';
 
 type SessionRowRenameProps = {
   sessionRowKey: string;
-  depth: number;
+  paddingInlineStart: string;
+  projectMark: React.ReactNode;
   isTwoLineRow: boolean;
   isOneLineTimelineRow: boolean;
   isActive: boolean;
@@ -35,7 +35,8 @@ type SessionRowRenameProps = {
 
 export function SessionRowRename({
   sessionRowKey,
-  depth,
+  paddingInlineStart,
+  projectMark,
   isTwoLineRow,
   isOneLineTimelineRow,
   isActive,
@@ -99,13 +100,14 @@ export function SessionRowRename({
     return (
       <div
         data-session-row-box=""
-        style={{ paddingInlineStart: sessionDetailedRowPaddingLeft(depth) }}
+        style={{ paddingInlineStart }}
         className={cn(
           'group relative my-0.5 flex items-center rounded-md pe-2.5',
           'py-1.5',
           isActive && !repeat && 'oc-selected session-row-raised text-interactive-selection-foreground',
         )}
       >
+        {projectMark}
         <SessionTimelineRowBody
           compact={isOneLineTimelineRow}
           project={timelineProject}
@@ -141,12 +143,13 @@ export function SessionRowRename({
   return (
     <div
       data-session-row-box=""
-      style={{ paddingInlineStart: sessionTreeRowPaddingLeft(depth) }}
+      style={{ paddingInlineStart }}
       className={cn(
         'group relative my-0.5 flex items-center gap-1.5 rounded-md py-[5px] pe-2.5',
         isActive && !repeat && 'oc-selected session-row-raised text-interactive-selection-foreground',
       )}
     >
+      {projectMark}
       {leadingMarks}
       <div className="flex min-w-0 flex-1 flex-col gap-0">
         {renameForm}

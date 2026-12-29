@@ -34,7 +34,7 @@ import { loadWorktreeArchives, useWorktreeArchivesByProject } from '@/lib/worktr
 import { ArchiveDirectoryItem } from './archive/ArchiveDirectoryItem';
 import { ArchivedWorktreeRow } from './archive/ArchivedWorktreeRow';
 import { useWorktreeArchiveActions } from './archive/useWorktreeArchiveActions';
-import { createArchiveBucketCounter } from './archive/bucketCounts';
+import { createArchiveBucketCounter, type ArchiveBucket } from './archive/bucketCounts';
 import { isSessionDirectoryAdmitted } from '@/sync/session-admission-rule';
 import { openSessionLink } from '@/lib/router/openSessionFromRoute';
 import { useArchiveConversationSearch, type ConversationResult } from './archive/useArchiveConversationSearch';
@@ -50,14 +50,6 @@ import { searchScopeQuery, type OmniAuthor, type SearchScope } from '@/lib/searc
 import { MatchHighlight } from '@/components/ui/MatchHighlight';
 import { leadWithMatch, splitSnippet } from '@/lib/messageSearch';
 
-type ArchiveBucket = {
-  key: string;
-  kind: 'project' | 'space' | 'other';
-  label: string;
-  directory: string;
-  projectId?: string;
-  sessions: Session[];
-};
 
 const OTHER_BUCKET_KEY = '\u0000other';
 
@@ -154,7 +146,11 @@ export function ArchiveSessionsView({ layout, onLeave }: {
   const activeSessions = useGlobalSessionsStore(useShallow(selectActiveArchiveSessions));
   const parentTitlePairs = useGlobalSessionsStore(useShallow(selectArchiveParentTitles));
   const sessionsStatus = useGlobalSessionsStore((state) => state.status);
-  const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
+  const [openedForRoot] = React.useState(() => {
+    const projectId = useUIStore.getState().pageProject.id;
+    return normalizePath(projects.find((project) => project.id === projectId)?.path ?? null);
+  });
+  const [selectedKey, setSelectedKey] = React.useState<string | null>(openedForRoot);
   const [visibleCount, setVisibleCount] = React.useState(PAGE_SIZE);
   const spaceArchives = useSpaceArchivesStore((state) => state.byDirectory);
   const [text, setText] = React.useState('');
@@ -295,9 +291,10 @@ export function ArchiveSessionsView({ layout, onLeave }: {
       bucketFor(OTHER_BUCKET_KEY, () => ({ key: OTHER_BUCKET_KEY, kind: 'other', label: t('sessions.archivePage.other'), directory: '' })).sessions.push(session);
     }
     for (const [root, entry] of archivesByProject) if (entry.archives.length > 0) projectBucket(root);
+    if (openedForRoot) projectBucket(openedForRoot);
     const order = { project: 0, space: 1, other: 2 } as const;
     return [...byKey.values()].sort((a, b) => order[a.kind] - order[b.kind] || a.label.localeCompare(b.label));
-  }, [archivesByProject, labelOf, ownership, projects, sortedSessions, spaceArchives, t]);
+  }, [archivesByProject, labelOf, openedForRoot, ownership, projects, sortedSessions, spaceArchives, t]);
 
   const projectLabelFor = React.useCallback((session: Session, directory: string | null): string | null => {
     if (directory && spaceArchives?.has(directory)) return labelOf(directory);
@@ -430,7 +427,8 @@ export function ArchiveSessionsView({ layout, onLeave }: {
   const selectBucket = React.useCallback((key: string | null) => {
     setSelectedKey(key);
     setVisibleCount(PAGE_SIZE);
-  }, []);
+    useUIStore.getState().setPageProject(projects.find((project) => normalizePath(project.path) === key)?.id ?? null);
+  }, [projects]);
 
   const search = (next: string) => {
     setText(next);

@@ -4,7 +4,7 @@ import { getSettingsSurface } from '@/lib/settings/surface';
 import { useSidebarSpaces } from '@/lib/spaces/spaces-store';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
-import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { resolveProjectSortOrder, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useGlobalSyncStore } from '@/sync/global-sync-store';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import type { ProjectEntry } from '@/lib/api/types';
@@ -29,7 +29,7 @@ export const useProjectsInSidebarOrder = <T extends { id: string }>(
   const isVSCode = React.useMemo(() => getSettingsSurface() === 'vscode', []);
   const projects = useProjectsStore((state) => (enabled ? state.projects : NO_PROJECTS));
   const manualOrder = useProjectsStore((state) => (enabled ? state.manualProjectOrder : NO_IDS));
-  const order = useSessionDisplayStore((state) => state.projectSortOrder);
+  const order = useSessionDisplayStore(resolveProjectSortOrder);
   const recent = enabled && order === 'recent';
   const sessions = useGlobalSessionsStore((state) => (recent ? state.activeSessions : NO_SESSIONS));
   const archivedSessions = useGlobalSessionsStore((state) => (recent ? state.archivedSessions : NO_SESSIONS));

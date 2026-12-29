@@ -74,6 +74,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'isArchivePageOpen'
   | 'isIntegrationsCatalogOpen'
   | 'archivePageOpenCount'
+  | 'pageProject'
   | 'isUsageStatsPageOpen'
   | 'isSourceBoardOpen'
   | 'isOverviewOpen'
@@ -337,6 +338,7 @@ export const createInitialUIState = (): Pick<UIStore,
   isArchivePageOpen: false,
   isIntegrationsCatalogOpen: false,
   archivePageOpenCount: 0,
+  pageProject: { id: null, opened: 0 },
   isUsageStatsPageOpen: false,
   isSourceBoardOpen: false,
   isOverviewOpen: false,

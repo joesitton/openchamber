@@ -10,6 +10,7 @@ type SidebarComputer = {
   nodeId: string;
   name: string;
   projectIds: ReadonlySet<string>;
+  listsProjects: boolean;
   sections: readonly VisibleSidebarSection[];
 };
 
@@ -21,8 +22,10 @@ export const resolveSidebarComputer = (machine: MachineSidebar, options: {
   work: boolean;
   keepWorkInPlace: boolean;
   keepPinnedInPlace: boolean;
+  panel?: 'projects' | 'pinned' | 'chats';
 }): SidebarComputer => ({
   nodeId: machine.nodeId,
+  listsProjects: !options.panel || options.panel === 'projects',
   name: machine.name,
   projectIds: machine.projectIds,
   sections: resolveVisibleSidebarSections({
@@ -35,6 +38,7 @@ export const resolveSidebarComputer = (machine: MachineSidebar, options: {
     keepPinnedInPlace: options.keepPinnedInPlace,
     customSections: true,
     pages: false,
+    panel: options.panel,
   }).map((section) => (
     section.kind === 'custom' ? { ...section, section: { ...section.section, id: idOn(machine, section.section.id) } } : section
   )),
@@ -143,7 +147,7 @@ export const buildSidebarBlocks = ({ sections, computers, membership, chatGroups
         default: return [];
       }
     });
-    return computer.projectIds.size > 0 || blocks.some(listsAnything)
+    return (computer.listsProjects && computer.projectIds.size > 0) || blocks.some(listsAnything)
       ? [{ kind: 'computer', nodeId: computer.nodeId, name: computer.name || names.machine }, ...blocks]
       : [];
   });

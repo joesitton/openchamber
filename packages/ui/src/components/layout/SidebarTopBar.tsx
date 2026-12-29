@@ -2,7 +2,7 @@ import React from 'react';
 import { titlebarControlsWidthReaderRef } from './titlebarControlsWidth';
 
 // external: https://www.electronjs.org/docs/latest/tutorial/custom-window-interactions No-drag regions must also cover the strip beneath overlay buttons.
-export const SidebarTopBar: React.FC<{ actionsSlotRef: React.Ref<HTMLDivElement>; children?: React.ReactNode }> = ({ actionsSlotRef, children }) => (
+export const SidebarTopBar: React.FC<{ actionsSlotRef: React.Ref<HTMLDivElement>; pages?: React.ReactNode; children?: React.ReactNode }> = ({ actionsSlotRef, pages = null, children }) => (
   <div
     className="flex shrink-0"
     style={{ height: 'var(--oc-header-height, 3rem)' }}
@@ -19,6 +19,7 @@ export const SidebarTopBar: React.FC<{ actionsSlotRef: React.Ref<HTMLDivElement>
       style={{ width: 'calc(var(--oc-titlebar-controls-width, 5.5rem) + 0.5rem)' }}
     />
     <div className="app-region-drag flex min-w-0 flex-1 items-center justify-end">
+      {pages}
       <div ref={actionsSlotRef} className="app-region-no-drag flex items-center" />
       {children ? <div className="app-region-no-drag flex items-center">{children}</div> : null}
     </div>

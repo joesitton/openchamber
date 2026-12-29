@@ -22,8 +22,7 @@ export const useExpandedParents = () => {
   const expandedParentsRef = React.useRef(expandedParents);
   expandedParentsRef.current = expandedParents;
 
-  const toggleParent = React.useCallback((key: string) => {
-    const next = toggleExpandedParentKey(expandedParentsRef.current, key);
+  const save = React.useCallback((next: Set<string>) => {
     expandedParentsRef.current = next;
     setExpandedParents(next);
     try {
@@ -33,5 +32,10 @@ export const useExpandedParents = () => {
     }
   }, []);
 
-  return { expandedParents, toggleParent };
+  const toggleParent = React.useCallback((key: string) => save(toggleExpandedParentKey(expandedParentsRef.current, key)), [save]);
+  const expandParents = React.useCallback((keys: readonly string[]) => {
+    if (keys.some((key) => !expandedParentsRef.current.has(key))) save(new Set([...expandedParentsRef.current, ...keys]));
+  }, [save]);
+
+  return { expandedParents, toggleParent, expandParents };
 };

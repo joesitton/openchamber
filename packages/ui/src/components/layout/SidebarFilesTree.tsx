@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useGuestActions } from '@/hooks/useGuestSurfaces';
@@ -40,16 +41,16 @@ import { useFileReveal } from '@/hooks/useFileReveal';
 import { useInitializeOpenInApps } from '@/components/views/files/useFileOpenInApps';
 
 
-export const SidebarFilesTree: React.FC<{ visible?: boolean; namesFolder?: boolean }> = ({ visible = true, namesFolder = false }) => {
+export const SidebarFilesTree: React.FC<{ visible?: boolean; namesFolder?: boolean; shownDirectory?: string; searchSlot?: HTMLElement | null }> = ({ visible = true, namesFolder = false, shownDirectory, searchSlot }) => {
   const runtimeKey = useGitStore((state) => state.runtimeKey);
   const panelDirectory = useEffectiveDirectory() ?? '';
   const draftSpace = useDraftRemoteTarget();
-  const directory = panelContentDirectory(draftSpace, panelDirectory) ?? '';
-  if (draftSpace?.kind === 'preparing') return <SpacePreparing />;
-  return <SidebarFilesTreeContent key={JSON.stringify([runtimeKey, directory])} visible={visible} namesFolder={namesFolder} currentDirectory={directory} panelDirectory={panelDirectory} />;
+  const directory = shownDirectory ?? panelContentDirectory(draftSpace, panelDirectory) ?? '';
+  if (draftSpace?.kind === 'preparing' && !shownDirectory) return <SpacePreparing />;
+  return <SidebarFilesTreeContent key={JSON.stringify([runtimeKey, directory])} visible={visible} namesFolder={namesFolder} currentDirectory={directory} panelDirectory={panelDirectory} searchSlot={searchSlot} />;
 };
 
-const SidebarFilesTreeContent: React.FC<{ visible: boolean; namesFolder: boolean; currentDirectory: string; panelDirectory: string }> = ({ visible, namesFolder, currentDirectory, panelDirectory }) => {
+const SidebarFilesTreeContent: React.FC<{ visible: boolean; namesFolder: boolean; currentDirectory: string; panelDirectory: string; searchSlot?: HTMLElement | null }> = ({ visible, namesFolder, currentDirectory, panelDirectory, searchSlot }) => {
   const { files, runtime } = useRuntimeAPIs();
   const guestActions = useGuestActions();
   const isBrowserClient = isBrowserClientRuntime(runtime.platform);
@@ -219,10 +220,11 @@ const SidebarFilesTreeContent: React.FC<{ visible: boolean; namesFolder: boolean
   const dropTargetLabel = dropIndicatorTarget ? getDropTargetLabel(root, dropIndicatorTarget) : '';
   const moveDropTargetLabel = moveDropTarget ? getDropTargetLabel(root, moveDropTarget) : '';
 
-  return (
-    <section className="flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="flex h-9 shrink-0 items-center gap-1 px-2">
+  const inSidebarHeader = searchSlot !== undefined;
+  const header = (
+      <div className={cn('flex shrink-0 items-center', inSidebarHeader ? 'min-h-10 gap-1.5 px-2.5 py-1' : 'h-9 gap-1 px-2')}>
         <FileTreeSearchField
+          filled={inSidebarHeader}
           canSearchContents={canSearchContents}
           contentSearchActive={contentSearchActive}
           searchMode={searchMode}
@@ -235,6 +237,7 @@ const SidebarFilesTreeContent: React.FC<{ visible: boolean; namesFolder: boolean
           folderName={namesFolder && !isChatDirectoryPath(root) ? root.split('/').pop() : undefined}
         />
         <FileTreeToolbar
+          inSidebarHeader={inSidebarHeader}
           root={root}
           currentDirectory={currentDirectory}
           canCreateFile={canCreateFile}
@@ -250,6 +253,11 @@ const SidebarFilesTreeContent: React.FC<{ visible: boolean; namesFolder: boolean
           }}
         />
       </div>
+  );
+
+  return (
+    <section className="flex h-full min-h-0 flex-col overflow-hidden">
+      {inSidebarHeader ? searchSlot && createPortal(header, searchSlot) : header}
 
       <div className="relative flex-1 min-h-0">
         <ScrollableOverlay

@@ -2,14 +2,11 @@ import { FilterChip } from './FilterChip';
 import { selectedConditionValues, toggleWithExclusion, toggleExclusionPolarity, clearWithExclusion } from './sectionExclusionEditor';
 import React from 'react';
 import { Popover } from '@base-ui/react/popover';
-import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { arrayMove } from '@dnd-kit/sortable';
 import { Icon } from '@/components/icon/Icon';
 import { CheckboxLabel } from '@/components/session/CheckboxLabel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { NumberInput } from '@/components/ui/number-input';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
@@ -40,9 +37,6 @@ import {
   SIDEBAR_SECTION_TEXT_MAX,
   SIDEBAR_SECTION_STATES,
   SIDEBAR_SECTION_WORK_STATES,
-  SIDEBAR_SESSION_BATCH_DEFAULT,
-  SIDEBAR_SESSION_BATCH_MAX,
-  SIDEBAR_SESSION_BATCH_MIN,
   type BuiltinSidebarSectionId,
   type CustomSidebarSection,
   type SidebarSectionActivity,
@@ -55,27 +49,27 @@ import { nodeIdOfLocation } from '@/lib/locations/location';
 import { nodeMarkOf, useNodesStore } from '@/lib/locations/nodes-store';
 import { normalizePath } from '@/lib/pathNormalization';
 import { useProjectsStore } from '@/stores/useProjectsStore';
-import { isSplitByComputer, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { isSplitByComputer, resolveProjectSwitcher, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useSessionFoldersStore } from '@/stores/useSessionFoldersStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { useProjectsInSidebarOrder } from '../list/useProjectsInSidebarOrder';
 import { useMachineProjects } from '../list/useMachineProjects';
-import { keepRowInList, ROW_DRAG_AUTO_SCROLL, ROW_SORT_TRANSITION, useRowDragSensors } from '../rowDrag';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
-import { GuestIcon } from '@/components/layout/GuestRailIcon';
-import { useArrangedSidebarPages, type SidebarPage } from '../pages/useSidebarPages';
+import { useArrangedSidebarPages } from '../pages/useSidebarPages';
+import { PageRows, PinListRows, SessionBatchSizeRow, SortableList, SortableRow } from './SidebarPanelRows';
+import { SwitcherPanel } from './SwitcherPanel';
 import {
   canAddSidebarSection,
   closeSectionsManager,
   closeSidebarPagesList,
   commitSectionDraft,
-  deleteSidebarPinList,
   deleteSidebarSection,
   discardSectionDraft,
   editSection,
   openSidebarPagesList,
-  saveSidebarPageOrder,
   saveSidebarSections,
+  setChatsShown,
+  setPinnedShown,
   setSidebarPageHidden,
   setSidebarSectionHidden,
   updateSectionDraft,
@@ -151,8 +145,10 @@ export const SidebarSectionsManager: React.FC<{
   const open = useSidebarSectionsUiStore((state) => state.managerOpen);
   const draft = useSidebarSectionsUiStore((state) => state.draft);
   const pagesListOpen = useSidebarSectionsUiStore((state) => state.pagesListOpen) && pages;
+  const switcherOn = useSwitcherOn();
   let view = <SectionList pages={pages} />;
   if (draft) view = <SectionEditor key={draft.id} draft={draft} />;
+  else if (switcherOn) view = <SwitcherPanel />;
   else if (pagesListOpen) view = <PageList />;
   return (
     <Popover.Root
@@ -176,7 +172,7 @@ export const SidebarSectionsManager: React.FC<{
       <Popover.Portal>
         <Popover.Positioner anchor={anchor} side="inline-end" align="start" sideOffset={8} collisionPadding={8} className="z-50">
           <Popover.Popup
-            aria-label={t('sessions.sidebar.sections.title')}
+            aria-label={t(switcherOn ? 'sessions.sidebar.panel.title' : 'sessions.sidebar.sections.title')}
             className={cn(SECTIONS_PANEL_CLASS, 'flex max-h-[min(40rem,calc(100vh-4rem))] w-[26rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden')}
             initialFocus={false}
           >
@@ -188,21 +184,13 @@ export const SidebarSectionsManager: React.FC<{
   );
 };
 
+const useSwitcherOn = (): boolean => useSessionDisplayStore((state) => resolveProjectSwitcher(state) !== 'off');
+
 const SECTION_PRESETS = ['recent', 'waiting', 'running', 'prs', 'stalled', 'today'] as const satisfies readonly SidebarSectionTemplate[];
 
 const SectionList: React.FC<{ pages: boolean }> = ({ pages }) => {
   const { t } = useI18n();
   const sections = useSessionDisplayStore((state) => state.sections);
-  const pinLists = useSessionDisplayStore((state) => state.pinLists);
-  const sensors = useRowDragSensors();
-  const onDragEnd = (event: DragEndEvent): void => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const from = sections.findIndex((entry) => entry.id === active.id);
-    const to = sections.findIndex((entry) => entry.id === over.id);
-    if (from < 0 || to < 0) return;
-    saveSidebarSections(arrayMove(sections, from, to));
-  };
   return (
     <ScrollableOverlay outerClassName="min-h-0" className="flex flex-col gap-3 p-3" disableHorizontal>
       <div className="flex items-center justify-between gap-2">
@@ -231,55 +219,13 @@ const SectionList: React.FC<{ pages: boolean }> = ({ pages }) => {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={SECTION_LIST_MODIFIERS} autoScroll={ROW_DRAG_AUTO_SCROLL} onDragEnd={onDragEnd}>
-        <SortableContext items={sections.map((entry) => entry.id)} strategy={verticalListSortingStrategy}>
-          <div className="flex flex-col gap-0.5">
-            {sections.map((entry) => (entry.kind === 'builtin' && entry.id === 'pages' && !pages ? null : <SectionRow key={entry.id} entry={entry} />))}
-          </div>
-        </SortableContext>
-      </DndContext>
+      <SortableList ids={sections.map((entry) => entry.id)} onReorder={(from, to) => saveSidebarSections(arrayMove(sections, from, to))}>
+        {sections.map((entry) => (entry.id !== 'pages' || pages ? <SectionRow key={entry.id} entry={entry} /> : null))}
+      </SortableList>
       <p className="typography-micro text-muted-foreground">{t('sessions.sidebar.sections.orderHint')}</p>
       <SessionBatchSizeRow />
-      {pinLists.length > 0 ? (
-        <div className="flex flex-col gap-0.5">
-          <span className="typography-micro text-muted-foreground">{t('sessions.sidebar.sections.pinLists')}</span>
-          {pinLists.map((list) => (
-            <div key={list.id} className="flex items-center gap-2 rounded-md px-1 py-1">
-              <Icon name="pushpin" className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate typography-ui-label" dir="auto">{list.name}</span>
-              <Button variant="ghost" size="icon" className="size-6" aria-label={t('sessions.sidebar.sections.deletePinList', { name: list.name })} onClick={() => deleteSidebarPinList(list.id)}>
-                <Icon name="delete-bin" className="size-3.5" />
-              </Button>
-            </div>
-          ))}
-        </div>
-      ) : null}
+      <PinListRows />
     </ScrollableOverlay>
-  );
-};
-
-const SECTION_LIST_MODIFIERS = [keepRowInList];
-
-const SessionBatchSizeRow: React.FC = () => {
-  const { t } = useI18n();
-  const size = useSessionDisplayStore((state) => state.sessionBatchSize) ?? SIDEBAR_SESSION_BATCH_DEFAULT;
-  const label = t('sessions.sidebar.sections.batchSize');
-  return (
-    <div className="flex items-center gap-2 ps-2 pe-1">
-      <span className="min-w-0 flex-1 truncate typography-ui-label text-foreground">{label}</span>
-      <NumberInput
-        aria-label={label}
-        value={size}
-        min={SIDEBAR_SESSION_BATCH_MIN}
-        max={SIDEBAR_SESSION_BATCH_MAX}
-        containerClassName="h-7 w-24"
-        deferExternalValueWhileFocused
-        onValueChange={(next) => {
-          useSessionDisplayStore.getState().setSessionBatchSize(next);
-          void updateDesktopSettings({ sidebarSessionBatchSize: useSessionDisplayStore.getState().sessionBatchSize ?? next });
-        }}
-      />
-    </div>
   );
 };
 
@@ -305,7 +251,6 @@ const SectionChip: React.FC<{ on: boolean; set: (on: boolean) => void; label: st
 
 const SectionRow: React.FC<{ entry: SidebarSectionEntry }> = ({ entry }) => {
   const { t } = useI18n();
-  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id, transition: ROW_SORT_TRANSITION });
   const hiddenSections = useSessionDisplayStore((state) => state.hiddenSections);
   const showChats = useSessionDisplayStore((state) => state.showChatsSection);
   const showPinned = useSessionDisplayStore((state) => state.showPinnedSection);
@@ -319,9 +264,9 @@ const SectionRow: React.FC<{ entry: SidebarSectionEntry }> = ({ entry }) => {
   if (entry.kind === 'custom' || entry.id === 'pages') {
     visibility = { shown: !hiddenSections.includes(entry.id), set: (shown) => setSidebarSectionHidden(entry.id, !shown) };
   } else if (entry.id === 'chats') {
-    visibility = { shown: showChats, set: (shown) => { useSessionDisplayStore.getState().setShowChatsSection(shown); void updateDesktopSettings({ sidebarShowChatsSection: shown }); } };
+    visibility = { shown: showChats, set: setChatsShown };
   } else if (entry.id === 'pinned') {
-    visibility = { shown: showPinned, set: (shown) => { useSessionDisplayStore.getState().setShowPinnedSection(shown); void updateDesktopSettings({ sidebarShowPinnedSection: shown }); } };
+    visibility = { shown: showPinned, set: setPinnedShown };
   } else if (entry.id === 'work' && sessionWorkEnabled) {
     visibility = { shown: showWork, set: (shown) => { useSessionDisplayStore.getState().setShowWorkSection(shown); void updateDesktopSettings({ sidebarShowWorkSection: shown }); } };
   }
@@ -336,56 +281,40 @@ const SectionRow: React.FC<{ entry: SidebarSectionEntry }> = ({ entry }) => {
     ? { keep: pinnedInWork, set: (keep: boolean) => { void setPinnedInWork(keep); } }
     : null;
   return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn('flex cursor-grab touch-pan-y select-none flex-col rounded-md active:cursor-grabbing', isDragging && 'oc-tile relative z-10 cursor-grabbing')}
-      {...listeners}
-    >
-      <div className="flex min-h-8 items-center gap-1.5 py-1 ps-2 pe-1">
-        <span className={cn('min-w-0 flex-1 truncate typography-ui-label', visibility?.shown === false ? 'text-muted-foreground' : 'text-foreground')} dir="auto">{name}</span>
-        {entry.kind === 'builtin' && entry.id === 'pages' ? (
-          <Button variant="ghost" size="icon" className="size-6" aria-label={t('sessions.sidebar.sections.choosePages')} onClick={openSidebarPagesList}>
+    <SortableRow id={entry.id} className="flex min-h-8 items-center gap-1.5 py-1 ps-2 pe-1">
+      <span className={cn('min-w-0 flex-1 truncate typography-ui-label', visibility?.shown === false ? 'text-muted-foreground' : 'text-foreground')} dir="auto">{name}</span>
+      {entry.kind === 'builtin' && entry.id === 'pages' ? (
+        <Button variant="ghost" size="icon" className="size-6" aria-label={t('sessions.sidebar.sections.choosePages')} onClick={openSidebarPagesList}>
+          <Icon name="edit" className="size-3.5" />
+        </Button>
+      ) : null}
+      {entry.kind === 'custom' ? (
+        <>
+          <Button variant="ghost" size="icon" className="size-6" aria-label={t('sessions.sidebar.sections.edit', { name })} onClick={() => editSection(entry, false)}>
             <Icon name="edit" className="size-3.5" />
           </Button>
-        ) : null}
-        {entry.kind === 'custom' ? (
-          <>
-            <Button variant="ghost" size="icon" className="size-6" aria-label={t('sessions.sidebar.sections.edit', { name })} onClick={() => editSection(entry, false)}>
-              <Icon name="edit" className="size-3.5" />
-            </Button>
-            <Button variant="ghost" size="icon" className="size-6" aria-label={t('sessions.sidebar.sections.delete', { name })} onClick={() => deleteSidebarSection(entry.id)}>
-              <Icon name="delete-bin" className="size-3.5" />
-            </Button>
-          </>
-        ) : null}
-        {inWork ? (
-          <SectionChip on={inWork.keep} set={inWork.set} label={t('sessions.sidebar.sections.alsoInWorkShort')} hint={t('sessions.sidebar.sections.alsoInWork')} />
-        ) : null}
-        {inPlace ? (
-          <SectionChip on={inPlace.keep} set={inPlace.set} label={t('sessions.sidebar.sections.alsoInProjectsShort')} hint={t('sessions.sidebar.sections.alsoInProjects')} />
-        ) : null}
-        {visibility ? (
-          <Switch size="sm" checked={visibility.shown} onCheckedChange={visibility.set} aria-label={t('sessions.sidebar.sections.show', { name })} />
-        ) : null}
-      </div>
-    </div>
+          <Button variant="ghost" size="icon" className="size-6" aria-label={t('sessions.sidebar.sections.delete', { name })} onClick={() => deleteSidebarSection(entry.id)}>
+            <Icon name="delete-bin" className="size-3.5" />
+          </Button>
+        </>
+      ) : null}
+      {inWork ? (
+        <SectionChip on={inWork.keep} set={inWork.set} label={t('sessions.sidebar.sections.alsoInWorkShort')} hint={t('sessions.sidebar.sections.alsoInWork')} />
+      ) : null}
+      {inPlace ? (
+        <SectionChip on={inPlace.keep} set={inPlace.set} label={t('sessions.sidebar.sections.alsoInProjectsShort')} hint={t('sessions.sidebar.sections.alsoInProjects')} />
+      ) : null}
+      {visibility ? (
+        <Switch size="sm" checked={visibility.shown} onCheckedChange={visibility.set} aria-label={t('sessions.sidebar.sections.show', { name })} />
+      ) : null}
+    </SortableRow>
   );
 };
 
 const PageList: React.FC = () => {
   const { t } = useI18n();
   const pages = useArrangedSidebarPages(true);
-  const sensors = useRowDragSensors();
-  const onDragEnd = (event: DragEndEvent): void => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const ids = pages.map((page) => page.id);
-    const from = ids.indexOf(String(active.id));
-    const to = ids.indexOf(String(over.id));
-    if (from < 0 || to < 0) return;
-    saveSidebarPageOrder(arrayMove(ids, from, to));
-  };
+  const hiddenPages = useSessionDisplayStore((state) => state.hiddenPages);
   return (
     <ScrollableOverlay outerClassName="min-h-0" className="flex flex-col gap-3 p-3" disableHorizontal>
       <div className="flex items-center gap-1">
@@ -394,35 +323,9 @@ const PageList: React.FC = () => {
         </Button>
         <span className="typography-ui-label font-medium text-foreground">{t('sessions.sidebar.activity.pagesTitle')}</span>
       </div>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={SECTION_LIST_MODIFIERS} autoScroll={ROW_DRAG_AUTO_SCROLL} onDragEnd={onDragEnd}>
-        <SortableContext items={pages.map((page) => page.id)} strategy={verticalListSortingStrategy}>
-          <div className="flex flex-col gap-0.5">
-            {pages.map((page) => <PageRow key={page.id} page={page} />)}
-          </div>
-        </SortableContext>
-      </DndContext>
+      <PageRows pages={pages} isShown={(id) => !hiddenPages.includes(id)} setShown={(id, shown) => setSidebarPageHidden(id, !shown)} />
       <p className="typography-micro text-muted-foreground">{t('sessions.sidebar.sections.orderHint')}</p>
     </ScrollableOverlay>
-  );
-};
-
-const PageRow: React.FC<{ page: SidebarPage }> = ({ page }) => {
-  const { t } = useI18n();
-  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: page.id, transition: ROW_SORT_TRANSITION });
-  const shown = useSessionDisplayStore((state) => !state.hiddenPages.includes(page.id));
-  return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn('flex min-h-7 cursor-grab touch-pan-y select-none items-center gap-1.5 rounded-md py-0.5 ps-2 pe-1 active:cursor-grabbing', isDragging && 'oc-tile relative z-10 cursor-grabbing')}
-      {...listeners}
-    >
-      <span className="inline-flex size-3.5 shrink-0 items-center justify-center text-muted-foreground">
-        <GuestIcon icon={page.icon} iconSrc={page.iconSrc ?? undefined} className="size-3.5" />
-      </span>
-      <span className={cn('min-w-0 flex-1 truncate typography-ui-label', shown ? 'text-foreground' : 'text-muted-foreground')} dir="auto">{page.label}</span>
-      <Switch size="sm" checked={shown} onCheckedChange={(next) => setSidebarPageHidden(page.id, !next)} aria-label={t('sessions.sidebar.sections.show', { name: page.label })} />
-    </div>
   );
 };
 
@@ -482,6 +385,10 @@ const clearCondition = (filter: SidebarSectionFilter, category: ConditionCategor
 const SectionEditor: React.FC<{ draft: CustomSidebarSection }> = ({ draft }) => {
   const { t } = useI18n();
   const isNew = useSidebarSectionsUiStore((state) => state.draftIsNew);
+  const switcherOn = useSwitcherOn();
+  const [savedName] = React.useState(draft.name);
+  let title = t(isNew ? 'sessions.sidebar.sections.newTitle' : 'sessions.sidebar.sections.editTitle');
+  if (switcherOn) title = isNew ? t('sessions.sidebar.panel.newGroup') : t('sessions.sidebar.sections.edit', { name: savedName });
   const matchCount = useSidebarSectionsUiStore((state) => state.draftMatchCount);
   const pinLists = useSessionDisplayStore((state) => state.pinLists);
   const registeredProjects = useProjectsInSidebarOrder(useProjectsStore((state) => state.projects));
@@ -577,7 +484,7 @@ const SectionEditor: React.FC<{ draft: CustomSidebarSection }> = ({ draft }) => 
             <Icon name="arrow-left-s" className="size-4" />
           </Button>
           <span className="typography-ui-label font-medium text-foreground">
-            {isNew ? t('sessions.sidebar.sections.newTitle') : t('sessions.sidebar.sections.editTitle')}
+            {title}
           </span>
         </div>
         <Input
@@ -590,7 +497,7 @@ const SectionEditor: React.FC<{ draft: CustomSidebarSection }> = ({ draft }) => 
           onChange={(event) => updateSectionDraft({ ...draft, name: event.target.value })}
           dir="auto"
         />
-        <SettingsChipGroup
+        {switcherOn ? null : <SettingsChipGroup
           className="self-start"
           aria-label={t('sessions.sidebar.sections.lists')}
           value={draft.grouping}
@@ -599,7 +506,7 @@ const SectionEditor: React.FC<{ draft: CustomSidebarSection }> = ({ draft }) => 
             { value: 'project', label: t('sessions.sidebar.sections.grouping.project') },
           ]}
           onChange={(grouping) => updateSectionDraft({ ...draft, grouping })}
-        />
+        />}
         <p className="-mt-1 typography-micro text-muted-foreground">
           {byProjects ? t('sessions.sidebar.sections.grouping.projectHint') : t('sessions.sidebar.sections.grouping.timeHint')}
         </p>

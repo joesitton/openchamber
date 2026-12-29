@@ -61,7 +61,7 @@ test('an empty detailed line disappears and returns when metadata arrives', asyn
     { prBadge: <span>Issue #1</span> },
     { badges: <span>Permission required</span> },
     { badges: <span>Question waiting</span> },
-    { leadToggle: <button>Expand</button> },
+    { leadToggle: <button>Expand</button>, badges: <span>Question waiting</span> },
   ]) {
     await act(async () => renderRow(false, false, overrides));
     expect(document.querySelector('.h-4')).not.toBeNull();
@@ -70,6 +70,10 @@ test('an empty detailed line disappears and returns when metadata arrives', asyn
   }
   await act(async () => renderRow(false, true));
   expect(document.querySelector('div.h-4')).not.toBeNull();
+  // A chevron alone gets no line of its own: it moves to the title's.
+  await act(async () => renderRow(false, false, { leadToggle: <button>Expand</button> }));
+  expect(document.querySelector('.h-4')).toBeNull();
+  expect(document.querySelector('.h-5 button')?.textContent).toBe('Expand');
 });
 
 test('covered row metadata stays invisible while its menu is open and returns when closed', async () => {

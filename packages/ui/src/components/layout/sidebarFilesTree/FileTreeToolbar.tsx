@@ -4,6 +4,7 @@ import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { ActionToolbar } from '@/components/ui/action-toolbar';
 import { Icon } from "@/components/icon/Icon";
 import { useI18n } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { setFilesViewShowGitignored } from '@/lib/filesViewShowGitignored';
 import type { FileTreeDialogData, FileTreeDialogType } from './useFileTreeDialogs';
 
@@ -19,6 +20,7 @@ export const FileTreeToolbar: React.FC<{
   onPickFiles: (directory: string) => void;
   onRefresh: () => void;
   onCollapseAll: () => void;
+  inSidebarHeader?: boolean;
 }> = ({
   root,
   currentDirectory,
@@ -31,11 +33,12 @@ export const FileTreeToolbar: React.FC<{
   onPickFiles: pickFiles,
   onRefresh,
   onCollapseAll,
+  inSidebarHeader = false,
 }) => {
   const { t } = useI18n();
   return (
     <ActionToolbar
-      className="shrink-0 gap-0.5"
+      className={cn('shrink-0', inSidebarHeader ? 'gap-1.5 [&_svg]:size-4' : 'gap-0.5')}
       groups={[[
         (canCreateFile || canCreateFolder || canUpload) && {
           id: 'add',

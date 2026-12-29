@@ -185,6 +185,7 @@ export interface UIStore {
   isArchivePageOpen: boolean;
   isIntegrationsCatalogOpen: boolean;
   archivePageOpenCount: number;
+  pageProject: { id: string | null; opened: number };
   isUsageStatsPageOpen: boolean;
   isSourceBoardOpen: boolean;
   isOverviewOpen: boolean;
@@ -487,10 +488,11 @@ export interface UIStore {
   setOpenCodeStatusDialogOpen: (open: boolean) => void;
   setOpenCodeStatusText: (text: string) => void;
   setSessionCreateDialogOpen: (open: boolean) => void;
-  setScheduledTasksDialogOpen: (open: boolean) => void;
-  setArchivePageOpen: (open: boolean) => void;
+  setScheduledTasksDialogOpen: (open: boolean, projectId?: string) => void;
+  setArchivePageOpen: (open: boolean, projectId?: string) => void;
+  setPageProject: (projectId: string | null) => void;
   setIntegrationsCatalogOpen: (open: boolean) => void;
-  setUsageStatsPageOpen: (open: boolean) => void;
+  setUsageStatsPageOpen: (open: boolean, projectId?: string) => void;
   setSourceBoardOpen: (open: boolean) => void;
   setOverviewOpen: (open: boolean) => void;
   setOpenGuestPage: (id: string | null) => void;

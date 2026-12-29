@@ -15,7 +15,12 @@ export const isChatCoveredByPage = (state: UIStore): boolean => state.runOvervie
   || state.openGuestPageId !== null
 ));
 
+const openedPageProject = ({ pageProject }: UIStore, projectId: string | undefined): UIStore['pageProject'] => (
+  { id: projectId ?? null, opened: pageProject.opened + 1 }
+);
+
 export const createNavigationActions: UIStoreSlice<
+  | 'setPageProject'
   | 'toggleExpandedInput'
   | 'setExpandedInput'
   | 'setSessionSwitcherOpen'
@@ -179,23 +184,29 @@ export const createNavigationActions: UIStoreSlice<
     set({ isSessionCreateDialogOpen: open });
   },
 
-  setScheduledTasksDialogOpen: (open) => {
+  setPageProject: (projectId) => {
+    const { pageProject, isScheduledTasksDialogOpen, isArchivePageOpen, isUsageStatsPageOpen } = get();
+    if (!isScheduledTasksDialogOpen && !isArchivePageOpen && !isUsageStatsPageOpen) return;
+    if (pageProject.id !== projectId) set({ pageProject: { ...pageProject, id: projectId } });
+  },
+
+  setScheduledTasksDialogOpen: (open, projectId) => {
     if (!open) {
       set({ isScheduledTasksDialogOpen: false });
       return;
     }
     guardGuestPageLeave(() => {
-      set({ isScheduledTasksDialogOpen: true, isArchivePageOpen: false, isIntegrationsCatalogOpen: false, isUsageStatsPageOpen: false, isSourceBoardOpen: false, isOverviewOpen: false, worktreesPageProjectId: null, spacesPageProjectId: null, runOverviewKey: null, openGuestPageId: null });
+      set({ isScheduledTasksDialogOpen: true, pageProject: openedPageProject(get(), projectId), isArchivePageOpen: false, isIntegrationsCatalogOpen: false, isUsageStatsPageOpen: false, isSourceBoardOpen: false, isOverviewOpen: false, worktreesPageProjectId: null, spacesPageProjectId: null, runOverviewKey: null, openGuestPageId: null });
     });
   },
 
-  setArchivePageOpen: (open) => {
+  setArchivePageOpen: (open, projectId) => {
     if (!open) {
       set({ isArchivePageOpen: false });
       return;
     }
     guardGuestPageLeave(() => {
-      set({ isArchivePageOpen: true, archivePageOpenCount: get().archivePageOpenCount + 1, isUsageStatsPageOpen: false, isIntegrationsCatalogOpen: false, isSourceBoardOpen: false, isOverviewOpen: false, isScheduledTasksDialogOpen: false, worktreesPageProjectId: null, spacesPageProjectId: null, runOverviewKey: null, openGuestPageId: null });
+      set({ isArchivePageOpen: true, pageProject: openedPageProject(get(), projectId), archivePageOpenCount: get().archivePageOpenCount + 1, isUsageStatsPageOpen: false, isIntegrationsCatalogOpen: false, isSourceBoardOpen: false, isOverviewOpen: false, isScheduledTasksDialogOpen: false, worktreesPageProjectId: null, spacesPageProjectId: null, runOverviewKey: null, openGuestPageId: null });
     });
   },
 
@@ -209,13 +220,13 @@ export const createNavigationActions: UIStoreSlice<
     });
   },
 
-  setUsageStatsPageOpen: (open) => {
+  setUsageStatsPageOpen: (open, projectId) => {
     if (!open) {
       set({ isUsageStatsPageOpen: false });
       return;
     }
     guardGuestPageLeave(() => {
-      set({ isUsageStatsPageOpen: true, isSourceBoardOpen: false, isOverviewOpen: false, isArchivePageOpen: false, isIntegrationsCatalogOpen: false, isScheduledTasksDialogOpen: false, worktreesPageProjectId: null, spacesPageProjectId: null, runOverviewKey: null, openGuestPageId: null });
+      set({ isUsageStatsPageOpen: true, pageProject: openedPageProject(get(), projectId), isSourceBoardOpen: false, isOverviewOpen: false, isArchivePageOpen: false, isIntegrationsCatalogOpen: false, isScheduledTasksDialogOpen: false, worktreesPageProjectId: null, spacesPageProjectId: null, runOverviewKey: null, openGuestPageId: null });
     });
   },
 

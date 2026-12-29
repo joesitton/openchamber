@@ -82,6 +82,8 @@ describe('useSessionTabsStore', () => {
     expect(state().previewTabId).toBeNull();
 
     useSessionTabsStore.setState({ tabIds: ['a', 'b', 'c'], previewTabId: 'b' });
+    state().closeOtherTabs('c', ['b', 'c']);
+    expect(state()).toMatchObject({ tabIds: ['a', 'c'], previewTabId: null });
     state().closeOtherTabs('c');
     expect(state().tabIds).toEqual(['c']);
     expect(state().previewTabId).toBeNull();
