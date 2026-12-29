@@ -402,7 +402,7 @@ replaced the drawer's MCP tab: the MCP section carries the same switches.
 
 ### Why a separate hidden list and not the shared one
 
-Subagents are off on the phone unless the user turns them on, while on desktop
+Subagents are off on the phone unless the user turns them on, while in VS Code
 every section is on. One shared list could not hold both defaults, and a phone
 and a laptop are set up apart anyway, as the drawer's tabs already are.
 
@@ -499,9 +499,12 @@ the report line whole. Tokens in the value column are what the subagent spent on
 input, output, reasoning and cache writes, from its session record. Cache
 reads are left out, as the Workflows panel leaves them out: each step
 re-reads the whole cached prompt, so a 25-step run read 2.2M from cache
-while its own work was 118K. The heading's button opens the Subagents panel
-(`components/chat/subagents`) where a context panel exists; on the phone and
-in VS Code it is absent.
+while its own work was 118K.
+
+The section exists only on the phone and in VS Code. Elsewhere the agent
+buddies (`components/chat/buddies`) show the same agents beside the composer,
+so the panel and the sections dialog drop it
+(`useUnavailableWorkStatusSections`). Its id stays in the saved order.
 
 ### What a subagent is doing
 
@@ -1187,7 +1190,6 @@ Rows that name something the app can already show are buttons:
 | Branch | git surface (`openContextSurface(dir, 'git')`) |
 | Pull request, Checks | The Tracker's branch tab (`openContextPanelTab(dir, { mode: 'pr' })`) |
 | Subagent | that child session's chat tab, read-only |
-| Subagents heading button | the Subagents panel (`openSubagentsPanel`) |
 | Goal (row) | the composer's own `SessionGoalDialog` |
 | Goal (pause/resume) | `setSessionGoalStatus(sessionId, directory, status)` |
 | MCP switch | turns the server on or off in its config file (`useMcpStore.setEnabled`), or only in the running OpenCode while the MCP page's `mcpSwitchRuntimeOnly` checkbox is on; switching on a `needs_auth` server signs in instead |

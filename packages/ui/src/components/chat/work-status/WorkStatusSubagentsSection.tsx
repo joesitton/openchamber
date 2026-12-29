@@ -1,13 +1,8 @@
 import React from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Icon } from '@/components/icon/Icon';
 import { useI18n } from '@/lib/i18n';
 import { useUIStore } from '@/stores/useUIStore';
-import { isVSCodeRuntime } from '@/lib/desktop';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
-import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { openSubagentsPanel } from '@/components/chat/subagents/panel';
 import { shouldFoldRows, useListFold } from './listFold';
 import { WorkStatusCollapsibleSection, WorkStatusFoldRow } from './WorkStatusPrimitives';
 import { SubagentStatusRow } from './SubagentStatusRow';
@@ -51,7 +46,6 @@ export const WorkStatusSubagentsSection: React.FC<Props> = ({ sessionId, directo
   const rows = useSubagentRows(sessionId, directory);
   const setSectionExpanded = useUIStore((state) => state.setWorkStatusSectionExpanded);
   const isMobile = useUIStore((state) => state.isMobile);
-  const panelAvailable = !isMobile && !isVSCodeRuntime();
   const [scrollElement, setScrollElement] = React.useState<HTMLElement | null>(null);
 
   const hadChildren = React.useRef(rows.length > 0);
@@ -92,24 +86,6 @@ export const WorkStatusSubagentsSection: React.FC<Props> = ({ sessionId, directo
       icon="ai-agent"
       defaultExpanded
       summary={busyChildren > 0 ? `${busyChildren}/${rows.length}` : rows.length}
-      titleAction={panelAvailable && directory ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="inline-flex shrink-0">
-              <Button
-                size="icon"
-                variant="ghost"
-                className="size-6 shrink-0 text-muted-foreground"
-                onClick={() => openSubagentsPanel(directory)}
-                aria-label={t('chat.workStatus.subagent.openPanel')}
-              >
-                <Icon name="external-link" className="size-[0.8125rem]" />
-              </Button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="top" sideOffset={6}>{t('chat.workStatus.subagent.openPanel')}</TooltipContent>
-        </Tooltip>
-      ) : undefined}
     >
       <ScrollableOverlay
         ref={setScrollElement}

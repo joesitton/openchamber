@@ -43,9 +43,7 @@ describe('subagent status rows', () => {
     if (!store) throw new Error('Expected directory store');
     await act(async () => store.setState(patch));
   };
-  // Every row's button, without the heading's button that opens the panel.
-  const rowButtons = () => Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-label]'))
-    .filter((button) => button.getAttribute('aria-label') !== 'Open in the Subagents panel');
+  const rowButtons = () => Array.from(container.querySelectorAll<HTMLButtonElement>('button[aria-label]'));
   const row = () => {
     const button = rowButtons()[0];
     if (!button) throw new Error('Expected subagent row');
@@ -377,13 +375,5 @@ describe('subagent status rows', () => {
       properties: { shellID: 'sh_worker', end: { kind: 'exited', status: 'exited', exit: 0 }, endedAt: 2 },
     }]));
     expect(icon()).toBe('#oc-checkbox-circle');
-  });
-
-  test('opens the Subagents panel from its heading', async () => {
-    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Open in the Subagents panel"]');
-    if (!button) throw new Error('Expected the panel button');
-    await act(async () => button.click());
-    const tabs = useUIStore.getState().contextPanelByDirectory[directory]?.tabs ?? [];
-    expect(tabs.some((tab) => tab.mode === 'subagents')).toBe(true);
   });
 });
