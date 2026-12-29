@@ -344,9 +344,9 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   the rail tooltip mounts its all-session cost reader only while open.
 - Raw previews show message-id suffixes because the prefixes are shared. Text
   remains React-escaped, and zero token counts remain visible before streaming.
-- The header leaves context usage to the inline Work Status card's Session
+- The header leaves context usage to the inline Work Status card's Context
   section (the overlay form leaves the chip in place), and leaves project/branch metadata to visible Work Status. Hiding the
-  card or its Session section restores the header's context readout. That
+  card or its Context section restores the header's context readout. That
   readout adds the total cost, subagents included, only when it is above zero:
   a session without pricing keeps the compact chip (#5975). Its tooltip
   separates session cost from recursive subagent cost. The live cost
