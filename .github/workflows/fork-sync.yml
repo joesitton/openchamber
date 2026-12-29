@@ -1,7 +1,7 @@
 name: fork sync
 
-# Only for joesitton/openchamber: merges upstream, tests, builds the Mac app and
-# publishes it. fork/README.md explains the design and the token.
+# Only for joesitton/openchamber: merges upstream, tests, builds the Mac and
+# Android apps and publishes them. fork/README.md explains the design and secrets.
 #
 # On main, a push builds main as it is and every other event merges upstream
 # first. On any other branch a run does everything except publish.
@@ -76,7 +76,7 @@ jobs:
             echo "build=true" >> "$GITHUB_OUTPUT"
           fi
 
-  # test and build run upstream's code: no secrets and a read-only token.
+  # test, build and android run upstream's code: no secrets and a read-only token.
   test:
     needs: prepare
     if: ${{ needs.prepare.outputs.build == 'true' }}
@@ -196,13 +196,59 @@ jobs:
           compression-level: 0
           retention-days: 7
 
-  # Holds the push token, so it runs only this fork's own scripts, taken from
-  # the commit main already had, and nothing from the merge.
+  # Unsigned: this runs upstream's code, so the signing key stays in publish.
+  android:
+    needs: prepare
+    if: ${{ needs.prepare.outputs.build == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    permissions:
+      contents: read
+    env:
+      OPENCHAMBER_FORK_COMMIT: ${{ needs.prepare.outputs.commit }}
+      OPENCHAMBER_FORK_BUILT_AT: ${{ needs.prepare.outputs.date }}
+      OPENCHAMBER_FORK_UPSTREAM_VERSION: ${{ needs.prepare.outputs.upstream_version }}
+      OPENCHAMBER_FORK_SYNCED_AT: ${{ needs.prepare.outputs.synced_at }}
+      OPENCHAMBER_ANDROID_VERSION_NAME: ${{ needs.prepare.outputs.upstream_version }}
+    steps:
+      - *checkout
+      - *planned-commit
+      - *bun
+      - *node
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        timeout-minutes: 3
+        with:
+          distribution: temurin
+          java-version: 21
+      - *install
+
+      - name: Build the APK
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          # Minutes since the epoch, as upstream counts: Android refuses an
+          # update with a lower number.
+          OPENCHAMBER_ANDROID_VERSION_CODE=$(( $(date -u -d "$OPENCHAMBER_FORK_BUILT_AT" +%s) / 60 ))
+          export OPENCHAMBER_ANDROID_VERSION_CODE
+          bun run mobile:sync
+          ./packages/mobile/android/gradlew -p packages/mobile/android assembleRelease
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        timeout-minutes: 10
+        with:
+          name: fork-android
+          path: packages/mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # Holds the push token and the Android key, so it runs only this fork's own
+  # scripts, taken from the commit main already had, and nothing from the merge.
   publish:
-    needs: [prepare, test, build]
+    needs: [prepare, test, build, android]
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 70
     environment: fork-publish
     permissions:
       contents: write
@@ -222,6 +268,12 @@ jobs:
           name: fork-build
           path: ${{ runner.temp }}/fork-build
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        timeout-minutes: 5
+        with:
+          name: fork-android
+          path: ${{ runner.temp }}/fork-android
+
       - name: Rebuild the merge and check the build belongs to it
         timeout-minutes: 5
         env:
@@ -236,6 +288,13 @@ jobs:
           cd "$RUNNER_TEMP/fork-build"
           jq -e --arg commit "$COMMIT" --arg tag "$TAG" '.commit == $commit and .tag == $tag' manifest.json
           echo "$(jq -r .sha256 manifest.json)  OpenChamber-mac-arm64.zip" | sha256sum --check
+
+      - name: Sign the APK
+        timeout-minutes: 3
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.FORK_ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.FORK_ANDROID_KEYSTORE_PASSWORD }}
+        run: fork/sign-android.sh "$RUNNER_TEMP/fork-android/app-release-unsigned.apk" "$RUNNER_TEMP/fork-build/OpenChamber-android.apk"
 
       # A plain push: GitHub refuses it when main moved during the run. The
       # built-in token cannot push workflow files, which upstream changes often.
@@ -257,6 +316,7 @@ jobs:
           subject-path: |
             ${{ runner.temp }}/fork-build/manifest.json
             ${{ runner.temp }}/fork-build/OpenChamber-mac-arm64.zip
+            ${{ runner.temp }}/fork-build/OpenChamber-android.apk
 
       - name: Publish the release
         timeout-minutes: 10
@@ -267,10 +327,10 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/fork-build"
           cp "$BUNDLE" attestation.jsonl
-          gh release create "$TAG" OpenChamber-mac-arm64.zip manifest.json attestation.jsonl \
+          gh release create "$TAG" OpenChamber-mac-arm64.zip OpenChamber-android.apk manifest.json attestation.jsonl \
             --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --latest \
             --title "Fork build ${TAG#fork-}" \
-            --notes "OpenChamber $VERSION plus this fork's changes (FORK.md), built from $COMMIT. Ad-hoc signed, not notarized."
+            --notes "OpenChamber $VERSION plus this fork's changes (FORK.md), built from $COMMIT. The Mac app is ad-hoc signed, not notarized."
 
       - name: Keep the ten newest builds
         timeout-minutes: 5

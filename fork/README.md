@@ -1,6 +1,6 @@
 # Fork sync, builds and updates
 
-Tooling that exists only in joesitton/openchamber. It keeps `main` merged with upstream, builds the Mac app on GitHub and installs those builds on one Mac. Everything lives in this folder and in `.github/workflows/fork-sync.yml`, so upstream merges don't touch it.
+Tooling that exists only in joesitton/openchamber. It keeps `main` merged with upstream, builds the Mac and Android apps on GitHub and installs the Mac builds on one Mac. Everything lives in this folder and in `.github/workflows/fork-sync.yml`, so upstream merges don't touch it.
 
 ## The workflow
 
@@ -9,7 +9,8 @@ Tooling that exists only in joesitton/openchamber. It keeps `main` merged with u
 | `prepare` | Merges upstream and picks the commit to build. Stops on a conflict, or when that commit already has a release. | Read-only |
 | `test` | Type check, the tests this fork adds or changes, packaging tests | Read-only, no secrets |
 | `build` | Builds the arm64 app, ad-hoc signed | Read-only, no secrets |
-| `publish` | Updates `main`, attests the build and publishes the release. `main` only. | Push token |
+| `android` | Builds the Android app, unsigned | Read-only, no secrets |
+| `publish` | Signs the APK, updates `main`, attests the builds and publishes the release. `main` only. | Push token, Android key |
 | `disable-upstream-workflows` | Turns off every other active workflow | Actions write |
 
 - A push to `main` builds `main` as it is. Every other run on `main` merges upstream first.
@@ -26,6 +27,14 @@ Tooling that exists only in joesitton/openchamber. It keeps `main` merged with u
 ### The push token
 
 GitHub's built-in token can't push changes to workflow files, and upstream changes those often. `publish` uses `FORK_PUSH_TOKEN`, a fine-grained token for this repository only, with Contents and Workflows write. It is a secret of the `fork-publish` environment, which only `main` can use. When it expires, the "Update main" step fails.
+
+### The Android app
+
+Each release has `OpenChamber-android.apk`. Install it by hand: the updater below is only for the Mac, and the app offers no updates itself.
+
+It has the official app's id but another signature, so Android won't install one over the other. Uninstall the official app first, which also removes its saved servers.
+
+`publish` signs it with `FORK_ANDROID_KEYSTORE_BASE64` and `FORK_ANDROID_KEYSTORE_PASSWORD`, secrets of the same environment. Keep a copy of the key and its password: GitHub can't show them again, and without them the next APK won't install over the last one. A missing key fails the run before `main` changes.
 
 ## The updater
 
