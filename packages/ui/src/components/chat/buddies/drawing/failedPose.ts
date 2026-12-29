@@ -1,5 +1,6 @@
 import type { BuddyKind } from '../buddyState';
 import { COAT_STYLES, CREST, FLAME, FLAME_CORE, FROG, LEAVES, LONG_EARS, ROUND, STEM } from './bodies';
+import { fallenHat } from './hat';
 import { clamp, createMotionLoop, lerp, prefersStillness, ramp } from './motion';
 
 const GROUND = 41.4;
@@ -487,8 +488,8 @@ const isEndingKind = (kind: BuddyKind): kind is keyof typeof ENDINGS => kind in 
 
 const drawingOf = (kind: BuddyKind): string => (isEndingKind(kind) ? ENDINGS[kind].drawing : DOLLS[kind].drawing);
 
-export const drawFailed = (kind: BuddyKind): string => (
-  `<div class="v" data-k="${kind}"><svg viewBox="0 0 40 44" aria-hidden="true"><g class="doll">${drawingOf(kind)}</g></svg></div>`
+export const drawFailed = (kind: BuddyKind, hasHat: boolean): string => (
+  `<div class="v" data-k="${kind}"><svg viewBox="0 0 40 44" aria-hidden="true"><g class="doll">${drawingOf(kind)}</g>${hasHat ? fallenHat(kind) : ''}</svg></div>`
 );
 
 export const createFailedMotion = (doll: SVGElement, kind: BuddyKind): FailedMotion => (

@@ -72,6 +72,11 @@ front, working (`workPose.ts`) and failed (`failedPose.ts`, simulated rather
 than keyframed). A prop is always put away before the next pose starts. With
 reduced motion every state is a readable still.
 
+A swarm's verifier wears a hat (`hat.ts`), fitted to each animal. The head above
+the brim is clipped away, and ears, leaves and flames are drawn again beside or
+above the crown. The frog's hat sits behind its head, because its eyes are where
+a brim would go. When the verifier fails, the hat falls off beside it.
+
 Endless loops do not run on their own: `loopClock.ts` pauses them and advances
 them together 60 times a second. Left alone they repaint at the display's full
 rate, which doubled their cost on a 120 Hz screen. A `still` drawing has no

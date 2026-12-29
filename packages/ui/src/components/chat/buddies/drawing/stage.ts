@@ -1,8 +1,9 @@
 import { afterDelay } from '@/lib/timing/afterDelay';
-import type { BuddyLook, BuddyState } from '../buddyState';
+import type { BuddyState, DressedLook } from '../buddyState';
 import { BODIES, COATS } from './bodies';
 import { createFailedMotion, drawFailed, FAILED_STYLES, type FailedMotion } from './failedPose';
 import { drawFront, FRONT_STYLES } from './frontPose';
+import { HAT_STYLES } from './hat';
 import { joinLoopClock } from './loopClock';
 import { createHoverSpring, prefersStillness, type HoverSpring } from './motion';
 import { buildWorkStyles, drawWork, putWorkAway, type WorkActivity } from './workPose';
@@ -33,7 +34,7 @@ const sheetFor = (type: Pose['type']): CSSStyleSheet => {
   const known = sheets.get(type);
   if (known) return known;
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync(type === 'front' ? FRONT_STYLES : type === 'work' ? buildWorkStyles() : FAILED_STYLES);
+  sheet.replaceSync((type === 'front' ? FRONT_STYLES : type === 'work' ? buildWorkStyles() : FAILED_STYLES) + HAT_STYLES);
   sheets.set(type, sheet);
   return sheet;
 };
@@ -42,7 +43,7 @@ const isWork = (state: StagedState): state is WorkActivity => (
   state === 'read' || state === 'find' || state === 'edit' || state === 'term'
 );
 
-export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: number): BuddyStage => {
+export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: number): BuddyStage => {
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
   COATS[look.kind][look.coat].forEach((color, index) => {
     if (color) host.style.setProperty(`--r${index + 1}`, color);
@@ -93,7 +94,7 @@ export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: num
 
   const showFront = (state: FrontState) => {
     if (pose?.type !== 'front') {
-      const element = mount('front', `<div class="v${BODIES[look.kind].floats ? ' fl' : ''}">${drawFront(look.kind)}</div>`);
+      const element = mount('front', `<div class="v${BODIES[look.kind].floats ? ' fl' : ''}">${drawFront(look.kind, look.hasHat)}</div>`);
       pose = { type: 'front', element, state, spring: createHoverSpring(element) };
     }
     pose.state = state;
@@ -103,7 +104,7 @@ export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: num
   };
 
   const showWork = (activity: WorkActivity) => {
-    const element = mount('work', drawWork(look.kind, activity));
+    const element = mount('work', drawWork(look.kind, activity, look.hasHat));
     if (prefersStillness()) element.classList.add('held');
     element.addEventListener('animationend', (event) => {
       if (event.animationName.startsWith('swing') && !element.classList.contains('in')) element.classList.add('held');
@@ -112,7 +113,8 @@ export const createBuddyStage = (host: HTMLElement, look: BuddyLook, rhythm: num
   };
 
   const showFailed = (instantly: boolean) => {
-    const element = mount('failed', drawFailed(look.kind));
+    const element = mount('failed', drawFailed(look.kind, look.hasHat));
+    element.classList.toggle('falls', !instantly);
     const doll = element.querySelector<SVGElement>('.doll');
     if (!doll) throw new Error('A failed buddy needs a .doll element');
     pose = { type: 'failed', element, state: 'failed', motion: createFailedMotion(doll, look.kind) };

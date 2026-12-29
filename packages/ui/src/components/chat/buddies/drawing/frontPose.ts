@@ -1,18 +1,20 @@
 import type { BuddyKind } from '../buddyState';
 import { BODIES, COAT_STYLES, FRONT_CHANGES, STEM, roundMouth } from './bodies';
+import { dress } from './hat';
 
 const CONFETTI = [[-19, -9], [-13, -17], [-4, -21], [5, -20], [14, -16], [19, -8], [-9, -11], [10, -10]] as const;
 const PUFFS = [[0, -3, 13], [-14, 0, 10], [14, 1, 9], [-8, -14, 9], [9, -13, 8], [-2, 9, 8]] as const;
 const MOTES = [[34, 0], [46, -1.7], [58, -3.1], [65, -4.2]] as const;
 const CONFETTI_COLORS = ['--success', '--warning', '--info'] as const;
 
-export const drawFront = (kind: BuddyKind): string => {
+export const drawFront = (kind: BuddyKind, hasHat: boolean): string => {
   const body = { ...BODIES[kind], ...FRONT_CHANGES[kind] };
+  const dressed = dress(kind, hasHat);
   const eyes = body.eyeX ?? [14, 26];
   const y = body.eyeY;
   const radius = body.smallEyes ? 2 : 2.4;
   const cheekY = body.cheekY ?? y + 4.6;
-  const still = body.outline.replace(/class="(top|tail|foot)"/g, '');
+  const still = dress(kind, false).outline.replace(/class="(top|tail|foot)"/g, '');
   const limb = '<path class="limb" d="M31 28Q37 25.5 38 17"/>';
   const cheek = (x: number) => `<ellipse class="ck" cx="${x}" cy="${cheekY}" rx="2.3" ry="1.5"/>`;
   const helper = (name: string, x: number) => `<g class="${name}" transform="translate(${x} 24.5) scale(.43)">${PUFFS.map(([dx, dy, size]) => `<circle class="puff" cx="20" cy="26" r="${size}" style="--x:${dx}px;--y:${dy}px"/>`).join('')}<g class="kidin"><g class="kid"><g class="halo">${still}</g>${still}<g class="look">${eyes.map((x) => `<ellipse class="sp" cx="${x}" cy="${y}" rx="3" ry="4"/>`).join('')}</g></g></g></g>`;
@@ -21,10 +23,11 @@ export const drawFront = (kind: BuddyKind): string => {
 <g class="lift"><g class="lean"><g class="jump">
 <g class="paw"><g class="wave"><g class="flag"><path class="pole" d="M38 21V-6"/><g class="flagin"><path class="cloth" d="M38-6h13l-2.5 4.5L51 3H38z"/><path class="tick" d="m40.6-1.5 2 2 3.6-3.8"/></g></g>${limb}</g></g>
 <g transform="matrix(-1 0 0 1 40 0)"><g class="pl"><g class="paw">${limb}</g></g></g>
-<g class="under">${body.outline}</g><g class="body">${body.outline}</g><g class="marks">${body.marks ?? ''}${body.faceMarks ?? ''}</g>${cheek(9.8)}${cheek(30.2)}
+${dressed.behind}<g class="under">${dressed.outline}</g><g class="body">${dressed.outline}</g><g class="marks">${dressed.marks}${dressed.faceMarks}</g>${cheek(9.8)}${cheek(30.2)}
 <path class="fx happy" d="${eyes.map((x) => `M${x - 2.7} ${y + 1}q2.7-4 5.4 0`).join('')}"/><path class="fx shut" d="${eyes.map((x) => `M${x - 2.7} ${y}q2.7 2.6 5.4 0`).join('')}"/>
 <g class="eyes"><g class="lid">${eyes.map((x) => `<ellipse class="sp" cx="${x}" cy="${y}" rx="${radius}" ry="${radius * 1.33}"/><circle class="gl" cx="${x + 0.8}" cy="${y - 1.2}" r=".85"/>`).join('')}</g></g>
 ${body.nose ?? ''}${body.mouthY ? `<path class="ln mn" d="M17.6 ${body.mouthY}q1.2 1.5 2.4 0q1.2 1.5 2.4 0"/>` : ''}<g class="mo">${body.openMouth ?? roundMouth(body.mouthY + 0.8)}</g>
+<g class="under">${dressed.poking}</g><g class="body">${dressed.poking}</g><g class="marks">${dressed.pokingMarks}</g>${dressed.hat}
 </g></g></g>
 <g class="think"><circle class="cloud" cx="32.5" cy="7.5" r="1.5"/><rect class="cloud" x="31" y="-8" width="18" height="11.5" rx="5.7"/>${[36, 40, 44].map((x, index) => `<circle class="dot" cx="${x}" cy="-2" r="1.5" style="animation-delay:${index * 0.18}s"/>`).join('')}</g>
 <path class="zz" d="M37 6h4.5l-4.5 5h4.5M42.5-.5h3l-3 3.5h3"/>

@@ -73,7 +73,8 @@ export const advancePresence = (previous: Presence, states: ReadonlyMap<string, 
 export const BUDDY_KINDS = ['ghost', 'cat', 'sprout', 'bunny', 'mushroom', 'chick', 'frog', 'wisp'] as const;
 export type BuddyKind = (typeof BUDDY_KINDS)[number];
 const COAT_COUNT = 3;
-export type BuddyLook = { kind: BuddyKind; coat: number };
+type BuddyLook = { kind: BuddyKind; coat: number };
+export type DressedLook = BuddyLook & { hasHat: boolean };
 
 export const assignLooks = (agents: readonly { id: string; created: number }[]): ReadonlyMap<string, BuddyLook> => {
   const ordered = [...agents].sort((left, right) => left.created - right.created || left.id.localeCompare(right.id));

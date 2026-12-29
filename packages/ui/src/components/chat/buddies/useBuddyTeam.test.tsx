@@ -14,7 +14,7 @@ const otherLead: Session = { ...lead, id: 'other', title: 'Other' };
 const agent: Session = { ...lead, id: 'agent', parentID: lead.id, title: 'Agent' };
 const otherAgent: Session = { ...agent, id: 'other-agent', parentID: otherLead.id };
 const prompt = (id: string): Message => ({ id, sessionID: lead.id, role: 'user', time: { created: 1 } });
-const member = { name: 'api', session: agent.id, task: null, retired: false, waitsFor: [] };
+const member = { name: 'api', agent: 'general', session: agent.id, task: null, retired: false, waitsFor: [] };
 const swarm = () => Response.json({ team: { run: lead.id, members: [member] } });
 const noSwarm = () => Response.json({ team: null });
 
@@ -144,6 +144,14 @@ test('a resting swarm member never shows as done while its swarm is being read a
   expect(states()).toEqual([]);
   await act(async () => pending[0](swarm()));
   expect(states()).toEqual([['agent', 'idle']]);
+});
+
+test('only the verifier of a swarm wears the hat', async () => {
+  const checker: Session = { ...agent, id: 'checker', time: { created: 2, updated: 2 } };
+  await publish({ session: [lead, agent, checker], session_status: { agent: { type: 'busy' }, checker: { type: 'busy' } } });
+  answer = async () => Response.json({ team: { run: lead.id, members: [member, { ...member, name: 'check', agent: 'verifier', session: checker.id }] } });
+  await render(<Slot sessionId="lead" shown />);
+  expect(Object.fromEntries(team.buddies.map(({ id, look }) => [id, look.hasHat]))).toEqual({ agent: false, checker: true });
 });
 
 test('switching sessions keeps the last answer, also when the next read fails', async () => {

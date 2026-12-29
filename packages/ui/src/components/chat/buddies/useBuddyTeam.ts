@@ -10,7 +10,7 @@ import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests'
 import { collectSessionAndAncestorIds, hasActiveSubagent, useGlobalSessionStatusStore } from '@/sync/global-session-status';
 import { useDirectorySync } from '@/sync/sync-context';
 import type { State } from '@/sync/types';
-import { advancePresence, arrangeBuddies, assignLooks, resolveBuddyState, type BuddyLook, type BuddyState, type Presence } from './buddyState';
+import { advancePresence, arrangeBuddies, assignLooks, resolveBuddyState, type BuddyState, type DressedLook, type Presence } from './buddyState';
 
 export type StagedBuddy = TeamBuddy & { promptedSinceFailure: boolean };
 export type BuddyEnding = 'succeeded' | 'failed' | 'stopped' | 'idle';
@@ -20,13 +20,14 @@ export type TeamBuddy = {
   id: string;
   created: number;
   row: SubagentRow;
-  look: BuddyLook;
+  look: DressedLook;
   state: BuddyState | null;
   running: boolean;
   waitsFor: readonly string[];
 };
 
 export type BuddyStages = ReadonlyMap<string, Presence>;
+const VERIFIER = 'verifier';
 const NOBODY: Presence = new Map();
 export const NO_STAGES: BuddyStages = new Map();
 
@@ -120,7 +121,7 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
         member: member ? { retired: member.retired, queued: member.waitsFor.length > 0 } : null,
       });
       const isMembershipOpen = !swarm.answered && state === 'done';
-      return [{ id, created: row.child.time.created, row, look, state: isMembershipOpen ? null : state, running, waitsFor: member?.waitsFor ?? [] }];
+      return [{ id, created: row.child.time.created, row, look: { ...look, hasHat: member?.agent === VERIFIER }, state: isMembershipOpen ? null : state, running, waitsFor: member?.waitsFor ?? [] }];
     });
   }, [asking, rows, swarm.answered, swarm.members, withHelpers, withShell]);
 

@@ -27,6 +27,7 @@ export const LONG_EARS = ['M12.2 16C8 9 8.2.8 12 .6s5.6 7.4 4.8 14.4z', 'M27.8 1
 type Body = {
   floats?: boolean;
   smallEyes?: boolean;
+  grown?: string;
   outline: string;
   marks?: string;
   faceMarks?: string;
@@ -41,8 +42,8 @@ type Body = {
   sideShift?: number;
 };
 
-const path = (d: string, extra = ''): string => `<path class="p ${extra}" d="${d}"/>`;
-const top = (content: string): string => `<g class="top">${content}</g>`;
+export const path = (d: string, extra = ''): string => `<path class="p ${extra}" d="${d}"/>`;
+export const top = (content: string): string => `<g class="top">${content}</g>`;
 const raised = (content: string): string => `<g transform="translate(0 -1.7)">${content}</g>`;
 const foot = (x: number, extra: string): string => `<g class="foot"><rect class="p ${extra}" x="${x}" y="33" width="5.5" height="8.5" rx="2.7"/></g>`;
 const feet = (extra = ''): string => foot(11.5, extra) + foot(23, extra);
@@ -64,13 +65,15 @@ export const BODIES: Bodies = {
   },
   sprout: {
     topY: 12,
-    outline: `${feet()}${top(`<path class="tl c2 slim" d="M20 12.5V7"/>${path(LEAVES.join(''), 'c2')}`)}${path(ROUND)}<path class="m4 mk" style="stroke-width:1.1" d="M10 31.5q2 1.5 4 1.5M27 15q2 .8 3 2.3M25.5 34q2.5-.6 4-2"/>`,
+    grown: top(`<path class="tl c2 slim" d="M20 12.5V7"/>${path(LEAVES.join(''), 'c2')}`),
+    outline: `${feet()}${path(ROUND)}<path class="m4 mk" style="stroke-width:1.1" d="M10 31.5q2 1.5 4 1.5M27 15q2 .8 3 2.3M25.5 34q2.5-.6 4-2"/>`,
     eyeY: 21.5,
     mouthY: 27.4,
   },
   bunny: {
     topY: 15,
-    outline: feet() + top(path(LONG_EARS.join(''))) + path(ROUND),
+    grown: top(path(LONG_EARS.join(''))),
+    outline: feet() + path(ROUND),
     marks: top('<path class="m3l" d="M12.7 5q-.3 3.5.8 7M27.3 5q.3 3.5-.8 7"/>'),
     faceMarks: '<ellipse class="d4" cx="20" cy="29" rx="6.5" ry="5"/>',
     eyeY: 21.5,
@@ -89,7 +92,8 @@ export const BODIES: Bodies = {
   chick: {
     topY: 12,
     turn: 4.4,
-    outline: feet('c2') + top(path(CREST, 'c2')) + path(ROUND),
+    grown: top(path(CREST, 'c2')),
+    outline: feet('c2') + path(ROUND),
     faceMarks: '<ellipse class="m3" cx="20" cy="31.7" rx="6.8" ry="4.2"/>',
     nose: '<g class="bkS" transform="translate(-.6 -1.5)"><path class="beak" d="M17.2 24.6Q22.5 23.3 27.6 26.5Q23.5 29.5 18.2 29Q16.5 26.8 17.2 24.6z"/><path class="bill" d="M26.9 26.7Q22.5 27.5 18.6 27"/></g><g class="bkF" transform="translate(0 -1.2)"><path class="beak" d="M15.9 25.7Q20 22.6 24.1 25.7Q22.3 29.3 20 29.5Q17.7 29.3 15.9 25.7z"/><path class="bill" d="M16.7 25.9Q20 27.3 23.3 25.9"/></g>',
     eyeY: 18.2,

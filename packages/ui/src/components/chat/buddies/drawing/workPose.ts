@@ -1,5 +1,6 @@
 import type { BuddyKind } from '../buddyState';
 import { BODIES, COAT_STYLES, STEM } from './bodies';
+import { dress } from './hat';
 
 export type WorkActivity = 'read' | 'find' | 'edit' | 'term';
 
@@ -322,8 +323,9 @@ const arm = (side: 'near' | 'far', hand: Point, tool = '', halo = ''): string =>
   `<g class="arm ${side} ${halo}"><path class="limb" d="M0 0C2 3.2 6 0 10 0" style="${moved(limbAt(side === 'far' ? FAR_SHOULDER : NEAR_SHOULDER, hand))}"/><g class="paw" style="${moved(pawAt(hand))}">${tool}<circle r="${halo ? 2.9 : 2.2}"/></g></g>`
 );
 
-export const drawWork = (kind: BuddyKind, activity: WorkActivity): string => {
+export const drawWork = (kind: BuddyKind, activity: WorkActivity, hasHat: boolean): string => {
   const body = BODIES[kind];
+  const dressed = dress(kind, hasHat);
   const work = WORK[activity];
   const eyes = body.eyeX ?? [14, 26];
   const y = body.eyeY;
@@ -334,9 +336,9 @@ export const drawWork = (kind: BuddyKind, activity: WorkActivity): string => {
   return `${DEFINITIONS}<div class="v${body.floats ? ' fl' : ''}" data-s="${activity}"><svg viewBox="0 0 40 44" aria-hidden="true" style="--ey:${y}px;--ty:${body.topY ?? 12}px;--turn:${body.turn ?? 5}px;--side:${body.sideShift ?? 1}px"><g class="lift">
 ${work.farBehindProp ? farArm : ''}<g class="prop" style="transform-origin:${work.grip[0]}px ${work.grip[1]}px">${work.prop}</g>${work.farBehindProp ? '' : farArm}
 <g class="back">${arm('near', work.nearHand, '', 'halo')}${arm('near', work.nearHand, work.tool)}</g>
-<g class="lean"><g class="jump">${body.outline}<g class="side">${body.marks ?? ''}</g><g class="face">${body.faceMarks ?? ''}<ellipse class="ck" cx="${cheekX}" cy="${cheekY}" rx="2.3" ry="1.5"/>${body.smallEyes ? '' : `<ellipse class="ck ck2" cx="${39 - cheekX}" cy="${cheekY}" rx="1.8" ry="1.5"/>`}
+<g class="lean"><g class="jump">${dressed.behind}${dressed.outline}<g class="side">${dressed.marks}</g><g class="face">${dressed.faceMarks}<ellipse class="ck" cx="${cheekX}" cy="${cheekY}" rx="2.3" ry="1.5"/>${body.smallEyes ? '' : `<ellipse class="ck ck2" cx="${39 - cheekX}" cy="${cheekY}" rx="1.8" ry="1.5"/>`}
 <g class="eyes"><g class="lid">${eyes.map((x) => `<ellipse class="sp" cx="${x}" cy="${y}" rx="${radius}" ry="${radius * 1.33}"/><circle class="gl" cx="${x + 0.8}" cy="${y - 1.2}" r=".85"/>`).join('')}</g></g>
-${body.nose ?? ''}${body.mouthY ? `<path class="ln" d="M17.6 ${body.mouthY}q1.2 1.5 2.4 0q1.2 1.5 2.4 0"/>` : ''}</g></g></g>
+${body.nose ?? ''}${body.mouthY ? `<path class="ln" d="M17.6 ${body.mouthY}q1.2 1.5 2.4 0q1.2 1.5 2.4 0"/>` : ''}</g>${dressed.poking}${dressed.pokingMarks}${dressed.hat}</g></g>
 <g class="front">${arm('near', work.nearHand, '', 'halo rim')}${arm('near', work.nearHand, work.tool)}</g></g></svg></div>`;
 };
 

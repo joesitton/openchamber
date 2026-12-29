@@ -14,6 +14,7 @@ const answerSchema = z.object({
     run: z.string(),
     members: z.array(z.object({
       name: z.string(),
+      agent: z.string(),
       session: z.string(),
       task: z.string().nullable(),
       retired: z.boolean(),
