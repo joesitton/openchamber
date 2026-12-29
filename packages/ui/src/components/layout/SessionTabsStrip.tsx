@@ -247,7 +247,12 @@ const SessionTabItem: React.FC<{
               )}
         />
         </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}><TooltipLabelWithShortcut label={title} shortcut={tabShortcut} /></TooltipContent>
+        <TooltipContent side="bottom" sideOffset={6} className="max-w-xs text-wrap">
+          <span className="flex items-start gap-2">
+            <span dir="auto" className="line-clamp-4 min-w-0 wrap-anywhere">{title}</span>
+            {tabShortcut ? <span className="shrink-0 whitespace-nowrap text-muted-foreground">{tabShortcut}</span> : null}
+          </span>
+        </TooltipContent>
         </Tooltip>
         <ContextMenuContent finalFocus={() => menuReturnsFocus?.() ?? true} className="min-w-[190px]">
           {renderMenu(menuArgs)}

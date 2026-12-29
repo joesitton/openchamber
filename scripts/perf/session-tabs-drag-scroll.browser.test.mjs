@@ -30,7 +30,7 @@ async function createTabsFixture() {
     const directory = '/fixture/project';
     const ids = Array.from({ length: 8 }, (_, index) => 'ses_fixture_' + index);
     useGlobalSessionsStore.setState({
-      activeSessions: ids.map((id, index) => ({ id, title: 'Session ' + (index + 1), directory })),
+      activeSessions: ids.map((id, index) => ({ id, title: 'Session ' + (index + 1) + (index === 7 ? ' with a title that is a whole question'.repeat(12) : ''), directory })),
       hasLoaded: true,
     });
     useSessionTabsStore.setState({ tabIds: ids, previewTabId: null, scope: 'global', sets: {} });
@@ -361,6 +361,49 @@ test('a tab tooltip opened by keyboard focus survives the reveal scroll and hide
   await scrollAndWatch('.session-tabs-scroll', { ...strip, xDistance: -1200 });
   await wait(200);
   assert.match((await tooltips()).join(), /^Session 7/, 'and shows again with its tab');
+}));
+
+test('a long tab title wraps to four lines beside its shortcut and a short one keeps one line', browserTest, () => withFixtureStrip(async (page) => {
+  const { move, centerOf } = tooltipHelpers(page);
+  const measure = () => page.evaluate(`(() => {
+    const tip = document.querySelector('[data-slot=tooltip-content]:not([data-ending-style])');
+    const range = document.createRange();
+    const text = document.createTreeWalker(tip, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (text.nextNode()) nodes.push(text.currentNode);
+    range.selectNodeContents(nodes[nodes.length - 1]);
+    const box = tip.getBoundingClientRect();
+    const shortcut = range.getBoundingClientRect();
+    return {
+      width: tip.offsetWidth,
+      height: tip.offsetHeight,
+      shortcut: nodes[nodes.length - 1].textContent,
+      shortcutLines: range.getClientRects().length,
+      shortcutInside: shortcut.right <= box.right && shortcut.bottom <= box.bottom,
+    };
+  })()`);
+
+  const short = await centerOf('[data-session-tab] [role=tab]', 1);
+  await move(short.x - 4, short.y);
+  await move(short.x, short.y);
+  await wait(POINTER_REST_MS);
+  const oneLine = await measure();
+  assert.ok(oneLine.height < 36, `a short title takes one line: ${JSON.stringify(oneLine)}`);
+
+  await move(short.x, 290);
+  await page.evaluate(`document.querySelector('.session-tabs-scroll').scrollLeft = 10000`);
+  await wait(POINTER_REST_MS);
+  const long = await centerOf('[data-session-tab] [role=tab]', 7);
+  await move(long.x - 4, long.y);
+  await move(long.x, long.y);
+  await wait(POINTER_REST_MS);
+  const wrapped = await measure();
+  assert.ok(wrapped.width <= 320, `the tooltip stays narrow: ${JSON.stringify(wrapped)}`);
+  const lineHeight = oneLine.height - 10;
+  assert.equal(Math.round((wrapped.height - 10) / lineHeight), 4, `the title takes four lines: ${JSON.stringify({ oneLine, wrapped })}`);
+  assert.match(wrapped.shortcut, /8$/);
+  assert.equal(wrapped.shortcutLines, 1);
+  assert.ok(wrapped.shortcutInside, 'the shortcut is not cut off');
 }));
 
 test('a tab tooltip opens after a move made right after the scroll', browserTest, () => withFixtureStrip(async (page) => {
