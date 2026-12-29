@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { useUIStore, type OpenEditsMode } from '@/stores/useUIStore';
 import { areEditsOpen, nextOpenEditsMode } from '../lib/openEdits';
 
-const BUTTON_CLASS = 'flex h-7 items-center rounded-full [corner-shape:round] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring';
+const BUTTON_CLASS = 'h-7 items-center rounded-full [corner-shape:round] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring';
 
 const MODES = [
     { id: 'off', label: 'chat.viewPill.mode.off', hint: 'chat.viewPill.mode.offHint' },
@@ -57,7 +57,7 @@ export function ChatViewPill({ hidden }: { hidden: boolean }) {
         : t(open ? 'chat.viewPill.state.on' : 'chat.viewPill.mode.off');
 
     return (
-        <div ref={measure} className="pointer-events-none absolute inset-x-0 top-2 z-10">
+        <div ref={measure} className="oc-chat-view-pill-area pointer-events-none absolute inset-x-0 top-3 z-10">
             {hidden ? null : (
                 <div
                     data-chat-view-pill
@@ -74,17 +74,17 @@ export function ChatViewPill({ hidden }: { hidden: boolean }) {
                             type="button"
                             aria-pressed={open}
                             aria-label={`${t('chat.viewPill.liveEdits')}: ${state}`}
-                            className={cn(BUTTON_CLASS, 'gap-1.5 ps-3 pe-2', open && 'text-foreground')}
+                            className={cn(BUTTON_CLASS, 'oc-chat-view-pill-label min-w-0 gap-1.5 ps-3 pe-2 whitespace-nowrap', open && 'text-foreground')}
                             onClick={toggle}
                         >
-                            <span>{t('chat.viewPill.liveEdits')}</span>
-                            <span className="text-muted-foreground">{state}</span>
+                            <span className="truncate">{t('chat.viewPill.liveEdits')}</span>
+                            <span className="shrink-0 text-muted-foreground">{state}</span>
                         </button>
                     </ButtonTooltip>
                     <DropdownMenu>
                         <ButtonTooltip side="bottom" label={t('chat.viewPill.options')}>
                             <DropdownMenuTrigger asChild>
-                                <button type="button" aria-label={t('chat.viewPill.options')} className={cn(BUTTON_CLASS, 'w-7 justify-center')}>
+                                <button type="button" aria-label={t('chat.viewPill.options')} className={cn(BUTTON_CLASS, 'flex w-7 shrink-0 justify-center')}>
                                     <Icon name="equalizer-2" className="size-3.5" />
                                 </button>
                             </DropdownMenuTrigger>

@@ -237,6 +237,12 @@ the Work Status overlay cover its corner, so it hides under them, but it also
 owns the `toggle_live_edits` shortcut and measures the chat's width for Auto,
 and both have to work then.
 
+The pill stands in the margin past the message column, level with the prompt
+navigator, so it does not cover the text. When the margin has no room for the
+words, only the icon that opens the menu is left. A chat with no margin keeps
+that icon inside the column, beside the navigator. The widths are container
+queries in `styles/typography.css`.
+
 ### Why a view setting remembers the row being read
 
 The list keeps the reader's row in place through a change that keeps the row.

@@ -119,19 +119,55 @@
     inset-inline-end: 0.75rem;
   }
 
-  /* The view pill stands beside the navigator's indicator (20px and a gap),
-     also before the chat has one, so it does not move when the third prompt
-     brings it. */
+  /* The view pill stands in the margin past the message column, next to the
+     navigator's indicator. A margin too narrow for its words leaves the icon.
+     With no margin the icon goes to the indicator's other side (20px and a
+     gap), also before the chat has one, so it does not move when the third
+     prompt brings it. */
+  .oc-chat-view-pill-area {
+    --oc-chat-view-pill-column: 48rem;
+    container: chat-view-pill / inline-size;
+  }
+
+  [data-chat-width="wider"] .oc-chat-view-pill-area {
+    --oc-chat-view-pill-column: 64rem;
+  }
+
+  [data-chat-width="full"] .oc-chat-view-pill-area {
+    --oc-chat-view-pill-column: 100%;
+  }
+
   .oc-chat-view-pill {
-    inset-inline-end: calc(max(0.75rem, (100% - 48rem) / 2) + 26px);
+    width: fit-content;
+    inset-inline-end: calc(max(0.75rem, (100% - var(--oc-chat-view-pill-column)) / 2) + 26px);
   }
 
-  [data-chat-width="wider"] .oc-chat-view-pill {
-    inset-inline-end: calc(max(0.75rem, (100% - 64rem) / 2) + 26px);
+  .oc-chat-view-pill-label {
+    display: none;
   }
 
-  [data-chat-width="full"] .oc-chat-view-pill {
-    inset-inline-end: calc(0.75rem + 26px);
+  @container chat-view-pill (min-width: 54rem) {
+    :root:not([data-chat-width]) .oc-chat-view-pill {
+      inset-inline: calc((100% + var(--oc-chat-view-pill-column)) / 2 + 0.5rem) 0.75rem;
+    }
+  }
+
+  @container chat-view-pill (min-width: 69rem) {
+    :root:not([data-chat-width]) .oc-chat-view-pill-label {
+      display: flex;
+    }
+  }
+
+  @container chat-view-pill (min-width: 70rem) {
+    [data-chat-width="wider"] .oc-chat-view-pill {
+      inset-inline: calc((100% + var(--oc-chat-view-pill-column)) / 2 + 0.5rem) 0.75rem;
+    }
+  }
+
+  @container chat-view-pill (min-width: 85rem) {
+    [data-chat-width="wider"] .oc-chat-view-pill-label {
+      display: flex;
+    }
   }
 
   /* On a wide window the side padding follows the chat's own width (a
