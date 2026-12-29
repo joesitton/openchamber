@@ -117,10 +117,11 @@ new-session draft decline it.
   mark. Only the wrapper clips the title. Its mask has vertical room for the
   letter tails, offset by a negative margin so the title stays centered.
   The tab's preview, or its tooltip with previews off, wraps the title to at most
-  four lines beside the shortcut, because a title can be a whole first message.
+  four lines, because a title can be a whole first message.
 - Resting on a tab for half a second previews its session (`SessionTabPeek.tsx`,
-  `sessionTabPeekEnabled`, on by default): state, last question and reply, and a
-  pending permission or question to answer there. One card serves all tabs, so a
+  `sessionTabPeekEnabled`, on by default): the title, then the last question on
+  one line, the last reply and a pending permission or question to answer there,
+  then a footer with state, project and shortcut. One card serves all tabs, so a
   neighbour's opens at once. It reads messages through the shared message loader
   and does not select the session. The request shows only after the messages
   loaded or failed, and the messages hold still while it shows, because a change
