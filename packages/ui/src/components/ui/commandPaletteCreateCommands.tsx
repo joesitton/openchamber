@@ -3,7 +3,7 @@ import type React from 'react';
 import { Icon } from '@/components/icon/Icon';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import type { useI18n } from '@/lib/i18n';
-import type { ShortcutActionId } from '@/lib/shortcuts';
+import { shortcutRegistry, type ShortcutActionId } from '@/lib/shortcuts';
 import { copyCurrentSessionId, copyCurrentSessionLink, openNewWorktreeDialog, toggleSessionGoal } from '@/lib/paletteCommands';
 import { createWorktreeSession } from '@/lib/worktreeSessionCreator';
 import { machineProjectInView } from '@/lib/worktrees/machineProjectInView';
@@ -23,7 +23,7 @@ export type CommandEntry = {
 
 type Run = (fn: () => void | boolean | Promise<void>) => () => void;
 
-export const createCommands = ({ t, run, startSession }: { t: ReturnType<typeof useI18n>['t']; run: Run; startSession: () => void }): CommandEntry[] => [
+export const createCommands = ({ t, run, isMobile, startSession }: { t: ReturnType<typeof useI18n>['t']; run: Run; isMobile: boolean; startSession: () => void }): CommandEntry[] => [
   {
     id: 'new-session',
     title: t('commandPalette.item.newSession'),
@@ -67,6 +67,15 @@ export const createCommands = ({ t, run, startSession }: { t: ReturnType<typeof 
     searchText: t('settings.openchamber.keyboardShortcuts.action.toggle_session_goal.label'),
     onSelect: run(toggleSessionGoal),
   },
+  ...(isMobile ? [] : [{
+    id: 'toggle-live-edits',
+    secondary: true,
+    title: t('commandPalette.item.toggleLiveEdits'),
+    icon: <Icon name="equalizer-2" className="me-2 h-4 w-4" />,
+    shortcutId: 'toggle_live_edits' as const,
+    searchText: t('commandPalette.item.toggleLiveEdits'),
+    onSelect: run(() => { shortcutRegistry.invoke('toggle_live_edits'); }),
+  }]),
 ];
 
 export const sessionCopyCommands = ({ t, run }: { t: ReturnType<typeof useI18n>['t']; run: Run }): CommandEntry[] => [

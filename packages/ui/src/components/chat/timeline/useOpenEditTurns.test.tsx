@@ -35,11 +35,11 @@ let open: ReadonlySet<string> | undefined;
 
 type Mode = Parameters<typeof useOpenEditTurns>[0];
 
-const Chat = ({ mode, wide, running }: { mode: Mode; wide: boolean; running?: string }) => {
-    open = useOpenEditTurns(mode, wide, running);
+const Chat = ({ mode, wide, running, latest }: { mode: Mode; wide: boolean; running?: string; latest?: string }) => {
+    open = useOpenEditTurns(mode, wide, running, latest);
     return null;
 };
-const showIn = (mode: Mode, wide: boolean, running?: string) => act(async () => root.render(<Chat mode={mode} wide={wide} running={running} />));
+const showIn = (mode: Mode, wide: boolean, running?: string, latest?: string) => act(async () => root.render(<Chat mode={mode} wide={wide} running={running} latest={latest} />));
 const show = (enabled: boolean, running?: string) => showIn(enabled ? 'always' : 'off', true, running);
 
 beforeEach(() => { root = createRoot(document.createElement('div')); });
@@ -90,10 +90,27 @@ test('Always opens edits in a narrow chat', async () => {
     expect(open?.has('narrow-always')).toBe(true);
 });
 
-test('with the setting off nothing opens, and turns that ran meanwhile are not opened later', async () => {
+test('with the setting off nothing opens, and turns before the latest are not opened later', async () => {
     await show(false, 'unwatched');
     expect(open).toBeUndefined();
-    await show(false);
-    await show(true);
+    await showIn('off', true, undefined, 'after-unwatched');
+    await showIn('always', true, undefined, 'after-unwatched');
     expect(open?.has('unwatched')).toBe(false);
+});
+
+test('switching on opens the latest turn, also when it has ended', async () => {
+    await showIn('off', true, undefined, 'ended');
+    await showIn('auto', true, undefined, 'ended');
+    expect(open?.has('ended')).toBe(true);
+    await showIn('off', true, undefined, 'ended');
+    expect(open).toBeUndefined();
+    await showIn('always', true, undefined, 'ended');
+    expect(open?.has('ended')).toBe(true);
+});
+
+test('opening a chat with the setting already on leaves its latest turn closed', async () => {
+    await showIn('always', true, undefined, 'loaded');
+    expect(open?.has('loaded')).toBe(false);
+    await showIn('auto', true, undefined, 'loaded');
+    expect(open?.has('loaded')).toBe(false);
 });

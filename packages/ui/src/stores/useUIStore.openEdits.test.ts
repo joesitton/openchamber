@@ -30,6 +30,18 @@ test('the old switch becomes Always when it was on and Off when it was off', asy
   expect(await rehydrate(35, undefined)).toBe('off');
 });
 
+test('switching off remembers the mode to go back to', () => {
+  const { setOpenEditsWhileWorking } = useUIStore.getState();
+  setOpenEditsWhileWorking('always');
+  setOpenEditsWhileWorking('off');
+  expect(useUIStore.getState().lastOpenEditsMode).toBe('always');
+  setOpenEditsWhileWorking('off');
+  expect(useUIStore.getState().lastOpenEditsMode).toBe('always');
+  setOpenEditsWhileWorking('auto');
+  setOpenEditsWhileWorking('off');
+  expect(useUIStore.getState().lastOpenEditsMode).toBe('auto');
+});
+
 test('a choice made after the change stays', async () => {
   expect(await rehydrate(37, 'auto')).toBe('auto');
 });

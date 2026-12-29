@@ -450,7 +450,10 @@ export const createPreferenceActions: UIStoreSlice<
   },
 
   setOpenEditsWhileWorking: (value) => {
-    set({ openEditsWhileWorking: value });
+    set((state) => ({
+      openEditsWhileWorking: value,
+      lastOpenEditsMode: value !== 'off' ? value : state.openEditsWhileWorking !== 'off' ? state.openEditsWhileWorking : state.lastOpenEditsMode,
+    }));
   },
 
   setShowTurnChangedFiles: (value) => {

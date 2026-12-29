@@ -390,6 +390,7 @@ export interface UIStore {
   keepStepNotes: boolean;
   expandAllSteps: boolean;
   openEditsWhileWorking: OpenEditsMode;
+  lastOpenEditsMode: Exclude<OpenEditsMode, 'off'>;
   timeFormatPreference: TimeFormatPreference;
   weekStartPreference: WeekStartPreference;
   desktopWindowControlsPosition: DesktopWindowControlsPosition;

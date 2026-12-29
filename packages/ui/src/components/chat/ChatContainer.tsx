@@ -51,6 +51,7 @@ import { useColumnTimelineScroll } from './column/useColumnTimelineScroll';
 import { useColumnTurnNavigation } from './column/useColumnTurnNavigation';
 import { useComposerPresentation } from './column/useComposerPresentation';
 import { useStatusOverlayHeight } from './column/useStatusOverlayHeight';
+import { useViewOptionPlace } from '@/hooks/useViewOptionPlace';
 import { useWorkStatusPlacement } from './column/useWorkStatusPlacement';
 
 type ChatContainerProps = {
@@ -250,6 +251,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     });
     React.useImperativeHandle(savePlaceRef, () => captureOutgoingPosition, [captureOutgoingPosition]);
     const { chatRootRef, chatSearch, messageSearchEnabled, closeChatSearch } = useChatSearch({ active, currentSessionId });
+    useViewOptionPlace({ sessionKey: currentSessionKey, columnRef: chatRootRef, scrollNode, userOwnsScroll, takeViewport, messageListRef });
     const leadView = useLeadView(currentSessionId, effectiveSessionDirectory);
     const revealPinnedRef = React.useRef<(messageId: string) => void>(() => {});
     revealPinnedRef.current = (messageId) => {
@@ -428,6 +430,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
             railActiveTurnId={railActiveTurnId}
             onSelectTurn={handlePromptNavigatorSelect}
             showPromptNavigator={showPromptNavigator}
+            viewPill={pinned || isMobile || chatSurfaceMode === 'mini-chat' ? null : chatSearch.open || showWorkStatusOverlay ? 'hidden' : 'shown'}
             canLoadEarlierPrompts={canLoadEarlierPrompts}
             isLoadingOlderPrompts={timelineController.isLoadingOlder}
             onLoadEarlierPrompts={handleLoadOlderClick}
