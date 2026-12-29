@@ -53,8 +53,9 @@ import { isVSCodeRuntime } from '@/lib/desktop';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { registerGuestResolver, type GuestResolveOutcome } from '@/lib/guests/resolve';
 import type { GuestBackgroundAction } from '@/lib/guests/run-action';
-import { useGuestFrameUrl } from '@/lib/guests/useGuestFrameUrl';
+import { shareGuestFrameSource, useGuestFrameUrl, type SharedGuestFrameSource } from '@/lib/guests/useGuestFrameUrl';
 import { useGuestFrameShell } from './guestFrameShell';
+import { useGuestPopoverOpening } from '@/hooks/useGuestPopoverOpening';
 import { usePanelItem } from './usePanelItem';
 import { isGuestFileMessage, type GuestFileChannel } from '@/lib/guests/file-editor-channel';
 import { fetchHostLinearIssueGet } from '@/lib/guests/host-linear-request';
@@ -82,7 +83,7 @@ import { markGuestListening, startGuestMicrophone, type GuestMicrophoneCapture }
 import { buildGuestReadyFeatures, canUseGuestPageDirtyGuard } from '@/lib/guests/ready-features';
 import { useGuestPageDirtyToken } from '@/hooks/useGuestPageDirtyToken';
 import { guestStorageOperation } from '@/lib/guests/storage';
-import { getGuestPopoverController, guestPopoverOwnerBlocked, positionGuestPopover, type GuestPopoverActivation, type GuestPopoverPosition } from '@/lib/guests/popovers';
+import { getGuestPopoverController, guestPopoverOwnerBlocked, positionGuestPopoverInFrame, type GuestPopoverActivation, type GuestPopoverPosition } from '@/lib/guests/popovers';
 import { createGuestStatusControls, type GuestStatusControlBinding } from '@/lib/guests/status-controls';
 import { createGuestStatusSummary, type GuestStatusSummaryHandler } from '@/lib/guests/status-summary';
 import { showGuestToast } from '@/lib/guests/toast';
@@ -99,8 +100,7 @@ import { usePluginPaneActionBinding } from '@/hooks/usePluginPaneActionBinding';
 import { useGuestPaneSession } from '@/hooks/useGuestPaneSession';
 import { useGuestStatusSummary } from '@/hooks/useGuestStatusSummary';
 import { isForegroundShellStopping } from '@/components/chat/message/parts/foregroundShellStop';
-import { GuestPopover } from './GuestPopover';
-import { GuestPopoverSheet } from './GuestPopoverSheet';
+import { GuestPopoverCover, GuestPopoverOverlay } from './GuestPopoverOverlay';
 import { DockedPanelSurfaceContext } from '@/hooks/usePageColors';
 
 type PluginPaneProps = {
@@ -123,7 +123,7 @@ type PluginPaneProps = {
   pinnedDirectory?: string;
   pinnedSessionId?: string;
   popover?: GuestPopoverContext;
-  popoverHost?: { entry: string; directory: string; context: GuestPopoverContext; activation: GuestPopoverActivation; focus: boolean };
+  popoverHost?: { entry: string; directory: string; context: GuestPopoverContext; activation: GuestPopoverActivation; focus: boolean; source: SharedGuestFrameSource };
   isActive?: () => boolean;
   onPopoverClosed?: (event: GuestPopoverClosedEvent) => void;
   onPopoverActivity?: (active: boolean) => void;
@@ -169,7 +169,8 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
   const actionSessionTitle = actionItem && 'sessionTitle' in actionItem ? actionItem.sessionTitle : undefined;
   const { sessionBusy, lifecyclePhase, baseSessionSnapshot, sessionSnapshot } = useGuestPaneSession(currentSessionId, directory || undefined, actionSessionTitle);
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
-  const [activePopover, setActivePopover] = React.useState<{ request: GuestPopoverRequest; position: GuestPopoverPosition; entry: string; directory: string; activation: GuestPopoverActivation } | null>(null);
+  const [activePopover, setActivePopover] = React.useState<{ request: GuestPopoverRequest; position: GuestPopoverPosition; entry: string; directory: string; activation: GuestPopoverActivation; opening: number } | null>(null);
+  const popoverOpeningsRef = React.useRef(0);
   const activePopoverRef = React.useRef<typeof activePopover>(null);
   const popoverCloseTimerRef = React.useRef<number | null>(null);
   const popoverAnchorActiveRef = React.useRef(false);
@@ -228,10 +229,16 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
         : surface === 'file' ? fileEditorEntry
         : surface === 'dialog' && guest.attachEntry ? guest.attachEntry : guest.entry ?? null
     : null);
-  const { src, srcDoc, status: frameStatus, retry: retryFrame, recoverExpiredNavigation, acknowledgeHandshake } = useGuestFrameUrl({
-    requiresSettings: Boolean(guest?.settings),
+  const { source: frameSource, src, srcDoc, status: frameStatus, retry: retryFrame, recoverExpiredNavigation, acknowledgeHandshake } = useGuestFrameUrl({
+    requiresSettings: Boolean(guest?.settings), sharedSource: popoverHost?.source,
     guestId, entry: guestEntry, instanceKey: frameKey, enabled: guestEnabled, origins: approvedOrigins, reuseDocument: surface === 'block' || headless,
   });
+  const popoverSource = React.useMemo(() => shareGuestFrameSource(frameSource), [frameSource]);
+  const { phase: popoverPhase, answered: popoverAnswered, resized: popoverResized, loaded: popoverLoaded, retry: retryPopover } = useGuestPopoverOpening({
+    enabled: Boolean(popoverHost), frameFailed: frameStatus === 'error', renewFrame: retryFrame,
+    onDrawn: () => { if (document.activeElement?.closest('[data-guest-popover-cover]')) iframeRef.current?.focus(); },
+  });
+  const popoverCover = popoverHost ? <GuestPopoverCover phase={popoverPhase} focused={popoverHost.focus} onRetry={retryPopover} /> : null;
   const readyRef = React.useRef(hostState);
   readyRef.current = hostState;
   const postItemRef = React.useRef(postItem);
@@ -533,6 +540,7 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
         connectFileChannel();
         registerResolver();
         sendBackgroundAction();
+        popoverAnswered();
         return;
       }
 
@@ -826,6 +834,7 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
         ...guestNavigationEffects(() => directoryRef.current || null, { guestId: requestingGuestId, holds: subscriptions.holds, supported: () => !childPopover && !popover && !headless && !isVSCodeRuntime(), clicked: () => (!navigator.userActivation || navigator.userActivation.isActive) && document.activeElement === iframeRef.current }),
         resize: (height) => {
           onResizeRef.current?.(height);
+          popoverResized();
         },
         answerBlock: (text) => {
           const answer = blockRef.current?.answer;
@@ -848,9 +857,8 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
             || !(surface === 'panel' || surface === 'page' || surface === 'status')) {
             throw new HostRequestError('UNSUPPORTED', 'This frame cannot open a popover.');
           }
-          const frameBounds = iframeRef.current?.getBoundingClientRect();
           const frame = iframeRef.current;
-          if (!frameBounds || !frame) throw new HostRequestError('HOST_REJECTED', 'The popover owner is unavailable.');
+          if (!frame) throw new HostRequestError('HOST_REJECTED', 'The popover owner is unavailable.');
           if (guestPopoverOwnerBlocked(frame)) {
             throw new HostRequestError('HOST_REJECTED', 'A host dialog is active.');
           }
@@ -858,17 +866,7 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
           if (request.focus && !ownerFocused) {
             throw new HostRequestError('HOST_REJECTED', 'Popover focus requires keyboard interaction with its owner.');
           }
-          const position = positionGuestPopover({
-            anchor: request.anchor,
-            width: request.width,
-            height: request.height,
-            side: request.side,
-            frame: {
-              left: frameBounds.left, top: frameBounds.top, width: frameBounds.width, height: frameBounds.height,
-              clientWidth: frame.clientWidth, clientHeight: frame.clientHeight,
-            },
-            viewport: { width: window.innerWidth, height: window.innerHeight },
-          });
+          const position = positionGuestPopoverInFrame(frame, request);
           if (!position) throw new HostRequestError('HOST_REJECTED', 'The popover anchor is not visible.');
           if (!guestEntry) throw new HostRequestError('UNSUPPORTED', 'This extension has no entry for a popover.');
           const capturedDirectory = directoryRef.current ?? '';
@@ -877,7 +875,8 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
             authorize: () => ownsFrame() && directoryRef.current === capturedDirectory && !guestPopoverOwnerBlocked(frame),
             close: (reason) => closeActivePopoverRef.current(reason),
           });
-          const next = { request, position, entry: guestEntry, directory: capturedDirectory, activation };
+          popoverOpeningsRef.current += 1;
+          const next = { request, position, entry: guestEntry, directory: capturedDirectory, activation, opening: popoverOpeningsRef.current };
           popoverAnchorActiveRef.current = true;
           popoverOverlayActiveRef.current = false;
           activePopoverRef.current = next;
@@ -933,7 +932,7 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
       unsubscribeEvents?.();
       window.removeEventListener('message', onMessage);
     };
-  }, [acceptMessage, acknowledgeHandshake, backgroundAction, clearPopoverCloseTimer, closeActivePopover, connectedFrame, connectFileChannel, frameDocumentRef, frameKey, guestEnabled, guestEntry, headless, popover, postToGuest, pushHostState, refreshOauth, registerResolver, retiredFrame, schedulePopoverClose, sendBackgroundAction, setOauthStatus, src, srcDoc, stopOauthPoll, surface, tracker.read]);
+  }, [acceptMessage, acknowledgeHandshake, backgroundAction, clearPopoverCloseTimer, closeActivePopover, connectedFrame, connectFileChannel, frameDocumentRef, frameKey, guestEnabled, guestEntry, headless, popover, popoverAnswered, popoverResized, postToGuest, pushHostState, refreshOauth, registerResolver, retiredFrame, schedulePopoverClose, sendBackgroundAction, setOauthStatus, src, srcDoc, stopOauthPoll, surface, tracker.read]);
   React.useLayoutEffect(() => { statusControlsRef.current?.retire(); }, [statusContextKey]);
 
   React.useEffect(() => {
@@ -990,6 +989,7 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
   }
 
   if (!guest || (!src && !srcDoc)) {
+    if (popoverHost) return popoverCover;
     return (
       <div className="flex h-full items-center justify-center gap-3 px-6 text-sm text-muted-foreground">
         {guest && frameStatus === 'loading'
@@ -1019,6 +1019,7 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
         context: { id: activePopover.request.id, data: activePopover.request.data },
         activation: activePopover.activation,
         focus: Boolean(activePopover.request.focus),
+        source: popoverSource,
       }}
       isActive={() => getGuestPopoverController(document).authorize(activePopover.activation)}
       onResize={(height) => {
@@ -1035,13 +1036,7 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
           setActivePopover(next);
           return;
         }
-        const bounds = frame.getBoundingClientRect();
-        const position = positionGuestPopover({
-          ...request,
-          frame: { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height,
-            clientWidth: frame.clientWidth, clientHeight: frame.clientHeight },
-          viewport: { width: window.innerWidth, height: window.innerHeight },
-        });
+        const position = positionGuestPopoverInFrame(frame, request);
         if (!position) { closeActivePopover('anchor'); return; }
         const next = { ...current, request, position };
         activePopoverRef.current = next;
@@ -1059,17 +1054,16 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
     />
     </DockedPanelSurfaceContext.Provider>
   ) : null;
-  const popoverOverlay = !activePopover ? null : sheet ? (
-    <GuestPopoverSheet height={activePopover.request.height} label={guest.name} ownerFrame={iframeRef.current} onClose={() => closeActivePopover('outside')}>
-      {popoverChild}
-    </GuestPopoverSheet>
-  ) : (
-    <GuestPopover
+  const popoverOverlay = activePopover ? (
+    <GuestPopoverOverlay
+      key={activePopover.opening}
+      sheet={sheet}
       position={activePopover.position}
+      height={activePopover.request.height}
       focused={Boolean(activePopover.request.focus)}
       label={guest.name}
       ownerFrame={iframeRef.current}
-      onClose={(reason) => closeActivePopover(reason)}
+      onClose={closeActivePopover}
       onEnter={() => {
         popoverOverlayActiveRef.current = true;
         clearPopoverCloseTimer();
@@ -1086,8 +1080,8 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
       }}
     >
       {popoverChild}
-    </GuestPopover>
-  );
+    </GuestPopoverOverlay>
+  ) : null;
 
   return (
     <>
@@ -1105,9 +1099,10 @@ export const PluginPane: React.FC<PluginPaneProps> = ({
       onLoad={() => {
         if (!popoverHost && !popover) closeActivePopover('owner');
         if (popoverHost?.focus && isActiveRef.current?.()) iframeRef.current?.focus();
-        if (!recoverExpiredNavigation()) pageDirty.handleLoad();
+        if (!recoverExpiredNavigation()) { pageDirty.handleLoad(); popoverLoaded(); }
       }}
       />
+      {popoverCover}
       {popoverOverlay}
     </>
   );

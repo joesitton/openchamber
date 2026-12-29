@@ -20,7 +20,7 @@ import {
 import { JevAccessNote } from '@/components/sections/classification/JevAccessNote';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useDeviceInfo } from '@/lib/device';
-import { useI18n, type I18nKey } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
 import {
   MAX_INPUT_HISTORY_LIMIT,
   MIN_INPUT_HISTORY_LIMIT,
@@ -32,14 +32,14 @@ import { useInputHistoryStore } from '@/stores/useInputHistoryStore';
 import { useMessageQueueStore, type FollowUpBehavior } from '@/stores/messageQueueStore';
 import { selectSafetyNetAvailable, useRoutingStore } from '@/stores/useRoutingStore';
 import { useUIStore, type ChatWidth, type DocumentAttachBehavior, type LargeTextPasteBehavior } from '@/stores/useUIStore';
+import { BuddySettings } from './BuddySettings';
 import { ChatImageSettingsSection } from './ChatImageSettings';
 
 import { MessageSearchSettings } from './MessageSearchSettings';
 import { SelectionQuickRepliesField } from './SelectionQuickRepliesField';
 import { SessionGoalAuditTimeoutField, SessionGoalCheckerField, SessionGoalMaxTurnsField } from './SessionGoalCheckerField';
 import { chatSettingsTabAnchors, useChatSettingsTabStore, type ChatSettingsTab } from './chatSettingsTabs';
-
-type ChipOption<T extends string> = { id: T; labelKey: I18nKey };
+import { useChipOptions, type ChipOption } from './useChipOptions';
 
 const USER_MESSAGE_RENDERING_OPTIONS: ChipOption<'markdown' | 'plain'>[] = [
   { id: 'markdown', labelKey: 'settings.openchamber.visual.option.userMessageRendering.markdown.label' },
@@ -90,12 +90,6 @@ const DOCUMENT_ATTACH_BEHAVIOR_OPTIONS: ChipOption<DocumentAttachBehavior>[] = [
   { id: 'save', labelKey: 'settings.openchamber.visual.option.documentAttach.save.label' },
   { id: 'convert', labelKey: 'settings.openchamber.visual.option.documentAttach.convert.label' },
 ];
-
-
-const useChipOptions = <T extends string>(options: ChipOption<T>[]) => {
-  const { t } = useI18n();
-  return React.useMemo(() => options.map((option) => ({ value: option.id, label: t(option.labelKey) })), [options, t]);
-};
 
 const MessagesTab: React.FC = () => {
   const { t } = useI18n();
@@ -529,6 +523,8 @@ const ComposerTab: React.FC = () => {
           settingsItem="chat.keep-model-on-agent-switch"
         />
       </SettingsSection>
+
+      {isMobile || isVSCodeRuntime() ? null : <BuddySettings />}
 
       <SettingsSection title={t('settings.layout.chat.section.draftsAndHistory')} contentClassName="space-y-3">
         <div className={SETTINGS_OPTION_STACK_CLASS}>

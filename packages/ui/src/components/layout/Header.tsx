@@ -32,7 +32,7 @@ import { WindowsWindowControls } from '@/components/desktop/WindowsWindowControl
 import { useDeviceInfo, useTabletStandalonePwaRuntime } from '@/lib/device';
 import { cn } from '@/lib/utils';
 import { useKeybinds } from '@/hooks/useKeybind';
-import { useWorkStatusToggle } from './useWorkStatusToggle';
+import { HeaderWorkStatusButton } from './HeaderWorkStatusButton';
 
 import { nodeIdOfLocation, spaceIdOfLocation } from '@/lib/locations/location';
 import { useDraftRemoteTarget } from '@/lib/locations/useDraftRemoteTarget';
@@ -163,7 +163,6 @@ export const Header: React.FC = () => {
   const isVSCode = React.useMemo(() => isVSCodeRuntime(), []);
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
   const workStatusPanelVisible = useUIStore((state) => state.workStatusPanelVisible);
-  const workStatus = useWorkStatusToggle(!isMobile && !isVSCode);
 
 
 
@@ -984,28 +983,7 @@ export const Header: React.FC = () => {
               </TooltipContent>
             </Tooltip>
           ) : null}
-          {!isVSCode ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  data-work-status-toggle="true"
-                  aria-pressed={workStatus.active}
-                  aria-label={t('header.workStatusPanel.toggleAria')}
-                  onClick={workStatus.toggle}
-                  className={cn(
-                    DESKTOP_HEADER_QUIET_ICON_BUTTON_CLASS,
-                    workStatus.active && 'oc-selected text-interactive-selection-foreground hover:text-interactive-selection-foreground',
-                  )}
-                >
-                  <Icon name="panel-card" className="h-4 w-4" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                <TooltipLabelWithShortcut label={workStatus.label} shortcut={workStatus.shortcut} />
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
+          {!isVSCode ? <HeaderWorkStatusButton available={!isMobile} showsTasks={!activeSurfaceHeader} /> : null}
 
           <WindowsWindowControls visible={endEdgeOwnedByInWindowControls} position={windowControlsSide} />
         </div>

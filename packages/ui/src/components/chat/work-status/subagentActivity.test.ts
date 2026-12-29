@@ -4,6 +4,7 @@ import type { AssistantMessage, Message, Part, ToolPart } from '@/lib/opencode/m
 import {
   decodeSubagentActivity,
   encodeSubagentActivity,
+  readLatestTool,
   readSubagentActivity,
   reportFirstLine,
   subagentAlertInputs,
@@ -118,6 +119,20 @@ describe('readSubagentActivity', () => {
     const encoded = encodeSubagentActivity(readSubagentActivity(messages, before, { type: 'busy' }));
     expect(encodeSubagentActivity(readSubagentActivity(messages, after, { type: 'busy' }))).toBe(encoded);
     expect(decodeSubagentActivity(encoded)).toEqual({ kind: 'writing' });
+  });
+});
+
+describe('readLatestTool', () => {
+  const read = tool('t1', 's1', 'read', { path: 'a.ts' }, 'running');
+  const done = tool('t2', 's1', 'grep', { pattern: 'x' }, 'completed');
+
+  test('gives the running call before one that already ended', () => {
+    expect(readLatestTool([step('s1')], { s1: [read, done] })).toBe(read);
+  });
+
+  test('still gives a call that ended once the next step has started', () => {
+    expect(readLatestTool([step('s1'), step('s2')], { s1: [done], s2: [] })).toBe(done);
+    expect(readLatestTool(undefined, {})).toBeNull();
   });
 });
 

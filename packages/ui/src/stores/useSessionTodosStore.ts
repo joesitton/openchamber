@@ -40,7 +40,7 @@ type SessionTodosState = {
 
 const EMPTY: SessionTodo[] = [];
 
-type ReadSlot = { promise: Promise<void>; again: boolean | 'whileShown' };
+type ReadSlot = { promise: Promise<void>; directory: string; again: boolean | 'whileShown' };
 const inFlight = new Map<string, ReadSlot>();
 const shownCounts = new Map<string, number>();
 const staleSessions = new Set<string>();
@@ -107,17 +107,18 @@ export const useSessionTodosStore = create<SessionTodosState>()((set, get) => {
       const running = inFlight.get(sessionId);
       if (running) {
         running.again = true;
+        running.directory = directory;
         return running.promise;
       }
       if (!get().entries[sessionId]) {
         set({ entries: { ...get().entries, [sessionId]: { directory, state: 'loading', todos: EMPTY, revision: null, failures: 0 } } });
       }
-      const slot: ReadSlot = { promise: Promise.resolve(), again: false };
+      const slot: ReadSlot = { promise: Promise.resolve(), directory, again: false };
       slot.promise = (async () => {
         try {
           do {
             slot.again = false;
-            await read(sessionId, directory, isCurrent);
+            await read(sessionId, slot.directory, isCurrent);
           } while (readsAgain(sessionId, slot) && isCurrent());
         } catch (error) {
           const entry = get().entries[sessionId];

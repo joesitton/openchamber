@@ -36,6 +36,7 @@ export const permissionShortcutReply = (
 export const usePermissionResponse = (
   permission: PermissionRequest,
   onResponse?: (response: PermissionReply) => void,
+  { shortcuts = true }: { shortcuts?: boolean } = {},
 ) => {
   const column: ColumnKind = useChatColumnActions().pinned ? 'pinned' : 'main';
   const [responding, setResponding] = React.useState<PermissionReply | null>(null);
@@ -64,7 +65,7 @@ export const usePermissionResponse = (
   respondRef.current = respond;
 
   React.useEffect(() => {
-    if (hasResponded) return;
+    if (hasResponded || !shortcuts) return;
     const card = { id: permission.id, sessionId: permission.sessionID, column, actionsRef };
     activePermissionCards.push(card);
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -93,7 +94,7 @@ export const usePermissionResponse = (
       const index = activePermissionCards.lastIndexOf(card);
       if (index !== -1) activePermissionCards.splice(index, 1);
     };
-  }, [canSave, column, hasResponded, permission.id, permission.sessionID]);
+  }, [canSave, column, hasResponded, permission.id, permission.sessionID, shortcuts]);
 
   return { isResponding: responding !== null, responding, hasResponded, respond, denyReason, setDenyReason, actionsRef };
 };

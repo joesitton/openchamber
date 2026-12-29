@@ -112,6 +112,8 @@ React wheel events from a tab's portalled context menu bubble through the strip 
 
 The first label waits 400 ms, the default of `TooltipProvider`; right after one was open, a neighbour's opens at once. `Tooltip`'s `delayDuration` goes to its trigger and not to a provider of its own, which would cut the tooltip off from that group. `HoverTooltip` and `DelegatedTooltip` run the same delay and one shared group of their own (`useRowTooltip.ts`), because a tooltip with no trigger never reads the provider.
 
+A tooltip opened by hover closes as soon as a scroll moves its control (`useCloseWhenScrolledAway.ts`), and no `Tooltip`, `DeferredTooltip` or `HoverTooltip` opens by hover until the pointer moves. Chromium repeats the last pointer position after a scroll, so a move without distance does not count. The move then repeats the held-back trigger's `mouseenter`, because Base UI opens a tooltip without a delay on that event alone; a press in between drops it. A tooltip that a component opens from its own state calls the hook itself, as the Work Status chart does. A tooltip opened by keyboard focus stays with its control, because focus itself scrolls the control into view, and hides while the control is scrolled out of sight. A session row's card is the exception: any scroll of its list closes it (`useScrollDismissedTooltip.ts`).
+
 ### Why a deferred tooltip links a real trigger to a button already on screen
 
 A closed `Tooltip` with its trigger runs about 134 hooks, and a sidebar row has several. `DeferredTooltip` runs two until the pointer or focus first reaches its button, then mounts an ordinary `Tooltip` beside it. The button cannot become the trigger's child at that point: React would replace its DOM node under the pointer and drop its focus. So the trigger renders nothing, registers the existing button as its element, and the button passes its events on; the trigger's `data-` attributes (`data-popup-open` keeps a row's actions shown) go onto the button. It mounts with `flushSync` in the capture phase, so the trigger sees the same event that mounted it. Delays, grouping, pen, hover into the label and long press are then `Tooltip`'s own, which a separate state machine such as `HoverTooltip`'s only approximates. An event `Tooltip` starts to listen for goes into `LINKED_EVENTS`.
@@ -331,6 +333,10 @@ Content-sized parents need intrinsic strip width because a container query canno
 ### Why tooltip state stays local and respects dismissal
 
 Repeated-row tooltips keep state in the tooltip leaf so hovering never renders the entire row, and delegated tooltips stay dismissed after a press or scroll until the pointer leaves so they cannot cover a newly opened menu. Dragging and touch do not start hover, grouped tooltip moves skip a second wait and entry animation, and a caller-cancelled state change leaves the tooltip unchanged.
+
+### Why a hover tooltip closes on scroll and waits for the pointer
+
+The browser reports the pointer leaving a control only when a continuous scroll ends. Until then an open tooltip follows its control out of the scrolling strip or list and over whatever is beside it, as the session tabs' tooltip did over the sidebar. Closing alone is not enough: neighbours open at once after a tooltip closes, so each control passing under a still pointer would flash its own.
 
 ### Why toast observation stays inside the toaster
 

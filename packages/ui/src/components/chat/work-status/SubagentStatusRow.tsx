@@ -4,14 +4,13 @@ import { Icon } from '@/components/icon/Icon';
 import { SessionActivityDuration } from '@/components/session/SessionActivityDuration';
 import { formatSessionActivityDuration } from '@/components/session/sessionActivityDurationFormat';
 import { useI18n } from '@/lib/i18n';
-import { agentLabelById } from '@/lib/agentLabel';
-import { selectConfigAgentsForDirectory, useConfigStore } from '@/stores/useConfigStore';
 import { useHasSessionActivityDuration } from '@/sync/session-activity-timing';
 import { sessionReadDirectory } from '@/sync/session-read-directory';
 import { WorkStatusRow, WorkStatusValue } from './WorkStatusPrimitives';
 import { formatCost } from './subagentCost';
 import { SubagentActivityText, SubagentContextValue } from './SubagentLive';
 import { formatTelemetryTokens } from './telemetry';
+import { useSubagentAgentLabel, useSubagentIdentity } from './useSubagentIdentity';
 import { subagentElapsedMs, subagentRowLook, type SubagentRow } from './useSubagentRows';
 
 const RunningDuration: React.FC<{ sessionId: string }> = ({ sessionId }) => {
@@ -19,15 +18,8 @@ const RunningDuration: React.FC<{ sessionId: string }> = ({ sessionId }) => {
   return hasDuration ? <SessionActivityDuration sessionId={sessionId} running className="text-[0.6875rem] leading-4" /> : null;
 };
 
-const useRowAgentLabel = (row: SubagentRow) => {
-  const { t } = useI18n();
-  const directory = sessionReadDirectory(row.child.id, row.child.directory);
-  const agents = useConfigStore((state) => selectConfigAgentsForDirectory(state, directory));
-  return row.agent ? agentLabelById(agents, row.agent, t) : undefined;
-};
-
 const SubagentIdentity: React.FC<{ row: SubagentRow }> = ({ row }) => {
-  const agent = useRowAgentLabel(row);
+  const agent = useSubagentAgentLabel(row);
   return (
     <span dir="auto" className="oc-ui-start-align flex min-w-0 flex-1 items-baseline whitespace-nowrap">
       {agent ? <span className="max-w-full shrink-0 truncate">{agent}</span> : null}
@@ -42,14 +34,9 @@ const SubagentIdentity: React.FC<{ row: SubagentRow }> = ({ row }) => {
   );
 };
 
-const useRowIdentity = (row: SubagentRow) => {
-  const agent = useRowAgentLabel(row);
-  return [agent, [row.modelName, row.effort].filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
-};
-
 const RowDetail: React.FC<{ row: SubagentRow; directory: string | null; showActivity: boolean }> = ({ row, directory, showActivity }) => {
   const { t } = useI18n();
-  const identity = useRowIdentity(row);
+  const identity = useSubagentIdentity(row);
   if (row.busy && !row.waitingOnBackground && !row.blocked && !row.asked) {
     return (
       <span dir="auto" className="oc-ui-start-align block truncate">
@@ -77,7 +64,7 @@ export const SubagentStatusRow: React.FC<{
 }> = React.memo(({ row, directory, onClick, ariaLabel, expanded, showActivity = false }) => {
   const { t } = useI18n();
   const { child, blocked, asked, busy } = row;
-  const identity = useRowIdentity(row);
+  const identity = useSubagentIdentity(row);
   const label = child.title?.trim() || t('chat.workStatus.subagent.untitled');
   const look = subagentRowLook(row);
   const report = row.finished ? row.reportLine : null;

@@ -8,9 +8,16 @@ import { runtimeFetch } from '@/lib/runtime-fetch';
 import { isAmbiguousTransportFailure } from '@/lib/relay/transport-error';
 import { loadRelayGuestDocument } from './relay-document';
 
-export type GuestFrameUrl =
+const currentConnection = () => getActiveRelayTunnel() ?? getRuntimeUrlResolver().api('/api/');
+
+export type GuestFrameUrl = { connection: ReturnType<typeof currentConnection> } & (
   | { kind: 'url'; url: string; expiresAt: number }
-  | { kind: 'document'; html: string };
+  | { kind: 'document'; html: string }
+);
+
+export const canLoadGuestFrameUrl = (source: GuestFrameUrl): boolean => (
+  source.connection === currentConnection() && (source.kind === 'document' || Date.now() < source.expiresAt)
+);
 
 const frameGrantSchema = z.union([
   z.object({ inline: z.literal(true) }),
@@ -110,6 +117,7 @@ export const resolveGuestFrameUrl = async (
 ): Promise<GuestFrameUrl> => {
   const runtimeKey = getRuntimeKey();
   const relay = getActiveRelayTunnel();
+  const connection = currentConnection();
   const inlineDocument = async (): Promise<GuestFrameUrl> => {
     const read = async (readSignal?: AbortSignal): Promise<string> => {
       const assertOwner = () => {
@@ -133,7 +141,7 @@ export const resolveGuestFrameUrl = async (
       return html;
     };
     const html = documentKey ? await readKeptGuestDocument(documentKey, read, signal) : await read(signal);
-    return { kind: 'document', html };
+    return { connection, kind: 'document', html };
   };
   if (relay) return inlineDocument();
   const grant = await mintGuestFrameGrant(guestId, signal);
@@ -141,6 +149,7 @@ export const resolveGuestFrameUrl = async (
   if (grant && 'inline' in grant) return inlineDocument();
   if (grant) {
     return {
+      connection,
       kind: 'url',
       url: getRuntimeUrlResolver().api(`/api/guest-files/${encodeURIComponent(grant.grant)}/${packagePath(entry)}`),
       expiresAt: grant.expiresAt,
@@ -149,6 +158,7 @@ export const resolveGuestFrameUrl = async (
   const { token, expiresAt } = await mintGuestFrameUrlAuthToken(guestId);
   if (runtimeKey !== getRuntimeKey()) throw new Error('Runtime changed while authorizing extension frame');
   return {
+    connection,
     kind: 'url',
     url: getRuntimeUrlResolver().assetWithUrlToken(`/api/guests/${guestId}/${entry}`, token, { oc_ui: 'issue-page' }),
     expiresAt,

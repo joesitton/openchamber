@@ -7,6 +7,8 @@ const chatEnumSettingsSchema = z.object({
   imageExportTarget: z.string().trim().pipe(z.enum(['file', 'clipboard', 'both'])).catch(undefined),
   fileEditorProgram: z.string().trim().pipe(z.enum(['builtin', 'neovim'])).catch(undefined),
   fileEditorKeymap: z.string().trim().pipe(z.enum(['default', 'vim'])).catch(undefined),
+  buddySize: z.enum(['small', 'medium', 'large']).optional().catch(undefined),
+  buddyPosition: z.enum(['automatic', 'composer', 'left']).optional().catch(undefined),
 });
 
 export type ChatEnumSettings = Partial<z.infer<typeof chatEnumSettingsSchema>>;
@@ -19,5 +21,7 @@ export const sanitizeChatEnumSettings = (candidate: SettingsDocument): ChatEnumS
   if (parsed.imageExportTarget !== undefined) result.imageExportTarget = parsed.imageExportTarget;
   if (parsed.fileEditorProgram !== undefined) result.fileEditorProgram = parsed.fileEditorProgram;
   if (parsed.fileEditorKeymap !== undefined) result.fileEditorKeymap = parsed.fileEditorKeymap;
+  if (parsed.buddySize !== undefined) result.buddySize = parsed.buddySize;
+  if (parsed.buddyPosition !== undefined) result.buddyPosition = parsed.buddyPosition;
   return result;
 };

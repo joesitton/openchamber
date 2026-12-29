@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip"
 
+import { pointerRestsAfterScroll, reenterOnNextPointerMove, useCloseWhenScrolledAway } from "@/hooks/useCloseWhenScrolledAway"
 import { cn } from "@/lib/utils"
 import { GlassRedrawGuard } from "./glass-redraw-guard"
 
@@ -75,6 +76,7 @@ function Tooltip({
   delayDuration,
   open,
   onOpenChange,
+  actionsRef: givenActionsRef,
   ...props
 }: TooltipRootProps) {
   const [longPressOpen, setLongPressOpen] = React.useState(false)
@@ -82,6 +84,10 @@ function Tooltip({
   const closeTimeoutRef = React.useRef<number | null>(null)
   const startPointRef = React.useRef<{ x: number; y: number } | null>(null)
   const suppressClickRef = React.useRef(false)
+  const ownActionsRef = React.useRef<BaseTooltip.Root.Actions | null>(null)
+  const actionsRef = givenActionsRef ?? ownActionsRef
+  const [hoveredTrigger, setHoveredTrigger] = React.useState<Element | null>(null)
+  useCloseWhenScrolledAway(hoveredTrigger, () => actionsRef.current?.close())
   const controlled = open !== undefined
   const tooltipOpen = controlled ? open : longPressOpen
 
@@ -178,15 +184,23 @@ function Tooltip({
   }, [clearCloseTimeout, clearLongPressTimeout])
 
   const handleOpenChange = React.useCallback((nextOpen: boolean, event: TooltipChangeEventDetails) => {
+    const opensOnHover = nextOpen && event.reason === 'trigger-hover'
+    if (opensOnHover && pointerRestsAfterScroll()) {
+      event.cancel()
+      if (event.trigger) reenterOnNextPointerMove(event.trigger)
+      return
+    }
     onOpenChange?.(nextOpen, event)
-    if (!controlled && !event.isCanceled) {
+    if (event.isCanceled) return
+    setHoveredTrigger(opensOnHover ? event.trigger ?? null : null)
+    if (!controlled) {
       setLongPressOpen(nextOpen)
     }
   }, [controlled, onOpenChange])
 
   return (
     <TooltipRootContext.Provider value={contextValue}>
-      <BaseTooltip.Root open={tooltipOpen} onOpenChange={handleOpenChange} {...props} />
+      <BaseTooltip.Root open={tooltipOpen} onOpenChange={handleOpenChange} actionsRef={actionsRef} {...props} />
     </TooltipRootContext.Provider>
   )
 }
@@ -272,7 +286,7 @@ function TooltipContent({
   return (
     <TooltipPartBoundary>
       <BaseTooltip.Portal>
-        <BaseTooltip.Positioner sideOffset={sideOffset} side={side} align={align} anchor={anchor} className="z-[130]">
+        <BaseTooltip.Positioner sideOffset={sideOffset} side={side} align={align} anchor={anchor} className="z-[130] data-[anchor-hidden]:invisible">
           <BaseTooltip.Popup
             data-slot="tooltip-content"
             className={cn(

@@ -1873,7 +1873,8 @@ rest it is as quiet as the button was.
 - Inline rename waits for menu close and focus cleanup before taking focus. Title
   selection waits until the seeded title reaches the input, and outside-click
   handling belongs to that occurrence so duplicate rows cannot save its edit.
-- Scrolling closes row tooltips and suppresses new ones until the gesture stops.
+- Scrolling closes row tooltips and suppresses new ones until the gesture stops
+  and, once a hover tooltip has closed this way, until the pointer moves.
   Otherwise a stationary pointer opens successive interactive tooltips that stay
   stacked while their rows move away.
 - Guest-mark tone classes remain literal source strings because the stylesheet

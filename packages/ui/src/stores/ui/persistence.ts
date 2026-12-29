@@ -491,6 +491,8 @@ const uiStorePersistOptions = {
     enterToSendConfigured: state.enterToSendConfigured,
     mobileReturnKeySends: state.mobileReturnKeySends,
     chatWidth: state.chatWidth,
+    buddySize: state.buddySize,
+    buddyPosition: state.buddyPosition,
     codeBlockLineWrap: state.codeBlockLineWrap,
     tableCellWrap: state.tableCellWrap,
     copyMessagesAsPlainText: state.copyMessagesAsPlainText,

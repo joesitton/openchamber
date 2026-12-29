@@ -1,0 +1,299 @@
+import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test';
+import { OpenCode } from '@opencode/client';
+import { Window } from 'happy-dom';
+import React, { act } from 'react';
+import type { Root } from 'react-dom/client';
+
+import type { FormRequest, Message, Session } from '@/lib/opencode/model';
+import type { State } from '@/sync/types';
+import type { BuddyStages } from './useBuddyTeam';
+
+const directory = '/buddy-test';
+const lead: Session = { id: 'lead', projectID: 'project', directory, title: 'Lead', cost: 0, tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } }, time: { created: 1, updated: 1 } };
+const otherLead: Session = { ...lead, id: 'other', title: 'Other' };
+const agent: Session = { ...lead, id: 'agent', parentID: lead.id, title: 'Agent' };
+const otherAgent: Session = { ...agent, id: 'other-agent', parentID: otherLead.id };
+const prompt = (id: string): Message => ({ id, sessionID: lead.id, role: 'user', time: { created: 1 } });
+const member = { name: 'api', session: agent.id, task: null, retired: false, waitsFor: [] };
+const swarm = () => Response.json({ team: { run: lead.id, members: [member] } });
+const noSwarm = () => Response.json({ team: null });
+
+const descriptors = new Map<string, PropertyDescriptor | undefined>();
+let win: Window;
+let root: Root;
+let fetchSpy: ReturnType<typeof spyOn>;
+let answer: (runId: string) => Promise<Response>;
+let pending: ((response: Response) => void)[] = [];
+let modules: Awaited<ReturnType<typeof load>>;
+let team: ReturnType<typeof modules.useBuddyTeam>;
+
+const load = async () => ({
+  ...await import('react-dom/client'),
+  ...await import('./useBuddyTeam'),
+  ...await import('./BuddyBubble'),
+  ...await import('./BuddyRequest'),
+  ...await import('./FinishedAgents'),
+  ...await import('@/components/chat/markdownRendererLoader'),
+  ...await import('@/lib/opencode/client'),
+  ...await import('@/lib/runtime-auth-expiry'),
+  ...await import('@/components/connection/connectionRecovery'),
+  ...await import('@/stores/useConfigStore'),
+  ...await import('@/lib/i18n'),
+  ...await import('@/sync/sync-context'),
+  ...await import('@/sync/sync-refs'),
+  ...await import('@/sync/global-session-status'),
+  ...await import('@/stores/useGlobalSessionsStore'),
+});
+
+beforeAll(async () => {
+  win = new Window({ url: 'http://localhost/' });
+  const domClasses = Object.fromEntries(Object.getOwnPropertyNames(win)
+    .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser|CSSStyleSheet)$/.test(name))
+    .map((name) => [name, Object.getOwnPropertyDescriptor(win, name)?.value]));
+  const globals = {
+    ...domClasses, window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage,
+    MutationObserver: win.MutationObserver, ResizeObserver: win.ResizeObserver, getComputedStyle: win.getComputedStyle.bind(win),
+    requestAnimationFrame: win.requestAnimationFrame.bind(win), cancelAnimationFrame: win.cancelAnimationFrame.bind(win), IS_REACT_ACT_ENVIRONMENT: true,
+  };
+  for (const [name, value] of Object.entries(globals)) {
+    descriptors.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  }
+  modules = await load();
+});
+
+afterAll(async () => {
+  await win.happyDOM.close();
+  for (const [name, descriptor] of descriptors) {
+    if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+    else Reflect.deleteProperty(globalThis, name);
+  }
+});
+
+const Team = ({ sessionId, kept, limit }: { sessionId: string; kept: React.RefObject<BuddyStages>; limit: number }) => {
+  team = modules.useBuddyTeam(sessionId, directory, kept, limit);
+  return null;
+};
+
+const Slot = ({ sessionId, shown, limit = 6 }: { sessionId: string; shown: boolean; limit?: number }) => {
+  const kept = React.useRef<BuddyStages>(modules.NO_STAGES);
+  return shown ? <Team sessionId={sessionId} kept={kept} limit={limit} /> : null;
+};
+
+const sdk = OpenCode.make({ baseUrl: 'http://buddies.test', fetch: () => new Promise<Response>(() => undefined) });
+const render = async (content: React.ReactNode) => {
+  const { SyncProvider, I18nProvider } = modules;
+  await act(async () => root.render(<SyncProvider sdk={sdk} directory={directory}><I18nProvider>{content}</I18nProvider></SyncProvider>));
+};
+const publish = async (patch: Partial<State>) => {
+  await act(async () => modules.getSyncChildStores().getChild(directory)?.setState(patch));
+};
+const outcome = async (value: 'completed' | 'failed') => {
+  await publish({ session_status: { agent: { type: 'idle' } } });
+  await act(async () => modules.useGlobalSessionStatusStore.setState({ observedById: new Map([['agent', { directory, outcome: value }]]) }));
+};
+const states = () => team.buddies.map(({ id, state }) => [id, state]);
+const listed = () => team.finished.map(({ id, ending }) => [id, ending]);
+
+beforeEach(async () => {
+  pending = [];
+  answer = async () => noSwarm();
+  fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((input: string | URL | Request) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
+    return url.pathname.startsWith('/api/swarm-team/') ? answer(url.pathname.split('/').at(-1) ?? '') : Promise.resolve(Response.json({}));
+  });
+  modules.useGlobalSessionStatusStore.setState({ observedById: new Map(), statusById: new Map() });
+  modules.useGlobalSessionsStore.getState().applySnapshot([], []);
+  const host = document.createElement('div');
+  document.body.append(host);
+  root = modules.createRoot(host);
+  await render(null);
+  await publish({ session: [lead, otherLead, agent, otherAgent], session_status: { agent: { type: 'busy' } }, sessionStatusReady: true, message: { lead: [prompt('p1')] } });
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  fetchSpy.mockRestore();
+  document.body.replaceChildren();
+});
+
+test('a failed buddy is still there after the row unmounts, until the next prompt', async () => {
+  await render(<Slot sessionId="lead" shown />);
+  expect(states()).toEqual([['agent', 'think']]);
+  await outcome('failed');
+  await render(<Slot sessionId="lead" shown={false} />);
+  await render(<Slot sessionId="lead" shown />);
+  expect(states()).toEqual([['agent', 'failed']]);
+  expect(team.buddies[0].promptedSinceFailure).toBe(false);
+
+  await render(<Slot sessionId="lead" shown={false} />);
+  await publish({ message: { lead: [prompt('p1'), prompt('p2')] } });
+  await render(<Slot sessionId="lead" shown />);
+  expect(team.buddies[0].promptedSinceFailure).toBe(true);
+});
+
+test('a resting swarm member never shows as done while its swarm is being read again', async () => {
+  answer = async (runId) => (runId === lead.id ? swarm() : noSwarm());
+  await render(<Slot sessionId="lead" shown />);
+  await outcome('completed');
+  expect(states()).toEqual([['agent', 'idle']]);
+
+  answer = () => new Promise((resolve) => pending.push(resolve));
+  await render(<Slot sessionId="lead" shown={false} />);
+  await render(<Slot sessionId="lead" shown />);
+  expect(states()).toEqual([]);
+  await act(async () => pending[0](swarm()));
+  expect(states()).toEqual([['agent', 'idle']]);
+});
+
+test('switching sessions keeps the last answer, also when the next read fails', async () => {
+  answer = async (runId) => (runId === lead.id ? swarm() : noSwarm());
+  await render(<Slot sessionId="lead" shown />);
+  await outcome('completed');
+  await render(<Slot sessionId="other" shown />);
+  answer = async () => Response.json({ error: 'unreadable' }, { status: 500 });
+  const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+  await render(<Slot sessionId="lead" shown />);
+  warn.mockRestore();
+  expect(states()).toEqual([['agent', 'idle']]);
+  expect(team.swarmUnreadable).toBe(true);
+});
+
+test('a server without the swarm route means no swarm, not a warning', async () => {
+  answer = async () => new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
+  await render(<Slot sessionId="lead" shown />);
+  expect(team.swarmUnreadable).toBe(false);
+  await outcome('completed');
+  expect(states()).toEqual([['agent', 'done']]);
+});
+
+test('a finished agent is on stage or in the finished list, never both', async () => {
+  await render(<Slot sessionId="lead" shown />);
+  expect(listed()).toEqual([]);
+  await outcome('failed');
+  expect([states(), listed()]).toEqual([[['agent', 'failed']], []]);
+  await act(async () => team.dismiss('agent'));
+  expect([states(), listed()]).toEqual([[], [['agent', 'failed']]]);
+  await publish({ session_status: { agent: { type: 'busy' } } });
+  expect([states(), listed()]).toEqual([[['agent', 'think']], []]);
+});
+
+test('an agent that finishes behind the count goes straight to the list, a failed one after the next prompt', async () => {
+  const at = (id: string, created: number): Session => ({ ...agent, id, title: id, time: { created, updated: created } });
+  const busy = { type: 'busy' } as const;
+  const idle = { type: 'idle' } as const;
+  await publish({ session: [lead, at('a', 1), at('b', 2), at('c', 3)], session_status: { a: busy, b: busy, c: busy } });
+  await render(<Slot sessionId="lead" shown limit={1} />);
+  expect([states(), team.overflow, listed()]).toEqual([[['a', 'think']], 2, []]);
+
+  await act(async () => modules.useGlobalSessionStatusStore.setState({ observedById: new Map([['c', { directory, outcome: 'failed' }]]) }));
+  await publish({ session_status: { a: busy, b: idle, c: idle } });
+  expect([states(), team.overflow, listed()]).toEqual([[['a', 'think']], 1, [['b', 'succeeded']]]);
+
+  await publish({ message: { lead: [prompt('p1'), prompt('p2')] } });
+  expect([states(), team.overflow, listed()]).toEqual([[['a', 'think']], 0, [['c', 'failed'], ['b', 'succeeded']]]);
+});
+
+test('unloading the messages of the lead is not a new prompt', async () => {
+  await render(<Slot sessionId="lead" shown />);
+  await outcome('failed');
+  await publish({ message: {} });
+  expect(states()).toEqual([['agent', 'failed']]);
+  expect(team.buddies[0].promptedSinceFailure).toBe(false);
+});
+
+test('the list says how an agent ended from its own record, not from what the lead was told', async () => {
+  const ended = (id: string, idle: number, result: Session['outcome']): Session => ({ ...agent, id, title: id, outcome: result, time: { created: 1, updated: idle, idle } });
+  const cancelled: Message = { id: 'report', sessionID: lead.id, role: 'synthetic', time: { created: 2 }, text: 'Cancelled.', metadata: { source: 'subagent', childID: 'cancelled', state: 'error' } };
+  const idle = { type: 'idle' } as const;
+  answer = async () => Response.json({ team: { run: lead.id, members: [{ ...member, session: 'resting' }] } });
+  await publish({
+    session: [lead, ended('unreported', 40, 'failed'), ended('cancelled', 30, 'interrupted'), ended('resting', 20, 'succeeded'), ended('fine', 10, 'succeeded')],
+    session_status: { unreported: idle, cancelled: idle, resting: idle, fine: idle },
+    message: { lead: [prompt('p1'), cancelled] },
+  });
+  await render(<Slot sessionId="lead" shown />);
+  expect(listed()).toEqual([['unreported', 'failed'], ['cancelled', 'stopped'], ['resting', 'idle'], ['fine', 'succeeded']]);
+
+  const { FinishedAgents } = modules;
+  await render(<><Slot sessionId="lead" shown /><FinishedAgents finished={team.finished} directory={directory} chat={null} dimmed /></>);
+  await act(async () => document.querySelector<HTMLButtonElement>('[data-finished-agents]')?.click());
+  const lines = [...document.querySelectorAll('.oc-buddy-bubble button')].map((line) => line.textContent);
+  expect(lines.slice(0, 3)).toEqual(['unreportedFailed', 'cancelledStopped', 'restingIdle']);
+  expect(document.querySelectorAll('.oc-buddy-bubble [data-still]').length).toBe(4);
+});
+
+test('agents that ended before the chat was opened are listed newest first', async () => {
+  const at = (id: string, idle: number, result: Session['outcome']): Session => ({ ...agent, id, title: id, outcome: result, time: { created: 1, updated: idle, idle } });
+  const report: Message = { id: 'report', sessionID: lead.id, role: 'synthetic', time: { created: 2 }, text: 'The model stopped answering.', metadata: { source: 'subagent', childID: 'older', state: 'error' } };
+  await publish({
+    session: [lead, at('older', 10, 'failed'), at('newer', 20, 'succeeded')],
+    session_status: { older: { type: 'idle' }, newer: { type: 'idle' } },
+    message: { lead: [prompt('p1'), report] },
+  });
+  await render(<Slot sessionId="lead" shown />);
+  expect(states()).toEqual([]);
+  expect(listed()).toEqual([['newer', 'succeeded'], ['older', 'failed']]);
+
+  const { FinishedAgents } = modules;
+  await render(<><Slot sessionId="lead" shown /><FinishedAgents finished={team.finished} directory={directory} chat={null} dimmed /></>);
+  const click = (find: (button: HTMLButtonElement) => boolean) => act(async () => [...document.querySelectorAll('button')].find(find)?.click());
+  await click((button) => button.dataset.finishedAgents === '2');
+  await click((button) => button.textContent === 'olderFailed');
+  expect(document.body.textContent).toContain('The model stopped answering.');
+  await click((button) => button.getAttribute('aria-label') === 'Back to finished agents');
+  expect(document.body.textContent).toContain('newer');
+  expect(document.body.textContent).not.toContain('The model stopped answering.');
+});
+
+test('a report with a UI block is drawn, a plain one stays a short preview', async () => {
+  const report = (text: string): Message => ({ id: 'report', sessionID: lead.id, role: 'synthetic', time: { created: 2 }, text, metadata: { source: 'subagent', childID: agent.id, state: 'completed' } });
+  const { BuddyBubble } = modules;
+  await modules.preloadMarkdownRenderer();
+  const show = async (text: string) => {
+    await publish({ session_status: { agent: { type: 'idle' } }, message: { lead: [prompt('p1'), report(text)] } });
+    await render(<Slot sessionId="lead" shown />);
+    await render(<><Slot sessionId="lead" shown /><BuddyBubble buddy={team.finished[0]} state="done" title="Agent" directory={directory} openSideChat={() => undefined} onLeave={() => undefined} /></>);
+  };
+  await show('Nine files, **nothing** broken.');
+  expect(document.body.textContent).toContain('Nine files, nothing broken.');
+  expect(document.querySelector('[data-buddy-report]')).toBeNull();
+
+  await show('```openui-lang\nroot = Stack([a])\na = Text("Five findings")\n```');
+  expect(document.querySelector('[data-buddy-report]')?.textContent).toContain('Five findings');
+  expect(document.body.textContent).not.toContain('root = Stack');
+});
+
+test('a request in the bubble ignores the permission shortcuts', async () => {
+  const reply = spyOn(modules.opencodeClient, 'replyToPermission').mockImplementation(async () => true);
+  const { BuddyRequest } = modules;
+  modules.useConfigStore.setState({ isConnected: true, hasEverConnected: true });
+  modules.useAuthSessionStore.setState({ state: 'ok' });
+  modules.useConnectionRecoveryStore.setState({ reached: true, actionsUnavailable: false });
+  await render(<BuddyRequest permission={{ id: 'perm', sessionID: agent.id, action: 'read', resources: ['a.ts'] }} directory={directory} />);
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', altKey: true, bubbles: true, cancelable: true })));
+  expect(reply).not.toHaveBeenCalled();
+  await act(async () => [...document.querySelectorAll('button')].find((button) => button.textContent?.includes('Allow once'))?.click());
+  expect(reply).toHaveBeenCalledTimes(1);
+  reply.mockRestore();
+});
+
+test('an answer typed into the bubble is still there after it closes', async () => {
+  const form: FormRequest = { id: 'form', sessionID: agent.id, title: 'Question', fields: [{ key: 'answer', type: 'string' }] };
+  await publish({ form: { agent: [form] } });
+  await render(<Slot sessionId="lead" shown />);
+  const { BuddyBubble } = modules;
+  const bubble = () => <BuddyBubble buddy={team.buddies[0]} state="needs" title="Agent" directory={directory} openSideChat={() => undefined} onLeave={() => undefined} />;
+  const field = () => document.querySelector<HTMLInputElement | HTMLTextAreaElement>('textarea, input');
+  await render(<><Slot sessionId="lead" shown />{bubble()}</>);
+  const input = field();
+  if (!input) throw new Error('Expected an answer field');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')?.set?.call(input, 'half an answer');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await render(<Slot sessionId="lead" shown />);
+  expect(field()).toBeNull();
+  await render(<><Slot sessionId="lead" shown />{bubble()}</>);
+  expect(field()?.value).toBe('half an answer');
+});

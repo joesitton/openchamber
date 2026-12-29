@@ -110,6 +110,8 @@ new-session draft decline it.
   rather than ending in an ellipsis, which read as clutter next to the state
   mark. Only the wrapper clips the title. Its mask has vertical room for the
   letter tails, offset by a negative margin so the title stays centered.
+  The tab's tooltip wraps the title to at most four lines beside the shortcut,
+  because a title can be a whole first message.
 - The tabs sit in one content element inside the scroller that clips to their
   width. A dragged tab's translate would otherwise widen the scroll range, and
   the strip's edge auto-scroll would keep moving the bar into empty space.
@@ -344,9 +346,9 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   the rail tooltip mounts its all-session cost reader only while open.
 - Raw previews show message-id suffixes because the prefixes are shared. Text
   remains React-escaped, and zero token counts remain visible before streaming.
-- The header leaves context usage to the inline Work Status card's Session
+- The header leaves context usage to the inline Work Status card's Context
   section (the overlay form leaves the chip in place), and leaves project/branch metadata to visible Work Status. Hiding the
-  card or its Session section restores the header's context readout. That
+  card or its Context section restores the header's context readout. That
   readout adds the total cost, subagents included, only when it is above zero:
   a session without pricing keeps the compact chip (#5975). Its tooltip
   separates session cost from recursive subagent cost. The live cost
@@ -468,11 +470,10 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   through the route a click on it would have taken. The popover opens below
   the opener with its edge on the opener's starting edge (`align: 'start'` in
   `positionGuestPopover`), so it stays over the reply column.
-- A focused `GuestPopover` gives the frame focus when it mounts and again when
-  it loads, unless the user moved focus elsewhere in between. A block
-  popover's frame mounts after the popover, once its chunk and document arrive, and
-  focus given to an iframe before its document exists does not reach that
-  document.
+- A focused `GuestPopover` gives the frame focus when it loads, unless the user
+  moved focus elsewhere in between, and never before: focus given to an iframe
+  before its document exists does not reach that document, and focusing the
+  same iframe again does nothing, so Escape would stay without effect.
 - The frame shell (`guestFrameShell.ts`) hands focus to the guest's own
   document through `contentWindow.focus()` when the shell receives focus or
   the guest loads. Focusing the guest's iframe element from the shell leaves

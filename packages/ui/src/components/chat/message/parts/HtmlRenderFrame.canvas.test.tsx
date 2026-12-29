@@ -81,7 +81,7 @@ const part: ToolPart = {
   },
 };
 
-const withFrame = async (mode: ChatSurfaceMode, background: string, check: (frame: HTMLIFrameElement) => void | Promise<void>) => {
+const withFrame = async (mode: ChatSurfaceMode, background: string, check: (frame: HTMLIFrameElement, showChat: (shown: boolean) => Promise<void>) => void | Promise<void>) => {
   const theme = getDefaultTheme(true);
   // SAFETY: Theme consumers in ShownPage read only `currentTheme`.
   const themeSystem = {
@@ -90,21 +90,25 @@ const withFrame = async (mode: ChatSurfaceMode, background: string, check: (fram
   const container = document.createElement('div');
   document.body.append(container);
   const root = createRoot(container);
-  try {
-    await act(async () => root.render(
+  // A chat the user leaves stays mounted in a hidden Activity, as KeepAlive keeps it.
+  const showChat = (shown: boolean) => act(async () => root.render(
       <I18nProvider>
         <ThemeSystemContext.Provider value={themeSystem}>
           <TooltipProvider>
             <SyncRuntimeContext.Provider value={runtime}>
-              <ChatSurfaceProvider mode={mode}><ShownPage part={part} /></ChatSurfaceProvider>
+              <React.Activity mode={shown ? 'visible' : 'hidden'}>
+                <ChatSurfaceProvider mode={mode}><ShownPage part={part} /></ChatSurfaceProvider>
+              </React.Activity>
             </SyncRuntimeContext.Provider>
           </TooltipProvider>
         </ThemeSystemContext.Provider>
       </I18nProvider>,
-    ));
+  ));
+  try {
+    await showChat(true);
     const frame = container.querySelector('iframe');
     if (!frame) throw new Error('Expected iframe');
-    await check(frame);
+    await check(frame, showChat);
   } finally {
     await act(async () => root.unmount());
     container.remove();
@@ -154,6 +158,27 @@ test('the chat keeps a page\'s height while the page tries a taller frame', asyn
 test('a page measured before a window reload takes its height at once', async () => {
   await withFrame('default', '#101418', (frame) => {
     expect(frame.closest<HTMLElement>('[data-html-render]')?.style.height).toBe('321px');
+  });
+});
+
+// After the tests above, because it saves another height for the page they share.
+test('a height the page sent while its chat was hidden is asked for again when the chat returns', async () => {
+  await withFrame('default', '#101418', async (frame, showChat) => {
+    const page = frame.contentWindow;
+    if (!page) throw new Error('Expected a page window');
+    const sendHeight = () => window.dispatchEvent(new MessageEvent('message', { data: { type: 'openchamber:html-render:size', height: 767 }, source: page }));
+    // The page repeats a height only when asked.
+    page.postMessage = (message: { type?: string }) => {
+      if (message.type === 'openchamber:html-render:report-size') sendHeight();
+    };
+    const box = frame.closest<HTMLElement>('[data-html-render]');
+
+    await showChat(false);
+    sendHeight();
+    expect(box?.style.height).toBe('321px');
+
+    await showChat(true);
+    expect(box?.style.height).toBe('767px');
   });
 });
 

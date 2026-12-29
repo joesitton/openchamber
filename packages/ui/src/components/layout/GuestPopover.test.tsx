@@ -109,7 +109,9 @@ test('typing in host UI retires a preview the user is not using', () => withDom(
   }
 }));
 
-test('a focused preview moves focus into a guest frame that mounts and loads after it opens', () => withDom(async () => {
+// Focus given to a frame before its document loads never reaches that document, and focusing it again does nothing,
+// so Escape in an open menu went nowhere.
+for (const frameFirst of [false, true]) test(`a focused preview moves focus into its guest frame only once it loads, mounted ${frameFirst ? 'with' : 'after'} the preview`, () => withDom(async () => {
   const { createRoot } = await import('react-dom/client');
   const { GuestPopover } = await import('./GuestPopover');
   const anchor = document.createElement('a');
@@ -127,7 +129,7 @@ test('a focused preview moves focus into a guest frame that mounts and loads aft
     >{frame ? <iframe id="test-late-guest-frame" title="Guest" /> : null}</GuestPopover>;
   }
   try {
-    await act(async () => { root.render(<View frame={false} />); });
+    await act(async () => { root.render(<View frame={frameFirst} />); });
     await act(async () => { root.render(<View frame />); });
     const frame = document.getElementById('test-late-guest-frame');
     expect(document.activeElement).toBe(anchor);
