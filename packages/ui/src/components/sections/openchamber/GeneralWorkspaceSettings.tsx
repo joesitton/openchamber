@@ -364,6 +364,8 @@ const PanelsAndLinksSection: React.FC = () => {
   const setSessionTabsPerWorkspace = useUIStore((state) => state.setSessionTabsPerWorkspace);
   const sessionTabsForStartedSessions = useUIStore((state) => state.sessionTabsForStartedSessions);
   const setSessionTabsForStartedSessions = useUIStore((state) => state.setSessionTabsForStartedSessions);
+  const sessionTabPeekEnabled = useUIStore((state) => state.sessionTabPeekEnabled);
+  const setSessionTabPeekEnabled = useUIStore((state) => state.setSessionTabPeekEnabled);
   const directory = useEffectiveDirectory() ?? '';
   const panelsPerFolder = useUIStore((state) => state.sharedContextPanels === null);
   const setPanelsRememberedPerFolder = useUIStore((state) => state.setPanelsRememberedPerFolder);
@@ -413,6 +415,16 @@ const PanelsAndLinksSection: React.FC = () => {
           label={t('settings.openchamber.visual.field.sessionTabsForStarted')}
           ariaLabel={t('settings.openchamber.visual.field.sessionTabsForStarted')}
           info={t('settings.openchamber.visual.field.sessionTabsForStartedInfo')}
+          className={SETTINGS_SWITCH_INSET_CLASS}
+        />
+      ) : null}
+      {!isMobile && sessionTabsEnabled ? (
+        <SettingsCheckboxRow
+          checked={sessionTabPeekEnabled}
+          onChange={setSessionTabPeekEnabled}
+          label={t('settings.openchamber.visual.field.sessionTabPeek')}
+          ariaLabel={t('settings.openchamber.visual.field.sessionTabPeek')}
+          info={t('settings.openchamber.visual.field.sessionTabPeekInfo')}
           className={SETTINGS_SWITCH_INSET_CLASS}
         />
       ) : null}

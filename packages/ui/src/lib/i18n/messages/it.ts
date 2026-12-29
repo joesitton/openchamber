@@ -736,6 +736,7 @@ export const dict = {
   'header.sessionTabs.group.working': "In corso",
   'header.sessionTabs.group.quiet': "Senza attività",
   'header.sessionTabs.group.closed': "Chiuse di recente",
+  'header.sessionTabs.peek.loadFailed': "Impossibile caricare gli ultimi messaggi.",
   'sessions.switcher.empty': "Nessuna sessione recente",
   'sessions.switcher.draftTitle': "Nuova sessione",
   'sessions.sidebar.updateCheck.errorTitle': "Controllo degli aggiornamenti non riuscito",

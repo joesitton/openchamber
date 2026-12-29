@@ -803,6 +803,7 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.group.working': '작업 중',
   'header.sessionTabs.group.quiet': '활동 없음',
   'header.sessionTabs.group.closed': '최근 닫은 탭',
+  'header.sessionTabs.peek.loadFailed': '마지막 메시지를 불러오지 못했습니다.',
   'sessions.switcher.empty': '최근 세션 없음',
   'sessions.switcher.draftTitle': '새 세션',
   'sessions.sidebar.updateCheck.errorTitle': '업데이트 확인 실패',

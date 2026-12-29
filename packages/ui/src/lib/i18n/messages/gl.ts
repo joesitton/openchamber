@@ -809,6 +809,7 @@ export const dict: LocaleDictionary = {
   "header.sessionTabs.group.working": "En curso",
   "header.sessionTabs.group.quiet": "Sen actividade",
   "header.sessionTabs.group.closed": "Pechadas hai pouco",
+  "header.sessionTabs.peek.loadFailed": "Non se puideron cargar as últimas mensaxes.",
   "sessions.switcher.empty": "Non hai sesións recentes",
   "sessions.switcher.draftTitle": "Nova sesión",
   "sessions.sidebar.updateCheck.errorTitle": "Non se puideron buscar actualizacións",

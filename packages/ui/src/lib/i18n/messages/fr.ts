@@ -684,6 +684,7 @@ export const dict: LocaleDictionary = {
   'header.sessionTabs.group.working': 'En cours',
   'header.sessionTabs.group.quiet': 'Au repos',
   'header.sessionTabs.group.closed': 'Fermés récemment',
+  'header.sessionTabs.peek.loadFailed': 'Impossible de charger les derniers messages.',
   'sessions.switcher.empty': 'Aucune session récente',
   'sessions.switcher.draftTitle': 'Nouvelle session',
   'sessions.sidebar.updateCheck.errorTitle': 'Échec de la vérification des mises à jour',

@@ -803,6 +803,7 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.group.working': '进行中',
   'header.sessionTabs.group.quiet': '无活动',
   'header.sessionTabs.group.closed': '最近关闭',
+  'header.sessionTabs.peek.loadFailed': '无法加载最后几条消息。',
   'sessions.switcher.empty': '没有最近会话',
   'sessions.switcher.draftTitle': '新会话',
   'sessions.sidebar.updateCheck.errorTitle': '检查更新失败',

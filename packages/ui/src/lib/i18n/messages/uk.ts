@@ -807,6 +807,7 @@ export const dict: Record<I18nKey, string> = {
   "header.sessionTabs.group.working": "Працює",
   "header.sessionTabs.group.quiet": "Без активності",
   "header.sessionTabs.group.closed": "Нещодавно закриті",
+  "header.sessionTabs.peek.loadFailed": "Не вдалося завантажити останні повідомлення.",
   "sessions.switcher.empty": "Немає недавніх сесій",
   "sessions.switcher.draftTitle": "Нова сесія",
   "sessions.sidebar.updateCheck.errorTitle": "Не вдалося перейти на наявність оновлень",

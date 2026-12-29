@@ -798,6 +798,7 @@ export const dict: LocaleDictionary = {
   'header.sessionTabs.group.working': 'Bezig',
   'header.sessionTabs.group.quiet': 'Rustig',
   'header.sessionTabs.group.closed': 'Onlangs gesloten',
+  'header.sessionTabs.peek.loadFailed': 'Kan de laatste berichten niet laden.',
   'sessions.switcher.empty': 'Geen recente sessies',
   'sessions.switcher.draftTitle': 'Nieuwe sessie',
   'sessions.sidebar.updateCheck.errorTitle': 'Kan niet op updates controleren',

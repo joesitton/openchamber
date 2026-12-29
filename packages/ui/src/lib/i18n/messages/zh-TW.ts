@@ -823,6 +823,7 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.group.working': '進行中',
   'header.sessionTabs.group.quiet': '無活動',
   'header.sessionTabs.group.closed': '最近關閉',
+  'header.sessionTabs.peek.loadFailed': '無法載入最後幾則訊息。',
   'sessions.switcher.empty': '沒有最近會話',
   'sessions.switcher.draftTitle': '新會話',
   'sessions.sidebar.updateCheck.errorTitle': '檢查更新失敗',
