@@ -1,0 +1,78 @@
+import type { BuddyKind } from '../buddyState';
+import { BODIES, COAT_STYLES, FRONT_CHANGES, STEM, roundMouth } from './bodies';
+
+const CONFETTI = [[-19, -9], [-13, -17], [-4, -21], [5, -20], [14, -16], [19, -8], [-9, -11], [10, -10]] as const;
+const PUFFS = [[0, -3, 13], [-14, 0, 10], [14, 1, 9], [-8, -14, 9], [9, -13, 8], [-2, 9, 8]] as const;
+const MOTES = [[34, 0], [46, -1.7], [58, -3.1], [65, -4.2]] as const;
+const CONFETTI_COLORS = ['--success', '--warning', '--info'] as const;
+
+export const drawFront = (kind: BuddyKind): string => {
+  const body = { ...BODIES[kind], ...FRONT_CHANGES[kind] };
+  const eyes = body.eyeX ?? [14, 26];
+  const y = body.eyeY;
+  const radius = body.smallEyes ? 2 : 2.4;
+  const cheekY = body.cheekY ?? y + 4.6;
+  const still = body.outline.replace(/class="(top|tail|foot)"/g, '');
+  const limb = '<path class="limb" d="M31 28Q37 25.5 38 17"/>';
+  const cheek = (x: number) => `<ellipse class="ck" cx="${x}" cy="${cheekY}" rx="2.3" ry="1.5"/>`;
+  const helper = (name: string, x: number) => `<g class="${name}" transform="translate(${x} 24.5) scale(.43)">${PUFFS.map(([dx, dy, size]) => `<circle class="puff" cx="20" cy="26" r="${size}" style="--x:${dx}px;--y:${dy}px"/>`).join('')}<g class="kidin"><g class="kid"><g class="halo">${still}</g>${still}<g class="look">${eyes.map((x) => `<ellipse class="sp" cx="${x}" cy="${y}" rx="3" ry="4"/>`).join('')}</g></g></g></g>`;
+  return `<span class="beam">${MOTES.map(([x, wait]) => `<i style="--x:${x}%;--w:${wait}s"></i>`).join('')}</span>
+<svg viewBox="0 0 40 44" aria-hidden="true" style="--ey:${y}px;--ty:${body.topY ?? 12}px"><defs><clipPath id="stem"><path d="${STEM}"/></clipPath></defs>
+<g class="lift"><g class="lean"><g class="jump">
+<g class="paw"><g class="wave"><g class="flag"><path class="pole" d="M38 21V-6"/><g class="flagin"><path class="cloth" d="M38-6h13l-2.5 4.5L51 3H38z"/><path class="tick" d="m40.6-1.5 2 2 3.6-3.8"/></g></g>${limb}</g></g>
+<g transform="matrix(-1 0 0 1 40 0)"><g class="pl"><g class="paw">${limb}</g></g></g>
+<g class="under">${body.outline}</g><g class="body">${body.outline}</g><g class="marks">${body.marks ?? ''}${body.faceMarks ?? ''}</g>${cheek(9.8)}${cheek(30.2)}
+<path class="fx happy" d="${eyes.map((x) => `M${x - 2.7} ${y + 1}q2.7-4 5.4 0`).join('')}"/><path class="fx shut" d="${eyes.map((x) => `M${x - 2.7} ${y}q2.7 2.6 5.4 0`).join('')}"/>
+<g class="eyes"><g class="lid">${eyes.map((x) => `<ellipse class="sp" cx="${x}" cy="${y}" rx="${radius}" ry="${radius * 1.33}"/><circle class="gl" cx="${x + 0.8}" cy="${y - 1.2}" r=".85"/>`).join('')}</g></g>
+${body.nose ?? ''}${body.mouthY ? `<path class="ln mn" d="M17.6 ${body.mouthY}q1.2 1.5 2.4 0q1.2 1.5 2.4 0"/>` : ''}<g class="mo">${body.openMouth ?? roundMouth(body.mouthY + 0.8)}</g>
+</g></g></g>
+<g class="think"><circle class="cloud" cx="32.5" cy="7.5" r="1.5"/><rect class="cloud" x="31" y="-8" width="18" height="11.5" rx="5.7"/>${[36, 40, 44].map((x, index) => `<circle class="dot" cx="${x}" cy="-2" r="1.5" style="animation-delay:${index * 0.18}s"/>`).join('')}</g>
+<path class="zz" d="M37 6h4.5l-4.5 5h4.5M42.5-.5h3l-3 3.5h3"/>
+${CONFETTI.map(([x, dy], index) => `<g transform="translate(20 12)"><rect class="bit" x="-1.5" y="-1" width="3" height="${index % 2 ? 3 : 2}" rx=".8" style="fill:var(${CONFETTI_COLORS[index % 3]});--x:${x}px;--y:${dy}px;--w:${index % 3 * 0.03}s"/></g>`).join('')}
+${helper('k1', -7)}${helper('k2', 30)}</svg>`;
+};
+
+const FINISHED = ':is([data-state=done],[data-state=stay],[data-state=leave])';
+const OPEN_MOUTHED = '.v:is(.up,[data-state=needs]):not(.watching)';
+const SURPRISED = '.v.up:not(.watching)';
+
+export const FRONT_STYLES = `${COAT_STYLES}
+.v{--b:var(--n1)}
+.p{fill:var(--b);transition:fill .35s}.p.c2{fill:var(--n2)}.tl{fill:none;stroke:var(--b);stroke-width:3.4;stroke-linecap:round;transition:stroke .35s}.slim{stroke-width:2.6}
+.ln,.fx{fill:none;stroke:var(--e);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.fx{stroke-width:2}
+.shade{fill:none;stroke:var(--e);stroke-width:3;opacity:.3}.ck{fill:#e0526a;opacity:.32}.bkS,.under{display:none}
+.mo,.fx,.flag,.bit,.pl,.think,.zz,.beam{opacity:0}
+.jump,.lean{transform-origin:20px 41px}.top{transform-origin:20px var(--ty)}.tail{transform-origin:12px 32px}.lid{transform-origin:20px var(--ey)}
+.jump{animation:breathe 2.4s ease-in-out var(--d) infinite}.fl .jump{animation-name:float}.top{animation:sway 3.2s ease-in-out var(--d) infinite}.tail{animation:swish 2.8s ease-in-out var(--d) infinite}.lid{animation:blink 5.2s linear var(--d) infinite}
+.eyes{transform-origin:20px var(--ey);transition:transform .2s cubic-bezier(.23,1,.32,1)}
+.paw{transform-origin:31px 28px;transform:rotate(115deg);opacity:0;transition:transform .3s cubic-bezier(.23,1,.32,1),opacity .12s}.limb{fill:none;stroke:var(--b);stroke-width:5;stroke-linecap:round}.wave{transform-origin:31px 28px}
+[data-state=queued]{--e:color-mix(in srgb,var(--r1) 75%,var(--background))}[data-state=queued] .body :is(.p,.c2){fill:var(--background)}[data-state=queued] .body .tl{fill:none;stroke:var(--background)}[data-state=queued] :is(.mk,.shade,.marks,.ck,.gl,.bill){display:none}[data-state=queued] .beak{fill:var(--e)}
+[data-state=queued] .under{display:block}.under .p{fill:var(--n1);stroke:var(--n1);stroke-width:3;stroke-linejoin:round}.under .p.c2{fill:var(--n2);stroke:var(--n2)}.under .tl{stroke-width:6.2}.under .slim{stroke-width:5.4}[data-state=queued] :is(.jump,.top,.tail,.lid){animation:none}
+[data-state=idle]{--n1:color-mix(in srgb,var(--r1) 45%,#85868c);--n2:color-mix(in srgb,var(--r2) 45%,#75767c);--n3:color-mix(in srgb,var(--r3) 50%,#999aa0);--n4:color-mix(in srgb,var(--r4) 45%,#65666c)}[data-state=idle] .eyes{opacity:0}[data-state=idle] .shut{opacity:1}[data-state=idle] .jump{animation:breathe2 4.4s ease-in-out infinite}[data-state=idle] :is(.top,.tail){animation:none}
+[data-state=idle] .zz{opacity:1;animation:drift 4.4s ease-in-out infinite}.zz{fill:none;stroke:var(--muted-foreground);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+[data-state=think] .think{opacity:1}.think{transition:opacity .2s}[data-state=think] .lean{animation:ponder 5s ease-in-out var(--d) infinite}[data-state=think] .eyes{animation:gaze 5s cubic-bezier(.77,0,.175,1) var(--d) infinite}.cloud{fill:color-mix(in srgb,var(--foreground) 88%,var(--background))}.dot{fill:var(--background);animation:dots 1.5s ease-in-out infinite}
+.halo .p{fill:var(--background);stroke:var(--background);stroke-width:7;stroke-linejoin:round}.halo .tl{stroke:var(--background);stroke-width:10}.halo :is(.mk,.shade){display:none}
+.kid,.kidin{transform-origin:20px 41px}.kidin{opacity:0}.puff{fill:color-mix(in srgb,var(--n1) 45%,#fff);opacity:0;transform-origin:20px 26px}
+.helpers .kid{animation:skip 1.9s ease-in-out infinite}.helpers .k2 .kid{animation-delay:-.85s}.helpers .kidin{opacity:1;animation:born .45s linear both}.helpers .k2 .kidin{animation-delay:.12s}
+.parting .kidin{animation:vanish .42s linear both}.parting .puff{animation:poof .62s linear .26s both}.parting .k2 .kidin{animation-delay:.17s}.parting .k2 .puff{animation-delay:.43s}
+[data-state=kids] .eyes{animation:mind 4.6s cubic-bezier(.77,0,.175,1) infinite}.look{transition:transform .2s}.up .look{transform:translateY(-3px)}
+[data-state=needs] .paw{transform:none;opacity:1;transition-delay:.2s}[data-state=needs] .wave{animation:wave 7s ease-in-out .5s infinite}[data-state=needs] .jump{animation:leap .66s linear,breathe 2.4s ease-in-out .66s infinite}[data-state=needs] .top{animation:whip .86s linear,sway 3.2s ease-in-out .86s infinite}[data-state=needs] .eyes{transform:translateY(-1px) scale(1.14)}
+.beam{--light:color-mix(in srgb,var(--warning) 60%,#fff);--l1:color-mix(in srgb,var(--light) 24%,transparent);--l2:color-mix(in srgb,var(--light) 19%,transparent);--l3:color-mix(in srgb,var(--light) 11%,transparent);--l4:color-mix(in srgb,var(--light) 4%,transparent);position:absolute;pointer-events:none;left:50%;bottom:0;width:calc(var(--size)*2.8);height:calc(var(--size)*3);margin-left:calc(var(--size)*-1.4);transition:opacity .6s}[data-state=needs] .beam{opacity:1;transition-delay:.25s}
+.beam::before{content:"";position:absolute;inset:0;background:conic-gradient(from 180deg at 50% -110%,var(--l1),var(--l2) 2deg,var(--l3) 3.7deg,var(--l4) 5.4deg,transparent 7.5deg 352.5deg,var(--l4) 354.6deg,var(--l3) 356.3deg,var(--l2) 358deg,var(--l1));mask-image:linear-gradient(transparent,#0003 25%,#0009 55%,#000 85%)}[data-state=needs] .beam::before{animation:glow 4.5s ease-in-out infinite}
+.beam::after{content:"";position:absolute;inset:auto 0 0;height:calc(var(--size)*1.5);background:radial-gradient(24% 12% at 50% 100%,var(--l1),transparent),radial-gradient(35% 50% at 50% 50%,var(--l3),transparent)}
+:host([data-free]) .beam{bottom:calc(var(--size)*-.3)}:host([data-free]) .beam::before{mask-image:linear-gradient(transparent,#0003 25%,#0009 55%,#000 72%,transparent 95%)}:host([data-free]) .beam::after{background:radial-gradient(26% 12% at 50% 80%,var(--l1),transparent),radial-gradient(35% 50% at 50% 50%,var(--l3),transparent)}
+.beam i{position:absolute;bottom:12%;left:var(--x);width:2px;height:2px;border-radius:2px;background:var(--light);opacity:0}[data-state=needs] .beam i{animation:mote 5s linear var(--w) infinite}
+${FINISHED} :is(.paw,.flag,.pl,.happy){transform:none;opacity:1}[data-state=done] .paw{transition-delay:.14s}${FINISHED} .eyes{opacity:0}.pl{transform:none!important}
+[data-state=done] .jump{animation:cheer 1.35s linear,glad 1.6s ease-in-out 1.35s infinite}[data-state=done] .top{animation:whip 1.1s linear .05s,sway 3.2s ease-in-out 1.15s infinite}[data-state=done] .bit{animation:burst 1.15s linear calc(.34s + var(--w)) both}[data-state=stay] .jump{animation:glad 1.6s ease-in-out infinite}[data-state=leave] .jump{animation:duck .5s linear both}
+.pole{stroke:#8f8a80;stroke-width:1.5;stroke-linecap:round}.cloth{fill:var(--success)}.tick{fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.flagin{transform-origin:38px 0}${FINISHED} .flagin{animation:flap 1.5s ease-in-out infinite}
+${OPEN_MOUTHED} .mo{opacity:1}${OPEN_MOUTHED} :is(.mn,.bkF){opacity:0}${SURPRISED} .eyes{opacity:1;animation:none;transform:translateY(-1px) scale(1.16)}${SURPRISED} .fx{opacity:0}.watching .eyes{animation:none;transform:translateY(-1.8px)}
+@keyframes breathe{50%{transform:scale(1.015,.972)}}@keyframes breathe2{50%{transform:scale(1.03,.94)}}@keyframes float{50%{transform:translateY(-2px)}}@keyframes blink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}@keyframes swish{0%,100%{transform:none}50%{transform:rotate(-14deg)}}
+@keyframes drift{0%,100%{transform:none}50%{transform:translate(1px,-2px)}}@keyframes ponder{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(3deg)}}@keyframes gaze{0%,45%{transform:translate(1.8px,-1.6px)}55%,92%{transform:translate(-1.6px,-1.6px)}100%{transform:translate(1.8px,-1.6px)}}@keyframes dots{0%,60%,100%{transform:none;opacity:.45}25%{transform:translateY(-1.4px);opacity:1}}
+@keyframes mind{0%,42%{transform:translate(-2px,1.3px)}50%,92%{transform:translate(2px,1.3px)}100%{transform:translate(-2px,1.3px)}}@keyframes skip{0%,30%,100%{transform:none}8%{transform:scale(1.1,.86)}18%{transform:translateY(-9px) scale(.95,1.06)}26%{transform:scale(1.08,.9)}}@keyframes born{0%{opacity:0;transform:scale(.3)}25%{opacity:1}60%{transform:scale(.94,1.14)}80%{transform:scale(1.06,.94)}100%{opacity:1;transform:none}}
+@keyframes vanish{0%{opacity:1;transform:none;animation-timing-function:ease-out}35%{opacity:1;transform:scale(1.2,.76);animation-timing-function:ease-in}70%{opacity:1;transform:translateY(-9px) scale(.75,1.2)}100%{opacity:0;transform:translateY(-14px) scale(.15)}}@keyframes poof{0%{opacity:0;transform:scale(.3)}1%{opacity:1;transform:scale(.3);animation-timing-function:cubic-bezier(.1,.7,.3,1)}38%{opacity:1;transform:translate(var(--x),var(--y)) scale(1);animation-timing-function:cubic-bezier(.5,0,.8,.6)}99%{opacity:1}100%{opacity:0;transform:translate(calc(var(--x)*1.9),calc(var(--y)*1.7 - 9px)) scale(0)}}
+@keyframes leap{0%{transform:none;animation-timing-function:ease-out}18%{transform:scale(1.12,.84);animation-timing-function:cubic-bezier(.2,.7,.4,1)}46%{transform:translateY(-12px) scale(.94,1.07);animation-timing-function:cubic-bezier(.6,0,.8,.4)}70%{transform:scale(1.1,.88);animation-timing-function:ease-out}86%{transform:scale(.98,1.03)}100%{transform:none}}@keyframes whip{0%,12%{transform:none}30%{transform:scale(1.06,.82)}48%{transform:scale(.95,1.18)}66%{transform:scale(1.05,.84) rotate(-5deg)}82%{transform:scale(.98,1.06) rotate(3deg)}100%{transform:none}}@keyframes wave{0%,16%,100%{transform:none}3%,9%{transform:rotate(17deg)}6%,12%{transform:rotate(-15deg)}}
+@keyframes glow{50%{opacity:.72}}@keyframes mote{0%{opacity:0;transform:none}25%{opacity:.7}100%{opacity:0;transform:translate(4px,calc(var(--size)*-1.7))}}@keyframes flap{0%,100%{transform:none}50%{transform:skewY(7deg) scaleX(.93)}}@keyframes glad{50%{transform:scale(1.03,.95)}}
+@keyframes cheer{0%{transform:none;animation-timing-function:ease-out}11%{transform:scale(1.14,.8);animation-timing-function:cubic-bezier(.15,.75,.4,1)}30%{transform:translateY(-13px) scale(.94,1.08);animation-timing-function:cubic-bezier(.6,0,.85,.4)}46%{transform:scale(1.13,.83);animation-timing-function:cubic-bezier(.2,.7,.4,1)}62%{transform:translateY(-5px) scale(.97,1.04);animation-timing-function:cubic-bezier(.6,0,.85,.4)}76%{transform:scale(1.06,.92);animation-timing-function:ease-out}89%{transform:scale(.99,1.02)}100%{transform:none}}
+@keyframes burst{0%{opacity:0;transform:scale(.3);animation-timing-function:cubic-bezier(.1,.8,.3,1)}8%{opacity:1}45%{opacity:1;transform:translate(var(--x),var(--y)) rotate(160deg);animation-timing-function:ease-in}100%{opacity:0;transform:translate(calc(var(--x)*1.15),calc(var(--y) + 15px)) rotate(330deg)}}@keyframes duck{0%{transform:none;animation-timing-function:ease-out}25%{transform:scale(1.08,.88);animation-timing-function:ease-out}50%{transform:translateY(-7px) scale(.96,1.05);animation-timing-function:cubic-bezier(.5,0,.9,.5)}100%{transform:translateY(66px)}}
+:host([data-still]) *,:host([data-still]) *::before{animation:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}[data-state=leave]{opacity:0}}`;

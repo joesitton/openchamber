@@ -599,6 +599,14 @@
     "gitChangesViewModeExplicit": {
       "scope": "profile"
     },
+    "buddySize": {
+      "scope": "profile",
+      "perSurface": true
+    },
+    "buddyPosition": {
+      "scope": "profile",
+      "perSurface": true
+    },
     "gitmojiEnabled": {
       "scope": "profile"
     },

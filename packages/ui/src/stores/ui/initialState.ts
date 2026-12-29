@@ -244,6 +244,8 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'enterToSendConfigured'
   | 'mobileReturnKeySends'
   | 'chatWidth'
+  | 'buddySize'
+  | 'buddyPosition'
   | 'codeBlockLineWrap'
   | 'tableCellWrap'
   | 'copyMessagesAsPlainText'
@@ -516,6 +518,8 @@ export const createInitialUIState = (): Pick<UIStore,
   enterToSendConfigured: false,
   mobileReturnKeySends: false,
   chatWidth: 'default',
+  buddySize: 'medium',
+  buddyPosition: 'automatic',
   codeBlockLineWrap: true,
   tableCellWrap: true,
   copyMessagesAsPlainText: true,

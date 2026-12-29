@@ -13,7 +13,6 @@ import { selectionQuickRepliesFromApprovalText, selectionQuickRepliesSchema, typ
 import { LIVE_BROWSER_TABS_MAX, LIVE_BROWSER_TABS_MIN } from '@/lib/browser/liveTabs';
 import { normalizeMobileKeyboardMode } from '@/lib/mobileKeyboardMode';
 import { isTerminalShell } from '@/lib/terminalShell';
-import { sanitizeWorkStatusHiddenSections, sanitizeWorkStatusSectionOrder } from '@/components/chat/work-status/sections';
 import { useInputHistoryStore } from '@/stores/useInputHistoryStore';
 import { useMessageQueueStore } from '@/stores/messageQueueStore';
 import { readMcpSwitchRuntimeOnly, writeMcpSwitchRuntimeOnly } from '@/stores/useMcpSwitchModeStore';
@@ -70,10 +69,12 @@ import {
   type SkillCatalogConfig,
   type UsageModelGroups,
 } from './parsers';
+import { BUDDY_FIELDS } from './buddyFields';
 import { CHANGES_VIEW_FIELDS } from './changesViewFields';
 import { REFERENCE_PREVIEW_DISPLAY_FIELDS } from './referencePreviewDisplayFields';
 import { SESSION_COST_FIELDS } from './sessionCostFields';
 import { createSidebarFields } from './sidebarFields';
+import { createWorkStatusFields } from './workStatusFields';
 
 type SettingsScope = 'instance' | 'profile' | 'device';
 export type SettingsSurface = 'web' | 'desktop' | 'vscode' | 'mobile';
@@ -155,7 +156,6 @@ const parseSelectionQuickReplies: SettingsParser<SelectionQuickReply[]> = (value
   if (parsed.success && (parsed.data.length > 0 || (Array.isArray(value) && value.length === 0))) return parsed.data;
   return selectionQuickRepliesFromApprovalText(raw.selectionApprovalText);
 };
-const parseWorkStatusHiddenSections: SettingsParser<string[]> = mapParser(fromSchema(z.array(z.unknown())), (value) => sanitizeWorkStatusHiddenSections(value));
 const parseLargeTextPasteBehavior: SettingsParser<LargeTextPasteBehavior> = parseOneOf(['ask', 'attach', 'inline', 'inline-double-paste']);
 const parseDocumentAttachBehavior: SettingsParser<DocumentAttachBehavior> = parseOneOf(['ask', 'save', 'convert']);
 const parseImageExportTarget: SettingsParser<ImageExportTarget> = parseOneOf(['file', 'clipboard', 'both']);
@@ -339,43 +339,7 @@ export const SETTINGS_REGISTRY = {
 
   ...createSidebarFields(field),
 
-  workStatusSectionOrder: field({
-    scope: 'profile',
-    parse: mapParser(parseStringList, sanitizeWorkStatusSectionOrder),
-    ui: uiStore('workStatusSectionOrder', (value, snapshot) => {
-      const explicit = snapshot.workStatusSectionOrderExplicit === true;
-      useUIStore.setState({
-        workStatusSectionOrder: sanitizeWorkStatusSectionOrder(value, explicit),
-        workStatusSectionOrderExplicit: explicit,
-      });
-    }),
-  }),
-  workStatusSectionOrderExplicit: field({
-    scope: 'profile',
-    parse: parseBoolean,
-    ui: uiStore('workStatusSectionOrderExplicit', (value) => useUIStore.setState({ workStatusSectionOrderExplicit: value })),
-  }),
-  workStatusPanelEnabled: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('workStatusPanelEnabled', (v) => useUIStore.getState().setWorkStatusPanelEnabled(v)) }),
-  workStatusHiddenSections: field({
-    scope: 'profile',
-    parse: parseWorkStatusHiddenSections,
-    ui: {
-      read: () => useUIStore.getState().workStatusHiddenSections,
-      write: (value, snapshot) => {
-        const explicit = snapshot.workStatusHiddenSectionsExplicit === true;
-        useUIStore.setState({
-          workStatusHiddenSections: sanitizeWorkStatusHiddenSections(value, explicit),
-          workStatusHiddenSectionsExplicit: explicit,
-        });
-      },
-      autoSave: true,
-    },
-  }),
-  workStatusHiddenSectionsExplicit: field({
-    scope: 'profile',
-    parse: parseBoolean,
-    ui: uiStore('workStatusHiddenSectionsExplicit', () => undefined),
-  }),
+  ...createWorkStatusFields(field),
 
   showReasoningTraces: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('showReasoningTraces', (v) => useUIStore.getState().setShowReasoningTraces(v)) }),
   collapsibleThinkingBlocks: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('collapsibleThinkingBlocks', (v) => useUIStore.getState().setCollapsibleThinkingBlocks(v)) }),
@@ -413,6 +377,7 @@ export const SETTINGS_REGISTRY = {
   diffHideWhitespace: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('diffHideWhitespace', (v) => useUIStore.getState().setDiffHideWhitespace(v)) }),
   ...REFERENCE_PREVIEW_DISPLAY_FIELDS,
   ...CHANGES_VIEW_FIELDS,
+  ...BUDDY_FIELDS,
   gitmojiEnabled: field({ scope: 'profile', parse: parseBoolean }),
   defaultFileViewerPreview: field({ scope: 'profile', parse: parseBoolean }),
   directoryShowHidden: field({

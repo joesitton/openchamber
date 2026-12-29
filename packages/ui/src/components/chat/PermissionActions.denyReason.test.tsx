@@ -98,8 +98,8 @@ afterEach(async () => {
   host?.remove();
 });
 
-const CardActions = ({ variant, request = permission }: { variant: 'inline' | 'dock'; request?: PermissionRequest }) => {
-  const { isResponding, responding, hasResponded, respond, denyReason, setDenyReason, actionsRef } = usePermissionResponse(request);
+const CardActions = ({ variant, request = permission }: { variant: 'inline' | 'dock' | 'bubble'; request?: PermissionRequest }) => {
+  const { isResponding, responding, hasResponded, respond, denyReason, setDenyReason, actionsRef } = usePermissionResponse(request, undefined, { shortcuts: variant !== 'bubble' });
   if (hasResponded) return null;
   return (
     <PermissionActions
@@ -234,6 +234,13 @@ test('focusing an older card does not change shortcut priority for a different r
   await press(dockDeny, 'Backspace', { altKey: true });
   expect(replySpy.mock.calls).toEqual([[permission.sessionID, newer.id, 'reject', { directory: DIR, message: undefined }]]);
   expect(replies).toEqual([{ reply: 'reject', message: undefined }]);
+});
+
+test('the dock shortcut answers the dock, never a different request in an open bubble', async () => {
+  const other = { ...permission, id: 'perm-2' };
+  await mount(<><CardActions variant="dock" /><CardActions variant="bubble" request={other} /></>);
+  await press(window, 'Enter', { altKey: true });
+  expect(replySpy.mock.calls.map((call: unknown[]) => call[1])).toEqual([permission.id]);
 });
 
 for (const reply of ['once', 'always'] as const) {

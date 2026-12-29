@@ -1,0 +1,72 @@
+# Agent buddies
+
+## Ownership
+
+Small animals above the composer, one per agent of the shown session's team.
+Each shows what its agent is doing; clicking one opens a bubble with the
+details and any permission request or form. This folder owns the row, the
+bubble and the drawings. Session records, status and requests come from sync,
+rows from `work-status/useSubagentRows`, swarm membership from
+`GET /api/swarm-team/:sessionId`.
+
+Not shown on phones, in VS Code, in mini chats or in pinned columns.
+
+## Invariants
+
+- The team is the direct children of the root session, also while a subagent's
+  own session is open. Deeper subagents show as two little ones beside their
+  parent and by name in its bubble.
+- An agent that has ended is either on stage or in the finished list
+  (`FinishedAgents.tsx`), never both. The list belongs to the buddy looking
+  over the composer's edge: the latest agent that succeeded, or simply the
+  latest one when none did, lying down if it failed. It stays on the composer
+  also when the others stand left of the chat.
+- How an agent ended comes from the session record's `outcome`, which survives
+  a reload. The parent's messages do not say it reliably: they can be unloaded,
+  and a cancelled agent is reported as an error. A resting swarm member is
+  listed as idle, because its lead can still wake it.
+- An agent folded into the `+N` count has no drawing to say goodbye, so it
+  goes to the list as soon as it is done.
+- An agent that was already done, failed or resting when the row first saw it
+  goes straight to that list, so an old swarm nobody retired leaves no
+  sleeping buddies.
+  One seen working stays through its ending: done for 3 s, unless hovered or
+  open, failed until its bubble was opened or the next message is sent.
+- Who is on stage is kept in `ComposerSlot`, because the row unmounts while
+  the composer is expanded or a session loads. A failure also remembers the
+  prompt it happened under, so one sent in the meantime still clears it. An
+  unknown last prompt is not a new one: sync unloads the lead's messages after
+  a while off screen.
+- The bubble's request does not take the permission shortcuts. The dock shows
+  them, and they must answer the request the dock shows.
+- Animal and coat follow the order the team's agents were created in, so a
+  reload, a session switch or a new agent never changes an existing look.
+- A call shows its prop at once and keeps it for 3 s (`planActivity`). Reads
+  and searches end within milliseconds; waiting for a call to last would hide
+  them, and following it exactly would flicker.
+- A coat never takes a state colour: a green frog could not turn green. State
+  shows through pose, face, flag and light, and as text in the label.
+- A failed swarm read shows a warning mark and keeps the last known members.
+  It never looks like "no swarm". Until a run's first answer, an agent that
+  looks done stays hidden: it may be a resting member. A server without the
+  route answers with a web page, which means no swarm support, not a failure.
+- Pills at the start edge and buddies at the end edge share one line. Where
+  the chat is too narrow for both, `data-buddies-tight` lifts the pills above
+  the row (`styles/design-system.css`).
+- Left of the chat the bubble's Positioner is `sticky`. Base UI's shift
+  limiter grows with `collisionPadding`, so without it the padding that keeps
+  the bubble above the composer has no effect.
+
+## Drawings
+
+`drawing/` is plain DOM in a shadow root, so its many keyframes and class
+names stay out of the page. `stage.ts` moves one buddy between three poses:
+front, working (`workPose.ts`) and failed (`failedPose.ts`, simulated rather
+than keyframed). A prop is always put away before the next pose starts. With
+reduced motion every state is a readable still.
+
+Endless loops do not run on their own: `loopClock.ts` pauses them and advances
+them together 60 times a second. Left alone they repaint at the display's full
+rate, which doubled their cost on a 120 Hz screen. A `still` drawing has no
+loops and stays off the clock. The finished list's lines always are, and its
+peeking buddy is unless hovered or open, so an idle chat repaints nothing.

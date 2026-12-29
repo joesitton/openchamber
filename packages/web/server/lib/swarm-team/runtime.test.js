@@ -1,0 +1,86 @@
+import express from 'express';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import request from 'supertest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { registerSwarmTeamRoutes } from './routes.js';
+import { createSwarmTeamRuntime } from './runtime.js';
+
+const RUN = 'ses_run_1';
+const member = (name, fields = {}) => ({ name, agent: 'general', session: `ses_${name}`, writeSet: [], ...fields });
+const snapshot = (fields = {}) => ({ version: 1, run: RUN, title: 'Fix login', created: 1, updated: 2, members: [member('api')], posts: [], ...fields });
+
+let dir;
+let app;
+
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'openchamber-swarm-team-'));
+  app = express();
+  registerSwarmTeamRoutes(app, { swarmTeamRuntime: createSwarmTeamRuntime({ directory: dir }) });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+const write = (name, content) => fs.writeFileSync(path.join(dir, name), content);
+const read = (sessionId, status = 200) => request(app).get(`/api/swarm-team/${sessionId}`).expect(status);
+
+describe('swarm team route', () => {
+  it('finds the team from its coordinator and from any member', async () => {
+    write(`${RUN}.json`, JSON.stringify(snapshot({ members: [member('api', { task: 'Write the API' }), member('verifier', { waitsFor: ['api'] })] })));
+    const team = {
+      run: RUN,
+      members: [
+        { name: 'api', agent: 'general', session: 'ses_api', task: 'Write the API', retired: false, waitsFor: [] },
+        { name: 'verifier', agent: 'general', session: 'ses_verifier', task: null, retired: false, waitsFor: ['api'] },
+      ],
+    };
+    expect((await read(RUN)).body).toEqual({ team });
+    expect((await read('ses_verifier')).body).toEqual({ team });
+  });
+
+  it('answers no team for other sessions and before any swarm has run', async () => {
+    write(`${RUN}.json`, JSON.stringify(snapshot()));
+    expect((await read('ses_other')).body).toEqual({ team: null });
+    fs.rmSync(dir, { recursive: true });
+    expect((await read(RUN)).body).toEqual({ team: null });
+  });
+
+  it('prefers the newest run a session belongs to', async () => {
+    write('ses_old.json', JSON.stringify(snapshot({ run: 'ses_old', updated: 1 })));
+    write('ses_new.json', JSON.stringify(snapshot({ run: 'ses_new', updated: 9 })));
+    expect((await read('ses_api')).body.team.run).toBe('ses_new');
+  });
+
+  it('reports a change to the file on the next read', async () => {
+    write(`${RUN}.json`, JSON.stringify(snapshot()));
+    await read(RUN);
+    write(`${RUN}.json`, JSON.stringify(snapshot({ members: [member('api', { retired: true })] })));
+    expect((await read(RUN)).body.team.members[0].retired).toBe(true);
+  });
+
+  it.each([
+    ['broken JSON', `{"version":1,"run":"${RUN}","members":[{"session":"ses_api"`],
+    ['an unknown version', JSON.stringify(snapshot({ version: 2 }))],
+  ])('fails instead of answering no team for %s', async (_name, content) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    write(`${RUN}.json`, content);
+    await read(RUN, 500);
+    await read('ses_api', 500);
+    expect((await read('ses_other')).body).toEqual({ team: null });
+  });
+
+  it('fails when the folder cannot be read', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fs.rmSync(dir, { recursive: true });
+    fs.writeFileSync(dir, '');
+    await read(RUN, 500);
+  });
+
+  it('rejects a malformed session id', async () => {
+    await read('x', 400);
+  });
+});
