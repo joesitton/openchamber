@@ -9,6 +9,7 @@ import { opencodeClient } from '@/lib/opencode/client';
 import type { SyncEvent } from '@/lib/opencode/events';
 import type { Session } from '@/lib/opencode/model';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { applyBackgroundShellEvents, resetBackgroundShells } from '@/sync/background-shells';
 import { applyBackgroundImageEvents, resetBackgroundImages } from '@/sync/background-images';
 import { BackgroundShellsStrip } from './BackgroundShellsStrip';
@@ -84,6 +85,7 @@ describe('BackgroundShellsStrip', () => {
     });
     resetBackgroundShells();
     resetBackgroundImages();
+    useUIStore.setState({ isMobile: true });
     useGlobalSessionsStore.setState({
       entityById: new Map([
         ['ses_root', session('ses_root')],
@@ -116,6 +118,28 @@ describe('BackgroundShellsStrip', () => {
   test('renders nothing while no command of the session runs', async () => {
     await start(shell('sh_other', 'ses_other', 'bun run dev'));
     expect(host.innerHTML).toBe('');
+  });
+
+  test('where buddies show, commands are theirs and only images stay here', async () => {
+    await act(async () => useUIStore.setState({ isMobile: false }));
+    await start(shell('sh_1', 'ses_root', 'bun run dev'));
+    expect(host.innerHTML).toBe('');
+    await startImage('image_1', 'ses_root', '/repo/assets/hero');
+    expect(host.textContent).toContain('Generating an image');
+    expect(host.textContent).not.toContain('bun run dev');
+  });
+
+  test('an expanded composer hides the laptops, so the strip lists the commands again', async () => {
+    try {
+      await act(async () => useUIStore.setState({ isMobile: false, isExpandedInput: true }));
+      await start(shell('sh_1', 'ses_root', 'bun run dev'));
+      expect(host.textContent).toContain('bun run dev');
+      expect(button('Stop')).toBeDefined();
+      await act(async () => useUIStore.setState({ isExpandedInput: false }));
+      expect(host.innerHTML).toBe('');
+    } finally {
+      await act(async () => useUIStore.setState({ isExpandedInput: false }));
+    }
   });
 
   test('a command the turn is still waiting for stays out', async () => {

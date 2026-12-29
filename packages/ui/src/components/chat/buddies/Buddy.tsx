@@ -68,7 +68,7 @@ export const Buddy: React.FC<Props> = ({ buddy, gesture, waitsToward, isCheerTim
   const leaving = useBuddyDeparture(failureSeen ? 0 : doneStay, React.useCallback(() => onGone(id), [id, onGone]));
   const acted = canGesture(state) ? gesture : null;
   const toward = state === 'queued' ? waitsToward : acted?.toward;
-  const { hostRef, push } = useBuddyStage({ look, state: leaving ? 'leave' : awaitsTeam ? 'ready' : acted?.act ?? state, hovered, watching: open });
+  const { hostRef, push } = useBuddyStage({ look, state: leaving ? 'leave' : awaitsTeam ? 'ready' : acted?.act ?? state, hovered, watching: open, helpers: buddy.helpers });
 
   const title = row.child.title?.trim() || t('chat.workStatus.subagent.untitled');
   const stateLabel = t(isSettled(state) ? STATE_KEYS[state] : 'chat.buddies.state.working');

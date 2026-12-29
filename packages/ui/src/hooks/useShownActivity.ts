@@ -17,12 +17,13 @@ export const useShownActivity = (agentId: string, call: LatestCall | null): Budd
   const id = call?.id ?? null;
   const activity = call?.activity ?? 'think';
   const running = call?.running ?? false;
+  const handedOver = call?.handedOver ?? false;
 
   React.useEffect(() => {
-    const plan = planActivity(shown, id === null ? null : { id, activity, running }, Date.now());
+    const plan = planActivity(shown, id === null ? null : { id, activity, running, handedOver }, Date.now());
     if (!plan) return;
     return afterDelay(plan.wait, () => setShown({ activity: plan.activity, since: Date.now(), callId: id ?? shown.callId }));
-  }, [activity, id, running, shown]);
+  }, [activity, handedOver, id, running, shown]);
 
   return shown.activity;
 };

@@ -17,11 +17,32 @@ Change both together.
 ## Invariants
 
 - The shown chat's own agent stands at the composer's start
-  (`OwnBuddies.tsx`), with the status text beside it, and rests there while
-  idle. In a subagent's chat the main agent stands small before it. Clicking
+  (`OwnBuddies.tsx`) and rests there while idle. In a subagent's chat the main agent stands small before it. Clicking
   the main agent opens the picker in its own chat and goes back to that chat
   from a subagent's. The subagent whose chat is open is not clickable: a bubble
   would repeat the chat.
+- The main agent can be dragged and thrown with a mouse (`throwable.ts`,
+  `throwing.ts`), also in a subagent's chat. It always lands on the composer's
+  edge: standing in the chat it would cover messages. Close to its own place it
+  snaps back, and where something else stands it moves to the nearest free spot
+  or home. The scroll-to-bottom button keeps its spot reserved also while it is
+  hidden, so the buddy never covers it. It goes home when it needs the user. Its spot is kept in
+  `ComposerSlot` until a reload. Movement under 5 px is still a click.
+- The status text beside the own agent is only for screen readers, because the
+  buddy shows the same. A retry countdown and the button that moves work to the
+  background stay visible (`hooks/useBuddiesShown.ts`).
+- Each background command of the shown session and its subagents is a little
+  laptop after the own agent (`BackgroundLaptops.tsx`), and `BackgroundShellsStrip`
+  then lists only images and videos. Like the buddies, laptops are gone while the
+  composer is expanded, so the strip lists the commands meanwhile: a command
+  always has one place with a Stop. A laptop shows how its command ended for
+  2.6 s, longer while hovered, focused or open; a stopped one just leaves. Past
+  three, or one in a narrow chat, they fold into a count. An end nobody saw is
+  not replayed, and a laptop hops in once: one that was folded away has lost its
+  hop (`useLaptops.ts`). A command moved to the background takes the buddy's
+  laptop with it, so that one does not linger (`handedOver`).
+- A laptop's screen moves one line per shared clock second, not in a loop,
+  because a dev server can run for days in an idle chat.
 - The main agent's look is one setting for all chats (`mainBuddyKind`,
   `mainBuddyCoat`). `assignLooks` never gives its animal to a subagent, so a
   new pick can change the animals of the team.
@@ -32,8 +53,9 @@ Change both together.
   their own hands.
 - The team is the direct children of the root session, also while a subagent's
   own session is open; that subagent then leaves the row and the finished
-  list, because it stands at the start. Deeper subagents show as two little
-  ones beside their parent and by name in its bubble. In their own chat they,
+  list, because it stands at the start. Deeper subagents show as little ones
+  beside their parent, one for one and two for more, and by name in its bubble.
+  The main agent never has any, because its subagents have buddies. In their own chat they,
   and workflow agents, get a look outside the team's order, which can match a
   team member's.
 - An agent that has ended is either on stage or in the finished list
@@ -68,7 +90,9 @@ Change both together.
   reload, a session switch or a new agent never changes an existing look.
 - A call shows its prop at once and keeps it for 3 s (`planActivity`). Reads
   and searches end within milliseconds; waiting for a call to last would hide
-  them, and following it exactly would flicker.
+  them, and following it exactly would flicker. The laptop also stays 2.5 s
+  after its call ends, also while a call without a prop runs, because an edit
+  and a command often follow each other.
 - A coat never takes a state colour: a green frog could not turn green. State
   shows through pose, face and light (amber needs the user, green is done), and
   as text in the label.
@@ -76,8 +100,8 @@ Change both together.
   It never looks like "no swarm". Until a run's first answer, an agent that
   looks done stays hidden: it may be a resting member. A server without the
   route answers with a web page, which means no swarm support, not a failure.
-- The own agent, the pills and the team share one line, in that order. The
-  pills start after the own agent (`--oc-own-buddies-width`). Where the chat is
+- The own agent, its laptops, the pills and the team share one line, in that
+  order. The pills start after the laptops (`--oc-own-buddies-width`). Where the chat is
   too narrow for all, `data-buddies-tight` lifts the pills above the row
   (`styles/design-system.css`).
 - A read-only box drops its top padding where buddies stand, or they would
@@ -92,7 +116,8 @@ Change both together.
 `drawing/` is plain DOM in a shadow root, so its many keyframes and class
 names stay out of the page. `stage.ts` moves one buddy between three poses:
 front, working (`workPose.ts`) and failed (`failedPose.ts`, simulated rather
-than keyframed). A prop is always put away before the next pose starts. Each
+than keyframed). A prop is put away before the next pose starts, except the
+laptop: between editing and a command only its screen changes. Each
 pose is its own drawing, so the stage hands the hover lift to the next one and
 eases the moving parts over from where they were; without that a lifted buddy
 drops to the ground at every change. With reduced motion every state is a
