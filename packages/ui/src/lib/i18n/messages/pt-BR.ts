@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -298,6 +299,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n['pt-BR'],
   ...webSearchI18n['pt-BR'],
   ...sessionWarmingI18n['pt-BR'],
+  ...contextCompositionI18n['pt-BR'],
   ...sessionCostI18n['pt-BR'],
   ...connectionHeartbeatI18n['pt-BR'],
   ...scheduledTaskProjectsI18n['pt-BR'],
@@ -1802,14 +1804,9 @@ export const dict: Record<I18nKey, string> = {
   "contextSidebar.session.untitled": "Sessão sem título",
   "contextSidebar.empty.openSession": "Abrir uma sessão para inspecionar o contexto.",
   "contextSidebar.section.context": "Contexto",
-  "contextSidebar.section.lastAssistantMessage": "Última mensagem do assistente",
   "contextSidebar.section.sessionTotals": "Totais da sessão",
   "contextSidebar.section.rawMessages": "Mensagens brutas",
   "contextSidebar.context.percentUsed": "{percent}% usado",
-  "contextSidebar.breakdown.user": "Usuário",
-  "contextSidebar.breakdown.assistant": "Assistente",
-  "contextSidebar.breakdown.toolCalls": "Chamadas de ferramentas",
-  "contextSidebar.breakdown.other": "Sistema e ferramentas",
   "contextSidebar.stats.messages": "Mensagens",
   "contextSidebar.stats.user": "Usuário",
   "contextSidebar.stats.assistant": "Assistente",

@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -288,6 +289,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.ja,
   ...webSearchI18n.ja,
   ...sessionWarmingI18n.ja,
+  ...contextCompositionI18n.ja,
   ...sessionCostI18n.ja,
   ...connectionHeartbeatI18n.ja,
   ...scheduledTaskProjectsI18n.ja,
@@ -1807,14 +1809,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.session.untitled': '無題のセッション',
   'contextSidebar.empty.openSession': 'セッションを開いてコンテキストを確認します。',
   'contextSidebar.section.context': 'コンテキスト',
-  'contextSidebar.section.lastAssistantMessage': '最後のアシスタントメッセージ',
   'contextSidebar.section.sessionTotals': 'セッション合計',
   'contextSidebar.section.rawMessages': '生メッセージ',
   'contextSidebar.context.percentUsed': '{percent}%使用',
-  'contextSidebar.breakdown.user': 'ユーザー',
-  'contextSidebar.breakdown.assistant': 'アシスタント',
-  'contextSidebar.breakdown.toolCalls': 'ツール呼び出し',
-  'contextSidebar.breakdown.other': 'システムとツール',
   'contextSidebar.stats.messages': 'メッセージ',
   'contextSidebar.stats.user': 'ユーザー',
   'contextSidebar.stats.assistant': 'アシスタント',

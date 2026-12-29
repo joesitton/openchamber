@@ -1,772 +1,224 @@
 import React from 'react';
-import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
-import { shownRowsOf } from '@/lib/measure-shown-row';
-import type { Message, Part } from '@/lib/opencode/model';
-import { HighlightedCode } from '@/components/code/HighlightedCode';
 
-import { Icon } from "@/components/icon/Icon";
+import { computeContextUsage, computeLastReplyCacheHit, computeSessionTokenTotals, contextEpoch, contextFillVersion, usageToneColor } from '@/components/chat/work-status/contextUsage';
+import { Icon } from '@/components/icon/Icon';
+import { Button } from '@/components/ui/button';
+import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
+import { useContextWindowLimits } from '@/hooks/useContextWindowLimits';
+import { useSessionContextReport } from '@/hooks/useSessionContextReport';
+import { useI18n } from '@/lib/i18n';
+import { formatMoney } from '@/lib/money';
+import { formatCompactNumber } from '@/lib/numberFormat';
+import type { Message } from '@/lib/opencode/model';
+import { findSessionModelKey } from '@/lib/routing/contextWindowLimits';
+import { formatDateTimeForPreference } from '@/lib/timeFormat';
+import { cn } from '@/lib/utils';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { messagesBefore } from '@/sync/message-ordering';
+import { isUnechoedOptimistic } from '@/sync/optimistic';
+import { resolveSessionRevertMessageID } from '@/sync/session-revert-resolver';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import { computeCacheHitRate, findLatestContextFill } from '@/stores/utils/tokenUtils';
-import { useSession, useSessionMessageRecords } from '@/sync/sync-context';
-import { cancelWhenLayoutSettled, isLayoutAnimating, runWhenLayoutSettled } from '@/lib/layoutAnimation';
-import { copyTextToClipboard } from '@/lib/clipboard';
-import { getCurrentIntlLocale, useI18n } from '@/lib/i18n';
-import { formatMoney } from '@/lib/money';
-import {
-  derivePartsLabel,
-  deriveUserSnippet,
-  formatAssistantTokens,
-  formatMessagePreviewTime,
-} from './rawMessagePreview';
-import type { TimeFormatPreference } from '@/stores/useUIStore';
-import { formatDateTimeForPreference } from '@/lib/timeFormat';
-import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { cn } from '@/lib/utils';
+import { useSession, useSessionMessagesSelector } from '@/sync/sync-context';
+import type { State } from '@/sync/types';
+import { ContextContents, ContextRail, ContextRequests } from './ContextContents';
 import { ContextPanelHeaderToolbar } from './contextPanelHeaderSlot';
 import { useInContextPanelHeader } from './contextPanelHeaderSlotContext';
-import { toolContentShellChars } from '@/lib/opencode/toolContentShells';
-import { composeContextBreakdown, type ContextBuckets } from './contextBreakdown';
-import { computeSessionTokenTotals } from '@/components/chat/work-status/contextUsage';
+import { ContextRawMessages } from './ContextRawMessages';
+import { composeContext } from './contextComposition';
+import { formatNumber } from './contextFormat';
 
-type SessionMessage = { info: Message; parts: Part[] };
+const UNKNOWN = '—';
 
-type ProviderModelLike = {
-  id?: string;
-  name?: string;
-  limit?: { context?: number };
-};
-
-type ProviderLike = {
-  id?: string;
-  name?: string;
-  models?: ProviderModelLike[];
-};
-
-type TokenBreakdown = {
-  input: number;
-  output: number;
-  reasoning: number;
-  cacheRead: number;
-  cacheWrite: number;
-  total: number;
-};
-
-const EMPTY_BREAKDOWN: TokenBreakdown = {
-  input: 0,
-  output: 0,
-  reasoning: 0,
-  cacheRead: 0,
-  cacheWrite: 0,
-  total: 0,
-};
-
-const EMPTY_BUCKETS: ContextBuckets = {
-  user: 0,
-  assistant: 0,
-  tool: 0,
-  other: 0,
-};
-
-const toNonNegativeNumber = (value: unknown): number => {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-    return 0;
-  }
-  return value;
-};
-
-const extractTokenBreakdown = (message: SessionMessage): TokenBreakdown => {
-  const tokenCandidate = (message.info as { tokens?: unknown }).tokens;
-  const source =
-    tokenCandidate !== undefined
-      ? tokenCandidate
-      : (message.parts.find((part) => (part as { tokens?: unknown }).tokens !== undefined) as { tokens?: unknown } | undefined)?.tokens;
-
-  if (typeof source === 'number') {
-    return {
-      ...EMPTY_BREAKDOWN,
-      total: toNonNegativeNumber(source),
-    };
-  }
-
-  if (!source || typeof source !== 'object') {
-    return EMPTY_BREAKDOWN;
-  }
-
-  const breakdown = source as {
-    total?: unknown;
-    input?: unknown;
-    output?: unknown;
-    reasoning?: unknown;
-    cache?: { read?: unknown; write?: unknown };
-  };
-
-  const input = toNonNegativeNumber(breakdown.input);
-  const output = toNonNegativeNumber(breakdown.output);
-  const reasoning = toNonNegativeNumber(breakdown.reasoning);
-  const cacheRead = toNonNegativeNumber(breakdown.cache?.read);
-  const cacheWrite = toNonNegativeNumber(breakdown.cache?.write);
-  const reportedTotal = toNonNegativeNumber(breakdown.total);
-
+const readContext = (messages: Message[], revertMessageID: string | undefined) => {
+  const replies = messages.filter((message) => message.role === 'assistant');
+  const answer = replies[replies.length - 1];
+  const shown = messagesBefore(messages, revertMessageID);
   return {
-    input,
-    output,
-    reasoning,
-    cacheRead,
-    cacheWrite,
-    total: reportedTotal > 0 ? reportedTotal : input + output + reasoning + cacheRead + cacheWrite,
+    version: contextFillVersion(messages),
+    epoch: contextEpoch(messages),
+    sending: messages.some(isUnechoedOptimistic),
+    cacheHit: computeLastReplyCacheHit(messages),
+    messages: shown.length,
+    user: shown.filter((message) => message.role === 'user').length,
+    assistant: shown.filter((message) => message.role === 'assistant').length,
+    providerID: answer?.providerID ?? '',
+    modelID: answer?.modelID ?? '',
+    loadedCost: replies.reduce((sum, message) => sum + (message.cost ?? 0), 0),
   };
 };
 
-const pickString = (...values: unknown[]): string => {
-  for (const value of values) {
-    if (typeof value === 'string' && value.trim().length > 0) {
-      return value;
-    }
-  }
-  return '';
-};
+type Reading = ReturnType<typeof readContext>;
+const isSameReading = (a: Reading, b: Reading) => (Object.keys(a) as Array<keyof Reading>).every((key) => a[key] === b[key]);
 
-const estimateTextLength = (value: unknown): number => {
-  if (typeof value === 'string') {
-    return value.length;
-  }
-  if (typeof value === 'number' || typeof value === 'boolean') {
-    return String(value).length;
-  }
-  if (Array.isArray(value)) {
-    return value.reduce((sum, item) => sum + estimateTextLength(item), 0);
-  }
-  if (value && typeof value === 'object') {
-    return Object.values(value as Record<string, unknown>).reduce<number>((sum, item) => sum + estimateTextLength(item), 0);
-  }
-  return 0;
-};
-
-const estimatePartChars = (part: Part, role: 'user' | 'assistant' | 'tool' | 'other'): ContextBuckets => {
-  const partRecord = part as Record<string, unknown>;
-  const type = typeof partRecord.type === 'string' ? partRecord.type : '';
-
-  if (type === 'reasoning') {
-    return {
-      ...EMPTY_BUCKETS,
-      assistant: estimateTextLength(partRecord.text) + estimateTextLength(partRecord.content),
-    };
-  }
-
-  const directText = pickString(
-    partRecord.text,
-    partRecord.content,
-    partRecord.value,
-    (partRecord.source as { value?: unknown; text?: { value?: unknown } } | undefined)?.value,
-    (partRecord.source as { value?: unknown; text?: { value?: unknown } } | undefined)?.text?.value,
-  );
-
-  if (type === 'tool' || role === 'tool') {
-    const toolInputOutputLength =
-      estimateTextLength(partRecord.input)
-      + estimateTextLength(partRecord.output)
-      + estimateTextLength(partRecord.error)
-      + estimateTextLength((partRecord.call as { input?: unknown; output?: unknown; error?: unknown } | undefined)?.input)
-      + estimateTextLength((partRecord.call as { input?: unknown; output?: unknown; error?: unknown } | undefined)?.output)
-      + estimateTextLength((partRecord.call as { input?: unknown; output?: unknown; error?: unknown } | undefined)?.error);
-
-    const toolPayloadLength =
-      toolInputOutputLength
-      + estimateTextLength(partRecord.raw)
-      + Math.round(estimateTextLength(partRecord.metadata) * 0.25)
-      + Math.round(estimateTextLength(partRecord.state) * 0.1)
-      + Math.round((toolContentShellChars(part) ?? 0) * 0.1);
-
-    return { user: 0, assistant: 0, tool: toolPayloadLength, other: 0 };
-  }
-
-  if (role === 'user') {
-    return { user: directText.length, assistant: 0, tool: 0, other: 0 };
-  }
-
-  if (role === 'assistant') {
-    return { user: 0, assistant: directText.length, tool: 0, other: 0 };
-  }
-
-  return { user: 0, assistant: 0, tool: 0, other: directText.length };
-};
-
-const addBuckets = (target: ContextBuckets, value: ContextBuckets): ContextBuckets => ({
-  user: target.user + value.user,
-  assistant: target.assistant + value.assistant,
-  tool: target.tool + value.tool,
-  other: target.other + value.other,
-});
-
-const deriveRoleBucket = (message: SessionMessage): 'user' | 'assistant' | 'tool' | 'other' => {
-  if (message.info.role === 'user') return 'user';
-  if (message.info.role === 'assistant') return 'assistant';
-  return 'other';
-};
-
-const messageCharsCache = new WeakMap<SessionMessage, ContextBuckets>();
-
-const messageChars = (message: SessionMessage): ContextBuckets => {
-  const cached = messageCharsCache.get(message);
-  if (cached) return cached;
-  const role = deriveRoleBucket(message);
-  let bucket = { ...EMPTY_BUCKETS };
-  for (const part of message.parts) {
-    bucket = addBuckets(bucket, estimatePartChars(part, role));
-  }
-  messageCharsCache.set(message, bucket);
-  return bucket;
-};
-
-const computeContextBreakdown = (
-  sessionMessages: SessionMessage[],
-  systemPrompt: string,
-): ContextBuckets => {
-  if (sessionMessages.length === 0) {
-    return { ...EMPTY_BUCKETS };
-  }
-
-  const totalChars = sessionMessages.reduce<ContextBuckets>(
-    (acc, message) => addBuckets(acc, messageChars(message)),
-    { ...EMPTY_BUCKETS },
-  );
-
-  totalChars.user += systemPrompt.length;
-
-  return {
-    user: Math.ceil(totalChars.user / 4),
-    assistant: Math.ceil(totalChars.assistant / 4),
-    tool: Math.ceil(totalChars.tool / 4),
-    other: Math.ceil(totalChars.other / 4),
-  };
-};
-
-const formatNumber = (value: number): string => value.toLocaleString(getCurrentIntlLocale());
-
-const formatDateTime = (timestamp: number | null, timeFormatPreference: TimeFormatPreference): string => {
-  if (!timestamp || !Number.isFinite(timestamp)) return '-';
-  return formatDateTimeForPreference(timestamp, timeFormatPreference, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-};
-
-const resolveProviderAndModel = (
-  providers: ProviderLike[],
-  providerID: string,
-  modelID: string,
-): { providerName: string; modelName: string; contextLimit: number | null } => {
-  const provider = providers.find((entry) => entry.id === providerID);
-  const model = provider?.models?.find((entry) => entry.id === modelID);
-
-  return {
-    providerName: provider?.name || providerID || '-',
-    modelName: model?.name || modelID || '-',
-    contextLimit: typeof model?.limit?.context === 'number' ? model.limit.context : null,
-  };
-};
-
-type TokenFigures = {
-  prompt: number;
-  output: number;
-  reasoning: number;
-  cacheRead: number;
-  cacheWrite: number;
-  cacheHitPercent: number | null;
-};
-
-const TokenFiguresCard: React.FC<{ title: string; figures: TokenFigures | null }> = ({ title, figures }) => {
-  const { t } = useI18n();
-  const items = [
-    { label: t('contextSidebar.tokens.input'), value: figures?.prompt ?? null, format: 'count' },
-    { label: t('contextSidebar.tokens.output'), value: figures?.output ?? null, format: 'count' },
-    { label: t('contextSidebar.tokens.reasoning'), value: figures?.reasoning ?? null, format: 'count' },
-    { label: t('contextSidebar.tokens.cacheRead'), value: figures?.cacheRead ?? null, format: 'count' },
-    { label: t('contextSidebar.tokens.cacheWrite'), value: figures?.cacheWrite ?? null, format: 'count' },
-    { label: t('contextSidebar.tokens.cacheHit'), value: figures?.cacheHitPercent ?? null, format: 'percent' },
-  ] as const;
-
+const Fold: React.FC<{ title: string; children: () => React.ReactNode }> = ({ title, children }) => {
+  const [open, setOpen] = React.useState(false);
+  const bodyId = React.useId();
   return (
-    <div className="oc-tile mb-5 rounded-xl px-4 py-3.5">
-      <div className="typography-micro text-muted-foreground mb-2.5">{title}</div>
-      <div className="grid grid-cols-3 gap-x-4 gap-y-2.5">
-        {items.map((item) => (
-          <div key={item.label}>
-            <div className="typography-micro text-muted-foreground">{item.label}</div>
-            <div className="mt-0.5 typography-ui-label tabular-nums text-foreground">
-              {item.value === null
-                ? '—'
-                : item.format === 'percent'
-                  ? `${item.value.toFixed(1)}%`
-                  : formatNumber(item.value)}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-type RawMessageRowProps = {
-  message: SessionMessage;
-  isExpanded: boolean;
-  isCopied: boolean;
-  timeFormatPreference: TimeFormatPreference;
-  onToggle: (messageId: string) => void;
-  onCopy: (messageId: string, value: string) => void;
-};
-
-const RawMessageRow = React.memo(function RawMessageRow({
-  message,
-  isExpanded,
-  isCopied,
-  timeFormatPreference,
-  onToggle,
-  onCopy,
-}: RawMessageRowProps) {
-  const { t } = useI18n();
-  const role = message.info.role;
-  const isAssistant = role === 'assistant';
-  const isUser = role === 'user';
-  const messageCreatedAt = (message.info.time?.created ?? null) as number | null;
-  const partsLabel = derivePartsLabel(message.parts);
-  const tokens = isAssistant ? extractTokenBreakdown(message) : null;
-  const userSnippet = isUser ? deriveUserSnippet(message.parts) : '';
-  const previewTime = formatMessagePreviewTime(messageCreatedAt, timeFormatPreference);
-  const assistantLeft = partsLabel || '—';
-  const assistantMiddle = tokens
-    ? formatAssistantTokens(tokens.input, tokens.output, formatNumber)
-    : '';
-  const otherLeft = role || 'unknown';
-  const otherLabel = partsLabel ? `${otherLeft}: ${partsLabel}` : otherLeft;
-
-  const jsonValue = isExpanded
-    ? JSON.stringify({ info: message.info, parts: message.parts }, null, 2)
-    : '';
-
-  return (
-    <div className="oc-tile overflow-hidden rounded-xl">
+    <section className="mt-2">
       <button
         type="button"
-        className="w-full cursor-pointer px-3 py-1.5 text-start hover:bg-[var(--interactive-hover)]"
-        aria-expanded={isExpanded}
-        onClick={() => onToggle(message.info.id)}
+        aria-expanded={open}
+        aria-controls={bodyId}
+        onClick={() => setOpen(!open)}
+        className="oc-control-focus oc-tile oc-tile-hover flex h-8 w-full items-center justify-between gap-2 rounded-xl px-3 typography-ui-label text-foreground"
       >
-        <div
-          className="grid items-center gap-x-2 whitespace-nowrap typography-micro"
-          style={{ gridTemplateColumns: isAssistant ? 'minmax(0, 1fr) 7.5rem max-content' : 'minmax(0, 1fr) max-content' }}
-        >
-          {isUser ? (
-            <span className="min-w-0 truncate text-muted-foreground">
-              <span className="typography-ui-label text-foreground">user:</span>{' '}
-              {userSnippet}
-            </span>
-          ) : (
-            <>
-              <span className="min-w-0 truncate text-muted-foreground">
-                {isAssistant ? assistantLeft : otherLabel}
-              </span>
-              {isAssistant && (
-                <span className="text-end text-muted-foreground tabular-nums">
-                  {assistantMiddle}
-                </span>
-              )}
-            </>
-          )}
-          <span className="text-end text-muted-foreground">{previewTime}</span>
-        </div>
+        <span>{title}</span>
+        <Icon name="arrow-right-s" className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-90 rtl:-rotate-90')} />
       </button>
-
-      {isExpanded && (
-        <div className="border-t border-[var(--surface-subtle)] p-0">
-          <ScrollableOverlay outerClassName="max-h-[26rem] bg-[var(--surface-background)]" className="group relative" disableHorizontal>
-            <div className="absolute top-1 inset-e-2 z-10 opacity-0 transition-opacity has-[:focus-visible]:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onCopy(message.info.id, jsonValue);
-                    }}
-                    aria-label={isCopied ? t('contextSidebar.actions.copied') : t('contextSidebar.actions.copyJson')}
-                  >
-                    {isCopied ? <Icon name="check" className="size-3.5" /> : <Icon name="file-copy" className="size-3.5" />}
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent sideOffset={6}>{isCopied ? t('contextSidebar.actions.copied') : t('contextSidebar.actions.copyJson')}</TooltipContent>
-              </Tooltip>
-            </div>
-            <HighlightedCode
-              language="json"
-              code={jsonValue}
-              style={{
-                margin: 0,
-                padding: '0.75rem',
-                background: 'transparent',
-                fontSize: 'var(--text-micro)',
-                lineHeight: '1.35',
-              }}
-            />
-          </ScrollableOverlay>
-        </div>
-      )}
-    </div>
+      {open ? <div id={bodyId}>{children()}</div> : null}
+    </section>
   );
-});
-
-type RawMessageListProps = Pick<RawMessageRowProps, 'timeFormatPreference' | 'onToggle' | 'onCopy'> & {
-  scrollElement: HTMLElement | null;
-  messages: SessionMessage[];
-  expanded: Record<string, boolean>;
-  copiedId: string | null;
 };
 
-function RawMessageList({ scrollElement, messages, expanded, copiedId, ...actions }: RawMessageListProps) {
-  const [margin, setMargin] = React.useState(0);
-  const [focused, setFocused] = React.useState<string | null>(null);
-  const rows = React.useMemo(() => [...messages].reverse(), [messages]);
-  const getItemKey = React.useCallback((index: number) => rows[index].info.id, [rows]);
-  const pinned = React.useMemo(() => rows.flatMap(({ info }, index) => (
-    expanded[info.id] || focused === info.id ? [index] : []
-  )), [expanded, focused, rows]);
-  const rangeExtractor = React.useCallback((range: Parameters<typeof defaultRangeExtractor>[0]) => {
-    const indexes = defaultRangeExtractor(range);
-    if (!pinned.length) return indexes;
-    return [...new Set([...indexes, ...pinned])].sort((a, b) => a - b);
-  }, [pinned]);
-  const windowed = rows.length > 24;
-  const measureList = React.useCallback((node: HTMLDivElement | null) => {
-    const content = node?.parentElement?.parentElement;
-    if (!node || !content || !scrollElement) return;
-    const runUpdate = () => {
-      if (!scrollElement.clientHeight) return;
-      setMargin(node.getBoundingClientRect().top - scrollElement.getBoundingClientRect().top + scrollElement.scrollTop);
-    };
-    const update = () => {
-      if (isLayoutAnimating()) {
-        runWhenLayoutSettled(runUpdate);
-        return;
-      }
-      runUpdate();
-    };
-    const observer = new ResizeObserver(update);
-    observer.observe(content);
-    observer.observe(scrollElement);
-    update();
-    return () => {
-      cancelWhenLayoutSettled(runUpdate);
-      observer.disconnect();
-    };
-  }, [scrollElement]);
-  const virtualizer = useVirtualizer<HTMLElement, HTMLDivElement>({
-    enabled: windowed && scrollElement !== null,
-    count: rows.length,
-    getScrollElement: () => scrollElement,
-    getItemKey,
-    ...shownRowsOf(34),
-    scrollMargin: margin,
-    overscan: 8,
-    rangeExtractor,
-  });
-  const row = (message: SessionMessage) => (
-    <RawMessageRow
-      key={message.info.id}
-      message={message}
-      isExpanded={expanded[message.info.id] === true}
-      isCopied={copiedId === message.info.id}
-      {...actions}
-    />
-  );
-  if (!windowed) return <div className="mt-2.5 space-y-1">{rows.map(row)}</div>;
+const SessionTotals: React.FC<{ reading: Reading; sessionId: string; directory: string | undefined }> = ({ reading, sessionId, directory }) => {
+  const { t } = useI18n();
+  const session = useSession(sessionId, directory) ?? null;
+  const timeFormatPreference = useUIStore((state) => state.timeFormatPreference);
+  const providers = useConfigStore((state) => state.providers);
+  const totals = computeSessionTokenTotals(session);
+  const count = (value: number | undefined) => (value === undefined ? UNKNOWN : formatNumber(value));
+  const figures = [
+    [t('contextSidebar.tokens.input'), count(totals?.prompt)],
+    [t('contextSidebar.tokens.output'), count(totals?.output)],
+    [t('contextSidebar.tokens.reasoning'), count(totals?.reasoning)],
+    [t('contextSidebar.tokens.cacheRead'), count(totals?.cacheRead)],
+    [t('contextSidebar.tokens.cacheWrite'), count(totals?.cacheWrite)],
+    [t('contextSidebar.tokens.cacheHit'), totals?.cacheHitPercent == null ? UNKNOWN : `${totals.cacheHitPercent.toFixed(1)}%`],
+    [t('contextSidebar.stats.messages'), count(reading.messages)],
+    [t('contextSidebar.stats.user'), count(reading.user)],
+    [t('contextSidebar.stats.assistant'), count(reading.assistant)],
+  ];
+  const provider = providers.find((entry) => entry.id === reading.providerID);
+  const model = provider?.models?.find((entry) => entry.id === reading.modelID);
+  const about = [
+    [provider?.name || reading.providerID, model?.name || reading.modelID].filter(Boolean).join(' / '),
+    session?.time?.created
+      ? formatDateTimeForPreference(session.time.created, timeFormatPreference, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+      : '',
+  ].filter(Boolean).join(' · ');
   return (
-    <div ref={measureList} className="relative mt-2.5 [overflow-anchor:none]" style={{ height: virtualizer.getTotalSize() }}>
-      {virtualizer.getVirtualItems().map(({ index, start, key }) => (
-        <div
-          key={key}
-          data-index={index}
-          ref={expanded[rows[index].info.id] ? virtualizer.measureElement : undefined}
-          className={cn('absolute inset-x-0 top-0', index < rows.length - 1 && 'pb-1')}
-          style={{ transform: `translateY(${start - margin}px)` }}
-          onFocus={() => setFocused(rows[index].info.id)}
-          onBlur={() => setFocused(null)}
-        >
-          {row(rows[index])}
-        </div>
-      ))}
+    <div className="px-3 pb-2 pt-2.5">
+      <dl className="grid grid-cols-3 gap-x-4 gap-y-2.5">
+        {figures.map(([label, value]) => (
+          <div key={label}>
+            <dt className="typography-micro text-muted-foreground">{label}</dt>
+            <dd className="mt-0.5 typography-ui-label tabular-nums text-foreground">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {about ? <p className="mt-2.5 typography-micro text-muted-foreground">{about}</p> : null}
     </div>
   );
-}
+};
+
+const ContextOverview: React.FC<{ sessionId: string; directory: string | undefined; visible: boolean; scrollElement: HTMLElement | null; contentElement: HTMLElement | null }> = ({ sessionId, directory, visible, scrollElement, contentElement }) => {
+  const { t } = useI18n();
+  const { context: contextLimit } = useContextWindowLimits(sessionId, directory);
+  const selectUsage = React.useCallback((messages: Message[]) => computeContextUsage(messages, contextLimit), [contextLimit]);
+  const usage = useSessionMessagesSelector(sessionId, directory, selectUsage, (a, b) => (
+    a === b || (a !== null && b !== null && a.state === b.state && a.limit === b.limit
+      && (a.state === 'compacted' || (b.state === 'measured' && a.totalTokens === b.totalTokens)))
+  ));
+  const session = useSession(sessionId, directory);
+  const selectReading = React.useCallback(
+    (messages: Message[], state: State) => readContext(messages, resolveSessionRevertMessageID(state.session, sessionId)),
+    [sessionId],
+  );
+  const reading = useSessionMessagesSelector(sessionId, directory, selectReading, isSameReading);
+  const sessionCost = session?.cost;
+  const cost = typeof sessionCost === 'number' && Number.isFinite(sessionCost) ? sessionCost : reading.loadedCost;
+  const { report, failed, retry } = useSessionContextReport({ sessionId, directory: directory ?? null, version: reading.version, epoch: reading.epoch, sending: reading.sending, visible });
+  const composition = React.useMemo(() => (report ? composeContext(report) : null), [report]);
+
+  const measured = usage?.state === 'measured' ? usage : null;
+  const sessionModelKey = findSessionModelKey(session);
+  const sameModel = measured !== null || sessionModelKey === null || sessionModelKey === report?.modelKey;
+  const trigger = sameModel ? report?.compactionTrigger ?? null : null;
+  const status = usage?.state === 'compacted'
+    ? t('contextUsage.compacted.description')
+    : reading.cacheHit !== null ? t('chat.workStatus.replyCacheShort', { value: `${reading.cacheHit.toFixed(1)}%` }) : '';
+  const usedPercent = measured?.percent ?? (composition && usage ? (composition.total / usage.limit) * 100 : 0);
+  const usedLabel = measured ? t('contextSidebar.context.percentUsed', { percent: measured.percent.toFixed(1) }) : t('contextUsage.compacted.description');
+
+  return (
+    <>
+      <div className="oc-tile rounded-xl px-4 py-3.5">
+        <div className="flex items-baseline justify-between gap-3 tabular-nums">
+          <span className="typography-ui-header font-semibold text-foreground" style={{ color: measured ? usageToneColor(measured.percent) : undefined }}>{measured ? `${Math.min(999, measured.percent).toFixed(1)}%` : UNKNOWN}</span>
+          <span className="typography-ui-label text-muted-foreground">
+            {measured ? formatNumber(measured.totalTokens) : UNKNOWN}
+            {contextLimit > 0 ? ` / ${formatNumber(contextLimit)}` : ''}
+          </span>
+        </div>
+        <ContextRail
+          rows={composition?.rows ?? []}
+          total={composition?.total ?? 0}
+          usedPercent={usedPercent}
+          tickPercent={trigger !== null && trigger < contextLimit ? (trigger / contextLimit) * 100 : null}
+          tickLabel={trigger !== null ? t('contextComposition.compactionTick', { tokens: formatCompactNumber(trigger) }) : ''}
+          label={`${t('contextSidebar.section.context')}: ${usage ? usedLabel : UNKNOWN}`}
+        />
+        <div className="mt-2.5 flex justify-between gap-3 typography-micro tabular-nums text-muted-foreground">
+          <span>{status}</span>
+          <span className="shrink-0">{t('contextUsage.tooltip.cost', { cost: formatMoney(cost) })}</span>
+        </div>
+      </div>
+
+      {failed ? (
+        <div className="mt-3 flex items-center justify-between gap-3 typography-micro text-muted-foreground" role="status">
+          <span className="flex min-w-0 items-start gap-1.5">
+            <Icon name="alert" className="mt-px size-3.5 shrink-0 text-status-warning" />
+            {t('contextComposition.failed')}
+          </span>
+          <Button variant="outline" size="xs" onClick={retry}>{t('contextPanel.preview.actions.retry')}</Button>
+        </div>
+      ) : null}
+      {composition && composition.rows.length > 0 ? <ContextContents composition={composition} /> : null}
+      {report ? <ContextRequests requests={report.requests} numbered={report.allRequests} limit={contextLimit} /> : null}
+
+      <div className="h-3" />
+      <Fold title={t('contextSidebar.section.sessionTotals')}>
+        {() => <SessionTotals reading={reading} sessionId={sessionId} directory={directory} />}
+      </Fold>
+      <Fold title={t('contextSidebar.section.rawMessages')}>
+        {() => <ContextRawMessages sessionId={sessionId} directory={directory} visible={visible} scrollElement={scrollElement} contentElement={contentElement} />}
+      </Fold>
+    </>
+  );
+};
 
 export const ContextPanelContent: React.FC<{ visible: boolean }> = ({ visible }) => {
   const { t } = useI18n();
   const inPanelHeader = useInContextPanelHeader();
-  const timeFormatPreference = useUIStore((state) => state.timeFormatPreference);
-  const [expandedRawMessages, setExpandedRawMessages] = React.useState<Record<string, boolean>>({});
   const [scrollElement, setScrollElement] = React.useState<HTMLElement | null>(null);
-  const [copiedRawMessageId, setCopiedRawMessageId] = React.useState<string | null>(null);
-  const copyResetTimeoutRef = React.useRef<number | null>(null);
-  const currentSessionId = useSessionUIStore((state) => state.currentSessionId);
-  const currentSessionDirectory = useSessionUIStore((state) => state.currentSessionDirectory);
-  const currentSession = useSession(currentSessionId ?? '', currentSessionDirectory ?? undefined) ?? null;
-  const sessionMessages = useSessionMessageRecords(
-    currentSessionId ?? '',
-    currentSessionDirectory ?? undefined,
-    { enabled: visible },
-  );
-  const providers = useConfigStore((state) => state.providers);
+  const [contentElement, setContentElement] = React.useState<HTMLElement | null>(null);
+  const sessionId = useSessionUIStore((state) => state.currentSessionId);
+  const directory = useSessionUIStore((state) => state.currentSessionDirectory) ?? undefined;
+  const title = useSession(sessionId ?? '', directory)?.title || t('contextSidebar.session.untitled');
 
-  React.useEffect(() => {
-    if (copyResetTimeoutRef.current !== null) {
-      window.clearTimeout(copyResetTimeoutRef.current);
-      copyResetTimeoutRef.current = null;
-    }
-    setExpandedRawMessages((prev) => (Object.keys(prev).length > 0 ? {} : prev));
-    setCopiedRawMessageId(null);
-  }, [currentSessionDirectory, currentSessionId]);
-
-  React.useEffect(() => {
-    return () => {
-      if (copyResetTimeoutRef.current !== null) {
-        window.clearTimeout(copyResetTimeoutRef.current);
-        copyResetTimeoutRef.current = null;
-      }
-    };
-  }, []);
-
-  const handleToggleRawMessage = React.useCallback((messageId: string) => {
-    setExpandedRawMessages((prev) => ({
-      ...prev,
-      [messageId]: !(prev[messageId] === true),
-    }));
-  }, []);
-
-  const handleCopyRawMessage = React.useCallback(async (messageId: string, value: string) => {
-    const result = await copyTextToClipboard(value);
-    if (result.ok) {
-      setCopiedRawMessageId(messageId);
-      if (copyResetTimeoutRef.current !== null) {
-        window.clearTimeout(copyResetTimeoutRef.current);
-      }
-      copyResetTimeoutRef.current = window.setTimeout(() => {
-        setCopiedRawMessageId((prev) => (prev === messageId ? null : prev));
-        copyResetTimeoutRef.current = null;
-      }, 2000);
-    } else {
-      setCopiedRawMessageId(null);
-    }
-  }, []);
-
-  const viewModel = React.useMemo(() => {
-    const assistantMessages = sessionMessages.filter((entry) => entry.info.role === 'assistant');
-    const userMessages = sessionMessages.filter((entry) => entry.info.role === 'user');
-
-    const contextFill = findLatestContextFill(sessionMessages.map((entry) => entry.info));
-    const contextMessage = contextFill ? sessionMessages[contextFill.index] ?? null : null;
-    const isCompacted = contextFill?.state === 'compacted';
-
-    const tokenBreakdown = contextMessage ? extractTokenBreakdown(contextMessage) : EMPTY_BREAKDOWN;
-
-    const cacheHitRate = computeCacheHitRate({
-      input: tokenBreakdown.input,
-      cache: { read: tokenBreakdown.cacheRead, write: tokenBreakdown.cacheWrite },
-    });
-
-    const totalAssistantCost = Number.isFinite(currentSession?.cost)
-      ? toNonNegativeNumber(currentSession?.cost)
-      : assistantMessages.reduce((sum, message) => {
-        const cost = toNonNegativeNumber((message.info as { cost?: unknown }).cost);
-        return sum + cost;
-      }, 0);
-
-    const latestAssistantInfo = (contextMessage?.info ?? null) as (Message & { providerID?: string; modelID?: string }) | null;
-    const providerModel = resolveProviderAndModel(
-      providers as ProviderLike[],
-      latestAssistantInfo?.providerID || '',
-      latestAssistantInfo?.modelID || '',
-    );
-
-    const contextLimit = providerModel.contextLimit;
-    const usagePercent = isCompacted
-      ? null
-      : contextLimit && contextLimit > 0
-        ? Math.min(999, (tokenBreakdown.total / contextLimit) * 100)
-        : 0;
-
-    const systemMessage = [...sessionMessages].reverse().find((entry) => entry.info.role === 'system');
-    const systemPrompt = systemMessage?.info.role === 'system' ? systemMessage.info.text : '';
-
-    const computedBreakdown = computeContextBreakdown(sessionMessages, systemPrompt);
-
-    const breakdown = composeContextBreakdown(computedBreakdown, { windowTokens: tokenBreakdown.total, compacted: isCompacted });
-
-    const firstMessageTs = sessionMessages[0]?.info?.time?.created;
-    const lastMessageTs = sessionMessages.length > 0
-      ? sessionMessages[sessionMessages.length - 1]?.info?.time?.created
-      : null;
-
-    return {
-      sessionTitle: currentSession?.title || t('contextSidebar.session.untitled'),
-      sessionTotals: computeSessionTokenTotals(currentSession),
-      messagesCount: sessionMessages.length,
-      userMessagesCount: userMessages.length,
-      assistantMessagesCount: assistantMessages.length,
-      createdAt: (currentSession?.time?.created ?? firstMessageTs ?? null) as number | null,
-      lastActivityAt: (lastMessageTs ?? currentSession?.time?.created ?? null) as number | null,
-      providerModel,
-      tokenBreakdown,
-      usagePercent,
-      cacheHitRate,
-      totalAssistantCost,
-      contextLimit,
-      breakdown,
-      breakdownTotal: breakdown.total,
-    };
-  }, [currentSession, providers, sessionMessages, t]);
-
-  if (!currentSessionId) {
+  if (!sessionId) {
     return (
-        <div className="flex h-full items-center justify-center p-6 text-center typography-ui-label text-muted-foreground">
+      <div className="flex h-full items-center justify-center p-6 text-center typography-ui-label text-muted-foreground">
         {t('contextSidebar.empty.openSession')}
       </div>
     );
   }
-
-  const segments: Array<{ key: string; label: string; value: number; color: string }> = [
-    { key: 'user', label: t('contextSidebar.breakdown.user'), value: viewModel.breakdown.user, color: 'var(--status-success)' },
-    { key: 'assistant', label: t('contextSidebar.breakdown.assistant'), value: viewModel.breakdown.assistant, color: 'var(--primary-base)' },
-    { key: 'tool', label: t('contextSidebar.breakdown.toolCalls'), value: viewModel.breakdown.tool, color: 'var(--status-warning)' },
-    { key: 'other', label: t('contextSidebar.breakdown.other'), value: viewModel.breakdown.other, color: 'var(--surface-muted-foreground)' },
-  ];
 
   return (
     <ScrollableOverlay ref={setScrollElement} outerClassName="h-full" className="bg-background">
       {inPanelHeader ? (
         <ContextPanelHeaderToolbar>
           <div className="flex min-w-0 flex-1 items-center ps-1.5 pe-1">
-            <span dir="auto" className="truncate typography-ui-label text-foreground" title={viewModel.sessionTitle}>{viewModel.sessionTitle}</span>
+            <span dir="auto" className="truncate typography-ui-label text-foreground" title={title}>{title}</span>
           </div>
         </ContextPanelHeaderToolbar>
       ) : null}
-      <div className="mx-auto w-full max-w-[52rem] px-5 py-6">
-
-        <div className="mb-6">
-          {inPanelHeader ? null : (
-            <h2 dir="auto" className="typography-ui-header font-semibold text-foreground truncate oc-ui-start-align">{viewModel.sessionTitle}</h2>
-          )}
-          <div className={cn(!inPanelHeader && 'mt-1', 'flex flex-wrap items-center gap-x-2 gap-y-0.5 typography-micro text-muted-foreground')}>
-            <span>{viewModel.providerModel.providerName} / {viewModel.providerModel.modelName}</span>
-            {viewModel.createdAt && (
-              <>
-                <span>&middot;</span>
-                <span>{formatDateTime(viewModel.createdAt, timeFormatPreference)}</span>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="oc-tile mb-5 rounded-xl px-4 py-3.5">
-          <div className="flex items-baseline justify-between">
-            <span className="typography-micro text-muted-foreground">{t('contextSidebar.section.context')}</span>
-            <span className="typography-micro tabular-nums text-muted-foreground">
-              {viewModel.usagePercent === null ? '—' : formatNumber(viewModel.tokenBreakdown.total)}
-              {viewModel.contextLimit ? ` / ${formatNumber(viewModel.contextLimit)}` : ''}
-            </span>
-          </div>
-          <div className="mt-2.5 flex h-1 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-            {viewModel.usagePercent !== null && viewModel.usagePercent > 0 && (
-              <div
-                className="rounded-full transition-all duration-300"
-                style={{
-                  width: `${Math.max(0.5, viewModel.usagePercent)}%`,
-                  backgroundColor: viewModel.usagePercent > 80 ? 'var(--status-warning)' : 'var(--primary-base)',
-                }}
-              />
-            )}
-          </div>
-          <div className="mt-1.5 typography-micro font-medium tabular-nums text-foreground/80">
-            {viewModel.usagePercent === null
-              ? t('contextUsage.compacted.description')
-              : t('contextSidebar.context.percentUsed', { percent: viewModel.usagePercent.toFixed(1) })}
-          </div>
-        </div>
-
-        <div className="mb-5 grid grid-cols-2 gap-2">
-          {([
-            { label: t('contextSidebar.stats.messages'), value: formatNumber(viewModel.messagesCount) },
-            { label: t('contextSidebar.stats.user'), value: formatNumber(viewModel.userMessagesCount) },
-            { label: t('contextSidebar.stats.assistant'), value: formatNumber(viewModel.assistantMessagesCount) },
-            { label: t('contextSidebar.stats.cost'), value: formatMoney(viewModel.totalAssistantCost) },
-          ] as const).map((item) => (
-            <div key={item.label} className="oc-tile rounded-xl px-3 py-2.5">
-              <div className="typography-micro text-muted-foreground">{item.label}</div>
-              <div className="mt-0.5 typography-ui-label tabular-nums text-foreground">{item.value}</div>
-            </div>
-          ))}
-        </div>
-
-        <TokenFiguresCard
-          title={t('contextSidebar.section.sessionTotals')}
-          figures={viewModel.sessionTotals}
-        />
-        <TokenFiguresCard
-          title={t('contextSidebar.section.lastAssistantMessage')}
-          figures={{
-            ...viewModel.tokenBreakdown,
-            prompt: viewModel.tokenBreakdown.input + viewModel.tokenBreakdown.cacheRead + viewModel.tokenBreakdown.cacheWrite,
-            cacheHitPercent: viewModel.cacheHitRate.hasInput ? viewModel.cacheHitRate.percent : null,
-          }}
-        />
-
-        <div className="mb-6">
-          <div className="flex h-1 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-            {segments.map((segment) => {
-              if (segment.value <= 0 || viewModel.breakdownTotal <= 0) return null;
-              return (
-                <div
-                  key={segment.key}
-                  style={{
-                    width: `${(segment.value / viewModel.breakdownTotal) * 100}%`,
-                    backgroundColor: segment.color,
-                  }}
-                />
-              );
-            })}
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-            {segments.map((segment) => {
-              const pct = viewModel.breakdownTotal > 0 ? (segment.value / viewModel.breakdownTotal) * 100 : 0;
-              return (
-                <div key={segment.key} className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: segment.color }} />
-                  <span className="typography-micro text-muted-foreground">
-                    {segment.label} <span className="tabular-nums">{pct.toFixed(0)}%</span>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div>
-          <div className="typography-micro text-muted-foreground">{t('contextSidebar.section.rawMessages')}</div>
-          <RawMessageList
-            scrollElement={scrollElement}
-            messages={sessionMessages}
-            expanded={expandedRawMessages}
-            copiedId={copiedRawMessageId}
-            timeFormatPreference={timeFormatPreference}
-            onToggle={handleToggleRawMessage}
-            onCopy={handleCopyRawMessage}
-          />
-        </div>
+      <div ref={setContentElement} className="mx-auto w-full max-w-[52rem] px-5 py-6">
+        {inPanelHeader ? null : (
+          <h2 dir="auto" className="mb-4 truncate typography-ui-header font-semibold text-foreground oc-ui-start-align">{title}</h2>
+        )}
+        <ContextOverview key={`${directory}\0${sessionId}`} sessionId={sessionId} directory={directory} visible={visible} scrollElement={scrollElement} contentElement={contentElement} />
       </div>
     </ScrollableOverlay>
   );

@@ -682,6 +682,12 @@ Two further rules on this readout:
 - When the model exposes no context limit, the percentage falls back to the
   store's own default limit instead of disappearing.
 
+The meter's filled part is split by what fills the context, in the Context
+panel's categories and colours (`layout/contextCategories.ts`, read through
+`useSessionContextReport`). Its length stays the percentage computed here. Until
+the split arrives, or when it cannot be read, the meter is the plain bar. With
+the split in place the usage tone moves from the bar to the percentage.
+
 There is no cost-only fallback row. A row labelled "Context" showing nothing but
 a price is not a context reading; cost rides along with the percentage or waits
 for it.

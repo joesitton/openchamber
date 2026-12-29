@@ -8,6 +8,8 @@ import { useNestedGitDirectory } from '@/hooks/useNestedGitDirectory';
 import { useWorktreeBootstrapPending } from '@/hooks/useWorktreeBootstrapPending';
 import { runBackgroundNetworkTask } from '@/lib/background-network';
 import { useFreshestSourceControlVisualSummaryForBranch } from '@/stores/useGitHubPrStatusStore';
+import type { Message } from '@/lib/opencode/model';
+import { isUnechoedOptimistic } from '@/sync/optimistic';
 import { useSessionMessagesSelector } from '@/sync/sync-context';
 import { useContextWindowLimits } from '@/hooks/useContextWindowLimits';
 import { useUIStore } from '@/stores/useUIStore';
@@ -17,10 +19,12 @@ import { useDraftRemoteTarget } from '@/lib/locations/useDraftRemoteTarget';
 import { nodeIdOfLocation } from '@/lib/locations/location';
 import { useNodeMark } from '@/lib/locations/nodes-store';
 import { panelContentDirectory } from '@/lib/spaces/space-creation-requests';
-import { resolveUsageTone } from '@/lib/quota';
 import { sessionEvents } from '@/lib/sessionEvents';
 import { normalizePath } from '@/lib/pathNormalization';
-import { computeContextUsage, computeLastReplyCacheHit } from './contextUsage';
+import { CONTEXT_CATEGORIES } from '@/components/layout/contextCategories';
+import { composeContext } from '@/components/layout/contextComposition';
+import { useSessionContextReport } from '@/hooks/useSessionContextReport';
+import { computeContextUsage, computeLastReplyCacheHit, contextEpoch, contextFillVersion, usageToneColor } from './contextUsage';
 import { formatCost } from './subagentCost';
 import { useSubagentCostRollup } from './useSubagentCostRollup';
 import { SESSION_COST_LEVEL_COLOR, sessionCostLevel } from './sessionCostLevel';
@@ -151,18 +155,21 @@ export const WorkStatusPrimaryGroup: React.FC<Props> = ({ sessionId, directory, 
   const { context: contextLimit } = useContextWindowLimits(sessionId, directory ?? undefined);
 
   const selectContextMetrics = React.useCallback(
-    (messages: Parameters<typeof computeContextUsage>[0]) => ({
+    (messages: Message[]) => ({
       contextUsage: computeContextUsage(messages, contextLimit),
       lastReplyCacheHit: computeLastReplyCacheHit(messages),
+      contextVersion: contextFillVersion(messages),
+      epoch: contextEpoch(messages),
+      sending: messages.some(isUnechoedOptimistic),
     }),
     [contextLimit],
   );
-  const { contextUsage, lastReplyCacheHit } = useSessionMessagesSelector(
+  const { contextUsage, lastReplyCacheHit, contextVersion, epoch, sending } = useSessionMessagesSelector(
     showSession ? (sessionId ?? '') : '',
     directory ?? undefined,
     selectContextMetrics,
     (prev, next) => {
-      if (prev.lastReplyCacheHit !== next.lastReplyCacheHit) return false;
+      if (prev.lastReplyCacheHit !== next.lastReplyCacheHit || prev.contextVersion !== next.contextVersion || prev.epoch !== next.epoch || prev.sending !== next.sending) return false;
       const a = prev.contextUsage;
       const b = next.contextUsage;
       if (a === b) return true;
@@ -234,10 +241,8 @@ export const WorkStatusPrimaryGroup: React.FC<Props> = ({ sessionId, directory, 
             : null;
 
   const usagePercent = contextUsage?.state === 'measured' ? contextUsage.percent : null;
-  const usageTone = usagePercent === null ? null : resolveUsageTone(Math.round(usagePercent));
-  const meterColor = usageTone === 'critical' ? 'var(--status-error)'
-    : usageTone === 'warn' ? 'var(--status-warning)'
-      : 'var(--muted-foreground)';
+  const toneColor = usagePercent === null ? undefined : usageToneColor(usagePercent);
+  const meterColor = toneColor ?? 'var(--muted-foreground)';
 
   const { totalCost, ownCost, subagentCost, subagentCount } = useSubagentCostRollup(sessionId);
   const cost = totalCost !== null && totalCost > 0 ? totalCost : null;
@@ -246,6 +251,13 @@ export const WorkStatusPrimaryGroup: React.FC<Props> = ({ sessionId, directory, 
     ? sessionCostLevel(cost, { warn: costSettings.sessionCostWarnThreshold, critical: costSettings.sessionCostCriticalThreshold })
     : null;
   const showCostBreakdown = cost !== null && subagentCount > 0 && subagentCost > 0;
+  const { report } = useSessionContextReport({ sessionId, directory, version: contextVersion, epoch, sending, visible: showSession });
+  const segments = React.useMemo(() => {
+    if (!report || usagePercent === null) return [];
+    const { rows, total } = composeContext(report);
+    return rows.map((row) => ({ key: row.id, share: row.tokens / total, color: CONTEXT_CATEGORIES[row.id].color }));
+  }, [report, usagePercent]);
+  const percentColor = segments.length > 0 ? toneColor : undefined;
   const hasGoal = useWorkStatusGoalObjective(sessionId, directory) !== null;
   const hasSession = showSession && (contextUsage !== null || cost !== null || hasGoal);
   const hasRepository = showRepository && Boolean(spaceName || machineName || branch || changed || prSummary || attentionLabel);
@@ -256,7 +268,7 @@ export const WorkStatusPrimaryGroup: React.FC<Props> = ({ sessionId, directory, 
     <>
       <WorkStatusWarmingToggle sessionId={sessionId} directory={directory} />
       <WorkStatusValue>
-        {usagePercent !== null ? formatPercent(usagePercent) : UNKNOWN_PERCENT}
+        <span style={percentColor ? { color: percentColor } : undefined}>{usagePercent !== null ? formatPercent(usagePercent) : UNKNOWN_PERCENT}</span>
         {cost !== null ? (
           <>
             {' · '}
@@ -285,12 +297,12 @@ export const WorkStatusPrimaryGroup: React.FC<Props> = ({ sessionId, directory, 
             onClick={directory && !mobile && !isVSCode ? openContext : undefined}
             ariaLabel={t('chat.workStatus.action.openContext')}
             label={touch ? t('chat.workStatus.context.label') : (
-              <WorkStatusMeterLabel label={t('chat.workStatus.context.label')} percent={usagePercent ?? 0} color={meterColor} />
+              <WorkStatusMeterLabel label={t('chat.workStatus.context.label')} percent={usagePercent ?? 0} color={meterColor} segments={segments} />
             )}
             value={contextValue}
             wrapValue
           />
-          {touch ? <WorkStatusMeter percent={usagePercent ?? 0} color={meterColor} /> : null}
+          {touch ? <WorkStatusMeter percent={usagePercent ?? 0} color={meterColor} segments={segments} /> : null}
           {contextUsage.state === 'compacted' ? (
             <WorkStatusNote tooltip={t('contextUsage.compacted.description')}>{t('contextUsage.compacted.short')}</WorkStatusNote>
           ) : null}

@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -288,6 +289,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n['zh-CN'],
   ...webSearchI18n['zh-CN'],
   ...sessionWarmingI18n['zh-CN'],
+  ...contextCompositionI18n['zh-CN'],
   ...sessionCostI18n['zh-CN'],
   ...connectionHeartbeatI18n['zh-CN'],
   ...scheduledTaskProjectsI18n['zh-CN'],
@@ -1811,14 +1813,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.session.untitled': '未命名会话',
   'contextSidebar.empty.openSession': '请先打开会话以查看上下文。',
   'contextSidebar.section.context': '上下文',
-  'contextSidebar.section.lastAssistantMessage': '最近一条助手消息',
   'contextSidebar.section.sessionTotals': '会话总计',
   'contextSidebar.section.rawMessages': '原始消息',
   'contextSidebar.context.percentUsed': '已使用 {percent}%',
-  'contextSidebar.breakdown.user': '用户',
-  'contextSidebar.breakdown.assistant': '助手',
-  'contextSidebar.breakdown.toolCalls': '工具调用',
-  'contextSidebar.breakdown.other': '系统与工具',
   'contextSidebar.stats.messages': '消息',
   'contextSidebar.stats.user': '用户',
   'contextSidebar.stats.assistant': '助手',
