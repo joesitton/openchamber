@@ -13,6 +13,7 @@ Settings > About shows this table, so the build stops if a row can't be read. `T
 | **Files in the session sidebar**: the file tree shares the left sidebar with sessions | feat | Settings > General > File tree | Off | 2026-12-28 | Similar request closed as stale, [#2842](https://github.com/openchamber/openchamber/issues/2842) |
 | **Fork About page**: describes this fork and blocks official updates | feat | Settings > About | On | 2026-12-28 | Fork only |
 | **Smooth terminal scrolling**: the text follows the trackpad by pixels and the mouse wheel glides | feat | Terminal panel | On | 2026-12-28 | No request or PR yet |
+| **Sharper terminal text**: letters no longer blur when the panel's width ends on part of a pixel, and plain text uses the app's text color instead of the dimmer code color | fix | Terminal panel, Neovim editor | On | 2026-12-29 | No issue or PR yet |
 | **Terminal scrollback**: keeps thousands of lines instead of a few hundred | fix | Terminal panel | On | 2026-12-28 | No issue or PR yet |
 | **Instant row highlight**: list rows light up the moment the pointer reaches them and stay lit across the gaps between rows | fix | Lists, trees and tabs across the app | On | 2026-12-28 | Fork only |
 | **Full-height drawn pages**: app-style mockups show in full instead of as a thin strip | fix | Pages an agent draws in the chat | On | 2026-12-28 | Draft PR, [#9761](https://github.com/openchamber/openchamber/pull/9761) |
