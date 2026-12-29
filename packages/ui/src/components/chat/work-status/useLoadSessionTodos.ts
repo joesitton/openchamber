@@ -11,7 +11,8 @@ export const useLoadSessionTodos = (sessionId: string | null, directory: string 
   React.useEffect(() => {
     if (!shown || !sessionId || !directory || isVSCodeRuntime()) return;
     const release = showSessionTodos(sessionId);
-    if (failures === 0 && !isSessionTodosStale(sessionId)) return release;
+    const loadedHere = useSessionTodosStore.getState().entries[sessionId]?.directory === directory;
+    if (failures === 0 && loadedHere && !isSessionTodosStale(sessionId)) return release;
     const runtimeKey = getRuntimeKey();
     const load = () => {
       void useSessionTodosStore.getState()

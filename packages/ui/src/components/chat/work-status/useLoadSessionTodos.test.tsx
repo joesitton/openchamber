@@ -166,6 +166,37 @@ test('a failed read keeps the list and backs off, and hiding Tasks cancels the r
   }
 });
 
+for (const settled of [true, false]) {
+  test(`a session whose folder is corrected reads its list there, ${settled ? 'after' : 'during'} the first read`, async () => {
+    registerRuntimeAPIs(runtimeApis(false));
+    const answers: (() => void)[] = [];
+    // The todo tool is off in the guessed folder and on in the session's own.
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = decodeURIComponent(input instanceof Request ? input.url : String(input));
+      const answer = url.includes('directory=/guess')
+        ? { revision: 5, state: 'off' }
+        : { revision: 5, state: 'ready', todos: [{ content: 'step', status: 'pending' }] };
+      return new Promise<Response>((resolve) => { answers.push(() => resolve(Response.json(answer))); });
+    });
+    const answer = async (index: number) => {
+      await act(async () => answers[index]?.());
+      await settle();
+    };
+    const panel = await mount([{ sessionId: 'ses_1', directory: '/guess', shown: true }]);
+    try {
+      if (settled) await answer(0);
+      await panel.render([{ sessionId: 'ses_1', directory: '/repo', shown: true }]);
+      if (!settled) await answer(0);
+      await answer(1);
+      expect(useSessionTodosStore.getState().entries.ses_1).toMatchObject({ directory: '/repo', state: 'ready', todos: [{ content: 'step' }] });
+      expect(answers).toHaveLength(2);
+    } finally {
+      await panel.unmount();
+      fetchSpy.mockRestore();
+    }
+  });
+}
+
 test('a revert reads the session again even when no panel shows it', async () => {
   registerRuntimeAPIs(runtimeApis(false));
   useSessionTodosStore.setState({ entries: { ses_idle: ready('/idle') } });

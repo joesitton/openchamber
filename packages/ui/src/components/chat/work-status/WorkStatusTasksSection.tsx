@@ -1,75 +1,107 @@
 import React from 'react';
 
 import { Icon } from '@/components/icon/Icon';
+import type { IconName } from '@/components/icon/icons';
 import { useI18n } from '@/lib/i18n';
-import { useSessionTodos, type SessionTodo } from '@/stores/useSessionTodosStore';
+import { cn } from '@/lib/utils';
 import { TODO_STATUS_ICON } from '../todoStatus';
-import { WorkStatusCollapsibleSection, WorkStatusRow, WorkStatusRowFold } from './WorkStatusPrimitives';
+import { useListFold } from './listFold';
+import { isActive, shownStepRange, useTaskSteps, type TaskStep } from './taskSteps';
+import { WorkStatusTouchContext } from './touchContext';
+import { WorkStatusCollapsibleSection, WorkStatusFoldRow, WorkStatusRow, WorkStatusValue } from './WorkStatusPrimitives';
 import { useReportWorkStatusPresence } from './presenceContext';
 
 type Props = {
   sessionId: string | null;
+  directory: string | null;
 };
 
-const STATUS_RANK = {
-  in_progress: 0,
-  pending: 1,
-  completed: 2,
-  cancelled: 3,
-} satisfies Record<SessionTodo['status'], number>;
+const STEP_LOOK = {
+  done: { icon: TODO_STATUS_ICON.completed, text: 'text-muted-foreground' },
+  current: { icon: TODO_STATUS_ICON.in_progress, text: 'font-medium text-foreground' },
+  blocked: { icon: { name: 'error-warning', color: 'var(--status-warning)' }, text: 'font-medium text-foreground' },
+  todo: { icon: TODO_STATUS_ICON.pending, text: 'text-[var(--oc-text-intermediate)]' },
+} satisfies Record<TaskStep['state'], { icon: { name: IconName; color: string | undefined }; text: string }>;
 
-const TASKS_LIMIT = 5;
-
-const TaskRow: React.FC<{ todo: SessionTodo }> = ({ todo }) => {
-  const done = todo.status === 'completed';
-  const icon = TODO_STATUS_ICON[todo.status];
+const StepRow: React.FC<{ step: TaskStep; waitingLabel: string | null; next?: TaskStep }> = ({ step, waitingLabel, next }) => {
+  const touch = React.useContext(WorkStatusTouchContext);
+  const { icon, text } = STEP_LOOK[step.state];
   return (
-    <WorkStatusRow
-      leading={(
-        <span className="flex size-[0.8125rem] shrink-0 items-center justify-center">
-          <Icon name={icon.name} className="size-3" style={icon.color ? { color: icon.color } : undefined} />
+    <div role="listitem" data-task-step={step.state} aria-current={isActive(step) ? 'step' : undefined} className="relative">
+      <WorkStatusRow
+        leading={(
+          <span className="flex size-[0.8125rem] shrink-0 items-center justify-center">
+            <Icon name={icon.name} className="size-3" style={icon.color ? { color: icon.color } : undefined} />
+          </span>
+        )}
+        label={<span className={text}>{step.text}</span>}
+        labelDir="auto"
+        detail={step.state === 'blocked' ? <WorkStatusValue tone="warning">{waitingLabel}</WorkStatusValue> : undefined}
+        tooltip={step.text}
+      />
+      {next ? (
+        <span
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute w-px bg-foreground/[0.14]',
+            touch
+              ? ['inset-s-5', step.state === 'blocked' ? 'top-7' : 'top-8', next.state === 'blocked' ? '-bottom-2' : '-bottom-3']
+              : 'inset-s-3 top-[1.375rem] -bottom-1',
+          )}
+        >
+          <span
+            className={cn(
+              'absolute inset-0 origin-top bg-[var(--status-success)] transition-[scale] duration-[250ms] ease-[var(--oc-ease-out)] motion-reduce:transition-none',
+              step.state === 'done' ? 'scale-y-100' : 'scale-y-0',
+            )}
+          />
         </span>
-      )}
-      muted={done}
-      label={<span className={done ? 'line-through' : undefined}>{todo.content}</span>}
-      labelDir="auto"
-      tooltip={todo.content}
-    />
+      ) : null}
+    </div>
   );
 };
 
-export const WorkStatusTasksSection: React.FC<Props> = ({ sessionId }) => {
+export const WorkStatusTasksSection: React.FC<Props> = ({ sessionId, directory }) => {
   const { t } = useI18n();
-  const todos = useSessionTodos(sessionId);
+  const { steps, doneCount, active, waitingFor } = useTaskSteps(sessionId, directory);
+  const [earlierOpen, toggleEarlier] = useListFold(sessionId);
+  const [laterOpen, toggleLater] = useListFold(sessionId);
 
-  const visibleTodos = React.useMemo(() => todos
-    .map((todo, index) => ({ todo, index }))
-    .filter(({ todo }) => todo.status !== 'cancelled')
-    .sort((left, right) => (STATUS_RANK[left.todo.status] - STATUS_RANK[right.todo.status]) || left.index - right.index)
-    .map(({ todo }) => todo), [todos]);
+  useReportWorkStatusPresence('tasks', steps.length > 0);
+  if (steps.length === 0) return null;
 
-  useReportWorkStatusPresence('tasks', visibleTodos.length > 0);
-  if (visibleTodos.length === 0) return null;
-
-  const doneCount = visibleTodos.filter((todo) => todo.status === 'completed').length;
-  const activeTodo = visibleTodos.find((todo) => todo.status === 'in_progress');
+  const waitingLabel = waitingFor
+    ? t(waitingFor === 'permission' ? 'multirun.overview.status.permission' : 'multirun.overview.status.question')
+    : null;
+  const { from, to } = shownStepRange(steps);
+  const first = earlierOpen ? 0 : from;
+  const last = laterOpen ? steps.length : to;
 
   return (
     <WorkStatusCollapsibleSection
       id="tasks"
       title={t('chat.workStatus.section.tasks')}
       icon="list-check-2"
-      summary={`${doneCount}/${visibleTodos.length}`}
+      summary={`${doneCount}/${steps.length}`}
       defaultExpanded
-      collapsedContent={activeTodo ? <TaskRow todo={activeTodo} /> : null}
+      collapsedContent={active ? <div role="list"><StepRow step={active} waitingLabel={waitingLabel} /></div> : null}
     >
-      <WorkStatusRowFold
-        resetKey={sessionId}
-        limit={TASKS_LIMIT}
-        rows={visibleTodos.map((todo, index) => (
-          <TaskRow key={`${index}-${todo.content}`} todo={todo} />
+      {from > 0 ? (
+        <WorkStatusFoldRow open={earlierOpen} onToggle={toggleEarlier} label={t('chat.workStatus.list.earlier', { count: from })} />
+      ) : null}
+      <div role="list">
+        {steps.slice(first, last).map((step, index) => (
+          <StepRow
+            key={first + index}
+            step={step}
+            waitingLabel={waitingLabel}
+            next={first + index < last - 1 ? steps[first + index + 1] : undefined}
+          />
         ))}
-      />
+      </div>
+      {to < steps.length ? (
+        <WorkStatusFoldRow open={laterOpen} onToggle={toggleLater} label={t('chat.workStatus.list.showMore', { count: steps.length - to })} />
+      ) : null}
     </WorkStatusCollapsibleSection>
   );
 };

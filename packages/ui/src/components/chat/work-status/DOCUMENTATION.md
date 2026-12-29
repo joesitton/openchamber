@@ -94,9 +94,13 @@ own data fetching and reconciliation; Work status owns its column width.
 - A nonzero context meter has a visible dot-sized minimum fill and keeps vertical
   room around its text. Its explanatory captions align with the meter and icon
   edge, because label-column indentation makes them look detached from the bar.
-- Task ordering preserves the agent's order within each state rank and retains
-  completed tasks as a session record. Active work leads because it answers what
-  is happening now.
+- Tasks is a step timeline in the agent's own order, joined by a line that fills
+  as steps finish. Finished steps stay as a session record; cancelled ones are
+  left out. `taskSteps.ts` derives each step's state and is shared with the
+  header count.
+- OpenCode's todos have no blocked state. The step in progress shows as blocked
+  while the session waits for the user: a permission or form of the session or
+  its subagents, or a page that holds its turn. Any other blocker is not known.
 - Confirmed absence of quota providers creates no ongoing refresh demand after
   discovery. Credential changes invalidate that absence.
 - Whole-session token totals remain unavailable when counters are stripped from
@@ -225,8 +229,10 @@ another session (`useListFold`):
 
 - Subagents and Workflows show every running, blocked or waiting entry, then
   the newest finished ones (two subagents, one run), then "N earlier".
-- Tasks shows five, active and pending first; Pinned and Context sources show
-  three; Usage shows three providers.
+- Tasks shows five steps, from the one before the current step, or the last five
+  once all are done, and more when several are in progress, so none of those
+  folds away. Earlier and later steps fold and open separately.
+- Pinned and Context sources show three; Usage shows three providers.
 - MCP shows servers that are on or need the user (sign-in, failure, busy) and
   folds the ones switched off. A server the user switched in this view stays in
   it, so switching it off does not fold it away under the pointer.
@@ -287,6 +293,10 @@ The card yields whenever a rail panel needs its room. The header shows context
 fill and any positive total cost unless the inline card shows its Context
 section; the overlay form leaves the header's readout in place.
 The header tooltip splits the cost between the session and its subagents.
+While neither form of the card is open, the header's Work Status button
+(`layout/HeaderWorkStatusButton.tsx`) shows the Tasks count, and says when the
+current step waits for the user. It shows none when Tasks is hidden, the session
+has no list, or a page other than the chat is open.
 When the Context section is visible in the card, its heading shows the
 fill and any positive total cost, along with its cache-warming switch
 and the note after compaction. Open In and the project action stay in the
@@ -457,12 +467,12 @@ its own read when requested.
 | MCP | `useMcpStore` | the switch reuses `useMcpStore.setEnabled`; a failed toggle shows its error in a toast and leaves the switch usable |
 | Pinned messages | `getContextObligatoryMessages` + `state.part`, else one `getSessionMessage` read (`hooks/usePinnedMessageLabels.ts`, shared with the phone's pinned row) | see below |
 | Pinned notes and plans, memory counts | `useSessionKnowledge` over `useSessionKnowledgeStore`, the server's summary for the session | one store with the pin toggles in Project knowledge and the phone's pinned row; read again when the session's pins change, when the owning project's notes or plans change and when the stored memories change (`storedRevision` of `useAgentMemoryStore`, moved only after the server confirmed a delete, because a count read during it is the old one). A failed read keeps the last answer |
-| Tasks | `useSessionTodosStore`: the server's list for the session (`packages/web/server/lib/session-todos`), read once by `useLoadSessionTodos` in `WorkStatusPanel` and in the mobile Status pane (outside the section list, which the pane unmounts while an `off` Tasks leaves every section hidden) while the panel is visible and Tasks is enabled in its section layout, or while the Panel sections dialog is open (so a hidden Tasks section can still be discovered and turned back on), then kept current by `openchamber:session-todos` events | listed only once the server says OpenCode's experimental `todowrite` tool is on in the session's directory; while it is off nothing is read or shown. VS Code has no such route, so the loader never reads there and Tasks stays unlisted |
+| Tasks | `useSessionTodosStore`: the server's list for the session (`packages/web/server/lib/session-todos`), read once by `useLoadSessionTodos` in `WorkStatusPanel`, in the header button that counts the steps while the card is closed, and in the mobile Status pane (outside the section list, which the pane unmounts while an `off` Tasks leaves every section hidden) while the panel is visible and Tasks is enabled in its section layout, or while the Panel sections dialog is open (so a hidden Tasks section can still be discovered and turned back on), then kept current by `openchamber:session-todos` events | listed only once the server says OpenCode's experimental `todowrite` tool is on in the session's directory; while it is off nothing is read or shown. VS Code has no such route, so the loader never reads there and Tasks stays unlisted |
 
 ### Subagent rows
 
-Subagent status uses the Tasks section's leading icons: blue for busy/retrying,
-green for idle, and a neutral clock while status is unknown. A successful status
+Subagent status uses the Tasks section's leading icons, blue for busy/retrying and
+green for idle, and its own neutral clock while status is unknown. A successful status
 snapshot of the panel's directory also establishes idle for omitted children,
 skipping sessions whose status was invalidated. That snapshot is the server's
 list of running sessions (`getActiveSessionStatuses`): the host's covers every
