@@ -38,6 +38,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -287,6 +288,7 @@ export const dict = {
   ...usageStatsI18n.en,
   ...webSearchI18n.en,
   ...sessionWarmingI18n.en,
+  ...contextCompositionI18n.en,
   ...sessionCostI18n.en,
   ...connectionHeartbeatI18n.en,
   ...scheduledTaskProjectsI18n.en,
@@ -1811,14 +1813,9 @@ export const dict = {
   'contextSidebar.session.untitled': 'Untitled Session',
   'contextSidebar.empty.openSession': 'Open a session to inspect context.',
   'contextSidebar.section.context': 'Context',
-  'contextSidebar.section.lastAssistantMessage': 'Last Assistant Message',
   'contextSidebar.section.sessionTotals': 'Session Totals',
   'contextSidebar.section.rawMessages': 'Raw Messages',
   'contextSidebar.context.percentUsed': '{percent}% used',
-  'contextSidebar.breakdown.user': 'User',
-  'contextSidebar.breakdown.assistant': 'Assistant',
-  'contextSidebar.breakdown.toolCalls': 'Tool Calls',
-  'contextSidebar.breakdown.other': 'System & tools',
   'contextSidebar.stats.messages': 'Messages',
   'contextSidebar.stats.user': 'User',
   'contextSidebar.stats.assistant': 'Assistant',

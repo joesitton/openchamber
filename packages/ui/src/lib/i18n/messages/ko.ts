@@ -39,6 +39,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -288,6 +289,7 @@ export const dict: Record<I18nKey, string> = {
   ...usageStatsI18n.ko,
   ...webSearchI18n.ko,
   ...sessionWarmingI18n.ko,
+  ...contextCompositionI18n.ko,
   ...sessionCostI18n.ko,
   ...connectionHeartbeatI18n.ko,
   ...scheduledTaskProjectsI18n.ko,
@@ -1811,14 +1813,9 @@ export const dict: Record<I18nKey, string> = {
   'contextSidebar.session.untitled': '제목 없는 세션',
   'contextSidebar.empty.openSession': '컨텍스트를 볼 세션을 여세요.',
   'contextSidebar.section.context': '컨텍스트',
-  'contextSidebar.section.lastAssistantMessage': '마지막 어시스턴트 메시지',
   'contextSidebar.section.sessionTotals': '세션 합계',
   'contextSidebar.section.rawMessages': '원본 메시지',
   'contextSidebar.context.percentUsed': '{percent}% 사용됨',
-  'contextSidebar.breakdown.user': '사용자',
-  'contextSidebar.breakdown.assistant': '어시스턴트',
-  'contextSidebar.breakdown.toolCalls': '도구 호출',
-  'contextSidebar.breakdown.other': '시스템 및 도구',
   'contextSidebar.stats.messages': '메시지',
   'contextSidebar.stats.user': '사용자',
   'contextSidebar.stats.assistant': '어시스턴트',

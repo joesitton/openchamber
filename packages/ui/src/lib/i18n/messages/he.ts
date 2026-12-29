@@ -38,6 +38,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -1668,14 +1669,9 @@ export const dict = {
   'contextSidebar.session.untitled': 'הפעלה ללא שם',
   'contextSidebar.empty.openSession': 'יש לפתוח הפעלה כדי לבדוק את ההקשר.',
   'contextSidebar.section.context': 'הקשר',
-  'contextSidebar.section.lastAssistantMessage': 'ההודעה האחרונה של העוזר',
   'contextSidebar.section.sessionTotals': 'סיכום ההפעלה',
   'contextSidebar.section.rawMessages': 'הודעות גולמיות',
   'contextSidebar.context.percentUsed': '{percent}% בשימוש',
-  'contextSidebar.breakdown.user': 'משתמש',
-  'contextSidebar.breakdown.assistant': 'עוזר',
-  'contextSidebar.breakdown.toolCalls': 'קריאות לכלים',
-  'contextSidebar.breakdown.other': 'מערכת וכלים',
   'contextSidebar.stats.messages': 'הודעות',
   'contextSidebar.stats.user': 'משתמש',
   'contextSidebar.stats.assistant': 'עוזר',
@@ -3673,6 +3669,7 @@ export const dict = {
   ...usageStatsI18n.he,
   ...webSearchI18n.he,
   ...sessionWarmingI18n.he,
+  ...contextCompositionI18n.he,
   ...sessionCostI18n.he,
   ...connectionHeartbeatI18n.he,
   ...scheduledTaskProjectsI18n.he,

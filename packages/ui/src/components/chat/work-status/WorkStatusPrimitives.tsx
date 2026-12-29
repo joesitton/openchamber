@@ -411,7 +411,9 @@ export const WorkStatusCallout: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 };
 
-export const WorkStatusMeter: React.FC<{ percent: number; color: string; inline?: boolean }> = ({ percent, color, inline = false }) => {
+type MeterSegment = { key: string; share: number; color: string };
+
+export const WorkStatusMeter: React.FC<{ percent: number; color: string; segments?: readonly MeterSegment[]; inline?: boolean }> = ({ percent, color, segments = [], inline = false }) => {
   const touch = React.useContext(WorkStatusTouchContext);
   return (
     <span
@@ -422,17 +424,19 @@ export const WorkStatusMeter: React.FC<{ percent: number; color: string; inline?
       )}
     >
       <span
-        className={cn('block h-full rounded-full', percent > 0 && 'min-w-1')}
-        style={{ width: `${Math.max(0, Math.min(100, percent))}%`, backgroundColor: color }}
-      />
+        className={cn('flex h-full overflow-hidden rounded-full', percent > 0 && 'min-w-1')}
+        style={{ width: `${Math.max(0, Math.min(100, percent))}%`, backgroundColor: segments.length > 0 ? undefined : color }}
+      >
+        {segments.map((segment) => <span key={segment.key} className="h-full" style={{ width: `${segment.share * 100}%`, backgroundColor: segment.color }} />)}
+      </span>
     </span>
   );
 };
 
-export const WorkStatusMeterLabel: React.FC<{ label: string; percent: number; color: string }> = ({ label, percent, color }) => (
+export const WorkStatusMeterLabel: React.FC<{ label: string; percent: number; color: string; segments?: readonly MeterSegment[] }> = ({ label, percent, color, segments }) => (
   <span className="flex min-w-0 items-center gap-2">
     <span className="shrink-0">{label}</span>
-    <WorkStatusMeter inline percent={percent} color={color} />
+    <WorkStatusMeter inline percent={percent} color={color} segments={segments} />
   </span>
 );
 

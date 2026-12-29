@@ -38,6 +38,7 @@ import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
 import { sessionWarmingI18n } from './session-warming.i18n';
+import { contextCompositionI18n } from './context-composition.i18n';
 import { sessionCostI18n } from './session-cost.i18n';
 import { connectionHeartbeatI18n } from './connection-heartbeat.i18n';
 import { scheduledTaskProjectsI18n } from './scheduled-task-projects.i18n';
@@ -226,6 +227,7 @@ export const dict = {
   ...usageStatsI18n.tr,
   ...webSearchI18n.tr,
   ...sessionWarmingI18n.tr,
+  ...contextCompositionI18n.tr,
   ...sessionCostI18n.tr,
   ...connectionHeartbeatI18n.tr,
   ...scheduledTaskProjectsI18n.tr,
@@ -1685,14 +1687,9 @@ export const dict = {
   'contextSidebar.session.untitled': 'Adsız Session',
   'contextSidebar.empty.openSession': 'Bağlamı incelemek için bir session açın.',
   'contextSidebar.section.context': 'Bağlam',
-  'contextSidebar.section.lastAssistantMessage': 'Son Asistan Mesajı',
   'contextSidebar.section.sessionTotals': 'Session Toplamları',
   'contextSidebar.section.rawMessages': 'Ham Mesajlar',
   'contextSidebar.context.percentUsed': '%{percent} kullanıldı',
-  'contextSidebar.breakdown.user': 'Kullanıcı',
-  'contextSidebar.breakdown.assistant': 'Asistan',
-  'contextSidebar.breakdown.toolCalls': 'Araç Çağrıları',
-  'contextSidebar.breakdown.other': 'Sistem ve araçlar',
   'contextSidebar.stats.messages': 'Mesajlar',
   'contextSidebar.stats.user': 'Kullanıcı',
   'contextSidebar.stats.assistant': 'Asistan',

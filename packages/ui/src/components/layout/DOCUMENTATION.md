@@ -293,17 +293,54 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
 - Context fill uses the final round-trip's reported window, because accumulated
   multi-step token fields count cached prompts repeatedly. Cache hit rate includes
   non-cached input, cache reads and cache writes in its denominator.
-- Context breakdown shares the readout's window denominator, growing to the
-  character estimate when it exceeds that window so the unattributed remainder
-  stays non-negative. Unknown fill, including completed compaction, uses the
-  estimate even when the compaction record still carries old turn tokens.
+- What fills the context comes from OpenCode's experimental
+  `session.contextUsage` route (`lib/opencode/session-context-report.ts`), which
+  counts the active epoch by category. The panel used to estimate four
+  categories from loaded text and put file and shell output under "System &
+  tools", because finished tool results are omitted from loaded pages.
+  `contextComposition.ts` scales the route's estimates down to the measured
+  prompt and names what they cannot explain "Unattributed". The route counts
+  only the prompt while the readouts also count the reply, so the reply is a row
+  of its own and the rows add up to the readout. After a finished compaction
+  nothing is measured until the next reply: the total stays a dash and every
+  size carries a "~", as it does when the estimate overshoots the prompt by more
+  than 15%, since tokenizers differ by only a few percent. A category this build
+  does not know counts as Unattributed.
+- The map lays its tiles out for fixed proportions, so resizing the panel never
+  reshuffles them. Categories differ by hue alone (`contextCategories.ts`) and
+  none is red, which would read as an error.
+- `useSessionContextReport` reads the route when the context fill changes
+  (`contextFillVersion`), 300 ms after the last change, and shares one request
+  between the panel and the Work Status meter. The read starts no location: the
+  route uses the session's only when it is already running. A failed read keeps
+  the last report and offers Retry. It is also repeated when the server
+  reconnects or the reader is shown again. An OpenCode without the route fails
+  the same way, since the client drops the status of an empty 404. A report is hidden
+  when both the fill and the last finished compaction (`contextEpoch`) differ from
+  the ones it was read for: a compaction, or a rewind past one. The compaction
+  alone also changes when older history loads, and the report still holds then
+  and takes over the compaction found.
+  No report is shown once a rewind leaves no measured reply. Reads wait while a
+  sent prompt is not yet echoed, because sending after a rewind cuts the local
+  messages at once and OpenCode commits the rewind before it echoes the prompt.
+  The panel's total, cache hit and cost do not depend on the report.
+- The panel prints a context limit only when the model exposes one; the
+  percentage may still use the store's default. The compaction tick is hidden
+  after a compaction when the session's model differs from the report's, because
+  the trigger belongs to the other model's limit.
+- OpenCode returns at most the last 200 requests. A full answer may have lost
+  older ones, so the chart then shows no request numbers. The chart is a slider
+  for keyboard and touch, so its values do not need a mouse. It is a time axis
+  and stays left to right in every language, which also keeps the arrow keys
+  moving with the bars in WebKit.
+- Session Totals counts only the messages before a rewind point, like Raw
+  Messages. Its token figures are the server's totals for the whole session.
 - Session cost prefers the live session total because loaded messages may be
   only a history tail. Their sum is temporary until the live record arrives;
-  persisted snapshots omit that total. Omitted tool results still contribute
-  their server-reported length, and instruction text comes from system messages.
-- Message measurements and raw rows use message-record identity, which sync
-  replaces when parts change. Unchanged rows stay stable and removed records
-  remain collectible. Context-fill subscribers update only on fill changes;
+  persisted snapshots omit that total.
+- Raw rows use message-record identity, which sync replaces when parts change,
+  so unchanged rows stay stable. The records are read only while Raw Messages is
+  open. Context-fill subscribers update only on fill changes;
   the rail tooltip mounts its all-session cost reader only while open.
 - Raw previews show message-id suffixes because the prefixes are shared. Text
   remains React-escaped, and zero token counts remain visible before streaming.
