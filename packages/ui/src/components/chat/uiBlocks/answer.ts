@@ -113,6 +113,10 @@ export const pageAnswerNamesButton = (decisionCount: number, fieldCount: number)
   decisionCount > 1 || (decisionCount === 1 && fieldCount === 0)
 );
 
+export const answerIsButtonAlone = (data: UiBlockAnswerData): boolean => (
+  data.button !== undefined && !data.note && !data.notes && Object.keys(data.values).length === 0
+);
+
 export const MAX_PAGE_SUMMARY_LENGTH = 500;
 
 export const pageAnswerSummary = (summary: string): string => (

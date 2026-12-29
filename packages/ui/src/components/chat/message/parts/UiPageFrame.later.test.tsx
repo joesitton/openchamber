@@ -185,6 +185,24 @@ test('an older later page never stands in for a page the turn waits on', async (
   }
 });
 
+test('the line under an answered page is left out when the chosen button already says it', async () => {
+  setCatalog('ready');
+  const source = 'root = Stack([a])\na = Button("Merge", "primary", "merge")';
+  const status = () => view.container.querySelector('[data-html-render-status]');
+  const view = await mount();
+  try {
+    const data = { button: 'Merge', value: 'merge', values: {} };
+    await view.render(<UiPageFrame part={part('call-1')} source={source} ask={{ kind: 'answered', summary: 'Merge · merge', data }} />);
+    expect(status()).toBeNull();
+    await view.render(<UiPageFrame part={part('call-1')} source={source} ask={{ kind: 'answered', summary: 'Merge · merge', data, undelivered: true }} />);
+    expect(status()?.textContent).toContain('chat.htmlRender.undelivered');
+    await view.render(<UiPageFrame part={part('call-1')} source={source} ask={{ kind: 'answered', summary: 'Merge · merge\nNote: later', data: { ...data, note: 'later' } }} />);
+    expect(status()?.textContent).toBe('chat.htmlRender.answered');
+  } finally {
+    await view.unmount();
+  }
+});
+
 test('an answer the agent has not got yet is marked under the page', async () => {
   setCatalog('ready');
   const view = await mount();

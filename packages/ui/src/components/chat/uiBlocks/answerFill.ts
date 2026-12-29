@@ -1,0 +1,1 @@
+export const ANSWER_FILL = 'bg-[var(--primary-base)] text-[var(--primary-foreground)] hover:bg-[color-mix(in_srgb,var(--primary-base)_90%,var(--primary-foreground))] active:bg-[color-mix(in_srgb,var(--primary-base)_83%,var(--primary-foreground))]';
