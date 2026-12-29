@@ -7,7 +7,7 @@ import { joinLoopClock } from './loopClock';
 import { createHoverSpring, prefersStillness, type HoverSpring } from './motion';
 import { buildWorkStyles, drawWork, putWorkAway, type WorkActivity } from './workPose';
 
-export type StagedState = BuddyState | 'leave';
+export type StagedState = BuddyState | 'leave' | 'rest';
 
 type FrontState = Exclude<StagedState, WorkActivity | 'failed'>;
 

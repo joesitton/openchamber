@@ -16,8 +16,16 @@ Not shown on phones, in VS Code, in mini chats or in pinned columns.
 - The team is the direct children of the root session, also while a subagent's
   own session is open. Deeper subagents show as two little ones beside their
   parent and by name in its bubble.
+- An agent that has ended is either on stage or in the finished list
+  (`FinishedAgents.tsx`), never both. The list belongs to the buddy looking
+  over the composer's edge: the latest agent that succeeded, or the latest one
+  lying down when all of them failed. It stays on the composer also when the
+  others stand left of the chat.
+- Sync forgets which agents failed on a reload, so the list also reads the
+  state in the agent's report.
 - An agent that was already done, failed or resting when the row first saw it
-  never appears, so an old swarm nobody retired leaves no sleeping buddies.
+  goes straight to that list, so an old swarm nobody retired leaves no
+  sleeping buddies.
   One seen working stays through its ending: done for 3 s, unless hovered or
   open, failed until its bubble was opened or the next message is sent.
 - Who is on stage is kept in `ComposerSlot`, because the row unmounts while

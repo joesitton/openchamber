@@ -32,6 +32,7 @@ const load = async () => ({
   ...await import('./useBuddyTeam'),
   ...await import('./BuddyBubble'),
   ...await import('./BuddyRequest'),
+  ...await import('./FinishedAgents'),
   ...await import('@/lib/opencode/client'),
   ...await import('@/lib/runtime-auth-expiry'),
   ...await import('@/components/connection/connectionRecovery'),
@@ -46,7 +47,7 @@ const load = async () => ({
 beforeAll(async () => {
   win = new Window({ url: 'http://localhost/' });
   const domClasses = Object.fromEntries(Object.getOwnPropertyNames(win)
-    .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser)$/.test(name))
+    .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser|CSSStyleSheet)$/.test(name))
     .map((name) => [name, Object.getOwnPropertyDescriptor(win, name)?.value]));
   const globals = {
     ...domClasses, window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage,
@@ -162,6 +163,41 @@ test('a server without the swarm route means no swarm, not a warning', async () 
   expect(team.swarmUnreadable).toBe(false);
   await outcome('completed');
   expect(states()).toEqual([['agent', 'done']]);
+});
+
+test('a finished agent is on stage or in the finished list, never both', async () => {
+  const listed = () => team.finished.map(({ id, hasFailed }) => [id, hasFailed]);
+  await render(<Slot sessionId="lead" shown />);
+  expect(listed()).toEqual([]);
+  await outcome('failed');
+  expect([states(), listed()]).toEqual([[['agent', 'failed']], []]);
+  await act(async () => team.dismiss('agent'));
+  expect([states(), listed()]).toEqual([[], [['agent', true]]]);
+  await publish({ session_status: { agent: { type: 'busy' } } });
+  expect([states(), listed()]).toEqual([[['agent', 'think']], []]);
+});
+
+test('agents that ended before the chat was opened are listed newest first, with failures known from their report', async () => {
+  const at = (id: string, idle: number): Session => ({ ...agent, id, title: id, time: { created: 1, updated: idle, idle } });
+  const report: Message = { id: 'report', sessionID: lead.id, role: 'synthetic', time: { created: 2 }, text: 'The model stopped answering.', metadata: { source: 'subagent', childID: 'older', state: 'error' } };
+  await publish({
+    session: [lead, at('older', 10), at('newer', 20)],
+    session_status: { older: { type: 'idle' }, newer: { type: 'idle' } },
+    message: { lead: [prompt('p1'), report] },
+  });
+  await render(<Slot sessionId="lead" shown />);
+  expect(states()).toEqual([]);
+  expect(team.finished.map(({ id, hasFailed }) => [id, hasFailed])).toEqual([['newer', false], ['older', true]]);
+
+  const { FinishedAgents } = modules;
+  await render(<><Slot sessionId="lead" shown /><FinishedAgents finished={team.finished} directory={directory} chat={null} dimmed /></>);
+  const click = (find: (button: HTMLButtonElement) => boolean) => act(async () => [...document.querySelectorAll('button')].find(find)?.click());
+  await click((button) => button.dataset.finishedAgents === '2');
+  await click((button) => button.textContent === 'olderFailed');
+  expect(document.body.textContent).toContain('The model stopped answering.');
+  await click((button) => button.getAttribute('aria-label') === 'Back to finished agents');
+  expect(document.body.textContent).toContain('newer');
+  expect(document.body.textContent).not.toContain('The model stopped answering.');
 });
 
 test('a request in the bubble ignores the permission shortcuts', async () => {

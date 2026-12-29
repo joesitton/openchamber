@@ -18,6 +18,7 @@ import { useDirectorySync } from '@/sync/sync-context';
 import type { State } from '@/sync/types';
 import { activityOfTool, type BuddyState, type LatestCall } from './buddyState';
 import { BuddyBubble } from './BuddyBubble';
+import { BuddyPopup } from './BuddyPopup';
 import type { StagedBuddy } from './useBuddyTeam';
 
 const CHEER_MS = 3_000;
@@ -131,27 +132,9 @@ export const Buddy: React.FC<Props> = ({ buddy, directory, beside, named, chat, 
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-      <Popover.Portal>
-        <Popover.Positioner
-          side={beside ? 'inline-end' : 'top'}
-          align="center"
-          sideOffset={beside ? 14 : state === 'done' ? 26 : 18}
-          arrowPadding={24}
-          sticky={beside}
-          collisionBoundary={chat ?? undefined}
-          collisionPadding={{ top: 8, left: 8, right: 8, bottom: beside ? composerHeight + 8 : 8 }}
-          className="app-region-no-drag z-50"
-        >
-          <Popover.Popup
-            initialFocus={false}
-            aria-label={title}
-            className="oc-buddy-bubble w-[304px] max-w-[calc(100vw-1rem)] rounded-[14px] px-3.5 py-3 text-foreground outline-none"
-          >
-            <Popover.Arrow className="oc-buddy-bubble-arrow" />
-            <BuddyBubble buddy={buddy} state={state} title={title} directory={childDirectory} openSideChat={openSideChat} onLeave={() => onOpenChange(null)} />
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
+      <BuddyPopup label={title} chat={chat} sideOffset={beside ? 14 : state === 'done' ? 26 : 18} besideComposerHeight={beside ? composerHeight : undefined}>
+        <BuddyBubble buddy={buddy} state={state} title={title} directory={childDirectory} openSideChat={openSideChat} onLeave={() => onOpenChange(null)} />
+      </BuddyPopup>
     </Popover.Root>
   );
 };

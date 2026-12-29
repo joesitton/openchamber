@@ -3,6 +3,9 @@ export const agentBuddiesI18n = {
   en: {
     'chat.buddies.group': 'Agents',
     'chat.buddies.more': 'More agents: {count}',
+    'chat.buddies.finished': 'Finished agents',
+    'chat.buddies.finishedCount': 'Finished agents: {count}',
+    'chat.buddies.backToFinished': 'Back to finished agents',
     'chat.buddies.swarmUnreadable': "The swarm's data could not be read, so what is shown about its agents may be out of date.",
     'chat.buddies.state.needsYou': 'Needs you',
     'chat.buddies.state.working': 'Working',
@@ -27,6 +30,9 @@ export const agentBuddiesI18n = {
   de: {
     'chat.buddies.group': 'Agenten',
     'chat.buddies.more': 'Weitere Agenten: {count}',
+    'chat.buddies.finished': 'Fertige Agenten',
+    'chat.buddies.finishedCount': 'Fertige Agenten: {count}',
+    'chat.buddies.backToFinished': 'Zurück zu den fertigen Agenten',
     'chat.buddies.swarmUnreadable': 'Die Schwarmdaten konnten nicht gelesen werden. Die Angaben zu den Agenten sind möglicherweise veraltet.',
     'chat.buddies.state.needsYou': 'Braucht dich',
     'chat.buddies.state.working': 'Arbeitet',
@@ -51,6 +57,9 @@ export const agentBuddiesI18n = {
   fr: {
     'chat.buddies.group': 'Liste des agents',
     'chat.buddies.more': 'Autres agents : {count}',
+    'chat.buddies.finished': 'Agents terminés',
+    'chat.buddies.finishedCount': 'Agents terminés : {count}',
+    'chat.buddies.backToFinished': 'Retour aux agents terminés',
     'chat.buddies.swarmUnreadable': "Les données de l'essaim n'ont pas pu être lues. Les informations sur ses agents peuvent être obsolètes.",
     'chat.buddies.state.needsYou': 'A besoin de vous',
     'chat.buddies.state.working': 'Au travail',
@@ -75,6 +84,9 @@ export const agentBuddiesI18n = {
   nl: {
     'chat.buddies.group': 'Agenten',
     'chat.buddies.more': 'Meer agenten: {count}',
+    'chat.buddies.finished': 'Voltooide agenten',
+    'chat.buddies.finishedCount': 'Voltooide agenten: {count}',
+    'chat.buddies.backToFinished': 'Terug naar voltooide agenten',
     'chat.buddies.swarmUnreadable': 'De zwermgegevens konden niet worden gelezen. De informatie over de agenten kan verouderd zijn.',
     'chat.buddies.state.needsYou': 'Heeft je nodig',
     'chat.buddies.state.working': 'Aan het werk',
@@ -99,6 +111,9 @@ export const agentBuddiesI18n = {
   es: {
     'chat.buddies.group': 'Agentes',
     'chat.buddies.more': 'Más agentes: {count}',
+    'chat.buddies.finished': 'Agentes terminados',
+    'chat.buddies.finishedCount': 'Agentes terminados: {count}',
+    'chat.buddies.backToFinished': 'Volver a los agentes terminados',
     'chat.buddies.swarmUnreadable': 'No se pudieron leer los datos del enjambre. La información de sus agentes puede estar desactualizada.',
     'chat.buddies.state.needsYou': 'Te necesita',
     'chat.buddies.state.working': 'Trabajando',
@@ -123,6 +138,9 @@ export const agentBuddiesI18n = {
   ja: {
     'chat.buddies.group': 'エージェント',
     'chat.buddies.more': 'ほかのエージェント: {count}',
+    'chat.buddies.finished': '終了したエージェント',
+    'chat.buddies.finishedCount': '終了したエージェント: {count}',
+    'chat.buddies.backToFinished': '終了したエージェントに戻る',
     'chat.buddies.swarmUnreadable': 'スウォームのデータを読み取れませんでした。エージェントの表示が古い可能性があります。',
     'chat.buddies.state.needsYou': '対応が必要',
     'chat.buddies.state.working': '作業中',
@@ -147,6 +165,9 @@ export const agentBuddiesI18n = {
   'pt-BR': {
     'chat.buddies.group': 'Agentes',
     'chat.buddies.more': 'Mais agentes: {count}',
+    'chat.buddies.finished': 'Agentes concluídos',
+    'chat.buddies.finishedCount': 'Agentes concluídos: {count}',
+    'chat.buddies.backToFinished': 'Voltar aos agentes concluídos',
     'chat.buddies.swarmUnreadable': 'Não foi possível ler os dados do enxame. As informações sobre os agentes podem estar desatualizadas.',
     'chat.buddies.state.needsYou': 'Precisa de você',
     'chat.buddies.state.working': 'Trabalhando',
@@ -171,6 +192,9 @@ export const agentBuddiesI18n = {
   uk: {
     'chat.buddies.group': 'Агенти',
     'chat.buddies.more': 'Ще агентів: {count}',
+    'chat.buddies.finished': 'Агенти, що завершили роботу',
+    'chat.buddies.finishedCount': 'Агенти, що завершили роботу: {count}',
+    'chat.buddies.backToFinished': 'Назад до агентів, що завершили роботу',
     'chat.buddies.swarmUnreadable': 'Не вдалося прочитати дані рою. Відомості про його агентів можуть бути застарілими.',
     'chat.buddies.state.needsYou': 'Потребує вас',
     'chat.buddies.state.working': 'Працює',
@@ -195,6 +219,9 @@ export const agentBuddiesI18n = {
   ko: {
     'chat.buddies.group': '에이전트',
     'chat.buddies.more': '에이전트 더 보기: {count}',
+    'chat.buddies.finished': '종료된 에이전트',
+    'chat.buddies.finishedCount': '종료된 에이전트: {count}',
+    'chat.buddies.backToFinished': '종료된 에이전트로 돌아가기',
     'chat.buddies.swarmUnreadable': '스웜 데이터를 읽지 못했습니다. 에이전트 정보가 최신이 아닐 수 있습니다.',
     'chat.buddies.state.needsYou': '확인 필요',
     'chat.buddies.state.working': '작업 중',
@@ -219,6 +246,9 @@ export const agentBuddiesI18n = {
   pl: {
     'chat.buddies.group': 'Agenci',
     'chat.buddies.more': 'Więcej agentów: {count}',
+    'chat.buddies.finished': 'Zakończeni agenci',
+    'chat.buddies.finishedCount': 'Zakończeni agenci: {count}',
+    'chat.buddies.backToFinished': 'Wróć do zakończonych agentów',
     'chat.buddies.swarmUnreadable': 'Nie udało się odczytać danych roju. Informacje o jego agentach mogą być nieaktualne.',
     'chat.buddies.state.needsYou': 'Potrzebuje Cię',
     'chat.buddies.state.working': 'Pracuje',
@@ -243,6 +273,9 @@ export const agentBuddiesI18n = {
   'zh-CN': {
     'chat.buddies.group': '智能体',
     'chat.buddies.more': '更多智能体：{count}',
+    'chat.buddies.finished': '已结束的智能体',
+    'chat.buddies.finishedCount': '已结束的智能体：{count}',
+    'chat.buddies.backToFinished': '返回已结束的智能体',
     'chat.buddies.swarmUnreadable': '无法读取集群数据，其智能体的信息可能已过时。',
     'chat.buddies.state.needsYou': '需要你处理',
     'chat.buddies.state.working': '工作中',
@@ -267,6 +300,9 @@ export const agentBuddiesI18n = {
   'zh-TW': {
     'chat.buddies.group': '代理程式',
     'chat.buddies.more': '更多代理程式：{count}',
+    'chat.buddies.finished': '已結束的代理程式',
+    'chat.buddies.finishedCount': '已結束的代理程式：{count}',
+    'chat.buddies.backToFinished': '返回已結束的代理程式',
     'chat.buddies.swarmUnreadable': '無法讀取群集資料，其代理程式的資訊可能已過時。',
     'chat.buddies.state.needsYou': '需要你處理',
     'chat.buddies.state.working': '工作中',
@@ -291,6 +327,9 @@ export const agentBuddiesI18n = {
   tr: {
     'chat.buddies.group': 'Ajanlar',
     'chat.buddies.more': 'Diğer ajanlar: {count}',
+    'chat.buddies.finished': 'Biten ajanlar',
+    'chat.buddies.finishedCount': 'Biten ajanlar: {count}',
+    'chat.buddies.backToFinished': 'Biten ajanlara dön',
     'chat.buddies.swarmUnreadable': 'Sürü verileri okunamadı. Ajanlarla ilgili bilgiler güncel olmayabilir.',
     'chat.buddies.state.needsYou': 'Sana ihtiyacı var',
     'chat.buddies.state.working': 'Çalışıyor',
@@ -315,6 +354,9 @@ export const agentBuddiesI18n = {
   ar: {
     'chat.buddies.group': 'الوكلاء',
     'chat.buddies.more': 'وكلاء آخرون: {count}',
+    'chat.buddies.finished': 'الوكلاء المنتهون',
+    'chat.buddies.finishedCount': 'الوكلاء المنتهون: {count}',
+    'chat.buddies.backToFinished': 'العودة إلى الوكلاء المنتهين',
     'chat.buddies.swarmUnreadable': 'تعذرت قراءة بيانات السرب، وقد تكون معلومات وكلائه قديمة.',
     'chat.buddies.state.needsYou': 'يحتاج إليك',
     'chat.buddies.state.working': 'يعمل',
@@ -339,6 +381,9 @@ export const agentBuddiesI18n = {
   he: {
     'chat.buddies.group': 'סוכנים',
     'chat.buddies.more': 'סוכנים נוספים: {count}',
+    'chat.buddies.finished': 'סוכנים שסיימו',
+    'chat.buddies.finishedCount': 'סוכנים שסיימו: {count}',
+    'chat.buddies.backToFinished': 'חזרה לסוכנים שסיימו',
     'chat.buddies.swarmUnreadable': 'לא ניתן היה לקרוא את נתוני הנחיל. ייתכן שהמידע על הסוכנים אינו עדכני.',
     'chat.buddies.state.needsYou': 'צריך אותך',
     'chat.buddies.state.working': 'עובד',
@@ -363,6 +408,9 @@ export const agentBuddiesI18n = {
   it: {
     'chat.buddies.group': 'Agenti',
     'chat.buddies.more': 'Altri agenti: {count}',
+    'chat.buddies.finished': 'Agenti terminati',
+    'chat.buddies.finishedCount': 'Agenti terminati: {count}',
+    'chat.buddies.backToFinished': 'Torna agli agenti terminati',
     'chat.buddies.swarmUnreadable': 'Impossibile leggere i dati dello sciame. Le informazioni sui suoi agenti potrebbero non essere aggiornate.',
     'chat.buddies.state.needsYou': 'Ha bisogno di te',
     'chat.buddies.state.working': 'Al lavoro',
@@ -387,6 +435,9 @@ export const agentBuddiesI18n = {
   gl: {
     'chat.buddies.group': 'Axentes',
     'chat.buddies.more': 'Máis axentes: {count}',
+    'chat.buddies.finished': 'Axentes rematados',
+    'chat.buddies.finishedCount': 'Axentes rematados: {count}',
+    'chat.buddies.backToFinished': 'Volver aos axentes rematados',
     'chat.buddies.swarmUnreadable': 'Non se puideron ler os datos do enxame. A información dos seus axentes pode estar desactualizada.',
     'chat.buddies.state.needsYou': 'Precísate',
     'chat.buddies.state.working': 'Traballando',

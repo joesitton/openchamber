@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
 import { arrangeBuddies } from './buddyState';
 import { Buddy } from './Buddy';
+import { FinishedAgents } from './FinishedAgents';
 import { useBuddyTeam, type BuddyStages } from './useBuddyTeam';
 
 const SIZE_PX = { small: 28, medium: 36, large: 48 } as const;
@@ -28,7 +29,7 @@ type Props = { keptStages: React.RefObject<BuddyStages> };
 const BuddyRow: React.FC<Props> = ({ keptStages }) => {
   const { t } = useI18n();
   const { session } = useShownSession();
-  const { root, buddies, swarmUnreadable, dismiss } = useBuddyTeam(session.sessionId, session.directory, keptStages);
+  const { root, buddies, finished, swarmUnreadable, dismiss } = useBuddyTeam(session.sessionId, session.directory, keptStages);
   const { room, chat, textColumnRef } = useBuddyPlacement();
   const size = useUIStore((state) => state.buddySize);
   const position = useUIStore((state) => state.buddyPosition);
@@ -37,29 +38,43 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
 
   const beside = position !== 'composer' && room?.beside === true;
   const { shown, overflow } = arrangeBuddies(buddies, room?.narrow ? SHOWN_NARROW : SHOWN);
-  const rowWidth = shown.length * SIZE_PX[size] * 1.5 + (overflow > 0 ? COUNT_PX : 0);
-  const tight = room !== null && shown.length > 0 && !beside && room.width - rowWidth < PILL_NEEDS_PX;
+  const hasFinished = finished.length > 0;
+  const onComposer = (beside ? 0 : shown.length) + (hasFinished ? 1 : 0);
+  const rowWidth = onComposer * SIZE_PX[size] * 1.5 + (!beside && overflow > 0 ? COUNT_PX : 0) + (hasFinished ? COUNT_PX : 0);
+  const tight = room !== null && onComposer > 0 && room.width - rowWidth < PILL_NEEDS_PX ? size : undefined;
   const order = shown.map(({ id }) => id).join(' ');
   // SAFETY: CSS custom properties are valid inline styles; React's type lists only standard ones.
-  const style = { '--size': `${SIZE_PX[size]}px`, transform: beside ? undefined : 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' } as React.CSSProperties;
+  const sized = { '--size': `${SIZE_PX[size]}px` } as React.CSSProperties;
+  const aboveComposer = { ...sized, transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' };
+  const home = hasFinished ? (
+    <FinishedAgents key={root.id} finished={finished} directory={root.directory} chat={chat} dimmed={buddies.length === 0} />
+  ) : null;
 
   return (
     <>
       <div ref={textColumnRef} aria-hidden className="chat-message-column pointer-events-none h-0" />
-      {room && (shown.length > 0 || swarmUnreadable) ? (
+      {room && beside && home ? (
+        <div ref={registerFloatingPanelClearanceReader} className="pointer-events-none absolute inset-x-0 bottom-full" style={aboveComposer}>
+          <div className="chat-input-column">
+            <div data-buddies-tight={tight} className="flex justify-end pe-5">{home}</div>
+          </div>
+        </div>
+      ) : null}
+      {room && (shown.length > 0 || swarmUnreadable || (home && !beside)) ? (
         <div
           ref={registerFloatingPanelClearanceReader}
           className={cn('pointer-events-none absolute bottom-full', beside ? 'inset-s-3.5 mb-3.5' : 'inset-x-0')}
-          style={style}
+          style={beside ? sized : aboveComposer}
         >
           <div className={beside ? undefined : 'chat-input-column'}>
             <div
               role="group"
               aria-label={t('chat.buddies.group')}
               data-agent-buddies={beside ? 'beside' : 'composer'}
-              data-buddies-tight={tight ? size : undefined}
+              data-buddies-tight={beside ? undefined : tight}
               className={cn('flex', beside ? 'flex-col items-start gap-2.5' : 'items-end justify-end gap-[calc(var(--size)/2)] pe-5')}
             >
+              {beside ? null : home}
               {swarmUnreadable ? (
                 <Tooltip>
                   <TooltipTrigger asChild>

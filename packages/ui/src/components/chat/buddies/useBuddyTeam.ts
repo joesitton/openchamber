@@ -13,8 +13,9 @@ import type { State } from '@/sync/types';
 import { advancePresence, assignLooks, resolveBuddyState, type BuddyLook, type BuddyState, type Presence } from './buddyState';
 
 export type StagedBuddy = TeamBuddy & { promptedSinceFailure: boolean };
+export type FinishedBuddy = TeamBuddy & { hasFailed: boolean };
 
-type TeamBuddy = {
+export type TeamBuddy = {
   id: string;
   created: number;
   row: SubagentRow;
@@ -38,6 +39,13 @@ const useAskingIds = (ids: readonly string[]): ReadonlySet<string> => {
   }, [ids]));
   return React.useMemo(() => idsIn(joined), [joined]);
 };
+
+const endedAt = ({ row: { child } }: TeamBuddy): number => child.time.idle ?? child.time.updated;
+
+const listFinished = (team: readonly TeamBuddy[], presence: Presence): FinishedBuddy[] => team
+  .filter(({ id, state }) => state !== null && !presence.has(id))
+  .map((buddy) => ({ ...buddy, hasFailed: buddy.state === 'failed' || buddy.row.run?.state === 'error' }))
+  .sort((left, right) => endedAt(right) - endedAt(left) || right.created - left.created);
 
 const lastPromptIdOf = (messages: readonly Message[]): string | null => {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
@@ -113,5 +121,6 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
     const { failedAtPrompt } = present;
     return [{ ...buddy, promptedSinceFailure: failedAtPrompt !== null && failedAtPrompt !== lastPromptId }];
   });
-  return { root, buddies, swarmUnreadable: swarm.failed, dismiss };
+  const finished = React.useMemo(() => listFinished(team, presence), [presence, team]);
+  return { root, buddies, finished, swarmUnreadable: swarm.failed, dismiss };
 };

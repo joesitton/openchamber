@@ -126,6 +126,15 @@ export const FRONT_CHANGES: BodyChanges = {
   wisp: { eyeX: [14, 26] },
 };
 
+const DRAWING_WIDTH = 40;
+const DRAWING_HEIGHT = 44;
+const SHOWN_BELOW_EYES = 6.5;
+
+export const peekSink = (kind: BuddyKind): number => {
+  const eyeY = FRONT_CHANGES[kind]?.eyeY ?? BODIES[kind].eyeY;
+  return (DRAWING_HEIGHT - eyeY - SHOWN_BELOW_EYES) / DRAWING_WIDTH;
+};
+
 export const COAT_STYLES = `
 :host{--warning:var(--status-warning);--success:var(--status-success);--info:var(--status-info);display:block;width:var(--size);flex:none;transition:opacity .3s}
 :host([data-leaving]){clip-path:inset(-200% -200% 0)}

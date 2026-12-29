@@ -930,7 +930,47 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   --oc-buddy-row-height: 58px;
 }
 
-/* An agent buddy's bubble (chat/buddies/Buddy.tsx). Opaque, because glass
+/* The buddy looking over the composer's edge for the finished agents
+   (chat/buddies/FinishedAgents.tsx). The clip hides what is below the edge. */
+.oc-buddy-nook {
+  display: block;
+  width: var(--size);
+}
+
+.oc-buddy-peeking {
+  clip-path: inset(-60px -20px 0);
+}
+
+.oc-buddy-peeking > span {
+  transform: translateY(var(--sink));
+  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+  animation: oc-buddy-rise 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.oc-buddy-home:is(:hover, :focus-visible) .oc-buddy-peeking > span {
+  transform: translateY(calc(var(--sink) - 4px));
+}
+
+.oc-buddy-lying > span {
+  animation: oc-buddy-appear 0.3s;
+}
+
+@keyframes oc-buddy-rise {
+  from { transform: translateY(calc(var(--size) * 1.2)); }
+}
+
+@keyframes oc-buddy-appear {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-buddy-nook > span {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* An agent buddy's bubble (chat/buddies/BuddyPopup.tsx). Opaque, because glass
    would show a seam where the arrow overlaps the popup. */
 .oc-buddy-bubble {
   --foreground: var(--surface-elevated-foreground);
