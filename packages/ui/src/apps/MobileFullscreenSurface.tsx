@@ -82,7 +82,8 @@ export const MobileFullscreenSurface: React.FC<MobileFullscreenSurfaceProps> = (
       setContentReady(false);
       return;
     }
-    const id = window.setTimeout(() => setContentReady(true), ENTER_DELAY_MS + ENTER_DURATION_MS + 80);
+    const slides = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const id = window.setTimeout(() => setContentReady(true), slides ? ENTER_DELAY_MS + ENTER_DURATION_MS + 80 : ENTER_DELAY_MS);
     return () => window.clearTimeout(id);
   }, [open]);
 
@@ -150,7 +151,7 @@ export const MobileFullscreenSurface: React.FC<MobileFullscreenSurfaceProps> = (
       aria-label={ariaLabel}
       tabIndex={-1}
       className={cn(
-        'flex flex-col bg-background text-foreground',
+        'flex flex-col bg-background text-foreground motion-reduce:transition-none!',
         isDialog
           ? 'h-[min(88dvh,860px)] w-full max-w-[720px] overflow-hidden oc-modal-shadow oc-window-corners forced-colors:border'
           : 'oc-keyboard-inset-surface oc-bottom-safe-surface oc-side-safe-area oc-window-top fixed inset-0 z-50',
