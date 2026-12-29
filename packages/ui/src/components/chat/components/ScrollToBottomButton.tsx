@@ -81,8 +81,8 @@ const ScrollToBottomButton: React.FC<ScrollToBottomButtonProps> = ({ visible, wo
             )}
             style={{ transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' }}
         >
-            <div className="chat-input-column">
-                <div className="ms-[var(--oc-own-buddies-width,0px)] inline-flex max-w-[calc(100%-var(--oc-own-buddies-width,0px))] rounded-full shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.10)] dark:shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.35)]">
+            <div className="chat-input-column flex justify-center">
+                <div className="inline-flex max-w-full rounded-full shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.10)] dark:shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.35)]">
                 <div
                     className={cn(
                         'oc-surface-floating inline-flex min-h-7 max-w-full items-center rounded-full [corner-shape:round]',

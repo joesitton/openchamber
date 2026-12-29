@@ -101,7 +101,8 @@ Change both together.
   looks done stays hidden: it may be a resting member. A server without the
   route answers with a web page, which means no swarm support, not a failure.
 - The own agent, its laptops, the pills and the team share one line, in that
-  order. The pills start after the laptops (`--oc-own-buddies-width`). Where the chat is
+  order. The status pill starts after the laptops (`--oc-own-buddies-width`);
+  the scroll-to-bottom pill is centred in the column. Where the chat is
   too narrow for all, `data-buddies-tight` lifts the pills above the row
   (`styles/design-system.css`).
 - A read-only box drops its top padding where buddies stand, or they would
