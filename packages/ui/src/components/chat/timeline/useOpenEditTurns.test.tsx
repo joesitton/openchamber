@@ -33,11 +33,14 @@ afterAll(() => dom.restore());
 let root: Root;
 let open: ReadonlySet<string> | undefined;
 
-const Chat = ({ enabled, running }: { enabled: boolean; running?: string }) => {
-    open = useOpenEditTurns(enabled, running);
+type Mode = Parameters<typeof useOpenEditTurns>[0];
+
+const Chat = ({ mode, wide, running }: { mode: Mode; wide: boolean; running?: string }) => {
+    open = useOpenEditTurns(mode, wide, running);
     return null;
 };
-const show = (enabled: boolean, running?: string) => act(async () => root.render(<Chat enabled={enabled} running={running} />));
+const showIn = (mode: Mode, wide: boolean, running?: string) => act(async () => root.render(<Chat mode={mode} wide={wide} running={running} />));
+const show = (enabled: boolean, running?: string) => showIn(enabled ? 'always' : 'off', true, running);
 
 beforeEach(() => { root = createRoot(document.createElement('div')); });
 afterEach(async () => { await act(async () => root.unmount()); });
@@ -65,7 +68,29 @@ test('a turn seen running stays open after it ends and after the chat is left', 
     expect(open?.has('never-watched')).toBe(false);
 });
 
-test('with the switch off nothing opens, and turns that ran meanwhile are not opened later', async () => {
+test('Auto closes edits while the chat is narrow and opens them again when it widens', async () => {
+    await showIn('auto', true, 'wide-first');
+    expect(open?.has('wide-first')).toBe(true);
+    await showIn('auto', false, 'wide-first');
+    expect(open).toBeUndefined();
+    await showIn('auto', true, 'wide-first');
+    expect(open?.has('wide-first')).toBe(true);
+});
+
+test('a turn that ran only while the chat was narrow opens when it widens', async () => {
+    await showIn('auto', false, 'narrow-only');
+    expect(open).toBeUndefined();
+    await showIn('auto', false);
+    await showIn('auto', true);
+    expect(open?.has('narrow-only')).toBe(true);
+});
+
+test('Always opens edits in a narrow chat', async () => {
+    await showIn('always', false, 'narrow-always');
+    expect(open?.has('narrow-always')).toBe(true);
+});
+
+test('with the setting off nothing opens, and turns that ran meanwhile are not opened later', async () => {
     await show(false, 'unwatched');
     expect(open).toBeUndefined();
     await show(false);

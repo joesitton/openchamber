@@ -17,6 +17,7 @@ import { useTimelineRowIndexes } from './timeline/useTimelineRowIndexes';
 import { useFoldMotion } from '@/hooks/useFoldMotion';
 import { useScrollHoverPause } from '@/hooks/useScrollHoverPause';
 import { useUnattendedTitles } from '@/hooks/useUnattendedTitles';
+import { useWidthAtLeast } from '@/hooks/useWidthAtLeast';
 import { findUnreadReplyRow } from './lib/turns/unreadReply';
 import { toggleFromShown } from './lib/turns/stepExpansion';
 import { useMessageListHandle } from './timeline/useMessageListHandle';
@@ -40,6 +41,8 @@ import type {
 } from './timeline/types';
 
 export type { MessageListHandle } from './timeline/types';
+
+const OPEN_EDITS_MIN_CHAT_WIDTH = 560;
 
 interface MessageListProps {
     sessionKey: string;
@@ -111,6 +114,7 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
         directory,
         retryOverlay,
     );
+    const [measureWidth, wideEnoughForEdits] = useWidthAtLeast<HTMLDivElement>(OPEN_EDITS_MIN_CHAT_WIDTH, OPEN_EDITS_MIN_CHAT_WIDTH);
     const { allEntries, trailingStreamingEntry, rows, stickyRowIndices, unreadSince, expandedTurns } = useTimelineRows(sessionKey, displayMessages, {
         showTurnChangedFiles,
         showReasoningTraces,
@@ -118,6 +122,7 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
         sessionIsWorking,
         directory,
         turnExpansion,
+        wideEnoughForEdits,
     });
     const footerWithApprovals = useApprovalFooter(sessionKey, directory, baseDisplayMessages, trailingStreamingEntry, listFooter);
 
@@ -198,7 +203,7 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
             <LiveTailSource entry={trailingStreamingEntry} directory={directory}
                 showTurnChangedFiles={showTurnChangedFiles} store={liveTail} />
             <div ref={transcript.setScroller} {...scrollContainerProps} data-transcript="">
-                <div className="oc-transcript-content">
+                <div ref={measureWidth} className="oc-transcript-content">
                     <div ref={transcript.setHeader}>{listHeader}</div>
                     <div ref={transcript.setList} />
                     <div ref={transcript.setFooter} data-list-row="footer">{footerWithApprovals}</div>

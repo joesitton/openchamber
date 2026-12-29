@@ -210,7 +210,7 @@ export class TranscriptList {
         });
         this.window.setStickyHeads(next, turnIdOf);
         const removed = previous.filter((slot) => !seen.has(slot.key));
-        if (this.anchor && removed.includes(this.anchor.slot)) this.anchor = nearestKeptAnchor(previous, seen, this.anchor);
+        if (this.anchor && removed.includes(this.anchor.slot)) this.anchor = nearestKeptAnchor(previous, seen, this.anchor, this.options.scroller.clientHeight);
         this.slots = next;
         this.rowList = rows;
         this.placeSlots();

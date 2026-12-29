@@ -91,7 +91,11 @@ Markdown, image export, follow stops, the scroll spy) keep working unchanged.
 - A removed anchor passes to the nearest kept row with every removed row
   between them counted (`nearestKeptAnchor`). It counted only the anchor's own
   height, so a turn's end that dropped a run of preview rows above the answer
-  left the anchor short by the rest of the run.
+  left the anchor short by the rest of the run. The kept row below is taken
+  only if it was on screen, else the one above if that was. When the removed
+  rows filled the screen, the next kept row moves to its middle: held at its
+  old offset, it threw a reader among open edits thousands of pixels up when
+  the chat narrowed and the edits closed (`openEditsWhileWorking` on `auto`).
 - While the reader scrolls up, the anchor is the last row that starts inside
   the viewport (`anchorAtBottom`), and 150 ms after the last scroll event it
   steps back to the row at the top. Rows enter at the top on the way up, and a

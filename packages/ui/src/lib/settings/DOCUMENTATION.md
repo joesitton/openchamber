@@ -68,6 +68,8 @@
 
 The chat has one activity view, so no setting chooses a mode. `activityRenderMode` and `chatRenderMode` are legacy keys with no store binding: nothing shows or writes them, and they are parsed only so `keepEarlierReplies` can be derived. `keepEarlierReplies` is on by default. A document sets it through its own `keepEarlierReplies`, or by still saying `activityRenderMode: 'text'`, the removed Show notes mode, unless `chatRenderMode` is `sorted`. The default was off until store version 33: a slice saved before it gets the setting turned on once, because a stored `false` there was the old default far more often than a choice, and a document's own `false` still wins. The stale mode leaves a slice saved before version 31. `updateDesktopSettings` never drops `keepEarlierReplies` as unchanged: the value the server returned may be the derived one, and writing it makes the choice the document's own.
 
+`openEditsWhileWorking` is `off`, `auto` or `always`, off by default. It was a switch first: the parser, the server and store version 37 all read a stored `true` as `always` and `false` as `off`.
+
 ## Decisions
 
 ### Why an unmarked Flat list is ignored

@@ -33,7 +33,7 @@ export const CHAT_ACTIVITY_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     page: 'chat',
     titleKey: 'settings.openchamber.visual.field.openEditsWhileWorking',
     descriptionKey: 'settings.openchamber.visual.field.openEditsWhileWorkingInfo',
-    keywords: ['edits', 'diff', 'write', 'patch', 'expand', 'open', 'live', 'tools', 'activity'],
+    keywords: ['edits', 'diff', 'write', 'patch', 'expand', 'open', 'live', 'auto', 'narrow', 'tools', 'activity'],
   },
   {
     id: 'chat.changed-files',

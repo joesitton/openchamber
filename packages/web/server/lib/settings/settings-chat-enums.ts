@@ -9,6 +9,11 @@ const chatEnumSettingsSchema = z.object({
   fileEditorKeymap: z.string().trim().pipe(z.enum(['default', 'vim'])).catch(undefined),
   buddySize: z.enum(['small', 'medium', 'large']).optional().catch(undefined),
   buddyPosition: z.enum(['automatic', 'composer', 'left']).optional().catch(undefined),
+  // It was a switch first, so stored documents and older clients still send a boolean.
+  openEditsWhileWorking: z.union([
+    z.enum(['off', 'auto', 'always']),
+    z.boolean().transform((on): 'always' | 'off' => (on ? 'always' : 'off')),
+  ]).optional().catch(undefined),
 });
 
 export type ChatEnumSettings = Partial<z.infer<typeof chatEnumSettingsSchema>>;
@@ -23,5 +28,6 @@ export const sanitizeChatEnumSettings = (candidate: SettingsDocument): ChatEnumS
   if (parsed.fileEditorKeymap !== undefined) result.fileEditorKeymap = parsed.fileEditorKeymap;
   if (parsed.buddySize !== undefined) result.buddySize = parsed.buddySize;
   if (parsed.buddyPosition !== undefined) result.buddyPosition = parsed.buddyPosition;
+  if (parsed.openEditsWhileWorking !== undefined) result.openEditsWhileWorking = parsed.openEditsWhileWorking;
   return result;
 };

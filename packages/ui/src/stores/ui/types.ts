@@ -50,6 +50,7 @@ export type AttachmentSaveMode = 'none' | 'pasted-images' | 'all';
 export type ImageExportTarget = 'file' | 'clipboard' | 'both';
 
 export type ChatWidth = 'default' | 'wider' | 'full';
+export type OpenEditsMode = 'off' | 'auto' | 'always';
 export type BuddySize = 'small' | 'medium' | 'large';
 export type BuddyPosition = 'automatic' | 'composer' | 'left';
 
@@ -384,7 +385,7 @@ export interface UIStore {
   keepEarlierReplies: boolean;
   keepStepNotes: boolean;
   expandAllSteps: boolean;
-  openEditsWhileWorking: boolean;
+  openEditsWhileWorking: OpenEditsMode;
   timeFormatPreference: TimeFormatPreference;
   weekStartPreference: WeekStartPreference;
   desktopWindowControlsPosition: DesktopWindowControlsPosition;
@@ -695,7 +696,7 @@ export interface UIStore {
   setKeepEarlierReplies: (value: boolean) => void;
   setKeepStepNotes: (value: boolean) => void;
   setExpandAllSteps: (value: boolean) => void;
-  setOpenEditsWhileWorking: (value: boolean) => void;
+  setOpenEditsWhileWorking: (value: OpenEditsMode) => void;
   setTimeFormatPreference: (value: TimeFormatPreference) => void;
   setWeekStartPreference: (value: WeekStartPreference) => void;
   setDesktopWindowControlsPosition: (value: DesktopWindowControlsPosition) => void;
