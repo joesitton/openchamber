@@ -144,6 +144,35 @@ const mountChanges = async (options: {
   };
 };
 
+test('a failed read of the remotes keeps the list the phone had, and Sync asks nothing', async () => {
+  const root = '/phone-remotes';
+  let failing = false;
+  let reads = 0;
+  const serve = remoteRoutes('phone-remotes');
+  const view = await mountChanges({
+    root,
+    statuses: [[root, { ...status('main'), tracking: 'origin/main', behind: 2 }]],
+    routes: (request) => {
+      if (request.url.pathname !== '/api/git/remotes') return serve(request);
+      reads += 1;
+      return failing ? Response.json({ error: 'Git took too long' }, { status: 500 }) : serve(request);
+    },
+  });
+  await view.until(() => view.button('More sync actions')?.disabled === false);
+  failing = true;
+  const readsBefore = reads;
+  const syncs = () => view.posted.filter((post) => post.route === 'sync').length;
+  // The first Sync refreshes the remotes afterwards, and that read fails.
+  await view.click(view.button('Sync Changes'));
+  await view.until(() => syncs() === 1 && reads > readsBefore && view.button('Sync Changes')?.disabled === false);
+  for (let count = 0; count < 5; count += 1) await view.frame();
+
+  expect(view.button('More sync actions')?.disabled).toBe(false);
+  await view.click(view.button('Sync Changes'));
+  await view.until(() => syncs() === 2 || Boolean(document.querySelector('[role="dialog"]')));
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+}, 60_000);
+
 const STAGE = 'Stage src/index.ts';
 const UNSTAGE = 'Unstage src/index.ts';
 const REVERT = 'Revert changes in src/index.ts';

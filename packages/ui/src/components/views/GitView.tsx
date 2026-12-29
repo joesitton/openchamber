@@ -97,6 +97,8 @@ import { useBranchPullRequestRequest } from '@/hooks/useBranchPullRequestRequest
 import { hasConfigChangedGrant } from '@/lib/source-control/types';
 import { useGitPanelRepositories } from './git/useGitPanelRepositories';
 import { useCommitBox, usePerRepository } from './git/useCommitBox';
+import { useRepositoryRemotes } from './git/useRepositoryRemotes';
+import { useGitRemotesStore } from '@/stores/useGitRemotesStore';
 import { entryOf } from './git/workingChangeGroups';
 import { isStagedStatusFile } from './diffView/diffData';
 import { workingEntryKey } from './git/workingEntry';
@@ -376,7 +378,7 @@ const GitViewBody: React.FC<GitViewProps> = ({
     openContextFileAtLine,
     setComparisonRetryRevision,
   });
-  const [remotes, setRemotes] = React.useState<GitRemote[]>([]);
+  const { remotes, remotesRead, refreshRemotes } = useRepositoryRemotes(gitDirectory, git, isActive);
   const binding = useRepositoryBinding(gitDirectory, sourceControl, isActive);
   const prChangeRequestTerm = useChangeRequestTerm(binding.contexts[0]?.provider);
   const [isRepositoryConfigurationOpen, setRepositoryConfigurationOpen] = React.useState(false);
@@ -686,28 +688,6 @@ const GitViewBody: React.FC<GitViewProps> = ({
     loadDefaultGitIdentityId();
   }, [isActive, loadProfiles, loadGlobalIdentity, loadDefaultGitIdentityId]);
 
-  const refreshRemotes = React.useCallback(async () => {
-    if (!gitDirectory || !git?.getRemotes || isGitRepo !== true) {
-      setRemotes([]);
-      return;
-    }
-    try {
-      const remoteList = await git.getRemotes(gitDirectory);
-      if (mountedRef.current) {
-        setRemotes(remoteList);
-      }
-    } catch {
-      if (mountedRef.current) {
-        setRemotes([]);
-      }
-    }
-  }, [gitDirectory, git, isGitRepo]);
-
-  React.useEffect(() => {
-    if (!isActive) return;
-    void refreshRemotes();
-  }, [isActive, refreshRemotes]);
-
   React.useEffect(() => {
     if (!isActive) return;
     if (currentDirectory && gitDirectory) {
@@ -743,10 +723,10 @@ const GitViewBody: React.FC<GitViewProps> = ({
 
   const refreshAfterGitAction = React.useCallback(async (onBackgroundSettled?: () => void, options?: { force?: boolean }) => {
     if (!gitDirectory) return;
-    const background = Promise.allSettled([fetchBranches(gitDirectory, git), refreshLog()]);
+    const background = Promise.allSettled([fetchBranches(gitDirectory, git), refreshLog(), refreshRemotes()]);
     if (onBackgroundSettled) void background.then(onBackgroundSettled);
     await fetchStatus(gitDirectory, git, options?.force ? { force: true } : undefined).catch(() => undefined);
-  }, [gitDirectory, git, fetchBranches, fetchStatus, refreshLog]);
+  }, [gitDirectory, git, fetchBranches, fetchStatus, refreshLog, refreshRemotes]);
 
   const refreshIdentity = React.useCallback(async () => {
     if (!gitDirectory) return;
@@ -937,6 +917,7 @@ const GitViewBody: React.FC<GitViewProps> = ({
     const { inVisit } = captureGitActionRuntime(gitDirectory, git);
     try {
       await inVisit(git.removeRemote(gitDirectory, { remote: remoteName }));
+      useGitRemotesStore.getState().dropRemovedRemote(gitDirectory, remoteName);
       toast.success(t('gitView.toast.removedRemote', { name: remoteName }));
       await Promise.all([
         refreshStatusAndBranches(false),
@@ -1780,6 +1761,8 @@ const GitViewBody: React.FC<GitViewProps> = ({
             syncAction={operationRecovery.entry?.executing ? syncAction : null}
             operationBlocked={operationRecovery.blocked}
             remotes={headerRemotes}
+            remotesRead={remotesRead}
+            onRefreshRemotes={refreshRemotes}
             onFetch={headerActions.onFetch}
             onPull={headerActions.onPull}
             onSync={headerActions.onSync}
