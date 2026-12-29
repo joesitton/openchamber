@@ -78,6 +78,10 @@ export const sanitizeSidebarSettings = (candidate: SettingsDocument, result: San
   for (const key of ['sidebarPageOrder', 'sidebarHiddenPages'] as const) {
     if (Array.isArray(candidate[key])) result[key] = sidebarPageIds.parse(candidate[key]);
   }
+  for (const key of ['sidebarSessionBatchSize', 'sidebarProjectSessionBatchSize'] as const) {
+    const size = z.number().safeParse(candidate[key]);
+    if (size.success) result[key] = Math.max(3, Math.min(50, Math.round(size.data)));
+  }
   const switcher = sidebarProjectSwitcherSchema.safeParse(candidate.sidebarProjectSwitcher);
   if (switcher.success) result.sidebarProjectSwitcher = switcher.data;
   if (isBoolean(candidate.sidebarEdgePeekEnabled)) result.sidebarEdgePeekEnabled = candidate.sidebarEdgePeekEnabled;

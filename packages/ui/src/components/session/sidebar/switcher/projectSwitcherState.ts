@@ -131,7 +131,6 @@ export const nextWaitingSession = (needs: readonly string[], currentSessionId: s
 type StripSize = { width: number; height: number };
 
 const GAP_PER_BUTTON = 1 / 14;
-const PICKED_NAME_SLOTS = 3;
 
 export const iconSlots = (strip: StripSize | null): number => {
   if (!strip || strip.height <= 0) return 0;
@@ -146,7 +145,7 @@ export const splitSwitcherRow = <T extends { project: { id: string } }>(
   chosenId: string | null,
 ) => {
   const chosen = entries.find((entry) => entry.project.id === chosenId);
-  const slots = iconSlots(strip) - (chosen ? PICKED_NAME_SLOTS : 0);
+  const slots = iconSlots(strip);
   if (quietProjectIds.size === 0 && entries.length <= slots) return { shown: [...entries], rest: [] };
   const room = Math.max(chosen ? 1 : 0, slots - 1);
   const listed = entries.filter((entry) => entry === chosen || !quietProjectIds.has(entry.project.id));

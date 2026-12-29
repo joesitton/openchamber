@@ -32,7 +32,6 @@ const settingsDocumentSchema = z.looseObject({});
 export type SettingsDocument = z.infer<typeof settingsDocumentSchema>;
 export const HIDDEN_MODELS_MAX = 1024;
 const hasSettingsFields = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object');
-const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
 const isSetMember = (values: ReadonlySet<string>, value: unknown): value is string => isString(value) && values.has(value);
 const hasIdleStopSetting = (value: unknown): value is z.infer<typeof idleStopSchema> => idleStopSchema.safeParse(value).success;
 type UsageModelGroupInput = {
@@ -150,7 +149,7 @@ type ClearableStringSettingsKey =
   | 'titleModelOverride' | 'titleModelVariant' | 'fallbackModel' | 'fallbackVariant' | 'defaultGitIdentityId' | 'zenModel' | 'chatsDefaultModel' | 'chatsDefaultVariant' | 'chatsDefaultAgent';
 
 type NumberSettingsKey =
-  | 'inputHistoryLimit' | 'sidebarSessionBatchSize' | 'liveBrowserTabLimit' | 'sessionGoalMaxAutoTurns'
+  | 'inputHistoryLimit' | 'sidebarSessionBatchSize' | 'sidebarProjectSessionBatchSize' | 'liveBrowserTabLimit' | 'sessionGoalMaxAutoTurns'
   | 'sessionGoalDefaultBudget' | 'sessionCostWarnThreshold' | 'sessionCostCriticalThreshold' | 'sessionWorkAutoDoneDays' | 'summaryThreshold' | 'summaryLength' | 'maxLastMessageLength' | 'autoDeleteAfterDays' | 'nodeAgentSlots'
   | 'tunnelSessionTtlMs' | 'tunnelHttpsPort' | 'fontSize' | 'chatFontSize' | 'chatLineHeight' | 'terminalFontSize' | 'editorFontSize'
   | 'padding' | 'cornerRadius' | 'inputBarOffset';
@@ -551,9 +550,6 @@ export const createSettingsHelpers = (dependencies: SettingsHelpersDependencies)
     for (const key of ['sidebarKeepWorkInPlace', 'sidebarKeepPinnedInPlace', 'sidebarSplitByComputer'] as const) {
       const value = candidate[key];
       if (isBoolean(value)) result[key] = value;
-    }
-    if (isFiniteNumber(candidate.sidebarSessionBatchSize)) {
-      result.sidebarSessionBatchSize = Math.max(3, Math.min(50, Math.round(candidate.sidebarSessionBatchSize)));
     }
     if (isSetMember(SIDEBAR_PROJECT_SORT_ORDER_VALUES, candidate.sidebarProjectSortOrder)) {
       result.sidebarProjectSortOrder = candidate.sidebarProjectSortOrder;

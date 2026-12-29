@@ -276,6 +276,7 @@ function RunSidebarRowComponent({
             detailed ? 'py-1.5' : 'py-[5px]',
             !detailed && 'gap-1.5',
             isActive ? 'oc-selected text-interactive-selection-foreground' : 'hover:bg-interactive-hover/60',
+            work.showsSideSession && !expanded && 'session-row-beside',
           )}
         >
           {leadingProject?.mark}

@@ -3053,10 +3053,17 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
     inset 0 0.5px 0 0 rgb(255 255 255 / 0.12),
     inset 0 0 0 0.5px color-mix(in srgb, var(--surface-foreground) 5%, transparent);
 }
+.session-row-beside {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-foreground) 28%, transparent);
+}
 @media (forced-colors: active) {
   .session-tab-raised,
   .session-row-raised {
     outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+  .session-row-beside {
+    outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
 }

@@ -26,7 +26,7 @@ import { formatProjectLabel } from '../utils';
 import { EMPTY_PLACE_STATUS, openProjectMenu, projectLetters, projectTileColors, splitSwitcherRow, useProjectSwitcherStore, type ProjectMark } from './projectSwitcherState';
 import { showChats, showProject, showSwitcherFilter } from './showProject';
 import { MarkDot, MarkName, SwitcherButton, type SwitcherSide } from './SwitcherButton';
-import { SWITCHER_BUTTON_CLASS, SWITCHER_CORNER_CLASS, SWITCHER_PRESSED_CLASS } from './switcherButton.styles';
+import { MARK_TEXT_CLASS, SWITCHER_BUTTON_CLASS, SWITCHER_CORNER_CLASS } from './switcherButton.styles';
 import { SwitcherStripPages } from './SwitcherPages';
 
 type SwitcherProject = { project: ProjectEntry; label: string; letters: string; tileColor: string | undefined; mark: ProjectMark | undefined };
@@ -95,9 +95,8 @@ const useShownPlace = (): string | null => {
   return isProject || (chosen === CHATS_PLACE && showsChats) ? chosen : null;
 };
 
-const ProjectButton: React.FC<{ entry: SwitcherProject; pressed: boolean; named?: boolean; side: SwitcherSide }> = ({ entry, pressed, named = false, side }) => {
+const ProjectButton: React.FC<{ entry: SwitcherProject; pressed: boolean; side: SwitcherSide }> = ({ entry, pressed, side }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.project.id, transition: ROW_SORT_TRANSITION });
-  const showsName = named && pressed;
   return (
     <SwitcherButton
       ref={setNodeRef}
@@ -105,7 +104,7 @@ const ProjectButton: React.FC<{ entry: SwitcherProject; pressed: boolean; named?
       {...listeners}
       role={undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn(isDragging && 'z-10 cursor-grabbing', showsName && 'w-auto max-w-29 gap-1.5 ps-[5px] pe-2')}
+      className={cn(isDragging && 'z-10 cursor-grabbing')}
       label={entry.label}
       pressed={pressed}
       mark={entry.mark}
@@ -117,7 +116,6 @@ const ProjectButton: React.FC<{ entry: SwitcherProject; pressed: boolean; named?
       }}
     >
       <ProjectGlyph entry={entry} />
-      {showsName ? <span dir="auto" className="min-w-0 truncate typography-ui-label font-medium">{entry.label}</span> : null}
     </SwitcherButton>
   );
 };
@@ -175,7 +173,15 @@ const FilterButtons: React.FC<{ place: string | null; side: SwitcherSide }> = ({
   );
 };
 
-const FilesButton: React.FC<{ side: SwitcherSide; className?: string }> = ({ side, className }) => {
+const PlaceName: React.FC<{ place: string | null; entries: readonly SwitcherProject[] }> = ({ place, entries }) => {
+  const { t } = useI18n();
+  const name = place === CHATS_PLACE
+    ? t('sessions.sidebar.activity.chatsTitle')
+    : entries.find((entry) => entry.project.id === place)?.label ?? t('sessions.sidebar.header.projectDisplay.all');
+  return <span dir="auto" className="min-w-0 flex-1 truncate ps-[5px] text-start typography-ui-label font-medium text-foreground">{name}</span>;
+};
+
+const FilesButton: React.FC<{ side: SwitcherSide }> = ({ side }) => {
   const { t } = useI18n();
   const available = useUIStore(isTreeInSidebar);
   const onFiles = useUIStore(isSidebarOnFiles);
@@ -188,7 +194,6 @@ const FilesButton: React.FC<{ side: SwitcherSide; className?: string }> = ({ sid
       shortcut={formatShortcutForDisplay(getEffectiveShortcutCombo('toggle_sidebar_files', shortcutOverrides), '')}
       pressed={onFiles}
       side={side}
-      className={className}
       onClick={() => setSidebarView(onFiles ? 'sessions' : 'files')}
     >
       <Icon name="node-tree" className="size-4" />
@@ -197,11 +202,7 @@ const FilesButton: React.FC<{ side: SwitcherSide; className?: string }> = ({ sid
 };
 
 const moveProject = ({ active, over }: DragEndEvent): void => {
-  if (!over || active.id === over.id) return;
-  const { projects, reorderProjects } = useProjectsStore.getState();
-  const from = projects.findIndex((project) => project.id === active.id);
-  const to = projects.findIndex((project) => project.id === over.id);
-  if (from >= 0 && to >= 0) reorderProjects(from, to);
+  if (over) useProjectsStore.getState().moveProject(String(active.id), String(over.id));
 };
 
 const keepInRow: Modifier = ({ transform }) => ({ ...transform, y: 0 });
@@ -212,20 +213,19 @@ const strongestMark = (entries: readonly SwitcherProject[]): ProjectMark | undef
   (['needs', 'failed', 'running', 'unread'] as const).find((mark) => entries.some((entry) => entry.mark === mark))
 );
 
-const MoreProjects: React.FC<{ entries: readonly SwitcherProject[]; place: string | null }> = ({ entries, place }) => {
+const MoreProjects: React.FC<{ entries: readonly SwitcherProject[] }> = ({ entries }) => {
   const { t } = useI18n();
-  const current = entries.find((entry) => entry.project.id === place);
   const mark = strongestMark(entries);
-  const label = current?.label ?? t('sessions.sidebar.switcher.more');
+  const label = t('sessions.sidebar.switcher.more');
   return (
     <DropdownMenu>
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
-            <button type="button" className={cn(SWITCHER_BUTTON_CLASS, current && SWITCHER_PRESSED_CLASS)}>
-              {current ? <ProjectGlyph entry={current} /> : <Icon name="more" className="size-4" />}
+            <button type="button" className={cn(SWITCHER_BUTTON_CLASS, 'ms-auto text-[0.6875rem] font-semibold tabular-nums', mark && MARK_TEXT_CLASS[mark])}>
+              <span dir="ltr">+{entries.length}</span>
               <span className="sr-only">{label}</span>
-              {mark ? <><MarkDot mark={mark} className={SWITCHER_CORNER_CLASS} /><MarkName mark={mark} /></> : null}
+              {mark ? <MarkName mark={mark} /> : null}
             </button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
@@ -238,7 +238,6 @@ const MoreProjects: React.FC<{ entries: readonly SwitcherProject[]; place: strin
               <span className="inline-flex size-[18px] shrink-0 items-center justify-center"><ProjectGlyph entry={entry} /></span>
               <span className="min-w-0 flex-1 truncate" dir="auto">{entry.label}</span>
               {entry.mark ? <><MarkDot mark={entry.mark} /><MarkName mark={entry.mark} /></> : null}
-              {entry.project.id === place ? <Icon name="check" className="size-4 shrink-0" /> : null}
             </DropdownMenuItem>
           ))}
         </ScrollableOverlay>
@@ -257,20 +256,21 @@ export const ProjectSwitcherRow: React.FC = () => {
   const { shown, rest } = splitSwitcherRow(entries, quietProjectIds, rowSize, place);
   return (
     <div className="flex shrink-0 flex-col gap-0.5 px-2.5 pb-1 pt-[3px]">
-      <div role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="flex h-7 gap-0.5">
+      <div role="group" aria-label={t('sessions.sidebar.activity.projectsTitle')} className="ms-[3px] flex h-7 gap-0.5">
         <PlaceButtons place={place} side="bottom" />
         <div ref={rowRef} className="flex min-w-0 flex-1 gap-0.5 overflow-hidden">
           <DndContext sensors={sensors} modifiers={ROW_MODIFIERS} onDragEnd={moveProject}>
             <SortableContext items={shown.map((entry) => entry.project.id)} strategy={rectSortingStrategy}>
-              {shown.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === place} named side="bottom" />)}
+              {shown.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === place} side="bottom" />)}
             </SortableContext>
           </DndContext>
-          {rest.length > 0 ? <MoreProjects entries={rest} place={place} /> : null}
+          {rest.length > 0 ? <MoreProjects entries={rest} /> : null}
         </div>
       </div>
-      <div className="flex h-7 gap-0.5">
+      <div className="ms-[3px] flex h-7 items-center gap-0.5">
+        <PlaceName place={place} entries={entries} />
         <FilterButtons place={place} side="bottom" />
-        <FilesButton side="bottom" className="ms-auto" />
+        <FilesButton side="bottom" />
       </div>
     </div>
   );

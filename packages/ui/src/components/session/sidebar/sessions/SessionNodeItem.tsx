@@ -48,6 +48,7 @@ import { useSessionRowRename } from './useSessionRowRename';
 import { useSessionRowWork } from './useSessionRowWork';
 import { useLiveSessionNode } from './useLiveSessionNode';
 import { useShowsOpenHiddenSession } from './useShowsOpenHiddenSession';
+import { useShowsSideSession } from './useShowsSideSession';
 import { useRowPlaceMark } from './rowPlace';
 import { useLeadingProject, useRowIndent } from './rowProjectMark';
 
@@ -239,6 +240,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     openBlockingRequestTarget(target, handleSessionSelect);
   };
   const isHighlighted = isActive || showsOpenHiddenSession;
+  const isBeside = useShowsSideSession(node, isExpanded, showSubagentSessions) && !isHighlighted;
   const placeMark = useRowPlaceMark(branchPlace, machineName, sessionDirectory);
   const goalMark = sessionGoal ? <SessionGoalMark goal={sessionGoal} /> : null;
   const leadAvatar = getLeadAvatar(session);
@@ -271,6 +273,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
         leadingMarks={<>{leadingProject ? null : slotMark ?? (togglesAfterTitle ? null : <span aria-hidden className="size-3.5 flex-shrink-0" />)}{marksAfterSlot}</>}
         leadFace={leadFace}
         primaryRef={primaryRef}
+        refCount={refLines.length}
         goal={goalMark}
         draft={editTitle}
         setDraft={setEditTitle}
@@ -393,7 +396,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
                 data-session-scope={selectionScopeKey ?? ''}
                 data-session-archived={archivedBucket ? '1' : '0'}
                 data-theme-part="session-row" data-session-activity={waitingOnUser ? 'waiting' : isStreaming ? 'busy' : isFailed ? 'failed' : 'idle'}
-                aria-current={isActive ? 'page' : showsOpenHiddenSession ? 'true' : undefined}
+                aria-current={isActive ? 'page' : showsOpenHiddenSession || isBeside ? 'true' : undefined}
                 onClick={interactions.handleRowBackgroundClick}
                 style={rowStyle}
                 className={cn(
@@ -403,6 +406,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
                   !(isRowSelected || (isHighlighted && !repeat)) && 'hover:bg-interactive-hover/60',
                   (isRowSelected || (isHighlighted && !repeat)) && 'oc-selected text-interactive-selection-foreground',
                   isHighlighted && !repeat && !isRowSelected && 'session-row-raised',
+                  isBeside && !repeat && !isRowSelected && 'session-row-beside',
                   isRowSelected && 'ring-1 ring-inset ring-border',
                 )}
               />

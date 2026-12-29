@@ -54,6 +54,7 @@ import { startZoneDragGesture } from './zoneDrag';
 import { ZoneSurfaceDragContext } from './zoneSurfaceDragContext';
 import { useZoneHostsStore } from './zoneHosts';
 import { useRightSlotStore } from './rightSlot';
+import { usePublishSideSession } from '@/hooks/usePublishSideSession';
 import { useOpenUntilSettled, useOpenWhenSettled } from '@/hooks/useOpenUntilSettled';
 import { useMountedSideChat } from '@/hooks/useMountedSideChat';
 import { useTrueFor } from '@/hooks/useTrueFor';
@@ -249,6 +250,7 @@ export const ContextSurfacePanes: React.FC = () => {
 
   const chatActiveTab = chatZone.isOpen && chatZone.activeTab?.mode === 'chat' ? chatZone.activeTab : null;
   const activeChatSessionID = chatActiveTab ? getSessionIDFromDedupeKey(chatActiveTab.dedupeKey) : null;
+  usePublishSideSession(activeChatSessionID);
   const activeChatDirectory = React.useMemo(() => {
     const own = chatActiveTab?.targetDirectory ? normalizeContextPanelDirectoryKey(chatActiveTab.targetDirectory) : '';
     return own || directoryKey || null;

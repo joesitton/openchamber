@@ -48,11 +48,11 @@ import { FULL_LEVEL_INDENT_CLASS, sessionDetailedRowPaddingLeft, sessionTreeText
 import { FolderFailureText } from '../list/FolderFailureText';
 import { SessionSidebarActivityHeader, SessionSidebarCaption, SessionSidebarComputerHeading, SessionSidebarDateHeading, SessionSidebarFoldersHeading, SessionSidebarSessionsHeading } from '../sessionSidebarHeaderPresentation';
 import { ACTIVITY_TITLE_KEY, isBuiltinActivityKey } from '../sessionSidebarActivityLabels';
-import { useSidebarPages, useSwitcherPages } from '../pages/useSidebarPages';
+import { useSidebarPages } from '../pages/useSidebarPages';
 import { SidebarPageRow } from '../pages/SidebarPageRow';
 import { useScrollToTopOnChange } from '@/hooks/useScrollToTopOnChange';
 import { RowStartContext } from '../sessions/rowProjectMark';
-import { isPinnedZoneRowKey, resolveSessionSidebarStickyHeader, type SessionSidebarRow, type SessionSidebarRowModel } from '../sessionSidebarRowModel';
+import { isPinnedZoneRowKey, QUIET_PROJECTS_KEY, resolveSessionSidebarStickyHeader, type SessionSidebarRow, type SessionSidebarRowModel } from '../sessionSidebarRowModel';
 import { SortableProjectItem } from './sortableItems';
 import type { ProjectMenuActions } from './ProjectMenuItems';
 import { SwitcherProjectMenu } from './SwitcherProjectMenu';
@@ -111,7 +111,6 @@ type GroupActions = Pick<SessionGroupSectionProps,
 export type SessionProjectScrollerModel = {
   search?: SidebarSearchPresentation;
   rowModel: SessionSidebarRowModel;
-  sectionsForRender: ProjectSection[];
   projectSections: ProjectSection[];
   singleProjectMode: boolean;
   emptyState: React.ReactNode;
@@ -129,7 +128,7 @@ export type SessionProjectScrollerView = {
   alwaysShowActions: boolean;
   isVSCode: boolean;
   projectSortOrder: ProjectSortOrder;
-  projectsByUse?: boolean;
+  switcherOn?: boolean;
   shownInPanel?: string | null;
   marksProjects?: boolean;
 };
@@ -144,7 +143,7 @@ export type SessionProjectScrollerActions = {
   openWorktreesPage: (id: string) => void;
   openProjectEditDialog: (id: string) => void;
   removeProject: (id: string) => void;
-  reorderProjects: (fromIndex: number, toIndex: number) => void;
+  moveProject: (id: string, overId: string) => void;
   renderProjectStatusIndicator?: (projectId: string, groups: SessionGroup[]) => React.ReactNode;
   setSingleProjectId: (id: string) => void;
 };
@@ -348,7 +347,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       default:
         label = t('sessions.sidebar.group.empty.loadingSessions');
     }
-    return <div className="relative py-1 text-start typography-micro text-muted-foreground" style={{ paddingInlineStart: row.flat ? FLAT_TEXT_INSET_PX : row.detailed && !view.projectsByUse ? sessionDetailedRowPaddingLeft(row.depth ?? 0) : sessionTreeTextInset(row.depth ?? 0) }}>
+    return <div className="relative py-1 text-start typography-micro text-muted-foreground" style={{ paddingInlineStart: row.flat ? FLAT_TEXT_INSET_PX : row.detailed && !view.switcherOn ? sessionDetailedRowPaddingLeft(row.depth ?? 0) : sessionTreeTextInset(row.depth ?? 0) }}>
       <span className="inline-flex flex-wrap items-center gap-1.5">
         {row.status.state === 'loading' ? <Spinner className="size-3" /> : null}
         {label}
@@ -357,9 +356,8 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
         {row.status.state !== 'loading' && !trustPaused ? <Button variant="link" size="xs" className="h-auto p-0 typography-micro" onClick={retry}>{t('sessions.sidebar.group.empty.retry')}</Button> : null}
       </span>
     </div>;
-  }, [childStores, resumeFolder, t, view.projectsByUse]);
+  }, [childStores, resumeFolder, t, view.switcherOn]);
 
-  const { project: projectPages } = useSwitcherPages(view.projectsByUse === true);
   const listsPages = React.useMemo(() => model.rowModel.rows.some((row) => row.kind === 'page'), [model.rowModel.rows]);
   const sidebarPages = useSidebarPages(listsPages);
   const pageById = React.useMemo(() => new Map(sidebarPages.map((page) => [page.id, page])), [sidebarPages]);
@@ -445,9 +443,8 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       return <SortableProjectItem
         id={project.id}
         sortGroup={sortGroup}
-        switcherIcon={view.projectsByUse}
-        pages={registered && !model.singleProjectMode && !view.alwaysShowActions ? projectPages.filter((page) => page.id !== 'stats') : undefined}
-        disabled={model.singleProjectMode || view.projectsByUse || model.state.editingId !== null || row.underMachine
+        switcherOn={view.switcherOn}
+        disabled={model.singleProjectMode || sortGroup === QUIET_PROJECTS_KEY || model.state.editingId !== null || row.underMachine
           || (sortGroup === PROJECTS_SORT_GROUP && (!registered || view.projectSortOrder !== 'manual'))}
         projectLabel={label}
         projectDescription={formatPathForDisplay(machinePathOf(project.normalizedPath), view.homeDirectory)}
@@ -589,7 +586,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     }
     const rowTextInset = row.kind === 'show-control' && row.flat === true
       ? FLAT_TEXT_INSET_PX
-      : row.kind === 'show-control' && row.detailed === true && !view.projectsByUse
+      : row.kind === 'show-control' && row.detailed === true && !view.switcherOn
         ? sessionDetailedRowPaddingLeft(row.depth ?? 0)
         : sessionTreeTextInset(row.kind === 'show-control' || row.kind === 'empty' ? row.depth ?? 0 : 0);
     if (row.kind === 'show-control') {
@@ -628,7 +625,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     return <div className="py-1 text-start typography-micro text-muted-foreground" style={{ paddingInlineStart: rowTextInset }}>
       {row.emptyKind === 'section' ? t('sessions.sidebar.sections.empty') : row.emptyKind === 'section-loading' ? t('sessions.sidebar.group.empty.loadingSessions') : row.emptyKind === 'section-failed' ? t('sessions.sidebar.group.empty.loadFailed') : t('sessions.sidebar.group.empty.noArchivedSessions')}
     </div>;
-  }, [actions, deleteFolder, model, pageById, projectActionsOf, projectPages, projectPickerOptions, projectSortGroupById, renameFolder, renderStatus, showDeletionDialog, sortableSection, startNewFolder, t, toggleFolderCollapse, view]);
+  }, [actions, deleteFolder, model, pageById, projectActionsOf, projectPickerOptions, projectSortGroupById, renameFolder, renderStatus, showDeletionDialog, sortableSection, startNewFolder, t, toggleFolderCollapse, view]);
 
   const sortableIds = React.useMemo(() => {
     const projects: string[] = [];
@@ -736,10 +733,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       }));
       return;
     }
-    const projectIds = model.sectionsForRender.map((section) => section.project.id);
-    const projectFrom = projectIds.indexOf(activeId);
-    const projectTo = projectIds.indexOf(overId);
-    if (projectFrom >= 0 && projectTo >= 0 && view.projectSortOrder === 'manual') actions.reorderProjects(projectFrom, projectTo);
+    if (view.projectSortOrder === 'manual') actions.moveProject(activeId, overId);
   };
 
   return <div className="relative flex min-h-0 flex-1" aria-busy={removalPending || undefined}>
@@ -751,7 +745,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       <ScrollableOverlay
         ref={setScrollContainer} useScrollShadow scrollShadowSize={40}
         scrollShadowSurface={view.mobileVariant ? 'var(--background)' : 'var(--sidebar)'}
-        outerClassName="flex-1 min-h-0" className={cn('oc-sidebar-scroller pb-1 ps-2.5 pe-2 [overflow-anchor:none]', view.projectsByUse && FULL_LEVEL_INDENT_CLASS)}
+        outerClassName="flex-1 min-h-0" className={cn('oc-sidebar-scroller pb-1 ps-2.5 pe-2 [overflow-anchor:none]', view.switcherOn && FULL_LEVEL_INDENT_CLASS)}
       >
         <SessionFolderOwnersProvider ownerKeys={folderDropOwnerKeys}>
         <DndContext
@@ -765,8 +759,8 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
           onDragEnd={handleDragEnd}
         >
           <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
-            <RowStartContext.Provider value={!view.projectsByUse ? 'slot' : view.marksProjects ? 'project' : 'title'}>
-            <SessionSidebarRows model={model.rowModel} keepsTop={view.projectsByUse} listKey={view.shownInPanel ?? null} scrollElement={scrollElement} pinnedRowIndexes={pinnedRowIndexes} renderRow={renderRow} onFirstVisibleIndexChange={handleFirstVisibleIndexChange} getStickyHeaderHeight={getPinnedZoneHeaderHeight} heldRowRef={heldRowRef} projectDivider={!view.isVSCode && !view.projectsByUse} />
+            <RowStartContext.Provider value={!view.switcherOn ? 'slot' : view.marksProjects ? 'project' : 'title'}>
+            <SessionSidebarRows model={model.rowModel} keepsTop={view.switcherOn} listKey={view.shownInPanel ?? null} scrollElement={scrollElement} pinnedRowIndexes={pinnedRowIndexes} renderRow={renderRow} onFirstVisibleIndexChange={handleFirstVisibleIndexChange} getStickyHeaderHeight={getPinnedZoneHeaderHeight} heldRowRef={heldRowRef} projectDivider={!view.isVSCode && !view.switcherOn} />
             </RowStartContext.Provider>
           </SortableContext>
           <DragOverlay dropAnimation={null}>{dragSource ? <RowDragPreview copy={dragSource} /> : null}</DragOverlay>
@@ -781,7 +775,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       setFolderDeleteConfirm(null);
     }} />
     {archiveAllConfirm.dialog}
-    {view.projectsByUse ? (
+    {view.switcherOn ? (
       <SwitcherProjectMenu
         sections={model.projectSections}
         repoStatus={model.projectRepoStatus}

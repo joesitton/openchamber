@@ -776,10 +776,10 @@ the branch (see Task titles below for the branch-first option). On a one-line
 row a worktree's PR shows only as its branch mark's tint: a PR mark at the
 end repeated the same colour (maintainer decision 2026-10-31). A detailed row
 prints the PR or issue as text after the branch instead. A space's mark
-takes no tint, so a space keeps the PR mark at the end. Without a PR the end
-holds the issue its sessions follow, as a mark in its state's colour without
-its number (one line has no room for it; the mark's tooltip names it and a
-click opens it). It shows no date and no session
+takes no tint, so a space keeps the PR mark at the end. Without a PR on
+its branch the end holds the first PR or issue its sessions link, as a mark in
+its state's colour without its number (one line has no room for it; the mark's
+tooltip lists them all and a click opens the first). It shows no date and no session
 count, like the rows around it: the room goes to the title. Every icon before a one-line title
 moves the hover mask in by its width (`--oc-actions-inset`), or the title's
 tail shows through the hover actions. A click opens the work's lead when it
@@ -790,7 +790,12 @@ pinned lead does not swallow it. Its hover actions are Track /
 Done, New chat and a menu with Rename task, Move to folder and Delete
 worktree. The row is highlighted while folded if the open session or draft is
 inside it, and also unfolded while the open draft there has no row yet (a
-worktree just made), so the selection always shows. A worktree work starts folded, unlike a group: its open state is
+worktree just made), so the selection always shows. The session whose chat shows
+in the side panel gets an outline and no fill (`session-row-beside`), on its own
+row, the nearest visible row above it, or the folded worktree or multi-run that holds it;
+the main chat's highlight wins. `ContextSurfacePanes` publishes that session
+(`sideSessionId` in `layout/rightSlot.ts`), so a panel moved to its own window
+marks nothing. A worktree work starts folded, unlike a group: its open state is
 `workExpansion` in `useSessionProjectViewState` (stored as
 `oc.sessions.workExpand`: what Expand all / Collapse all last set, plus the
 works toggled since), which the collection folds into the row model's
@@ -1085,15 +1090,19 @@ With it on:
   places are All, Chats and each project, one at a time, kept in
   `switcherProjectId` (`CHATS_PLACE` for Chats). The filters are Active and
   Pinned (`useSwitcherFilter`). They narrow the place, and picking another
-  place keeps them. In the row layout the places have the first strip and the
-  filters the second, with Files. The first strip measures its buttons, which
-  grow with the interface size, and moves what does not fit under More
-  (`splitSwitcherRow`). The picked project always shows, with its name, so the
-  list does not name it again. Pinned holds the sections with a Pins condition
+  place keeps them. In the row layout the places have the first strip; the
+  second names the picked place (`PlaceName`), with the filters and Files at its
+  end. The first strip measures its buttons, which grow with the interface size,
+  and moves what does not fit into a menu whose button counts it ("+9"), in the
+  color of the strongest mark in it (`splitSwitcherRow`, `MoreProjects`). The
+  picked project always shows there as an icon. Its name was in the strip once,
+  and on a narrow sidebar it pushed every other project out (2026-12-29). The
+  list does not name the place again. Pinned holds the sections with a Pins condition
   too. Hiding Pinned or Chats in Customize sidebar takes its icon away.
 - Active lists Needs you, Running, then Recent: what ran in the last 4 hours
   (`activeFocusSections`, `lastRanAt`). A session is listed once, in the first
-  that fits, and empty groups are left out. The icon carries the number that
+  that fits. Needs you and Running stay when empty, so an answer or a turn that
+  ends does not move the rest up; Recent is left out when empty. The icon carries the number that
   need you in the place, or a dot while something only runs (`places` in
   `resolveSwitcherStatus`). `next_waiting_session` goes round every project.
 - A pinned session also stays in its project, with a pin. In work and the
@@ -1102,7 +1111,9 @@ With it on:
   naming the project on its second line, and its chevron follows the title
   (`sessions/rowProjectMark.tsx`). A pinned chat gets a chat icon.
 - Every row's chevron follows its title, so a row without one leaves no gap
-  (`useRowIndent`, `TitleWithToggle`).
+  (`useRowIndent`, `TitleWithToggle`). A project heading does the same and
+  keeps its icon on hover. Its only hover button is "+"; New worktree is in its
+  menu, and the pages are in the footer.
 - Nesting shows by indent alone, without guide lines. A level is as wide as the
   chevron and its gap (`--oc-tree-indent`), so a nested chevron stands under its
   parent's title. A nested session's title (`nested`) is smaller and quieter,
@@ -1114,16 +1125,21 @@ With it on:
   turns it back into a heading over its sessions.
 - In the row layout an inset line (`shell/SidebarInsetLine.tsx`) sets off the
   footer.
-- Projects list by last use inside every group, and those with no activity for
-  a week and nothing live fold under Quiet projects (`arrangeProjectsByUse`).
-  The open session's project is never quiet, no project is before the session
+- Projects keep the order set by dragging a heading or an icon
+  (`moveProject`), and a group its own. Activity orders only the sessions in
+  them: projects that moved as they were used were hard to find again
+  (2026-12-29). Those with no activity for a week and nothing live fold under
+  Quiet projects (`foldQuietProjects`) and come back to their place, so the
+  list still reads activity times (`useSidebarReadsActivityTime`). A quiet
+  project does not drag. The open session's project is never quiet, no project is before the session
   list has loaded, and the quiet set holds while the pointer is on the list.
   A folded project still lists its waiting, running and unread sessions, and
   the open one.
   Grouping, sorting and project display leave the display menu, and their
   shortcuts do nothing. Their stored values wait for `off`: read them through
   `resolveSidebarGrouping`, `resolveProjectSortOrder` and `isSplitByComputer`.
-- The section button opens Customize sidebar instead of the sections manager:
+- The header has one button, the display menu under the `list-settings` icon.
+  Its last item opens Customize sidebar instead of the sections manager:
   Pinned, Chats and each page to show or hide, the project groups and the batch
   size (`sections/SwitcherPanel.tsx`). Sections by time, In work and the "Also
   in" chips have no effect here and return with `off`.
@@ -1470,7 +1486,11 @@ own row once the machine is reachable here, or on that machine.
   branch (or the space's name) and the state cluster: goal glyph, PR (or the zombie warning), extension marks,
   permission/question badges. It shows no provider logo: the model's provider says nothing about
   the work, and the maintainer dropped it on 2026-10-25. The linked PRs and
-  issues come from `useSessionRefLines`, which the phone's rows read too.
+  issues come from `useSessionRefLines`, which the phone's rows read too: PRs
+  first, the most urgent leading, then issues. A detailed row prints the first
+  and counts the rest (`#12 +2`, `SessionRowRefLabel`); the tooltip lists all.
+  A worktree's row and header do the same for its branch's PR and everything its
+  sessions link (`useGroupRefs`, over the same `useRefLines`).
 - Extension marks (`contributes.marks`, contract in
   `packages/sdk/DOCUMENTATION.md`, *Sidebar marks*) are icons a running
   extension service puts on rows: `sessions/GuestRowMarks.tsx` draws them,
@@ -2099,7 +2119,10 @@ rest it is as quiet as the button was.
   sections: they show that many works, that many more per Show more, and
   Show less folds back to it (`sessionBatchSize`, the profile setting
   `sidebarSessionBatchSize`, 3 to 50, set in the sections manager; the phone
-  has no control and follows it). Unset, a project shows 7, 10 in VS Code,
+  has no control and follows it). With the switcher on, a picked project has its
+  own number (`projectSessionBatchSize`, `sidebarProjectSessionBatchSize`),
+  filters included, and follows the other until it is set. What Show more opened
+  is kept apart for the two (`list/useShownCounts.ts`). Unset, a project shows 7, 10 in VS Code,
   and VS Code's single-project flat mode 20. A run or a worktree spends one
   slot. Chats keeps its reveal of 3, and In work and the list by time list
   everything: In work is what is being worked on now, and the list by time is

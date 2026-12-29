@@ -72,6 +72,7 @@ import { useSwitcherList } from '@/hooks/useSwitcherList';
 import { showProject } from '../switcher/showProject';
 import { buildSessionSidebarRowModel, PROJECTS_CAPTION_COLLAPSE_KEY, sidebarSectionActivityKey, type SearchResultSection, type SessionSidebarTimelineEntry, type SessionSidebarWorkEntry } from '../sessionSidebarRowModel';
 import { useSidebarBlockDragStore } from './blockDrag';
+import { useShownCounts } from './useShownCounts';
 import { retainSidebarRows } from '../retainSidebarRows';
 import { resolveVisibleSidebarSections } from '../sections/sectionMembership';
 import { resolveComputersMembership, resolveSidebarComputer } from '../sections/sidebarComputers';
@@ -80,7 +81,7 @@ import { buildSidebarWorkFacts, EMPTY_SIDEBAR_LIVE_FACTS } from '../sections/wor
 import { useSidebarClocks, useSidebarLiveFacts, useSidebarSectionPlans } from '../sections/useSidebarLiveFacts';
 import { useSidebarSectionsUiStore, useSidebarSectionsView } from '../sections/sectionActions';
 import { useMinuteTickerNow } from '@/hooks/useDurationTicker';
-import { CHATS_PLACE, sidebarSectionReadsActivity, sidebarSectionReadsLiveState, sidebarSectionReadsPlans, type SidebarWorkFacts } from '@/lib/sidebarSections';
+import { sidebarSectionReadsActivity, sidebarSectionReadsLiveState, sidebarSectionReadsPlans, type SidebarWorkFacts } from '@/lib/sidebarSections';
 import { useRemovingWorktreePaths } from '@/lib/worktrees/worktreeRemovalState';
 import { buildFolderMembershipIndex, buildSessionRootIndex, buildSidebarWorkIndex, buildWorktreeArchiveAnchors, isFiledInFolder, orderInWorkWorks, selectInWorkSessions, orderSidebarWorks, projectsSessionRows, type SidebarWorkRef } from '../works/sidebarWorks';
 import { addSessionFolderMembership, collectTimelineFolderNodes, matchesProjectedSection, projectDefaultPins, projectSessionRowDrafts, retainsSectionWorktree } from './sessionRowProjection';
@@ -174,7 +175,7 @@ type SessionProjectCollectionProps = {
     openWorktreesPage: (id: string) => void;
     openProjectEditDialog: (id: string) => void;
     removeProject: (id: string) => void;
-    reorderProjects: (fromIndex: number, toIndex: number) => void;
+    moveProject: (id: string, overId: string) => void;
     startSessionWorktreeMenuLoad: SessionTreeItemProps['startSessionWorktreeMenuLoad'];
     renderProjectStatusIndicator?: (projectId: string, groups: SessionGroup[]) => React.ReactNode;
     initialActiveSessionByProject: Map<string, string>;
@@ -285,11 +286,12 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
       iconBackground: project.iconBackground,
     }]))
     : EMPTY_SEARCH_PROJECTS, [searchActive, topology.projects, view.homeDirectory]);
-  const [visibleSessionCountByGroup, setVisibleSessionCountByGroup] = React.useState<Map<string, number>>(new Map());
-  const [visibleActivityCountByKey, setVisibleActivityCountByKey] = React.useState<Map<string, number>>(new Map());
+  const { switcherOn, place, onProject, filter: switcherFilter, panel } = useSwitcherPanel(!topology.isVSCode && !view.mobileVariant, topology.projects);
+  const [visibleSessionCountByGroup, setVisibleSessionCountByGroup] = useShownCounts(onProject);
+  const [visibleActivityCountByKey, setVisibleActivityCountByKey] = useShownCounts(onProject);
   const showMoreGroupSessions = React.useCallback((groupId: string, currentVisibleCount: number, increment = 7) => {
     setVisibleSessionCountByGroup((current) => new Map(current).set(groupId, currentVisibleCount + increment));
-  }, []);
+  }, [setVisibleSessionCountByGroup]);
   const resetGroupSessionLimit = React.useCallback((groupId: string) => {
     setVisibleSessionCountByGroup((current) => {
       if (!current.has(groupId)) return current;
@@ -297,7 +299,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
       next.delete(groupId);
       return next;
     });
-  }, []);
+  }, [setVisibleSessionCountByGroup]);
   React.useEffect(() => {
     setVisibleSessionCountByGroup((current) => {
       if (current.size === 0) return current;
@@ -311,18 +313,17 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
       for (const key of stale) next.delete(key);
       return next;
     });
-  }, [projectView.collapsedGroups, projectView.collapsedProjects]);
+  }, [projectView.collapsedGroups, projectView.collapsedProjects, setVisibleSessionCountByGroup]);
   const projectDisplayMode = useSessionDisplayStore((state) => state.projectDisplayMode);
   const singleProjectId = useSessionDisplayStore((state) => state.singleProjectId);
   const setSingleProjectId = useSessionDisplayStore((state) => state.setSingleProjectId);
   const sidebarGrouping = useSessionDisplayStore(resolveSidebarGrouping);
   const keepWorkInPlaceSetting = useSessionDisplayStore((state) => state.keepWorkInPlace);
-  const { switcherOn, place, filter: switcherFilter, panel } = useSwitcherPanel(!topology.isVSCode && !view.mobileVariant, topology.projects);
   const activeFilterNow = useMinuteTickerNow(view.isVisible && switcherFilter === 'active');
   const timeGrouping = !topology.isVSCode && !switcherOn && sidebarGrouping === 'time';
   const supportsSingleProjectMode = !topology.isVSCode && !isCapacitorApp();
   const singleProjectMode = switcherOn
-    ? switcherFilter === null && place !== null && place !== CHATS_PLACE
+    ? switcherFilter === null && onProject
     : supportsSingleProjectMode && projectDisplayMode === 'single' && !timeGrouping;
   const keepWorkInPlace = topology.isVSCode || keepWorkInPlaceSetting;
   const { latestRunIndex, runKeyBySessionId } = useSidebarRunIndex({ flatList, rootSessions: latest.rootSessions, worktreeMetadata: topology.worktreeMetadata });
@@ -708,7 +709,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
   const remoteSessions = React.useMemo(() => remoteSessionsInPlace(everyRemoteSession, remotePlace, projectSections), [everyRemoteSession, projectSections, remotePlace]);
   const sidebarBlocks = useSidebarBlocks({
     sections: visibleSections, computers, membership, chatGroups: shownMachineChats, entriesById: customEntries, pages: sidebarPages, focusPending, hubName: machineSidebars[0]?.hubName,
-    panel, oneProject: singleProjectMode, orderedSections: orderedSectionsForRender, quietProjectIds: shownQuietProjectIds,
+    panel, oneProject: singleProjectMode, quietProjectIds: shownQuietProjectIds,
   });
   useRevealMachineCheckoutInTree(projectSections, membership.projectGroups, projectView, projectViewActions);
   const urlMatcher = useRepositoryUrlMatcher();
@@ -966,7 +967,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
   });
   let selectedSingleProjectId: string | null = null;
   if (singleProjectMode) selectedSingleProjectId = switcherOn ? place : pickSingleProject(projectSections, [singleProjectId, view.activeProjectId]);
-  const userSessionBatchSize = useSessionDisplayStore((state) => state.sessionBatchSize);
+  const userSessionBatchSize = useSessionDisplayStore((state) => (onProject ? state.projectSessionBatchSize : null) ?? state.sessionBatchSize);
   const sessionBatchSize = userSessionBatchSize ?? (singleProjectMode && !view.useGroupedSections ? 20 : undefined);
   const groupProps = React.useMemo(() => ({
     collapsedGroups: projectView.collapsedGroups,
@@ -1108,7 +1109,6 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
   const scrollerModel = React.useMemo(() => ({
     rowModel: sidebarRowModel,
     search: { query: view.searchText, author: searchQuery.author, searchIn: searchQuery.searchIn, loadMore: conversationSearch.loadMore, showMore: showMoreSearchResults },
-    sectionsForRender: orderedSectionsForRender,
     projectSections,
     singleProjectMode,
     emptyState: view.emptyState,
@@ -1131,13 +1131,13 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
     editingId,
     openSidebarMenuKey,
     projectSections,
-    orderedSectionsForRender,
     sidebarRowModel,
     topology.projectRepoStatus,
     view.emptyState,
     view.searchEmptyState,
     visibleSessionCountByGroup,
     visibleActivityCountByKey,
+    setVisibleActivityCountByKey,
     projectView.collapsedActivities,
     setCollapsedActivities,
     singleProjectMode,
@@ -1150,7 +1150,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
     alwaysShowActions,
     isVSCode: topology.isVSCode,
     projectSortOrder: view.projectSortOrder,
-    projectsByUse: switcherOn,
+    switcherOn,
     shownInPanel: switcherOn ? `${switcherFilter ?? 'list'}:${place ?? 'all'}` : null,
     marksProjects: switcherOn && place === null,
   }), [
@@ -1175,7 +1175,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
     openWorktreesPage: scrollerActions.openWorktreesPage,
     openProjectEditDialog: scrollerActions.openProjectEditDialog,
     removeProject: scrollerActions.removeProject,
-    reorderProjects: scrollerActions.reorderProjects,
+    moveProject: scrollerActions.moveProject,
     renderProjectStatusIndicator: scrollerActions.renderProjectStatusIndicator,
     setSingleProjectId: switcherOn ? showProject : setSingleProjectId,
   }), [
@@ -1186,7 +1186,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
     scrollerActions.openProjectEditDialog,
     scrollerActions.openWorktreesPage,
     scrollerActions.removeProject,
-    scrollerActions.reorderProjects,
+    scrollerActions.moveProject,
     scrollerActions.setActiveProjectIdOnly,
     scrollerActions.setSessionSwitcherOpen,
     toggleProject,
@@ -1226,8 +1226,8 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
       <div
         className="contents"
         onPointerEnter={(event) => {
-          if (!holdsOrder || event.pointerType !== 'mouse') return;
-          holdProjectOrder();
+          if (event.pointerType !== 'mouse') return;
+          if (holdsOrder) holdProjectOrder();
           holdSwitcherList();
         }}
         onPointerLeave={() => { releaseProjectOrder(); releaseSwitcherList(); }}
