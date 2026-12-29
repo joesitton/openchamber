@@ -121,16 +121,17 @@ export const useMessageListHandle = (
         if (!element) {
             return scrollHistoryIndexIntoView(index) ? 'moved' : 'missing';
         }
-        const delta = element.getBoundingClientRect().top
+        const distance = () => element.getBoundingClientRect().top
             - container.getBoundingClientRect().top
             - anchor.offsetTop;
+        const delta = distance();
         if (Math.abs(delta) <= 0.5) {
-            listRef.current?.anchorNode?.(element);
+            listRef.current?.anchorNode?.(element, delta);
             return 'aligned';
         }
         const before = container.scrollTop;
         container.scrollTop += delta;
-        listRef.current?.anchorNode?.(element);
+        listRef.current?.anchorNode?.(element, distance());
         return Math.abs(container.scrollTop - before) < 0.5 ? 'aligned' : 'moved';
     }, [anchorRowIndex, findAnchorElement, listRef, resolveScrollContainer, revealFoldedMessage, scrollHistoryIndexIntoView]);
 

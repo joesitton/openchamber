@@ -40,7 +40,7 @@ type RowMotionsDeps<S> = {
     readonly replace: () => void;
 };
 
-const turnOf = (row: TimelineRow): string | null => (row.kind === 'ungrouped' ? null : row.entry.turn.turnId);
+export const turnOf = (row: TimelineRow): string | null => (row.kind === 'ungrouped' ? null : row.entry.turn.turnId);
 
 const growsIn = (row: TimelineRow): boolean => (
     row.kind !== 'turn-line' && row.kind !== 'earlier-lines' && !(row.kind === 'turn-message' && (row.slice?.from?.offset ?? 0) > 0)
