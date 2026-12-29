@@ -54,7 +54,7 @@ const load = async () => ({
 beforeAll(async () => {
   win = new Window({ url: 'http://localhost/' });
   const domClasses = Object.fromEntries(Object.getOwnPropertyNames(win)
-    .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser|DOMMatrix|CSSStyleSheet)$/.test(name))
+    .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser|DOMMatrix|DOMRect|CSSStyleSheet)$/.test(name))
     .map((name) => [name, Object.getOwnPropertyDescriptor(win, name)?.value]));
   const globals = {
     ...domClasses, window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage,
@@ -87,10 +87,11 @@ const Slot = ({ sessionId, shown, limit = 6 }: { sessionId: string; shown: boole
 };
 
 type SessionRef = { id: string; directory: string };
-type OwnProps = Omit<React.ComponentProps<typeof modules.OwnBuddies>, 'main' | 'gesture' | 'isNamed'> & { main: SessionRef };
+type OwnProps = Omit<React.ComponentProps<typeof modules.OwnBuddies>, 'main' | 'gesture' | 'isNamed' | 'keptSpot'> & { main: SessionRef };
 const Own = ({ main, ...props }: OwnProps) => {
   const state = modules.useOwnBuddyState(main.id, main.directory, false);
-  return <modules.OwnBuddies {...props} main={{ ...main, state }} gesture={null} isNamed={false} />;
+  const keptSpot = React.useRef(0);
+  return <div className="chat-input-column"><modules.OwnBuddies {...props} main={{ ...main, state }} gesture={null} isNamed={false} keptSpot={keptSpot} /></div>;
 };
 
 const sdk = OpenCode.make({ baseUrl: 'http://buddies.test', fetch: () => new Promise<Response>(() => undefined) });
@@ -260,6 +261,53 @@ test("picking a buddy in the main chat changes the main agent's look and keeps i
     expect([useUIStore.getState().mainBuddyKind, useUIStore.getState().mainBuddyCoat]).toEqual(['frog', 'first']);
   } finally {
     useUIStore.setState({ mainBuddyKind, mainBuddyCoat });
+  }
+});
+
+test('the main buddy can be dragged along the composer, still opens on a click and comes home when it needs the user', async () => {
+  const main = { id: lead.id, directory };
+  const matchMedia = window.matchMedia.bind(window);
+  const reduced = spyOn(window, 'matchMedia').mockImplementation((query) => Object.defineProperty(matchMedia(query), 'matches', { value: true }));
+  await render(<Own session={main} main={main} look={null} chat={null} size="medium" tight={undefined} />);
+  const column = document.querySelector<HTMLElement>('.chat-input-column');
+  const slot = document.querySelector<HTMLElement>('.oc-buddy-slot');
+  const button = slot?.querySelector('button');
+  if (!column || !slot || !button) throw new Error('Expected the main buddy');
+  spyOn(column, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 200, 600, 100));
+  spyOn(slot, 'getBoundingClientRect').mockReturnValue(new DOMRect(12, 260, 36, 40));
+  Object.defineProperty(slot, 'offsetWidth', { value: 36 });
+  const point = (type: string, x: number) => new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: x, clientY: 280 });
+  const drag = (by: number) => act(async () => {
+    button.dispatchEvent(point('pointerdown', 100));
+    window.dispatchEvent(point('pointermove', 100 + by));
+    window.dispatchEvent(point('pointerup', 100 + by));
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+  });
+  const isPickerOpen = () => document.querySelector('[data-buddy-picker]') !== null;
+  try {
+    await drag(200);
+    expect(button.style.transform).toContain('translate(200.00px,0.00px)');
+    expect(slot.hasAttribute('data-away')).toBe(true);
+    expect(isPickerOpen()).toBe(false);
+
+    await drag(2);
+    expect(button.style.transform).toContain('translate(200.00px');
+    expect(isPickerOpen()).toBe(true);
+
+    await drag(5_000);
+    expect(button.style.transform).toContain('translate(540.00px');
+    expect(isPickerOpen()).toBe(false);
+
+    await publish({ session_status: { lead: { type: 'busy' } }, permission: { lead: [{ id: 'perm', sessionID: lead.id, action: 'read', resources: ['a.ts'] }] } });
+    expect(button.style.transform).toBe('');
+    expect(slot.hasAttribute('data-away')).toBe(false);
+
+    await publish({ permission: {} });
+    await drag(200);
+    await drag(-190);
+    expect(button.style.transform).toBe('');
+  } finally {
+    reduced.mockRestore();
   }
 });
 

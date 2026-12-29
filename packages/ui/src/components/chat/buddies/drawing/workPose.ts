@@ -1,3 +1,4 @@
+import { afterDelay } from '@/lib/timing/afterDelay';
 import type { BuddyKind } from '../buddyState';
 import { BODIES, COAT_STYLES, STEM } from './bodies';
 import { dress } from './hat';
@@ -194,7 +195,10 @@ const match = (from: number, to: number, row: number, percent: number): string =
 const SEARCHED_FILE = `<path class="solid paper file" d="${quad(FILE.origin, FILE.across, FILE.up)}"/><path class="fold" d="M${text(on(FILE, 1.06, 0.78))}L${text(on(FILE, 0.72, 0.78))}L${text(on(FILE, 0.72, 1.05))}z"/>${match(0.5, 0.78, 0.55, 37)}${match(0.28, 0.56, 0.28, 72)}${([[0.12, 0.34, 0.8], [0.42, 0.62, 0.8], [0.12, 0.42, 0.55], [0.5, 0.78, 0.55], [0.12, 0.2, 0.28], [0.28, 0.56, 0.28], [0.64, 0.86, 0.28]] as const)
   .map(([from, to, row]) => bar(FILE, from, to, row, 0.075, 'print')).join('')}`;
 const GLASS = `<g class="tool"><path class="grip" d="M0 0L${LENS[0] * 0.5} ${LENS[1] * 0.5}"/><ellipse class="glass" cx="${LENS[0]}" cy="${LENS[1]}" rx="2.6" ry="3.4" transform="rotate(14 ${LENS[0]} ${LENS[1]})"/><path class="glint" d="M${LENS[0] - 1.7} ${LENS[1] - 0.3}a1.8 1.8 0 0 1 1.4-1.5"/></g>`;
-const laptop = (content: string): string => `<path class="solid deck" d="${quad(SCREEN.origin, DECK_DEPTH, SCREEN.across)}"/><g class="open"><path class="solid shell" d="${quad(SCREEN.origin, SCREEN.across, SCREEN.up)}"/><path class="screen" d="${inset(SCREEN, 0.06, 0.08, 0.94, 0.94)}"/><g class="text" clip-path="url(#scr)">${content}</g></g>`;
+const SCREENS = { term: TERMINAL_TEXT, edit: `<g class="scroll">${EDITOR_TEXT}</g>` };
+type LaptopActivity = keyof typeof SCREENS;
+const windowOf = (activity: LaptopActivity): string => `<g class="window">${SCREENS[activity]}</g>`;
+const laptop = (activity: LaptopActivity): string => `<path class="solid deck" d="${quad(SCREEN.origin, DECK_DEPTH, SCREEN.across)}"/><g class="open"><path class="solid shell" d="${quad(SCREEN.origin, SCREEN.across, SCREEN.up)}"/><path class="screen" d="${inset(SCREEN, 0.06, 0.08, 0.94, 0.94)}"/><g class="text" clip-path="url(#scr)">${windowOf(activity)}</g></g>`;
 
 type Take = readonly [fetch: string, work: string, stow: string];
 type Work = {
@@ -215,12 +219,12 @@ const WORK: WorkByActivity = {
     lean: 'leanS', look: 'lookS', gaze: [0.9, 0.7], takeOut: 1.3, putAway: 1.1, nearStowsTo: PULLED, farStowsTo: HOLD,
   },
   term: {
-    prop: laptop(TERMINAL_TEXT), tool: '', grip: LAPTOP_GRIP, nearHand: NEAR_KEYS, farHand: FAR_KEYS, farBehindProp: false,
+    prop: laptop('term'), tool: '', grip: LAPTOP_GRIP, nearHand: NEAR_KEYS, farHand: FAR_KEYS, farBehindProp: false,
     near: ['fetchT', 'typeN', 'stowT'], far: ['fetchF', 'typeF', 'stowF'], carried: ['swingT', 'stowLaptop'], front: ['toFront', 'toBack'],
     lean: 'leanT', look: 'lookT', gaze: [1.6, 1.2], takeOut: 0.95, putAway: 0.8, nearStowsTo: LAPTOP_GRIP, farStowsTo: FAR_SHOULDER,
   },
   edit: {
-    prop: laptop(`<g class="scroll">${EDITOR_TEXT}</g>`), tool: '', grip: LAPTOP_GRIP, nearHand: NEAR_KEYS, farHand: FAR_KEYS, farBehindProp: false,
+    prop: laptop('edit'), tool: '', grip: LAPTOP_GRIP, nearHand: NEAR_KEYS, farHand: FAR_KEYS, farBehindProp: false,
     near: ['fetchT', 'hamN', 'stowT'], far: ['fetchF', 'hamF', 'stowF'], carried: ['swingT', 'stowLaptop'], front: ['toFront', 'toBack'],
     lean: 'leanE', look: 'lookT', gaze: [1.6, 1.2], takeOut: 0.95, putAway: 0.8, nearStowsTo: LAPTOP_GRIP, farStowsTo: FAR_SHOULDER,
   },
@@ -340,6 +344,31 @@ ${work.farBehindProp ? farArm : ''}<g class="prop" style="transform-origin:${wor
 <g class="eyes"><g class="lid">${eyes.map((x) => `<ellipse class="sp" cx="${x}" cy="${y}" rx="${radius}" ry="${radius * 1.33}"/><circle class="gl" cx="${x + 0.8}" cy="${y - 1.2}" r=".85"/>`).join('')}</g></g>
 ${body.nose ?? ''}${body.mouthY ? `<path class="ln" d="M17.6 ${body.mouthY}q1.2 1.5 2.4 0q1.2 1.5 2.4 0"/>` : ''}</g>${dressed.poking}${dressed.pokingMarks}${dressed.hat}</g></g>
 <g class="front">${arm('near', work.nearHand, '', 'halo rim')}${arm('near', work.nearHand, work.tool)}</g></g></svg></div>`;
+};
+
+export const isOnLaptop = (activity: string): activity is LaptopActivity => activity in SCREENS;
+
+const WINDOW_SLIDES_MS = 420;
+const slideWindow = (window: Element, from: Point, to: Point): void => {
+  window.animate([{ transform: pawAt(from) }, { transform: pawAt(to) }], { duration: WINDOW_SLIDES_MS, easing: 'cubic-bezier(.77,0,.175,1)', fill: 'both' });
+};
+
+export const switchWindow = (pose: HTMLElement, activity: LaptopActivity, instantly: boolean): void => {
+  const screen = pose.querySelector<SVGElement>('.prop .text');
+  if (!screen) throw new Error('A laptop needs a screen');
+  const closing = [...screen.children];
+  pose.dataset.s = activity;
+  screen.insertAdjacentHTML('beforeend', windowOf(activity));
+  if (instantly || !screen.lastElementChild) {
+    for (const window of closing) window.remove();
+    return;
+  }
+  const nextTo = SCREEN.across;
+  slideWindow(screen.lastElementChild, minus([0, 0], nextTo), [0, 0]);
+  for (const window of closing) slideWindow(window, [0, 0], nextTo);
+  afterDelay(WINDOW_SLIDES_MS, () => {
+    for (const window of closing) window.remove();
+  });
 };
 
 const FIRST_STOW_STOP = { near: 24, far: 18 };

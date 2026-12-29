@@ -950,8 +950,9 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
 
 /* The chat's own agent stands at the composer's start
    (chat/buddies/OwnBuddies.tsx). The pills start after it, and the status loses
-   its chip so it reads as that buddy's words. Lifted pills start at the edge
-   and keep the chip, because they can reach the transcript's last line. */
+   its chip so a retry countdown reads as that buddy's words. Lifted pills start
+   at the edge and keep the chip, because they can reach the transcript's last
+   line. */
 .oc-composer-riders:has([data-own-buddies='small']) {
   --oc-own-size: 28px;
 }
@@ -974,6 +975,52 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
 
 .oc-composer-riders:has([data-own-buddies]:not([data-buddies-tight])) [data-status-pill] {
   background-color: transparent;
+}
+
+/* The main agent's place on the composer (chat/buddies/throwable.ts). The ring
+   marks it while the buddy is held or stands elsewhere. */
+.oc-buddy-slot {
+  position: relative;
+}
+
+.oc-buddy-slot > button {
+  display: block;
+  transform-origin: 50% 58%;
+}
+
+.oc-buddy-slot[data-away] > button {
+  z-index: 1;
+}
+
+.oc-buddy-slot[data-held] > button {
+  cursor: grabbing;
+}
+
+.oc-buddy-slot [data-buddy-id] {
+  transform-origin: 50% 92%;
+}
+
+.oc-buddy-slot::after {
+  content: '';
+  position: absolute;
+  inset-inline: 4%;
+  bottom: 0;
+  height: calc(var(--size) * 0.19);
+  border: 1.5px dashed var(--muted-foreground);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.oc-buddy-slot[data-away]::after {
+  opacity: 0.55;
+}
+
+.oc-buddy-slot[data-near-home]::after {
+  border-style: solid;
+  border-color: var(--primary);
+  opacity: 1;
 }
 
 /* The buddy looking over the composer's edge for the finished agents

@@ -2,17 +2,15 @@ import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 
 import { openSubagentsPanel } from '@/components/chat/subagents/panel';
-import { useChatColumnActions } from '@/components/chat/chatColumnSession';
 import { useShownSession } from '@/components/chat/column/useShownSession';
 import { registerFloatingPanelClearanceReader } from '@/components/chat/composer/state/composerInsetReaders';
-import { useChatSurfaceMode } from '@/components/chat/useChatSurfaceMode';
 import { Icon } from '@/components/icon/Icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useBuddiesShown } from '@/hooks/useBuddiesShown';
 import { useBuddyMail } from '@/hooks/useBuddyMail';
 import { useBuddyPlacement } from '@/hooks/useBuddyPlacement';
 import { useOwnBuddyState } from '@/hooks/useOwnBuddyState';
 import { useShownAfter } from '@/hooks/useShownAfter';
-import { isVSCodeRuntime } from '@/lib/desktop';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
@@ -21,6 +19,7 @@ import { CHEER_MS } from './buddyState';
 import { FinishedAgents } from './FinishedAgents';
 import { OwnBuddies } from './OwnBuddies';
 import { gestureOf, towardOf } from './swarmMail';
+import type { KeptSpot } from './throwable';
 import { useBuddyTeam, type BuddyStages } from './useBuddyTeam';
 
 const SIZE_PX = { small: 28, medium: 36, large: 48 } as const;
@@ -30,9 +29,9 @@ const COUNT_PX = 32;
 const PILL_NEEDS_PX = 360;
 const PROPS_AWAY_MS = 1_150;
 
-type Props = { keptStages: React.RefObject<BuddyStages> };
+type Props = { keptStages: React.RefObject<BuddyStages>; keptSpot: KeptSpot };
 
-const BuddyRow: React.FC<Props> = ({ keptStages }) => {
+const BuddyRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
   const { t } = useI18n();
   const { session } = useShownSession();
   const { room, chat, textColumnRef } = useBuddyPlacement();
@@ -80,6 +79,7 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
               gesture={gestureOf(mail, phase, root.id, orderedIds) ?? leadCheer}
               isNamed={isNamed}
               look={ownLook}
+              keptSpot={keptSpot}
               chat={chat}
               size={size}
               tight={tight}
@@ -157,8 +157,5 @@ const BuddyRow: React.FC<Props> = ({ keptStages }) => {
 };
 
 export const AgentBuddies: React.FC<Props> = (props) => {
-  const { pinned } = useChatColumnActions();
-  const surface = useChatSurfaceMode();
-  const isMobile = useUIStore((state) => state.isMobile);
-  return pinned || isMobile || surface === 'mini-chat' || isVSCodeRuntime() ? null : <BuddyRow {...props} />;
+  return useBuddiesShown() ? <BuddyRow {...props} /> : null;
 };

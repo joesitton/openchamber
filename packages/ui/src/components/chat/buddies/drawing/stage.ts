@@ -7,7 +7,7 @@ import { drawFront, FRONT_STYLES } from './frontPose';
 import { HAT_STYLES } from './hat';
 import { joinLoopClock } from './loopClock';
 import { createHoverSpring, prefersStillness, type Carried, type HoverSpring } from './motion';
-import { buildWorkStyles, drawWork, putWorkAway, type WorkActivity } from './workPose';
+import { buildWorkStyles, drawWork, isOnLaptop, putWorkAway, switchWindow, type WorkActivity } from './workPose';
 
 export type StagedState = BuddyState | Gesture['act'] | 'leave' | 'rest' | 'ready';
 
@@ -145,6 +145,11 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
   };
 
   const showWork = (activity: WorkActivity) => {
+    if (pose?.type === 'work' && !pose.element.classList.contains('in') && isOnLaptop(pose.state) && isOnLaptop(activity)) {
+      switchWindow(pose.element, activity, prefersStillness());
+      pose.state = activity;
+      return;
+    }
     const motion = carried();
     const element = mount('work', drawWork(look.kind, activity, look.hasHat));
     if (motion && !prefersStillness()) {
@@ -186,7 +191,7 @@ export const createBuddyStage = (host: HTMLElement, look: DressedLook, rhythm: n
 
   const finishCurrent = (next: StagedState): number => {
     if (!pose || prefersStillness()) return 0;
-    if (pose.type === 'work') return putWorkAway(pose.element, pose.state);
+    if (pose.type === 'work') return isOnLaptop(pose.state) && isOnLaptop(next) ? 0 : putWorkAway(pose.element, pose.state);
     if (pose.type === 'front' && pose.state === 'blocked' && (isWork(next) || next === 'failed')) {
       pose.element.dataset.state = 'rest';
       return SIGN_AWAY_MS;

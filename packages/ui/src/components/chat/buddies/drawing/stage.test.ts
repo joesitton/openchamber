@@ -196,6 +196,40 @@ test('nothing eases between drawings with reduced motion', () => {
   });
 });
 
+for (const [from, to] of [['edit', 'term'], ['term', 'edit']] as const) {
+  test(`the laptop stays out from ${from} to ${to} and only its screen changes`, () => {
+    start('cat', from);
+    drawnPart('.v').classList.add('held');
+    const laptop = drawnPart('.prop');
+    const oldWindow = drawnPart('.window');
+    stage.show(to);
+    expect(drawnState()?.s).toBe(to);
+    expect(drawnPart('.prop')).toBe(laptop);
+    expect(drawnPart('.v').classList.contains('in')).toBe(false);
+    expect(drawnPart('.window:last-child')).not.toBe(oldWindow);
+    expect(drawnPart('.window:last-child').querySelector('.scroll') !== null).toBe(to === 'edit');
+    jest.advanceTimersByTime(1_000);
+    expect(host.shadowRoot?.querySelectorAll('.window')).toHaveLength(1);
+    expect(oldWindow.isConnected).toBe(false);
+  });
+}
+
+test('with reduced motion the laptop swaps its screen at once', () => {
+  withReducedMotion(() => {
+    start('cat', 'edit');
+    expect(movesDuring(() => stage.show('term'))).toEqual([]);
+    expect(host.shadowRoot?.querySelectorAll('.window')).toHaveLength(1);
+  });
+});
+
+test('a book is still put away before the laptop comes out', () => {
+  start('cat', 'read');
+  stage.show('term');
+  expect(drawnState()?.s).toBe('read');
+  jest.advanceTimersByTime(1_000);
+  expect(drawnState()?.s).toBe('term');
+});
+
 const numbersIn = (element: Element | null | undefined): number[] => (
   (element?.getAttribute('transform') ?? '').match(/-?[\d.]+/g)?.map(Number) ?? []
 );

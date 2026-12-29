@@ -60,6 +60,14 @@ describe('when a prop comes and goes', () => {
     expect(planActivity(reading, { id: 'a', activity: 'read', running: true }, 9_000)).toBeNull();
   });
 
+  test('after a long command the laptop stays out for the edit that may follow', () => {
+    const running = { activity: 'term', since: 1_000, callId: 'a' } as const;
+    expect(planActivity(running, { id: 'a', activity: 'term', running: false }, 9_000)).toEqual({ activity: 'think', wait: 2_500 });
+    expect(planActivity(running, { id: 'b', activity: 'edit', running: true }, 10_000)).toEqual({ activity: 'edit', wait: 0 });
+    expect(planActivity(running, { id: 'b', activity: 'think', running: true }, 10_000)).toEqual({ activity: 'think', wait: 2_500 });
+    expect(planActivity(running, { id: 'b', activity: 'read', running: true }, 10_000)).toEqual({ activity: 'read', wait: 0 });
+  });
+
   test('quick calls in a row change the prop only after its time', () => {
     expect(planActivity(reading, { id: 'b', activity: 'term', running: true }, 2_000)).toEqual({ activity: 'term', wait: 2_000 });
   });
