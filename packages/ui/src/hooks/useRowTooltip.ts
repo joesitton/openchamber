@@ -1,4 +1,5 @@
 import React from 'react';
+import { onNextPointerMove, pointerRestsAfterScroll } from '@/hooks/useCloseWhenScrolledAway';
 import { afterDelay } from '@/lib/timing/afterDelay';
 
 const OPEN_DELAY_MS = 400;
@@ -165,6 +166,11 @@ export function useDelegatedTooltipAnchor(containerRef: React.RefObject<HTMLElem
 
 export function useHoverTooltipAnchor() {
     const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
+    const [hovered, setHovered] = React.useState(false);
+    const show = (target: HTMLElement, byHover: boolean) => {
+        setAnchor(target);
+        setHovered(byHover);
+    };
     const cancelDelay = React.useRef<(() => void) | undefined>(undefined);
     const clearDelay = React.useCallback(() => {
         cancelDelay.current?.();
@@ -173,11 +179,16 @@ export function useHoverTooltipAnchor() {
     React.useEffect(() => clearDelay, [clearDelay]);
     return {
         anchor,
-        focus: (target: HTMLElement) => setAnchor(target),
+        hovered,
+        focus: (target: HTMLElement) => show(target, false),
         enter: (target: HTMLElement) => {
             clearDelay();
-            if (inGroup()) setAnchor(target);
-            else cancelDelay.current = afterDelay(OPEN_DELAY_MS, () => setAnchor(target));
+            const open = () => {
+                if (inGroup()) show(target, true);
+                else cancelDelay.current = afterDelay(OPEN_DELAY_MS, () => show(target, true));
+            };
+            if (pointerRestsAfterScroll()) cancelDelay.current = onNextPointerMove(open);
+            else open();
         },
         close: () => {
             clearDelay();
