@@ -11,7 +11,7 @@ const PUT_AWAY_MS = 1_150;
 const HOLD_MS = 350;
 const FLIGHT_MS = 1_150;
 const LAND_MS = 900;
-const EMPTY_HANDED = ['think', 'idle'];
+const EMPTY_HANDED = ['think', 'idle', 'blocked'];
 const NO_MAIL: readonly Mail[] = [];
 
 const findBuddy = (layer: HTMLElement, id: string): HTMLElement | null => (

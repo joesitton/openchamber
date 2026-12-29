@@ -8,6 +8,8 @@ const memberSchema = z.object({
   session: z.string(),
   task: z.string().nullish().transform((task) => task ?? null),
   retired: z.boolean().nullish().transform((retired) => retired === true),
+  done: z.boolean().nullish().transform((done) => done === true),
+  blocked: z.boolean().nullish().transform((blocked) => blocked === true),
   waitsFor: z.array(z.string()).nullish().transform((names) => names ?? []),
 });
 

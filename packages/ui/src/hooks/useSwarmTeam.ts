@@ -19,6 +19,8 @@ const answerSchema = z.object({
       session: z.string(),
       task: z.string().nullable(),
       retired: z.boolean(),
+      done: z.boolean().default(false),
+      blocked: z.boolean().default(false),
       waitsFor: z.array(z.string()),
     })),
     posts: z.array(z.object({ n: z.number(), from: z.string(), to: z.array(z.string()) })).default([]),

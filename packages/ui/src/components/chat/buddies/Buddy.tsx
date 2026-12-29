@@ -21,12 +21,13 @@ import type { StagedBuddy } from './useBuddyTeam';
 const CHEER_MS = 3_000;
 const STATE_KEYS = {
   needs: 'chat.buddies.state.needsYou',
+  blocked: 'chat.buddies.state.blocked',
   queued: 'chat.buddies.state.queued',
   idle: 'chat.buddies.state.idle',
   done: 'chat.workStatus.subagent.done',
   failed: 'chat.workStatus.subagent.failed',
 } as const;
-const STATE_COLORS = { needs: 'text-[var(--status-warning)]', done: 'text-[var(--status-success)]', failed: 'text-[var(--status-error)]', queued: 'text-muted-foreground', idle: 'text-muted-foreground' } as const;
+const STATE_COLORS = { needs: 'text-[var(--status-warning)]', done: 'text-[var(--status-success)]', failed: 'text-[var(--status-error)]', blocked: 'text-muted-foreground', queued: 'text-muted-foreground', idle: 'text-muted-foreground' } as const;
 
 const isSettled = (state: BuddyState): state is keyof typeof STATE_KEYS => state in STATE_KEYS;
 
@@ -108,7 +109,7 @@ export const Buddy: React.FC<Props> = ({ buddy, gesture, waitsToward, directory,
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-      <BuddyPopup label={title} chat={chat} sideOffset={beside ? 14 : state === 'done' ? 26 : 18} besideComposerHeight={beside ? composerHeight : undefined}>
+      <BuddyPopup label={title} chat={chat} sideOffset={beside ? 14 : state === 'done' || state === 'blocked' ? 26 : 18} besideComposerHeight={beside ? composerHeight : undefined}>
         <BuddyBubble buddy={buddy} state={state} title={title} directory={childDirectory} openSideChat={openSideChat} onLeave={() => onOpenChange(null)} />
       </BuddyPopup>
     </Popover.Root>

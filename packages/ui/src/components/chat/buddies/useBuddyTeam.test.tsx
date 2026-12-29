@@ -266,6 +266,27 @@ test('only the verifier of a swarm wears the hat', async () => {
   expect(Object.fromEntries(team.buddies.map(({ id, look }) => [id, look.hasHat]))).toEqual({ agent: false, checker: true });
 });
 
+test('a swarm cheers together once every member is done and none is working', async () => {
+  const checker: Session = { ...agent, id: 'checker', time: { created: 2, updated: 2 } };
+  const busy = { type: 'busy' } as const;
+  const idle = { type: 'idle' } as const;
+  const reported = (checkerDone: boolean) => async () => Response.json({ team: { run: lead.id, members: [
+    { ...member, done: true }, { ...member, name: 'check', session: checker.id, done: checkerDone },
+  ] } });
+  jest.useFakeTimers();
+  answer = reported(false);
+  await publish({ session: [lead, agent, checker], session_status: { agent: busy, checker: busy } });
+  await render(<Slot sessionId="lead" shown />);
+  await publish({ session_status: { agent: idle, checker: busy } });
+  expect(Object.fromEntries(states())).toEqual({ agent: 'idle', checker: 'think' });
+
+  answer = reported(true);
+  await act(async () => { jest.advanceTimersByTime(2_000); });
+  expect(Object.fromEntries(states())).toEqual({ agent: 'idle', checker: 'think' });
+  await publish({ session_status: { agent: idle, checker: idle } });
+  expect(Object.fromEntries(states())).toEqual({ agent: 'done', checker: 'done' });
+});
+
 test('only posts made while the chat is open are delivered, once', async () => {
   const post = (n: number) => ({ n, from: 'api', to: ['coordinator'] });
   const posted = (...numbers: number[]) => async () => Response.json({ team: { run: lead.id, members: [member], posts: numbers.map(post) } });

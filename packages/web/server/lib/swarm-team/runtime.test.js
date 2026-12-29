@@ -34,8 +34,8 @@ describe('swarm team route', () => {
     const team = {
       run: RUN,
       members: [
-        { name: 'api', agent: 'general', session: 'ses_api', task: 'Write the API', retired: false, waitsFor: [] },
-        { name: 'verifier', agent: 'general', session: 'ses_verifier', task: null, retired: false, waitsFor: ['api'] },
+        { name: 'api', agent: 'general', session: 'ses_api', task: 'Write the API', retired: false, done: false, blocked: false, waitsFor: [] },
+        { name: 'verifier', agent: 'general', session: 'ses_verifier', task: null, retired: false, done: false, blocked: false, waitsFor: ['api'] },
       ],
       posts: [],
     };
@@ -53,6 +53,12 @@ describe('swarm team route', () => {
       { n: 1, from: 'coordinator', to: ['api'] },
       { n: 2, from: 'api', to: ['verifier', 'coordinator'] },
     ]);
+  });
+
+  it('tells who reported done and who is blocked, also for a plugin that does not say', async () => {
+    write(`${RUN}.json`, JSON.stringify(snapshot({ members: [member('api', { done: true, blocked: false }), member('ui', { blocked: true }), member('old')] })));
+    const flags = (await read(RUN)).body.team.members.map(({ name, done, blocked }) => [name, done, blocked]);
+    expect(flags).toEqual([['api', true, false], ['ui', false, true], ['old', false, false]]);
   });
 
   it('sends only the latest posts of a long run', async () => {

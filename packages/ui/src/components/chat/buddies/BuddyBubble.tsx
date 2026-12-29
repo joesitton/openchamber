@@ -92,6 +92,7 @@ const BubbleLine: React.FC<Pick<Props, 'buddy' | 'state' | 'directory'>> = ({ bu
   const { t } = useI18n();
   const report = buddy.row.run ? reportPreview(buddy.row.run.output) : '';
   if (state === 'queued') return t('chat.buddies.waitsFor', { names: buddy.waitsFor.join(', ') });
+  if (state === 'blocked') return t('chat.buddies.waitsForMainAgent');
   if (state === 'failed') return report || t('chat.workStatus.subagent.failed');
   if (state === 'done') return report || t('chat.workStatus.subagent.done');
   if (state === 'stopped') return report || t('chat.workflow.agent.stopped');

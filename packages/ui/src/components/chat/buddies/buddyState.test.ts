@@ -26,11 +26,20 @@ describe('what a buddy shows', () => {
     expect(resolveBuddyState(facts({ done: true, waitingOnBackground: true }))).toBe('think');
   });
 
-  test('a swarm member queues, rests between turns and is done once retired', () => {
-    expect(resolveBuddyState(facts({ done: true, member: { retired: false, queued: true } }))).toBe('queued');
-    expect(resolveBuddyState(facts({ done: true, member: { retired: false, queued: false } }))).toBe('idle');
-    expect(resolveBuddyState(facts({ done: true, member: { retired: true, queued: false } }))).toBe('done');
-    expect(resolveBuddyState(facts({ running: true, member: { retired: false, queued: true } }))).toBe('think');
+  const member = { over: false, queued: false, blocked: false };
+
+  test('a swarm member queues, rests between turns and is done once its part is over', () => {
+    expect(resolveBuddyState(facts({ done: true, member: { ...member, queued: true } }))).toBe('queued');
+    expect(resolveBuddyState(facts({ done: true, member }))).toBe('idle');
+    expect(resolveBuddyState(facts({ done: true, member: { ...member, over: true } }))).toBe('done');
+    expect(resolveBuddyState(facts({ running: true, member: { ...member, queued: true } }))).toBe('think');
+  });
+
+  test('a blocked member shows it only while it is not working, and never over a request for the user', () => {
+    const blocked = { ...member, blocked: true };
+    expect(resolveBuddyState(facts({ done: true, member: blocked }))).toBe('blocked');
+    expect(resolveBuddyState(facts({ running: true, member: blocked }))).toBe('think');
+    expect(resolveBuddyState(facts({ asksUser: true, member: blocked }))).toBe('needs');
   });
 
   test('an agent whose status is not known yet shows nothing', () => {

@@ -1,7 +1,7 @@
 import { isFileChangeTool, isShellTool, isSubagentTool, normalizeToolName, OPENCODE_TOOLS } from '@/lib/opencode/tools';
 
 export type BuddyActivity = 'read' | 'find' | 'edit' | 'term' | 'think' | 'kids';
-export type BuddyState = BuddyActivity | 'needs' | 'queued' | 'idle' | 'done' | 'failed';
+export type BuddyState = BuddyActivity | 'needs' | 'blocked' | 'queued' | 'idle' | 'done' | 'failed';
 
 export type BuddyFacts = {
   asksUser: boolean;
@@ -12,7 +12,7 @@ export type BuddyFacts = {
   waitingOnBackground: boolean;
   failed: boolean;
   done: boolean;
-  member: { retired: boolean; queued: boolean } | null;
+  member: { over: boolean; queued: boolean; blocked: boolean } | null;
 };
 
 export const activityOfTool = (tool: string | null): BuddyActivity => {
@@ -33,7 +33,8 @@ export const resolveBuddyState = (facts: BuddyFacts): BuddyState | null => {
   if (facts.waitingOnBackground) return 'think';
   if (facts.failed) return 'failed';
   if (facts.member?.queued) return 'queued';
-  if (facts.member && !facts.member.retired) return 'idle';
+  if (facts.member?.blocked) return 'blocked';
+  if (facts.member && !facts.member.over) return 'idle';
   return facts.done || facts.member ? 'done' : null;
 };
 

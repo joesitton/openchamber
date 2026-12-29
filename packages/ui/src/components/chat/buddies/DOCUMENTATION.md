@@ -111,6 +111,13 @@ flight to or from a buddy behind the `+N` count, one that needs the user or the
 subagent whose chat is open, which has left the row, or with reduced motion. A waiting member sits facing the buddy it waits for and
 hops up when its wait ends.
 
+A member that posted `blocked` holds up a stop sign until the lead answers. It
+has no light and no wave, because it does not need the user. A member that
+reported done rests as idle while others still work. Once every member is done
+or retired and none is working, they all count as done and cheer together.
+Both flags come from the swarm plugin's file; an older plugin sends neither,
+so its members rest as idle until they are retired.
+
 Endless loops do not run on their own: `loopClock.ts` pauses them and advances
 them together 60 times a second. Left alone they repaint at the display's full
 rate, which doubled their cost on a 120 Hz screen. A `still` drawing has no

@@ -112,6 +112,9 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
     const inShell = idsIn(withShell);
     const looks = assignLooks(rows.map(({ child }) => ({ id: child.id, created: child.time.created })), mainKind);
     const idsByName = new Map([...swarm.members.values()].map(({ name, session }) => [name, session]));
+    const isWorking = ({ busy, waitingOnBackground, child: { id } }: SubagentRow) => busy || waitingOnBackground || helped.has(id) || inShell.has(id);
+    const isSwarmOver = [...swarm.members.values()].every(({ retired, done }) => retired || done)
+      && !rows.some((row) => swarm.members.has(row.child.id) && isWorking(row));
     return rows.flatMap((row): TeamBuddy[] => {
       const { id } = row.child;
       const look = looks.get(id);
@@ -127,7 +130,7 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
         waitingOnBackground: row.waitingOnBackground,
         failed: row.failed,
         done: row.done,
-        member: member ? { retired: member.retired, queued: member.waitsFor.length > 0 } : null,
+        member: member ? { over: member.retired || isSwarmOver, queued: member.waitsFor.length > 0, blocked: member.blocked } : null,
       });
       const isMembershipOpen = !swarm.answered && state === 'done';
       const waitsFor = member?.waitsFor ?? [];
