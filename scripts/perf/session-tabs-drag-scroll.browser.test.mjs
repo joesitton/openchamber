@@ -20,6 +20,13 @@ async function createTabsFixture() {
     import { GuestStatusViewBody } from '@/components/chat/work-status/WorkStatusGuestView';
     import { HoverTooltip } from '@/components/ui/row-tooltip';
     import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+    import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
+    import { SortableTabsStrip } from '@/components/ui/sortable-tabs-strip';
+    import { DraggableSessionRow, SessionFolderDndScope } from '@/components/session/sidebar/folders/sessionFolderDnd';
+    import { CrossfadeZoneHeader, CrossfadeZoneHeaders } from '@/components/session/sidebar/projects/CrossfadeZoneHeaders';
+    import { SortableSidebarSection } from '@/components/session/sidebar/projects/SortableSidebarSection';
+    import { sectionDragId } from '@/components/session/sidebar/projects/sectionDrag';
+    import { SortableList } from '@/components/session/sidebar/sections/SidebarPanelRows';
     import { ThemeSystemProvider } from '@/contexts/ThemeSystemContext';
     import { I18nProvider } from '@/lib/i18n';
     import { SyncRuntimeContext } from '@/sync/sync-runtime-context';
@@ -41,6 +48,7 @@ async function createTabsFixture() {
       ? Response.json({ status: 200, body: JSON.stringify(chartView) })
       : realFetch(input, init));
     const ignoreControls = () => {};
+    const sectionScroller = React.createRef();
 
     createRoot(document.getElementById('root')).render(
       <I18nProvider>
@@ -48,7 +56,35 @@ async function createTabsFixture() {
           <TooltipProvider skipDelayDuration={150}>
             <SyncRuntimeContext.Provider value={{ runtimeKey: 'fixture' }}>
               <div className="app-region-drag" style={{ height: 40, width: 560, marginLeft: 220 }}>
-                <SessionTabsStrip renderMenu={() => null}>active session</SessionTabsStrip>
+                <SessionTabsStrip renderMenu={({ session, components: { Item } }) => <Item onClick={() => { window.__picked = session.id; }}>Pick</Item>}>active session</SessionTabsStrip>
+              </div>
+              <div className="fixture-panel-tabs" style={{ position: 'absolute', left: 20, top: 250, height: 32, width: 400 }}>
+                <SortableTabsStrip
+                  items={['One', 'Two', 'Three'].map((label) => ({ id: label, label }))}
+                  activeId="One"
+                  onSelect={ignoreControls}
+                  onReorder={ignoreControls}
+                  tabContextMenu={() => <ContextMenuItem>Pick</ContextMenuItem>}
+                />
+              </div>
+              <CrossfadeZoneHeaders scrollRef={sectionScroller}>
+                <div ref={sectionScroller} className="fixture-section" style={{ position: 'absolute', left: 150, top: 100, height: 120, width: 130, overflowY: 'auto' }}>
+                  <SortableList ids={[sectionDragId('pinned')]} onReorder={ignoreControls}>
+                    <SortableSidebarSection sectionId="pinned" rowKey="pinned" disabled={false} label="Pinned">
+                      <CrossfadeZoneHeader>Pinned header</CrossfadeZoneHeader>
+                    </SortableSidebarSection>
+                  </SortableList>
+                </div>
+              </CrossfadeZoneHeaders>
+              <div className="fixture-session-row" style={{ position: 'absolute', left: 540, top: 250, height: 32, width: 200 }}>
+                <SessionFolderDndScope scopeKey="fixture" ownerKey="fixture" hasFolders onSessionDroppedOnFolder={ignoreControls}>
+                  <DraggableSessionRow sessionId="row" ownerKey="fixture" sessionDirectory={directory} sessionTitle="Row">
+                    <ContextMenu>
+                      <ContextMenuTrigger render={<div />}>Sidebar row</ContextMenuTrigger>
+                      <ContextMenuContent><ContextMenuItem>Pick</ContextMenuItem></ContextMenuContent>
+                    </ContextMenu>
+                  </DraggableSessionRow>
+                </SessionFolderDndScope>
               </div>
               <div className="fixture-list" style={{ height: 120, width: 120, marginTop: 60, overflowY: 'auto' }}>
                 {ids.map((id, index) => (
@@ -272,6 +308,189 @@ test('the overflowing desktop tab strip has no window-drag region that would swa
     return found;
   })()`);
   assert.deepEqual(drags, []);
+}));
+
+const TAB = '[data-session-tab]';
+const DRAGGABLES = {
+  'header tab': { selector: TAB, lifted: '[data-session-tab].opacity-60' },
+  'panel tab': { selector: '[data-sortable-tab-id]', lifted: '[data-sortable-tab-id].opacity-50' },
+  'sidebar row': { selector: '.fixture-session-row [aria-roledescription=draggable]', lifted: '.fixture-session-row .opacity-30' },
+};
+const EMPTY_SPOT = { x: 440, y: 170 };
+
+const pointer = ({ client, evaluate }) => {
+  const BUTTONS = { left: 1, right: 2, middle: 4 };
+  const send = (type, { x, y }, { button = 'left', held = false, ctrl = false, clickCount = 1 } = {}) => client.send('Input.dispatchMouseEvent', {
+    type,
+    x,
+    y,
+    button: type === 'mouseMoved' && !held ? 'none' : button,
+    buttons: type === 'mousePressed' || held ? BUTTONS[button] : 0,
+    clickCount: type === 'mouseMoved' ? 0 : clickCount,
+    modifiers: ctrl ? 2 : 0,
+    pointerType: 'mouse',
+  });
+  const slide = async (from, distance, options) => {
+    for (let step = 1; step <= 6; step += 1) {
+      await send('mouseMoved', { x: from.x + Math.round((distance * step) / 6), y: from.y }, options);
+      await wait(20);
+    }
+    return { x: from.x + distance, y: from.y };
+  };
+  const click = async (at, options) => {
+    await send('mousePressed', at, options);
+    await send('mouseReleased', at, options);
+  };
+  const menuOpen = () => evaluate('!!document.querySelector("[role=menu]")');
+  const waitForMenu = async (open) => {
+    const deadline = Date.now() + 5_000;
+    while (Date.now() < deadline && (await menuOpen()) !== open) await wait(20);
+    assert.equal(await menuOpen(), open, open ? 'the menu opens' : 'the menu closes');
+    await wait(150);
+  };
+  return {
+    send,
+    slide,
+    click,
+    waitForMenu,
+    lifted: (selector) => evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].map((element) => element.textContent)`),
+    order: () => evaluate(`[...document.querySelectorAll('${TAB}')].map((tab) => Number(tab.dataset.sessionTab.at(-1)) + 1).join('')`),
+    openMenu: async (at) => {
+      await send('mouseMoved', at);
+      await click(at, { button: 'right' });
+      await waitForMenu(true);
+    },
+  };
+};
+
+/**
+ * A menu is portalled, but React still hands its events to the tab or row that
+ * rendered it. The press that closes the menu, anywhere on the page, therefore
+ * armed a drag of that tab, and a slide of 8 px during the click moved it.
+ */
+for (const [name, { selector, lifted }] of Object.entries(DRAGGABLES)) {
+  test(`the press that closes the menu of a ${name} does not drag it`, browserTest, () => withFixtureStrip(async (page) => {
+    const mouse = pointer(page);
+    const { centerOf } = tooltipHelpers(page);
+    const own = await centerOf(selector, 0);
+
+    await mouse.send('mouseMoved', own);
+    await mouse.send('mousePressed', own);
+    const dragged = await mouse.slide(own, 30, { held: true });
+    assert.equal((await mouse.lifted(lifted)).length, 1, 'an ordinary drag still starts');
+    await mouse.slide(dragged, -30, { held: true });
+    await mouse.send('mouseReleased', own);
+    await wait(400);
+    assert.deepEqual(await mouse.lifted(lifted), []);
+
+    await mouse.openMenu(own);
+    await mouse.send('mouseMoved', EMPTY_SPOT);
+    await mouse.send('mousePressed', EMPTY_SPOT);
+    const end = await mouse.slide(EMPTY_SPOT, 40, { held: true });
+    assert.deepEqual(await mouse.lifted(lifted), [], 'sliding while closing the menu');
+    await mouse.send('mouseReleased', end);
+    await mouse.waitForMenu(false);
+
+    await mouse.openMenu(own);
+    const item = await centerOf('[role=menuitem]', 0);
+    await mouse.send('mouseMoved', item);
+    await mouse.send('mousePressed', item);
+    await mouse.slide(item, 20, { held: true });
+    assert.deepEqual(await mouse.lifted(lifted), [], 'sliding on a menu item');
+  }));
+
+  test(`a Mac control-click on a ${name} does not drag it`, browserTest, () => withFixtureStrip(async (page) => {
+    await page.client.send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36' });
+    const mouse = pointer(page);
+    const own = await tooltipHelpers(page).centerOf(selector, 0);
+    await mouse.send('mouseMoved', own);
+    await mouse.send('mousePressed', own, { ctrl: true });
+    await mouse.slide(own, 30, { held: true, ctrl: true });
+    assert.deepEqual(await mouse.lifted(lifted), []);
+  }));
+}
+
+test('a sidebar section still drags by its header while the header is pinned outside it', browserTest, () => withFixtureStrip(async (page) => {
+  const mouse = pointer(page);
+  const header = '.fixture-section [data-sidebar-crossfade-layer] > div';
+  assert.equal(await page.evaluate(`document.querySelector('${header}')?.textContent`), 'Pinned header');
+  const own = await tooltipHelpers(page).centerOf(header, 0);
+  await mouse.send('mouseMoved', own);
+  await mouse.send('mousePressed', own);
+  await mouse.slide(own, 30, { held: true });
+  assert.equal((await mouse.lifted('.fixture-section [aria-roledescription=sortable].opacity-0')).length, 1);
+}));
+
+test('a header tab lets go once the button is up, even when its release was lost', browserTest, () => withFixtureStrip(async (page) => {
+  const mouse = pointer(page);
+  const { centerOf } = tooltipHelpers(page);
+  const first = await centerOf(TAB, 0);
+  await mouse.send('mouseMoved', first);
+  await mouse.send('mousePressed', first);
+  const end = await mouse.slide(first, 30, { held: true });
+  assert.equal((await mouse.lifted(DRAGGABLES['header tab'].lifted)).length, 1);
+  await mouse.slide(end, 200);
+  await wait(400);
+  assert.deepEqual(await mouse.lifted(DRAGGABLES['header tab'].lifted), []);
+  assert.equal(await mouse.order(), '12345678');
+}));
+
+test('header tabs still answer to a menu, a drag, a click, a double-click and a middle-click', browserTest, () => withFixtureStrip(async (page) => {
+  const mouse = pointer(page);
+  const { centerOf } = tooltipHelpers(page);
+  const tab = (index) => centerOf(TAB, index);
+  const pressEscape = async () => {
+    for (const type of ['keyDown', 'keyUp']) await page.client.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+  };
+
+  await mouse.openMenu(await tab(1));
+  await pressEscape();
+  await mouse.waitForMenu(false);
+
+  await mouse.openMenu(await tab(1));
+  await mouse.click(await tab(0));
+  await mouse.waitForMenu(false);
+  assert.equal(await mouse.order(), '12345678', 'closing on another tab moves nothing');
+
+  await mouse.openMenu(await tab(0));
+  // The first tab's menu covers the middle of the second one.
+  const other = await tab(2);
+  await mouse.send('mouseMoved', other);
+  await mouse.click(other, { button: 'right' });
+  const onlyOtherMenu = `document.querySelectorAll('[role=menu]').length === 1 && !!document.querySelectorAll('${TAB}')[2].querySelector('[role=tab][data-popup-open]')`;
+  const menuDeadline = Date.now() + 5_000;
+  while (Date.now() < menuDeadline && !(await page.evaluate(onlyOtherMenu))) await wait(20);
+  assert.ok(await page.evaluate(onlyOtherMenu), 'the other menu replaces the first');
+  await wait(150);
+  const pick = await centerOf('[role=menuitem]', 0);
+  await mouse.send('mouseMoved', pick);
+  await mouse.click(pick);
+  await mouse.waitForMenu(false);
+  assert.equal(await page.evaluate('window.__picked'), 'ses_fixture_2', 'the menu acts on the tab clicked last');
+
+  const first = await tab(0);
+  await mouse.send('mouseMoved', first);
+  await mouse.send('mousePressed', first);
+  const dropped = await mouse.slide(first, 190, { held: true });
+  await wait(100);
+  await mouse.send('mouseReleased', dropped);
+  await wait(400);
+  assert.equal(await mouse.order(), '21345678', 'a drag reorders');
+
+  await page.evaluate(`(() => {
+    window.__clicks = [];
+    const strip = document.querySelector('.session-tabs-scroll');
+    for (const type of ['click', 'dblclick']) strip.addEventListener(type, () => window.__clicks.push(type));
+  })()`);
+  const third = await tab(2);
+  await mouse.send('mouseMoved', third);
+  await mouse.click(third);
+  await mouse.click(third, { clickCount: 2 });
+  assert.deepEqual(await page.evaluate('window.__clicks'), ['click', 'click', 'dblclick'], 'the drag swallows no later click');
+
+  await mouse.click(third, { button: 'middle' });
+  await wait(200);
+  assert.equal(await mouse.order(), '2145678', 'a middle-click closes the tab');
 }));
 
 const POINTER_REST_MS = 700;

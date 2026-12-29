@@ -35,3 +35,4 @@ Settings > About shows this table, so the build stops if a row can't be read. `T
 | **Side chat outline**: the session open in the side panel is outlined in the sidebar | feat | Session sidebar | On | 2026-12-29 | No request or PR yet |
 | **Linked item count**: a detailed session or worktree row shows its first linked PR or issue and how many more there are, and hovering a session or worktree lists them all | feat | Session sidebar | On | 2026-12-29 | No request or PR yet |
 | **Tabs for started sessions**: a session an agent starts for you opens as a kept tab beside the one that started it | feat | Settings > General | Off | 2026-12-29 | Fork only |
+| **Closing a right-click menu leaves the tab alone**: clicking outside the menu no longer picks up the tab or session row and drags it | fix | Top tab bar, right panel tabs and session sidebar | On | 2026-12-29 | Fork only, no issue filed |

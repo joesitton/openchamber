@@ -674,11 +674,18 @@ drag-out gestures capture the pointer once the overlay opens, check the primary
 button mask on every move, and cancel on Escape, window blur, pointer cancel,
 hidden document or unmount. Both place the surface by the release coordinates,
 because a release can land away from the last move; `pointerup` arrives before
-the `mouseup` or `touchend` on which dnd-kit finishes the gesture. Tab strips
-and the context rail pair `TouchSensor` with `WindowMouseSensor` because
-`@dnd-kit/core`'s stock `MouseSensor` ignores window blur and moves arriving
-with no button held. After a cancelled drag `WindowMouseSensor` swallows only
-the click that follows its `mouseup`; an earlier click came from the keyboard.
+the `mouseup` or `touchend` on which dnd-kit finishes the gesture. Tab strips,
+the header's session tabs included, and the context rail pair `TouchSensor` with
+`WindowMouseSensor` because `@dnd-kit/core`'s stock `MouseSensor` ignores window
+blur and moves arriving with no button held. A mouse drag starts only from a
+press inside the dragged element (`isPressInside`): React hands a portalled
+menu's events to the tab that rendered it, so the press that closed the menu
+used to drag that tab. macOS reports a control-click as the left button; it opens
+the menu and starts no drag (`isPrimaryPress`). The sidebar's row sensors share
+both checks and also take a press on a section's header while it is pinned
+outside its section (`isInZoneHeaderOf`). The strips' `TouchSensor` has neither
+check. After a cancelled drag `WindowMouseSensor` swallows only the click that
+follows its `mouseup`; an earlier click came from the keyboard.
 
 ### Why one native no-drag region for the session tabs
 

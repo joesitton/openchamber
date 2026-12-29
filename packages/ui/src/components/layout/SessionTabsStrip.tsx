@@ -9,7 +9,6 @@ import { PendingRequestIcon } from '@/components/session/PendingRequestIcon';
 import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
 import {
   DndContext,
-  MouseSensor,
   TouchSensor,
   closestCenter,
   useSensor,
@@ -31,6 +30,7 @@ import type { Session } from '@/lib/opencode/model';
 import { contextSessionMenuSlots, type SessionMenuSlots } from '@/components/session/sidebar/sessions/sessionMenuSlots';
 import { Icon } from '@/components/icon/Icon';
 import { cn } from '@/lib/utils';
+import { WindowMouseSensor } from '@/lib/windowMouseSensor';
 import { isRightToLeft, useI18n } from '@/lib/i18n';
 import { GLOBAL_SESSION_TAB_SCOPE, useSessionTabsStore } from '@/stores/useSessionTabsStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
@@ -374,7 +374,7 @@ export const SessionTabsStrip: React.FC<{
   }, [closeOtherTabs, currentSessionId, followsSidebar, handleSelect, tabs]);
 
   const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(WindowMouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
   );
 
