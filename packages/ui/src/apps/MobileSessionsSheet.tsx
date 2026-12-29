@@ -173,7 +173,7 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
   const liveSessions = useAllLiveSessions();
   const projects = useProjectsStore((state) => state.projects);
   const manualProjectOrder = useProjectsStore((state) => state.manualProjectOrder);
-  const reorderProjects = useProjectsStore((state) => state.reorderProjects);
+  const moveProject = useProjectsStore((state) => state.moveProject);
   const openNewSessionDraft = useSessionUIStore((state) => state.openNewSessionDraft);
   const projectSortOrder = useSessionDisplayStore((state) => state.projectSortOrder);
   const setProjectSortOrder = useSessionDisplayStore((state) => state.setProjectSortOrder);
@@ -298,11 +298,7 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
   );
   const handleReorderDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const fromIndex = projects.findIndex((project) => project.id === active.id);
-    const toIndex = projects.findIndex((project) => project.id === over.id);
-    if (fromIndex < 0 || toIndex < 0) return;
-    reorderProjects(fromIndex, toIndex);
+    if (over) moveProject(String(active.id), String(over.id));
   };
 
   const canEditOrder = !searchText && projects.length > 1 && projectSortOrder === 'manual' && grouping === 'project';

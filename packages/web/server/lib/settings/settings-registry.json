@@ -416,6 +416,9 @@
     "sidebarSessionBatchSize": {
       "scope": "profile"
     },
+    "sidebarProjectSessionBatchSize": {
+      "scope": "profile"
+    },
     "sidebarProjectSortOrder": {
       "scope": "profile"
     },

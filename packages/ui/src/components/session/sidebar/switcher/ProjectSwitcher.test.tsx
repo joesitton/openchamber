@@ -111,6 +111,18 @@ test('the panel lists each page and only project groups with the switcher on, an
   expect(text()).toContain('Also in projects');
 });
 
+test('All projects and a selected project have their own Show more size, and changing the first keeps the second', async () => {
+  useSessionDisplayStore.setState({ sessionBatchSize: 15, projectSessionBatchSize: null });
+  const anchor = React.createRef<HTMLElement>();
+  openSectionsManager();
+  await render(<SidebarSectionsManager anchor={anchor} trigger={anchor} pages />);
+  const field = (name: string) => [...document.querySelectorAll('input')].find((input) => input.getAttribute('aria-label') === `Sessions before "Show more": ${name}`);
+  expect([field('All projects')?.value, field('Selected project')?.value]).toEqual(['15', '15']);
+  const fewer = field('All projects')?.parentElement?.querySelector('button');
+  await act(async () => fewer?.click());
+  expect(useSessionDisplayStore.getState()).toMatchObject({ sessionBatchSize: 14, projectSessionBatchSize: 15 });
+});
+
 test('with all pages hidden before, turning one on shows only that one', () => {
   useSessionDisplayStore.setState({ hiddenSections: ['pages'], hiddenPages: [] });
   setSwitcherPageShown('archive', true, ['source-board', 'archive', 'stats']);

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Window } from 'happy-dom';
+import { setSideSessionId } from '@/components/layout/rightSlot';
 import { I18nProvider } from '@/lib/i18n';
+import { buildLinkedIssue, withLinkedIssue } from '@/lib/linkedIssues';
 import { EMPTY_GUEST_MARK_INDEX, type GuestMarkEntry } from '@/lib/guests/marks';
 import { useGuestMarksStore } from '@/lib/guests/marks-store';
 import type { InstalledGuest } from '@/lib/guests/types';
@@ -186,6 +188,43 @@ test('a mark of an extension limited to folders shows only while the row or its 
 
   await act(async () => showMarks([limited(['/elsewhere'])], entries));
   expect(drawn()).toEqual([]);
+});
+
+const linkedSession = (id: string, numbers: readonly number[]): SessionGroup['sessions'][number] => ({
+  session: {
+    id, projectID: 'project-a', title: id, directory: WORKTREE, cost: 0,
+    tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+    time: { created: 1, updated: 1 },
+    metadata: numbers.reduce((metadata, number) => withLinkedIssue(metadata, buildLinkedIssue({
+      url: `https://github.com/acme/app/issues/${number}`, number, title: `Item ${number}`, kind: 'issue', linkedAt: number,
+    }), true), {}),
+  },
+  children: [],
+  worktree: null,
+});
+
+test('a detailed worktree row counts what all its sessions link, each item once', async () => {
+  await act(async () => root.render(row(true, [linkedSession('ses_a', [7, 8]), linkedSession('ses_b', [8, 9])])));
+  const badge = host.querySelector('[data-ref-more]')?.closest('button');
+  expect(badge?.textContent).toBe('#7+2');
+  expect(badge?.getAttribute('aria-label')).toBe('#7, #8, #9');
+});
+
+test('a folded worktree is outlined while the side panel shows a session inside it, and the main chat wins', async () => {
+  const outlined = () => host.querySelector('.session-row-beside') !== null;
+  try {
+    await act(async () => root.render(row(false, [linkedSession('ses_a', [])])));
+    expect(outlined()).toBe(false);
+    await act(async () => setSideSessionId('ses_a'));
+    expect(outlined()).toBe(true);
+    await act(async () => useSessionUIStore.setState({ currentSessionId: 'ses_a' }));
+    expect(outlined()).toBe(false);
+    await act(async () => useSessionUIStore.setState({ currentSessionId: null }));
+    await act(async () => setSideSessionId('ses_elsewhere'));
+    expect(outlined()).toBe(false);
+  } finally {
+    await act(async () => setSideSessionId(null));
+  }
 });
 
 test('a one-line work row with a lead reads lead, worktree, title, and keeps its worktree mark when actions always show', async () => {

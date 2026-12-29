@@ -19,17 +19,15 @@ export type SessionSidebarProjectGroup = { kind: 'project-group'; id: string; na
 
 type SessionSidebarComputer = { kind: 'computer'; nodeId: string | null; name: string };
 
-export const arrangeProjectsByUse = (
+export const foldQuietProjects = (
   blocks: readonly SessionSidebarBlock[],
-  orderedProjectIds: readonly string[],
   quiet: { name: string; projectIds: ReadonlySet<string> },
 ): readonly SessionSidebarBlock[] => {
   if (!blocks.some((block) => block.kind === 'projects')) return blocks;
   const arranged = blocks.map((block): SessionSidebarBlock => {
     if (block.kind === 'project-group') {
-      const members = new Set(block.projectIds);
-      const projectIds = orderedProjectIds.filter((id) => members.has(id) && !quiet.projectIds.has(id));
-      return { ...block, projectIds, hideWhenEmpty: block.hideWhenEmpty || members.size > 0 };
+      const projectIds = block.projectIds.filter((id) => !quiet.projectIds.has(id));
+      return { ...block, projectIds, hideWhenEmpty: block.hideWhenEmpty || block.projectIds.length > 0 };
     }
     return block.kind === 'projects'
       ? { ...block, excludedProjectIds: new Set([...(block.excludedProjectIds ?? []), ...quiet.projectIds]) }
@@ -44,17 +42,16 @@ export const arrangeProjectsByUse = (
 
 const ONE_PROJECT_BLOCKS: readonly SessionSidebarBlock[] = [{ kind: 'projects' }];
 
-export const arrangeForSwitcher = (blocks: readonly SessionSidebarBlock[], { panel, oneProject, orderedProjectIds, quiet }: {
+export const arrangeForSwitcher = (blocks: readonly SessionSidebarBlock[], { panel, oneProject, quiet }: {
   panel: SwitcherPanel;
   oneProject: boolean;
-  orderedProjectIds: readonly string[];
   quiet: { name: string; projectIds: ReadonlySet<string> };
 }): readonly SessionSidebarBlock[] => {
   if (oneProject) return ONE_PROJECT_BLOCKS;
   if (panel !== 'projects') {
     return blocks.map((block) => ((block.kind === 'pinned' || block.kind === 'chats') && !block.machine ? { ...block, showsEmpty: true } : block));
   }
-  return arrangeProjectsByUse(blocks, orderedProjectIds, quiet);
+  return foldQuietProjects(blocks, quiet);
 };
 
 export const sidebarComputerKey = (nodeId: string | null): `computer:${string}` => `computer:${nodeId ?? 'hub'}`;

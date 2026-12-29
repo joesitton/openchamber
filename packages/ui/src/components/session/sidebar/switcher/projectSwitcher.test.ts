@@ -9,7 +9,7 @@ import {
 } from '@/lib/sidebarSections';
 import { resolveVisibleSidebarSections } from '../sections/sectionMembership';
 import { EMPTY_SIDEBAR_LIVE_FACTS } from '../sections/workFacts';
-import { arrangeProjectsByUse, type SessionSidebarBlock } from '../sessionSidebarBlocks';
+import { foldQuietProjects, type SessionSidebarBlock } from '../sessionSidebarBlocks';
 import { nextWaitingSession, projectLetters, projectTileColors, resolveSwitcherStatus, splitSwitcherRow } from './projectSwitcherState';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -63,6 +63,11 @@ describe('what each switcher view lists', () => {
     });
     const listed = active.map((section) => [...live.keys()].filter((id) => matchesSidebarSectionFilter(section.filter, facts(id), NOW)));
     expect(listed).toEqual([['asking', 'waiting'], ['busy'], ['fresh']]);
+  });
+
+  test('Needs you and Running stay in Active when empty, so what is below keeps its place', () => {
+    const active = activeFocusSections({ needs: 'Needs you', running: 'Running', recent: 'Recent' });
+    expect(active.filter((section) => !section.hideWhenEmpty).map((section) => section.name)).toEqual(['Needs you', 'Running']);
   });
 });
 
@@ -138,7 +143,7 @@ describe('the switcher setting', () => {
       const state = useSessionDisplayStore.getState();
       return [resolveSidebarGrouping(state), resolveProjectSortOrder(state), isSplitByComputer(state)];
     };
-    expect(read()).toEqual(['project', 'recent', true]);
+    expect(read()).toEqual(['project', 'manual', true]);
     useSessionDisplayStore.setState({ projectSwitcher: 'off' });
     expect(read()).toEqual(['time', 'a-z', false]);
   });
@@ -184,9 +189,12 @@ describe('splitSwitcherRow', () => {
     expect([ids(quiet.shown), ids(quiet.rest)]).toEqual(['acde', 'b']);
   });
 
-  test('the picked project always shows, and its name takes the room of three icons', () => {
-    const named = splitSwitcherRow(entries, new Set(['e']), { width: 208, height: 28 }, 'e');
-    expect([ids(named.shown), ids(named.rest)]).toEqual(['abe', 'cd']);
+  test('the picked project always shows, and picking one takes no room from the others', () => {
+    const strip = { width: 118, height: 28 };
+    expect(ids(splitSwitcherRow(entries, new Set(), strip, null).shown)).toBe('abc');
+    expect(ids(splitSwitcherRow(entries, new Set(), strip, 'b').shown)).toBe('abc');
+    const quiet = splitSwitcherRow(entries, new Set(['e']), strip, 'e');
+    expect([ids(quiet.shown), ids(quiet.rest)]).toEqual(['abe', 'cd']);
   });
 
   test('a larger interface size fits fewer icons in the same width', () => {
@@ -204,9 +212,9 @@ describe('project order', () => {
     { kind: 'chats' },
   ];
 
-  test('groups list by use and quiet projects follow the last group', () => {
-    const arranged = arrangeProjectsByUse(blocks, ['b', 'q', 'a'], { name: 'Quiet', projectIds: new Set(['q']) });
+  test('a group keeps its own order and quiet projects follow the last group', () => {
+    const arranged = foldQuietProjects(blocks, { name: 'Quiet', projectIds: new Set(['q']) });
     expect(arranged.map((block) => block.kind)).toEqual(['pinned', 'project-group', 'projects', 'quiet-projects', 'chats']);
-    expect(arranged[1]).toMatchObject({ projectIds: ['b', 'a'] });
+    expect(arranged[1]).toMatchObject({ projectIds: ['a', 'b'] });
   });
 });

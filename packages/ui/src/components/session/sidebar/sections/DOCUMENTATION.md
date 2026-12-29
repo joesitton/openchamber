@@ -20,7 +20,8 @@ with its named pin lists. How the rows are drawn stays with the row model
 - `sectionActions.ts`: the editor's device-only state (`useSidebarSectionsUiStore`)
   and every write of sections, visibility and pin lists.
 - `SidebarSectionsManager.tsx`: the manager and the editor, a popover beside the
-  sidebar opened from the header's Customize sections button. It loads on its
+  sidebar opened from the header's Customize sections button, or with the project
+  switcher on from the display menu's Customize sidebar. It loads on its
   first open. Its rows
   drag anywhere but their controls, as the sidebar's do (`../rowDrag.ts`); in
   the sidebar a section drags by its caption
@@ -29,6 +30,8 @@ with its named pin lists. How the rows are drawn stays with the row model
   number for every limited list: the manager is where sections are arranged,
   and a number field reads badly in a menu or far away in Settings. A limit
   per section was rejected as more controls for a need one number covers.
+  `SwitcherPanel` has two, for All projects and for a selected project: the
+  first wants a few sessions each, the second many (2026-12-29).
 - `SwitcherPanel.tsx`: what the popover holds while the project switcher is on:
   Pinned, Chats and each page to show or hide, the project groups with the
   other projects' place among them, sections of a named pin list, and the batch

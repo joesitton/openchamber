@@ -345,7 +345,7 @@ export const activeFocusSections = (names: { needs: string; running: string; rec
   focusSection(ACTIVE_NEEDS_SECTION_ID, names.needs, { states: NEEDS_STATES }),
   focusSection(ACTIVE_RUNNING_SECTION_ID, names.running, { states: ['running'], exclude: { ...EMPTY_SIDEBAR_SECTION_FILTER, states: NEEDS_STATES } }),
   focusSection(ACTIVE_RECENT_SECTION_ID, names.recent, { activeWithinMs: ACTIVE_RECENT_MS, exclude: { ...EMPTY_SIDEBAR_SECTION_FILTER, states: ['running', ...NEEDS_STATES] } }),
-].map((section) => ({ ...section, hideWhenEmpty: true }));
+].map((section) => ({ ...section, hideWhenEmpty: section.id === ACTIVE_RECENT_SECTION_ID }));
 
 export type SidebarSectionFilterValues = Omit<SidebarSectionFilter, 'exclude'>;
 

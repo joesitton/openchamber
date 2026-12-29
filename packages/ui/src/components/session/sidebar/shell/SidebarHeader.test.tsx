@@ -143,6 +143,18 @@ describe('SidebarHeader', () => {
     expect(items.some((item) => item?.startsWith('Customize sections'))).toBe(false);
   });
 
+  test('with the project switcher on there is one button, and its menu opens Customize sidebar', async () => {
+    await render(<SidebarHeader {...baseProps} projectSwitcher />);
+    expect(buttonLabels()).toEqual(['Display mode']);
+    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="Display mode"]')?.click());
+    const customize = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Customize sidebar');
+    await act(async () => {
+      customize?.click();
+      expect(useSidebarSectionsUiStore.getState().managerOpen).toBe(true);
+      closeSectionsManager();
+    });
+  });
+
   test('worktree sessions are grouped until the display menu ungroups them, and worktree naming stays a separate choice', async () => {
     const initial = useSessionDisplayStore.getState();
     const entry = (label: string) => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === label);

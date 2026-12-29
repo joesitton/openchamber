@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { opencodeClient } from '@/lib/opencode/client';
 import { normalizePath } from '@/lib/pathNormalization';
+import { sortProjectsByOrder } from '@/components/session/sidebar/list/projectSort';
 import { getRegisteredRuntimeAPIs } from '@/contexts/runtimeAPIRegistry';
 import type { ProjectEntry, SettingsUpdatePayload } from '@/lib/api/types';
 import type { DesktopSettings } from '@/lib/desktop';
@@ -79,7 +80,7 @@ interface ProjectsStore {
   uploadProjectIcon: (id: string, file: File) => Promise<{ ok: boolean; error?: string }>;
   removeProjectIcon: (id: string) => Promise<{ ok: boolean; error?: string }>;
   discoverProjectIcon: (id: string, options?: { force?: boolean }) => Promise<{ ok: boolean; skipped?: boolean; reason?: string; error?: string }>;
-  reorderProjects: (fromIndex: number, toIndex: number) => void;
+  moveProject: (id: string, overId: string) => void;
   resetForRuntimeSwitch: () => void;
   validateProjectPath: (path: string) => ProjectPathValidationResult;
   synchronizeFromSettings: (settings: DesktopSettings, options?: { adoptActiveProject?: boolean }) => void;
@@ -945,22 +946,18 @@ export const useProjectsStore = create<ProjectsStore>()(
       }
     },
 
-    reorderProjects: (fromIndex: number, toIndex: number) => {
+    moveProject: (id: string, overId: string) => {
       if (isVSCodeProjectsRuntime) {
         return;
       }
-      const { projects, activeProjectId } = get();
-      if (
-        fromIndex < 0 ||
-        fromIndex >= projects.length ||
-        toIndex < 0 ||
-        toIndex >= projects.length ||
-        fromIndex === toIndex
-      ) {
+      const { projects, activeProjectId, manualProjectOrder } = get();
+      const nextProjects = sortProjectsByOrder(projects, 'manual', manualProjectOrder);
+      const fromIndex = nextProjects.findIndex((project) => project.id === id);
+      const toIndex = nextProjects.findIndex((project) => project.id === overId);
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) {
         return;
       }
 
-      const nextProjects = [...projects];
       const [moved] = nextProjects.splice(fromIndex, 1);
       nextProjects.splice(toIndex, 0, moved);
 
