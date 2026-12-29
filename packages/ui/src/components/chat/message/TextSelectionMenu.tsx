@@ -743,7 +743,7 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
                 'text-sm font-medium leading-tight',
                 'bg-foreground/[0.04] text-foreground',
                 'active:opacity-80',
-                'transition-opacity duration-150'
+                'oc-control-press oc-press-fade'
               )}
               title={t('chat.textSelection.title.commentOnSelection')}
               type="button"
@@ -760,7 +760,7 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
                   'text-sm font-medium leading-tight',
                   'bg-foreground/[0.04] text-foreground',
                   'active:opacity-80',
-                  'transition-opacity duration-150'
+                  'oc-control-press oc-press-fade'
                 )}
                 title={readAloudLabel}
                 type="button"
@@ -782,7 +782,7 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
                   'text-sm font-medium leading-tight',
                   'bg-foreground/[0.04] text-foreground',
                   'active:opacity-80',
-                  'transition-opacity duration-150'
+                  'oc-control-press oc-press-fade'
                 )}
                 title={t('chat.textSelection.title.askOpenChamber')}
                 type="button"
@@ -801,7 +801,7 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
                   'text-sm font-medium leading-tight',
                   'bg-foreground/[0.04] text-foreground',
                   'active:opacity-80 disabled:opacity-60 disabled:cursor-not-allowed',
-                  'transition-opacity duration-150'
+                  'oc-control-press oc-press-fade'
                 )}
                 title={t('chat.textSelection.title.saveInsightToNotes')}
                 type="button"
@@ -820,7 +820,7 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
                   'text-sm font-medium leading-tight',
                   'bg-foreground/[0.04] text-foreground',
                   'active:opacity-80',
-                  'transition-opacity duration-150'
+                  'oc-control-press oc-press-fade'
                 )}
                 type="button"
               >
@@ -868,7 +868,7 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
                 'text-sm font-medium',
                 'text-muted-foreground',
                 'hover:text-foreground focus-visible:text-foreground',
-                'transition-colors duration-150'
+                'oc-control-press oc-press-fade'
               )}
               type="button"
             >
@@ -887,7 +887,7 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
                     'text-sm font-medium',
                     'text-muted-foreground',
                     'hover:text-foreground focus-visible:text-foreground',
-                    'transition-colors duration-150'
+                    'oc-control-press oc-press-fade'
                   )}
                   type="button"
                 >
@@ -912,7 +912,7 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
                       'text-sm font-medium',
                       'text-muted-foreground',
                       'hover:text-foreground focus-visible:text-foreground disabled:opacity-60 disabled:cursor-not-allowed',
-                      'transition-colors duration-150'
+                      'oc-control-press oc-press-fade'
                     )}
                     type="button"
                   >
@@ -935,7 +935,7 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
                   'text-sm font-medium',
                   'text-muted-foreground',
                   'hover:text-foreground focus-visible:text-foreground',
-                  'transition-colors duration-150'
+                  'oc-control-press oc-press-fade'
                 )}
                 type="button"
               >
@@ -959,7 +959,7 @@ const TextSelectionMenuImpl: React.FC<TextSelectionMenuProps> = ({ containerRef,
                     'flex h-8 w-8 items-center justify-center rounded-full',
                     isReading ? 'text-[var(--primary-text)]' : 'text-muted-foreground',
                     'hover:text-foreground focus-visible:text-foreground',
-                    'transition-colors duration-150'
+                    'oc-control-press oc-press-fade'
                   )}
                   aria-label={readAloudLabel}
                   type="button"

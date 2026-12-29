@@ -271,7 +271,7 @@ export const MobileConnectionsView: React.FC<Props> = (props) => {
     <button
       type="button"
       aria-label={t('mobile.instances.actionsAria', { label: connection.label })}
-      className={cn('flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground touch-manipulation transition-colors hover:text-foreground active:text-foreground focus:outline-none', className)}
+      className={cn('flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground touch-manipulation oc-control-press oc-press-fade hover:text-foreground active:text-foreground focus:outline-none', className)}
       onClick={() => setActionsId(connection.id)}
     >
       <Icon name="more" className="size-4" />

@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { isIMECompositionEvent } from '@/lib/ime';
 import { useMobileChatInsets } from '@/lib/mobileChatInsets';
+import { playSurfaceExit } from '@/lib/motion/surfaceExit';
 import { MOBILE_HEADER_BUTTON_CLASS, MOBILE_HEADER_CLASS, MOBILE_HEADER_TITLE_CLASS } from '@/components/ui/mobileHeader';
 
 const SURFACE_ROOT_ID = 'mobile-surface-root';
@@ -21,6 +22,16 @@ const ensureSurfaceRoot = (): HTMLElement | null => {
     document.body.appendChild(root);
   }
   return root;
+};
+
+const slideOutOnRemoval = (surface: HTMLElement) => () => {
+  const towards = getComputedStyle(surface).direction === 'rtl' ? '-100%' : '100%';
+  playSurfaceExit(surface, [{ element: surface, property: 'transform', to: `translateX(${towards})` }]);
+};
+
+const fadeOutOnRemoval = (backdrop: HTMLElement | null) => {
+  if (!backdrop) return;
+  return () => playSurfaceExit(backdrop, [{ element: backdrop, property: 'opacity', to: '0' }]);
 };
 
 type MobileFullscreenSurfaceProps = {
@@ -58,6 +69,15 @@ export const MobileFullscreenSurface: React.FC<MobileFullscreenSurfaceProps> = (
   const [entered, setEntered] = React.useState(false);
   const [contentReady, setContentReady] = React.useState(false);
   const surfaceRef = React.useRef<HTMLElement | null>(null);
+  const isDialog = variant === 'dialog';
+  const attachSurface = React.useCallback((surface: HTMLElement) => {
+    surfaceRef.current = surface;
+    const leave = isDialog ? null : slideOutOnRemoval(surface);
+    return () => {
+      surfaceRef.current = null;
+      leave?.();
+    };
+  }, [isDialog]);
   const previousFocusRef = React.useRef<HTMLElement | null>(null);
   const onCloseRef = React.useRef(onClose);
   React.useEffect(() => {
@@ -82,7 +102,8 @@ export const MobileFullscreenSurface: React.FC<MobileFullscreenSurfaceProps> = (
       setContentReady(false);
       return;
     }
-    const id = window.setTimeout(() => setContentReady(true), ENTER_DELAY_MS + ENTER_DURATION_MS + 80);
+    const slides = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const id = window.setTimeout(() => setContentReady(true), slides ? ENTER_DELAY_MS + ENTER_DURATION_MS + 80 : ENTER_DELAY_MS);
     return () => window.clearTimeout(id);
   }, [open]);
 
@@ -140,17 +161,15 @@ export const MobileFullscreenSurface: React.FC<MobileFullscreenSurfaceProps> = (
 
   if (!open || !rootRef.current) return null;
 
-  const isDialog = variant === 'dialog';
-
   const surface = (
     <section
-      ref={surfaceRef}
+      ref={attachSurface}
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
       tabIndex={-1}
       className={cn(
-        'flex flex-col bg-background text-foreground',
+        'flex flex-col bg-background text-foreground motion-reduce:transition-none!',
         isDialog
           ? 'h-[min(88dvh,860px)] w-full max-w-[720px] overflow-hidden oc-modal-shadow oc-window-corners forced-colors:border'
           : 'oc-keyboard-inset-surface oc-bottom-safe-surface oc-side-safe-area oc-window-top fixed inset-0 z-50',
@@ -220,7 +239,8 @@ export const MobileFullscreenSurface: React.FC<MobileFullscreenSurfaceProps> = (
 
   return createPortal(
     <div
-      className="oc-keyboard-inset-surface oc-bottom-safe-surface oc-glass-backdrop fixed inset-0 z-50 flex items-center justify-center bg-surface-overlay/60 p-4 transition-opacity duration-200 ease-out"
+      ref={fadeOutOnRemoval}
+      className="oc-keyboard-inset-surface oc-bottom-safe-surface oc-glass-backdrop fixed inset-0 z-50 flex items-center justify-center bg-surface-overlay/60 p-4 transition-opacity duration-200 ease-out motion-reduce:transition-none"
       style={{
         opacity: entered ? 1 : 0,
         paddingLeft: `calc(${dialogAlign === 'chat' ? `max(1rem, ${chatInsets.left}px)` : '1rem'} + var(--oc-safe-area-left, 0px))`,

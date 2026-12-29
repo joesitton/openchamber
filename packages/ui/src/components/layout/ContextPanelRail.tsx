@@ -607,7 +607,7 @@ export const ContextPanelRail: React.FC = () => {
               type="button"
               aria-label={inContextWindow ? t('contextPanel.window.return') : t('contextPanel.window.open')}
               onClick={inContextWindow ? returnPanelToOwner : detachPanel.detach}
-              className="oc-quiet-icon flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:text-foreground"
+              className="oc-quiet-icon flex h-7 w-7 items-center justify-center rounded-md oc-control-press oc-press-fade hover:text-foreground"
             >
               <Icon name={inContextWindow ? 'picture-in-picture-2' : 'external-link'} className="size-[1.0625rem]" />
             </button>
@@ -623,7 +623,7 @@ export const ContextPanelRail: React.FC = () => {
             type="button"
             aria-label={t('contextRail.configure.open')}
             onClick={() => setIsSurfacesDialogOpen(true)}
-            className="oc-quiet-icon flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:text-foreground"
+            className="oc-quiet-icon flex h-7 w-7 items-center justify-center rounded-md oc-control-press oc-press-fade hover:text-foreground"
           >
             <Icon name="list-settings" className="size-[1.0625rem]" />
           </button>

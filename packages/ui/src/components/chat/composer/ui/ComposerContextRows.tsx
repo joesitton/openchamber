@@ -58,7 +58,7 @@ const QUOTE_BAR_CLASS = 'border-s-3 border-primary/45 ps-2.5';
 const LEADING_TEXT_STYLE: React.CSSProperties = { flexShrink: 0, maxWidth: '60%', whiteSpace: 'pre' };
 const TEXT_RUN_STYLE: React.CSSProperties = { whiteSpace: 'pre' };
 
-const ROW_ACTION_CLASS = 'oc-control-focus inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[calc(5px*var(--oc-corners,1))] text-muted-foreground outline-none hover:text-foreground';
+const ROW_ACTION_CLASS = 'oc-control-focus oc-control-press oc-press-ease inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[calc(5px*var(--oc-corners,1))] text-muted-foreground outline-none hover:text-foreground';
 
 type RowView = {
     icon: IconName;
@@ -404,7 +404,7 @@ const DraftRow: React.FC<{
                     <HoverTooltip label={t('chat.chatInput.contextPreview.removeScreenshot')}>
                         <button
                             type="button"
-                            className={cn(ROW_ACTION_CLASS, 'opacity-0 transition-opacity group-hover/shot:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100')}
+                            className={cn(ROW_ACTION_CLASS, 'oc-press-fade opacity-0 group-hover/shot:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100')}
                             style={{ minHeight: 0, minWidth: 0 }}
                             onPointerDown={keepEditorFocus}
                             onClick={(event) => {

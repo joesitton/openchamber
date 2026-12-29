@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils';
 import type { ChangeRequestReview } from './useChangeRequestReview';
 
 const CARD_CLASS = 'w-full max-w-[min(100%,calc(var(--oc-editor-width,100vw)-var(--oc-editor-gutter-width,0px)))] overflow-hidden rounded-xl bg-[var(--surface-elevated)] font-sans shadow-none forced-colors:border';
-const HEADER_ACTION_CLASS = 'oc-control-focus inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[calc(5px*var(--oc-corners,1))] text-muted-foreground outline-none transition-colors hover:text-foreground disabled:opacity-50';
+const HEADER_ACTION_CLASS = 'oc-control-focus inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[calc(5px*var(--oc-corners,1))] text-muted-foreground outline-none oc-control-press oc-press-fade hover:text-foreground disabled:opacity-50';
 
 export const ReviewAvatar: React.FC<{ person: ReviewPerson | null }> = ({ person }) => {
     const { broken, onError } = useAvatarImage(person?.avatarUrl ?? null);

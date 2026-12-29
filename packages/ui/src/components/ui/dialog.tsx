@@ -151,7 +151,7 @@ function DialogContent({
         {showCloseButton && (
           <BaseDialog.Close
             data-slot="dialog-close"
-            className="oc-control-focus absolute top-3 inset-e-3 z-10 inline-flex size-7 items-center justify-center rounded-md transition-colors disabled:pointer-events-none text-muted-foreground hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="oc-control-focus absolute top-3 inset-e-3 z-10 inline-flex size-7 items-center justify-center rounded-md oc-control-press oc-press-fade disabled:pointer-events-none text-muted-foreground hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <Icon name="close"/>
             <span className="sr-only">{t('dialog.common.actions.close')}</span>

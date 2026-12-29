@@ -78,7 +78,7 @@ export function MachineUpdateAction({ machine, variant, className, onMachineChan
         <TooltipTrigger asChild>
           <button
             type="button"
-            className={cn('inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground oc-control-focus outline-none transition-colors hover:text-foreground disabled:cursor-default', className)}
+            className={cn('inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground oc-control-focus outline-none oc-control-press oc-press-fade hover:text-foreground disabled:cursor-default', className)}
             onClick={onClick}
             disabled={running}
             aria-busy={running}

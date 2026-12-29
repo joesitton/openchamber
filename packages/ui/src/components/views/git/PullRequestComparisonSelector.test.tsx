@@ -33,7 +33,8 @@ const pullRequest = (owner: string, index: number): ChangeRequest => ({
 });
 
 const checkPullRequestSelection = async (mobile: boolean, tablet = false) => {
-  const dom = new Window({ url: 'http://localhost' });
+  // A closed sheet stays in the page while it slides away; reduced motion removes it at once.
+  const dom = new Window({ url: 'http://localhost', settings: { device: { prefersReducedMotion: 'reduce' } } });
   if (mobile && !tablet) dom.happyDOM.setWindowSize({ width: 390, height: 844 });
   const originals = new Map<string, PropertyDescriptor | undefined>();
   const globals = {

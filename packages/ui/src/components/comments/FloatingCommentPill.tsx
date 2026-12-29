@@ -68,7 +68,7 @@ export function FloatingFieldClose({ visible = true, onClose, label }: {
           tabIndex={visible ? 0 : -1}
           aria-hidden={!visible}
           className={cn(
-            'absolute z-10 flex text-muted-foreground transition-[opacity,scale,color] duration-150 ease-[var(--oc-ease-out)] hover:text-foreground',
+            'absolute z-10 flex text-muted-foreground oc-control-press oc-press-fade hover:text-foreground',
             visible ? 'scale-100 opacity-100' : 'pointer-events-none motion-safe:scale-75 opacity-0',
             isMobile ? '-start-5 -top-5 size-9 items-end justify-end' : '-start-1 -top-1',
           )}

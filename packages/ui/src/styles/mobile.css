@@ -1005,6 +1005,12 @@
   transition: transform 200ms var(--oc-ease-drawer);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="dialog-layer"][data-sheet] > [data-slot="dialog-content"] {
+    transition: none;
+  }
+}
+
 /* Android draws the sheet under the navigation bar, and a three-button bar is
    taller than the iOS home indicator the visual inset is sized for. Keep the
    action row above the whole inset, as .oc-bottom-safe-surface does; Android 14
