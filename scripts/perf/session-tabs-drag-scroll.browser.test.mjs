@@ -963,8 +963,8 @@ test('a permission is answered from the preview without opening the session', br
   await peek.shows('rm -rf build');
   await wait(400);
   assert.deepEqual(await evaluate('[...new Set(window.__loadingFrames)]'), [0], 'no button shows while loading messages could still move it');
-  assert.equal(await evaluate(`document.querySelectorAll('[data-session-tab-peek] button')[1].textContent`), 'Allow once');
-  const allow = await peek.moveInto(from, '[data-session-tab-peek] button', 1);
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('[data-session-tab-peek] button')].map((button) => button.textContent)`), ['Allow once', 'Deny']);
+  const allow = await peek.moveInto(from, '[data-session-tab-peek] button', 0);
   await wait(POINTER_REST_MS);
   assert.ok(await peek.isOpen(), 'the preview stays while the pointer is on it');
   await mouse.click(allow);
@@ -984,7 +984,7 @@ test('the preview holds the messages above a request still, and follows them onc
   await peek.shows('rm -rf build');
   await wait(300);
   assert.deepEqual(await evaluate('[...window.__retained]'), [2], 'the open preview keeps its history cached');
-  const top = () => evaluate(`Math.round(document.querySelectorAll('[data-session-tab-peek] button')[1].getBoundingClientRect().top)`);
+  const top = () => evaluate(`Math.round(document.querySelectorAll('[data-session-tab-peek] button')[0].getBoundingClientRect().top)`);
   const before = await top();
   await evaluate(`window.__reply(2, 'A much longer reply that arrives late. '.repeat(10))`);
   await wait(200);
