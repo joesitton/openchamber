@@ -52,6 +52,12 @@ export const getSessionPinList = (session: Session | null | undefined): string |
   return parsed.data.openchamber.pinned.list ?? DEFAULT_PIN_LIST;
 };
 
+export const getSessionPinTime = (ids: ReadonlySet<string>, session: Session): number | null => {
+  if (!isSessionPinned(ids, session.directory, session.id)) return null;
+  const parsed = parseMetadata(pinnedSchema, session.metadata);
+  return parsed.success ? parsed.data.openchamber.pinned.at : Number.MAX_SAFE_INTEGER;
+};
+
 const openchamberSchema = z.object({ openchamber: z.record(z.string(), z.json()) });
 
 export function withSessionPinned(metadata: Metadata, pin: boolean, now: number, list: string | null = null): Metadata {

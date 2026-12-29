@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Session } from '@/lib/opencode/model';
 import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { isWaitingOnYou } from '@/lib/sessionWorkMetadata';
-import type { ProjectSwitcher } from '@/lib/sidebarSections';
+import { CHATS_PLACE, type ProjectSwitcher } from '@/lib/sidebarSections';
 import { resolveProjectSwitcher, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { clearSidebarFocus } from '../sections/sectionActions';
@@ -10,27 +10,35 @@ import type { SidebarLiveFacts } from '../sections/workFacts';
 
 export type ProjectMark = 'needs' | 'failed' | 'running' | 'unread';
 
+type PlaceStatus = { needs: number; running: number; pinned: ProjectMark | null };
+
+export const EMPTY_PLACE_STATUS: PlaceStatus = { needs: 0, running: 0, pinned: null };
+
 type SwitcherStatus = {
   marks: ReadonlyMap<string, ProjectMark>;
-  pinned: ProjectMark | null;
-  chats: ProjectMark | null;
+  places: ReadonlyMap<string | null, PlaceStatus>;
   quietProjectIds: ReadonlySet<string>;
   needs: readonly string[];
-  running: number;
   liveRootIds: ReadonlySet<string>;
 };
 
-export const EMPTY_SWITCHER_STATUS: SwitcherStatus = { marks: new Map(), pinned: null, chats: null, quietProjectIds: new Set(), needs: [], running: 0, liveRootIds: new Set() };
+export const EMPTY_SWITCHER_STATUS: SwitcherStatus = { marks: new Map(), places: new Map(), quietProjectIds: new Set(), needs: [], liveRootIds: new Set() };
+
+type ProjectMenuRequest = { projectId: string; anchor: HTMLElement };
 
 type SwitcherState = {
   status: SwitcherStatus;
   filesProjectId: string | null;
+  projectMenu: ProjectMenuRequest | null;
 };
 
-export const useProjectSwitcherStore = create<SwitcherState>(() => ({ status: EMPTY_SWITCHER_STATUS, filesProjectId: null }));
+export const useProjectSwitcherStore = create<SwitcherState>(() => ({ status: EMPTY_SWITCHER_STATUS, filesProjectId: null, projectMenu: null }));
 
-const statusKey = ({ marks, pinned, chats, quietProjectIds, needs, running }: SwitcherStatus): string => (
-  JSON.stringify([[...marks].sort(), pinned, chats, [...quietProjectIds].sort(), needs, running])
+export const openProjectMenu = (projectMenu: ProjectMenuRequest): void => useProjectSwitcherStore.setState({ projectMenu });
+export const closeProjectMenu = (): void => useProjectSwitcherStore.setState({ projectMenu: null });
+
+const statusKey = ({ marks, places, quietProjectIds, needs }: SwitcherStatus): string => (
+  JSON.stringify([[...marks].sort(), [...places].sort(), [...quietProjectIds].sort(), needs])
 );
 
 export const publishSwitcherStatus = (status: SwitcherStatus): void => {
@@ -43,7 +51,7 @@ export const showFilesOfProject = (projectId: string | null): void => {
 
 subscribeRuntimeEndpointChanged(({ runtimeKey, previousRuntimeKey }) => {
   if (runtimeKey === previousRuntimeKey) return;
-  useProjectSwitcherStore.setState({ status: EMPTY_SWITCHER_STATUS, filesProjectId: null });
+  useProjectSwitcherStore.setState({ status: EMPTY_SWITCHER_STATUS, filesProjectId: null, projectMenu: null });
   useSessionDisplayStore.getState().setSwitcherProjectId(null);
 });
 useSessionUIStore.subscribe((state, previous) => {
@@ -83,14 +91,11 @@ export const resolveSwitcherStatus = ({ sessions, nestedSessionIds, rootOf, live
   const marks = new Map<string, ProjectMark>();
   const liveRootIds = new Set<string>();
   const needs: string[] = [];
-  let running = 0;
-  let pinned: ProjectMark | null = null;
-  let chats: ProjectMark | null = null;
+  const places = new Map<string | null, PlaceStatus>();
   for (const session of sessions) {
     if (session.time.archived || nestedSessionIds.has(session.id)) continue;
     const isRunning = live.activeIds.has(session.id);
     const needsYou = asking.has(session.id) || (!isRunning && isWaitingOnYou(session));
-    if (isRunning) running += 1;
     if (needsYou) needs.push(session.id);
     const unread = live.unreadIds.has(session.id);
     let mark: ProjectMark | null = null;
@@ -99,17 +104,23 @@ export const resolveSwitcherStatus = ({ sessions, nestedSessionIds, rootOf, live
     else if (unread) mark = live.failedIds.has(session.id) ? 'failed' : 'unread';
     if (!mark) continue;
     liveRootIds.add(session.id);
-    if (isPinned(session)) pinned = strongerMark(pinned, mark);
-    if (isChat(session)) chats = strongerMark(chats, mark);
-    const projectId = projectOf(session.id);
-    if (projectId !== null) marks.set(projectId, strongerMark(marks.get(projectId), mark));
+    const place = isChat(session) ? CHATS_PLACE : projectOf(session.id);
+    if (place !== null) marks.set(place, strongerMark(marks.get(place), mark));
+    for (const key of place === null ? [null] : [null, place]) {
+      const counted = places.get(key) ?? EMPTY_PLACE_STATUS;
+      places.set(key, {
+        needs: counted.needs + (needsYou ? 1 : 0),
+        running: counted.running + (isRunning ? 1 : 0),
+        pinned: isPinned(session) ? strongerMark(counted.pinned, mark) : counted.pinned,
+      });
+    }
   }
   const quietProjectIds = new Set(projects.flatMap((project) => {
     if (!sessionsLoaded || project.id === openProjectId || marks.has(project.id)) return [];
     const lastUsed = (sessionsByProject.get(project.id) ?? []).reduce((latest, session) => Math.max(latest, session.time.updated), project.addedAt ?? 0);
     return lastUsed < now - QUIET_AFTER_MS ? [project.id] : [];
   }));
-  return { marks, pinned, chats, quietProjectIds, needs, running, liveRootIds };
+  return { marks, places, quietProjectIds, needs, liveRootIds };
 };
 
 export const nextWaitingSession = (needs: readonly string[], currentSessionId: string | null): string | null => {
@@ -120,6 +131,7 @@ export const nextWaitingSession = (needs: readonly string[], currentSessionId: s
 type StripSize = { width: number; height: number };
 
 const GAP_PER_BUTTON = 1 / 14;
+const PICKED_NAME_SLOTS = 3;
 
 export const iconSlots = (strip: StripSize | null): number => {
   if (!strip || strip.height <= 0) return 0;
@@ -131,10 +143,15 @@ export const splitSwitcherRow = <T extends { project: { id: string } }>(
   entries: readonly T[],
   quietProjectIds: ReadonlySet<string>,
   strip: StripSize | null,
+  chosenId: string | null,
 ) => {
-  const slots = iconSlots(strip);
+  const chosen = entries.find((entry) => entry.project.id === chosenId);
+  const slots = iconSlots(strip) - (chosen ? PICKED_NAME_SLOTS : 0);
   if (quietProjectIds.size === 0 && entries.length <= slots) return { shown: [...entries], rest: [] };
-  const shown = entries.filter((entry) => !quietProjectIds.has(entry.project.id)).slice(0, Math.max(0, slots - 1));
+  const room = Math.max(chosen ? 1 : 0, slots - 1);
+  const listed = entries.filter((entry) => entry === chosen || !quietProjectIds.has(entry.project.id));
+  const shown = listed.slice(0, room);
+  if (chosen && !shown.includes(chosen)) shown[room - 1] = chosen;
   return { shown, rest: entries.filter((entry) => !shown.includes(entry)) };
 };
 

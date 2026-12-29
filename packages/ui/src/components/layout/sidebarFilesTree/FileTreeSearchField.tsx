@@ -91,7 +91,8 @@ export const FileTreeSearchField: React.FC<{
         inputSize="compact"
         value={searchQuery}
         onChange={(event) => onSearchQueryChange(event.target.value)}
-        placeholder={contentSearchActive
+        placeholder={t('settings.common.sidebar.searchPlaceholder')}
+        aria-label={contentSearchActive
           ? t('sidebarFilesTree.search.contentsPlaceholder')
           : folderName ? t('sidebarFilesTree.search.placeholderInFolder', { name: folderName }) : t('sidebarFilesTree.search.placeholder')}
         onFocus={() => setFocused(true)}

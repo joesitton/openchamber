@@ -57,7 +57,7 @@ const sessionRow = (model: ReturnType<typeof build>, id: string) => {
 
 describe('sidebar folder ownership', () => {
   test('the project the switcher shows heads its folders once, and one without folders has no heading', () => {
-    const one: Partial<SessionSidebarRowModelArgs> = { singleProjectMode: true, singleProjectId: 'p', projectPages: [], blocks: [{ kind: 'projects' }] };
+    const one: Partial<SessionSidebarRowModelArgs> = { singleProjectMode: true, singleProjectId: 'p', switcherRows: true, blocks: [{ kind: 'projects' }] };
     const headings = (overrides: Partial<SessionSidebarRowModelArgs>) => build(overrides).rows.filter((row) => row.kind === 'folders-heading');
     const twoFolders = { '/repo': [{ id: 'f', name: 'Folder', createdAt: 1, sessionIds: ['root'] }, { id: 'g', name: 'Other', createdAt: 2, sessionIds: [] }] };
     expect(headings({ ...one, foldersMap: twoFolders })).toMatchObject([{ projectDirectory: '/repo' }]);

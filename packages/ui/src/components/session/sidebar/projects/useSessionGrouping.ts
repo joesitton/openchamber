@@ -58,7 +58,7 @@ const haveSameSessionScopes = (left: SessionScopeOwners, right: SessionScopeOwne
 
 export const useSessionGrouping = (args: Args) => {
   const { t } = useI18n();
-  const showSubagentSessions = useSessionDisplayStore((state) => state.showSubagentSessions);
+  const showSubagentSessions = useSessionDisplayStore((state) => state.flatList || state.showSubagentSessions);
   const gitBranchesRef = React.useRef(args.gitBranches);
   gitBranchesRef.current = args.gitBranches;
   const sessionOrderRanksRef = React.useRef(args.sessionOrderRanks);

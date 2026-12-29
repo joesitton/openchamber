@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Session } from '@/lib/opencode/model';
-import { isSessionPinned } from '@/lib/sessionPins';
+import { getSessionPinTime, isSessionPinned } from '@/lib/sessionPins';
 import { countSyncPerformance } from './performance-diagnostics';
 
 export type SessionActivityPhase = 'active' | 'settled';
@@ -204,6 +204,8 @@ export const compareSessionsByLifecycleOrder = (
   const leftPinned = isSessionPinned(pinnedSessionIds, sessionDirectory(left), left.id);
   const rightPinned = isSessionPinned(pinnedSessionIds, sessionDirectory(right), right.id);
   if (leftPinned !== rightPinned) return leftPinned ? -1 : 1;
+  const pinDelta = (getSessionPinTime(pinnedSessionIds, right) ?? 0) - (getSessionPinTime(pinnedSessionIds, left) ?? 0);
+  if (pinDelta !== 0) return pinDelta;
 
   const leftFallback = baselineRank(left, leftPinned);
   const rightFallback = baselineRank(right, rightPinned);
@@ -299,6 +301,7 @@ export const orderSessionsByLifecycleScopes = (
       session,
       parentId: parentIdOf(session),
       pinned,
+      pinnedAt: pinned ? getSessionPinTime(pinnedSessionIds, session) ?? 0 : 0,
       fallback,
       lifecycle: rankById.get(session.id) ?? fallback,
       created: baselineRank(session, true),
@@ -308,6 +311,7 @@ export const orderSessionsByLifecycleScopes = (
   type Place = NonNullable<ReturnType<typeof placeById.get>>;
   const compare = (left: Place, right: Place): number => {
     if (left.pinned !== right.pinned) return left.pinned ? -1 : 1;
+    if (left.pinnedAt !== right.pinnedAt) return right.pinnedAt - left.pinnedAt;
     if (left.parentId === right.parentId) {
       const rankDelta = right.lifecycle - left.lifecycle;
       if (rankDelta !== 0) return rankDelta;

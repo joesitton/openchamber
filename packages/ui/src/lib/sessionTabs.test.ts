@@ -11,6 +11,7 @@ import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { activateAdjacentSessionTab, activateSessionTabByIndex, closeSessionTabAndActivateNeighbour } from './sessionTabs';
 import { shownSessionTabIds } from './sessionTabView';
+import { CHATS_PLACE } from './sidebarSections';
 
 const session = (id: string): Session => ({
   id,
@@ -81,12 +82,13 @@ describe('tabs that follow the project switcher', () => {
     expect(shown()).toEqual(['app-1', 'site-1', 'app-wt', 'app-2']);
   });
 
-  test('Active shows every tab, Chats only chats, and the open session always keeps its tab', () => {
+  test('Active keeps the tabs of the project, Chats shows only chats, and the open session always keeps its tab', () => {
     focusSidebarSection('active');
-    expect(shown()).toHaveLength(4);
-    focusSidebarSection('chats');
-    expect(shown()).toEqual(['app-1']);
+    expect(shown()).toEqual(['app-1', 'app-wt', 'app-2']);
     clearSidebarFocus();
+    useSessionDisplayStore.setState({ switcherProjectId: CHATS_PLACE });
+    expect(shown()).toEqual(['app-1']);
+    useSessionDisplayStore.setState({ switcherProjectId: 'app' });
     useSessionUIStore.setState({ currentSessionId: 'site-1' });
     expect(shown()).toEqual(['app-1', 'site-1', 'app-wt', 'app-2']);
   });

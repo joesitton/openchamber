@@ -728,7 +728,7 @@ const SHOTS = [
       await openMainSession(page, ctx)
       await setContextPanel(page, null)
       await page.click("button[aria-label=\"Search sessions\"]")
-      await page.waitFor(`document.activeElement?.getAttribute("aria-label") === "Search sessions..."`, { what: "the session search field" })
+      await page.waitFor(`document.activeElement?.getAttribute("aria-label") === "Search sessions"`, { what: "the session search field" })
       await page.type("повтор")
       await page.waitFor(`document.body.innerText.includes("matches")`, { what: "search results" })
     },

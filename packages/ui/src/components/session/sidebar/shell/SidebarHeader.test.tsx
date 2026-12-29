@@ -272,7 +272,7 @@ describe('SidebarHeader', () => {
   test('the compact header is the search field alone, with the match count inside it', async () => {
     await render(<SidebarHeader {...baseProps} hideDirectoryControls />);
     expect(document.querySelectorAll('input')).toHaveLength(1);
-    expect(input().getAttribute('placeholder')).toBe('Search sessions...');
+    expect(input().getAttribute('placeholder')).toBe('Search');
     expect(buttonLabels()).toEqual([]);
 
     const field = () => document.querySelector('[data-session-search-input]')!;

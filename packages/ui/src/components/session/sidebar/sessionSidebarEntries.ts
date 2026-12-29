@@ -1,5 +1,7 @@
 import type { MultiRunIndex, MultiRunSummary } from '@/lib/multirun/runs';
-import type { SessionGroup, SessionNode } from './types';
+import { getSessionPinTime } from '@/lib/sessionPins';
+import type { SessionSidebarWorkEntry } from './sessionSidebarRowModel';
+import type { SessionGroup, SessionNode, WorktreePin } from './types';
 
 export type RunEntry = { run: MultiRunSummary; lanes: SessionNode[] };
 type SidebarEntry = SessionNode | RunEntry;
@@ -38,18 +40,41 @@ export const collapseRunEntries = (nodes: readonly SessionNode[], runIndex: Mult
   return entries;
 };
 
+export const newestPinFirst = (
+  entries: readonly SessionSidebarWorkEntry[],
+  pinnedSessionIds: ReadonlySet<string>,
+  worktreePinByRootId: ReadonlyMap<string, WorktreePin> | undefined,
+): SessionSidebarWorkEntry[] => {
+  const pinnedAt = (entry: SessionSidebarWorkEntry): number => {
+    if (entry.kind === 'group') return entry.group.worktree?.pinnedAt ?? 0;
+    if (entry.kind === 'draft') return 0;
+    const { session } = entry.item.node;
+    return getSessionPinTime(pinnedSessionIds, session) ?? worktreePinByRootId?.get(session.id)?.at ?? 0;
+  };
+  return [...entries].sort((left, right) => pinnedAt(right) - pinnedAt(left));
+};
+
 export const mergeWorktreeEntries = (
   entries: readonly SidebarEntry[],
   worktrees: readonly WorktreeInFolder[],
   sessionOrderIndex: ReadonlyMap<string, number>,
   archiveAnchors: ReadonlyMap<string, number>,
   liveSpaceIds: ReadonlySet<string>,
+  pinnedSessionIds: ReadonlySet<string>,
 ): ListedEntry[] => {
   if (worktrees.length === 0) return [...entries];
+  const pinnedEntries = entries.flatMap((entry) => {
+    const at = isRunEntry(entry) ? null : getSessionPinTime(pinnedSessionIds, entry.session);
+    return at === null ? [] : [{ entry, at }];
+  });
   const rankOfNode = (node: SessionNode): number => sessionOrderIndex.get(node.session.id) ?? Number.POSITIVE_INFINITY;
   const rankOfEntry = (entry: SidebarEntry): number => (isRunEntry(entry) ? Math.min(...entry.lanes.map(rankOfNode)) : rankOfNode(entry));
   const rankOfWorktree = ({ group, groupKey }: WorktreeInFolder): number => {
-    if (group.worktree?.pinnedAt !== undefined) return Number.NEGATIVE_INFINITY;
+    const pinnedAt = group.worktree?.pinnedAt;
+    if (pinnedAt !== undefined) {
+      const newer = pinnedEntries.filter(({ at }) => at > pinnedAt).at(-1);
+      return newer ? rankOfEntry(newer.entry) + 0.5 : Number.NEGATIVE_INFINITY;
+    }
     if (group.space && liveSpaceIds.has(group.space.id) && group.sessions.length === 0 && !archiveAnchors.has(groupKey)) return Number.NEGATIVE_INFINITY;
     let best = archiveAnchors.get(groupKey) ?? Number.POSITIVE_INFINITY;
     const stack = [...group.sessions];
@@ -63,7 +88,7 @@ export const mergeWorktreeEntries = (
   };
   const ranked = worktrees
     .map((worktree) => ({ worktree, rank: rankOfWorktree(worktree) }))
-    .sort((left, right) => left.rank - right.rank);
+    .sort((left, right) => (left.rank - right.rank) || (right.worktree.group.worktree?.pinnedAt ?? 0) - (left.worktree.group.worktree?.pinnedAt ?? 0));
   const merged: ListedEntry[] = [];
   let next = 0;
   for (const entry of entries) {

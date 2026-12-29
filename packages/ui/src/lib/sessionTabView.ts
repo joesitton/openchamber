@@ -1,5 +1,4 @@
 import React from 'react';
-import { resolveSwitcherView, useSidebarSectionsUiStore } from '@/components/session/sidebar/sections/sectionActions';
 import { createSessionOwnershipIndex } from '@/components/session/sidebar/sessions/sessionOwnership';
 import { isChatDirectoryPath } from '@/lib/chatDirectories';
 import { machineProjectAt } from '@/lib/locations/machineProjectAt';
@@ -7,6 +6,7 @@ import { useNodesStore } from '@/lib/locations/nodes-store';
 import type { Session } from '@/lib/opencode/model';
 import { normalizePath } from '@/lib/pathNormalization';
 import { resolveProjectForSessionDirectory } from '@/lib/projectResolution';
+import { CHATS_PLACE } from '@/lib/sidebarSections';
 import { useSpacesStore } from '@/lib/spaces/spaces-store';
 import { resolveGlobalSessionDirectory, useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
@@ -50,10 +50,9 @@ const projectIdOf = (session: Session): string | null => {
 const sidebarTabFilter = (): ((session: Session) => boolean) | null => {
   if (!tabsFollowSidebar()) return null;
   const display = useSessionDisplayStore.getState();
-  const view = resolveSwitcherView(useSidebarSectionsUiStore.getState().focus?.filter ?? null, display);
-  if (view === 'chats') return (session) => isChatDirectoryPath(resolveGlobalSessionDirectory(session));
   const projectId = display.switcherProjectId;
-  if (view !== null || !useProjectsStore.getState().projects.some((project) => project.id === projectId)) return null;
+  if (projectId === CHATS_PLACE && display.showChatsSection) return (session) => isChatDirectoryPath(resolveGlobalSessionDirectory(session));
+  if (!useProjectsStore.getState().projects.some((project) => project.id === projectId)) return null;
   return (session) => projectIdOf(session) === projectId;
 };
 
@@ -71,7 +70,7 @@ export const shownSessionTabIds = (tabIds: readonly string[]): string[] => {
 
 const subscribeToFilter = (listener: () => void): (() => void) => {
   const stores = [
-    useUIStore, useSessionDisplayStore, useSidebarSectionsUiStore, useProjectsStore, useSessionUIStore, useGlobalSessionsStore, useGlobalSyncStore, useSpacesStore, useNodesStore,
+    useUIStore, useSessionDisplayStore, useProjectsStore, useSessionUIStore, useGlobalSessionsStore, useGlobalSyncStore, useSpacesStore, useNodesStore,
   ];
   const stops = stores.map((store) => store.subscribe(listener));
   return () => stops.forEach((stop) => stop());

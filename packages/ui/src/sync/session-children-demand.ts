@@ -13,6 +13,7 @@ export type SidebarChildrenRequest = {
   collapsed: readonly { id: string; archived: boolean }[]
   listed: (session: Session) => boolean
   filterKey: string
+  everyWorker?: boolean
 }
 
 export const liveSessionIds = (): string[] => [
@@ -24,9 +25,22 @@ type ChildIndex = {
   childIds: (parentId: string) => readonly string[]
   parentOf: (sessionId: string) => string | null
   held: (sessionId: string) => Session | undefined
+  isActiveWorker: (sessionId: string) => boolean
 }
 
-export const createChildDemand = ({ childIds, parentOf, held }: ChildIndex) => {
+export const createChildDemand = ({ childIds, parentOf, held, isActiveWorker }: ChildIndex) => {
+  const subtreeOf = (rootId: string): Set<string> => {
+    const ids = new Set<string>()
+    const pending = [...childIds(rootId)]
+    while (pending.length > 0) {
+      const id = pending.pop()
+      if (!id || ids.has(id)) continue
+      ids.add(id)
+      pending.push(...childIds(id))
+    }
+    return ids
+  }
+
   const shownHeldChild = (parentId: string, archived: boolean, listed: (session: Session) => boolean, arriving = NO_ARRIVALS): string | undefined => childIds(parentId).find((id) => {
     const session = held(id) ?? arriving.get(id)
     return session !== undefined && Boolean(session.time?.archived) === archived && listed(session)
@@ -44,6 +58,7 @@ export const createChildDemand = ({ childIds, parentOf, held }: ChildIndex) => {
     for (const id of loaded) {
       const parentId = parentOf(id)
       if (parentId) parentIds.add(parentId)
+      if (request?.everyWorker && isActiveWorker(id)) needed.add(id)
     }
     for (const id of request?.expanded ?? []) {
       needed.add(id)
@@ -59,7 +74,7 @@ export const createChildDemand = ({ childIds, parentOf, held }: ChildIndex) => {
     return needed
   }
 
-  return { shownHeldChild, ancestorsOf, sidebarChildIdsAmong }
+  return { shownHeldChild, ancestorsOf, subtreeOf, sidebarChildIdsAmong }
 }
 
 export const withRecentTree = (recentIds: readonly string[], openedId: string): string[] => (

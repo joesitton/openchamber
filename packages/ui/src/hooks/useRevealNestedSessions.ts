@@ -8,7 +8,7 @@ import { sessionExpansionKey, type SessionSidebarRenderContext } from '@/compone
 import { useSessionUIStore } from '@/sync/session-ui-store';
 
 const JUST_STARTED_MS = 60_000;
-const CONTEXTS = ['project', 'timeline-mixed', 'mixed-compact', 'tree-chat'] as const satisfies readonly SessionSidebarRenderContext[];
+export const NESTED_CONTEXTS = ['project', 'timeline-mixed', 'mixed-compact', 'tree-chat'] as const satisfies readonly SessionSidebarRenderContext[];
 const REVEALED_STORAGE_KEY = 'oc.sessions.revealedNested.v1';
 
 const revealedSchema = z.object({ openId: z.string().nullable(), started: z.array(z.tuple([z.string(), z.number()])) });
@@ -44,8 +44,8 @@ const ancestorsOf = (sessionId: string, sessionById: ReadonlyMap<string, Session
   return { ids, complete: false };
 };
 
-const keysOf = (parentIds: readonly string[]): string[] => (
-  parentIds.flatMap((id) => CONTEXTS.map((context) => sessionExpansionKey(context, false, id)))
+export const nestedExpansionKeys = (parentIds: readonly string[]): string[] => (
+  parentIds.flatMap((id) => NESTED_CONTEXTS.map((context) => sessionExpansionKey(context, false, id)))
 );
 
 export const useRevealNestedSessions = ({ openNestedSessionId, nestedSessionIds, sessionById, expandParents }: {
@@ -65,7 +65,7 @@ export const useRevealNestedSessions = ({ openNestedSessionId, nestedSessionIds,
     const fresh = [...ids].filter((id) => !unfolded.has(id));
     if (complete) unfoldedFor.current.delete(key);
     else unfoldedFor.current.set(key, new Set([...unfolded, ...fresh]));
-    if (fresh.length > 0) expandParents(keysOf(fresh));
+    if (fresh.length > 0) expandParents(nestedExpansionKeys(fresh));
     return complete;
   }, [expandParents, sessionById]);
 

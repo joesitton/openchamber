@@ -3,13 +3,13 @@ import { Icon } from '@/components/icon/Icon';
 import { cn } from '@/lib/utils';
 import { ProjectMarkById } from '../switcher/ProjectSwitcher';
 import { RowMarkTooltip } from './RowMarkTooltip';
-import { sessionDetailedRowPaddingLeft, sessionTreeTextInset } from './sessionTreeGeometry';
+import { sessionDetailedRowPaddingLeft, sessionTreeRowPaddingLeft, sessionTreeTextInset } from './sessionTreeGeometry';
 
-export const LeadingProjectContext = React.createContext(false);
+export const RowStartContext = React.createContext<'slot' | 'title' | 'project'>('slot');
 
-export const useDetailedRowIndent = (depth: number) => {
-  const togglesInGutter = React.useContext(LeadingProjectContext);
-  return { togglesInGutter, paddingInlineStart: togglesInGutter ? sessionTreeTextInset(depth) : sessionDetailedRowPaddingLeft(depth) };
+export const useRowIndent = (depth: number) => {
+  const togglesAfterTitle = React.useContext(RowStartContext) !== 'slot';
+  return { togglesAfterTitle, detailedPaddingInlineStart: togglesAfterTitle ? sessionTreeRowPaddingLeft(depth) : sessionDetailedRowPaddingLeft(depth) };
 };
 
 export const useLeadingProject = ({ applies, detailed, projectId, label }: {
@@ -18,7 +18,7 @@ export const useLeadingProject = ({ applies, detailed, projectId, label }: {
   projectId: string | null | undefined;
   label: string | null;
 }): { mark: React.ReactNode; paddingInlineStart: string } | null => {
-  const listed = React.useContext(LeadingProjectContext);
+  const listed = React.useContext(RowStartContext) === 'project';
   if (!listed || !applies) return null;
   const glyph = (
     <span className="inline-flex size-[18px] items-center justify-center" {...(label ? { role: 'img', 'aria-label': label } : {})}>

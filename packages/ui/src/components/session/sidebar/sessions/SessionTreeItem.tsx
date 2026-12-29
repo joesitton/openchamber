@@ -10,7 +10,7 @@ import type { SessionNodeRenderExtras } from './sessionNodeItemUtils';
 import { useSessionActions } from './useSessionActions';
 import { collectParentIdDescendantIds } from './sessionSubtreeActions';
 import { useSessionFoldersStore } from '@/stores/useSessionFoldersStore';
-import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { listsSubagentSessions, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { SessionDeleteConfirmDialog, type DeleteSessionConfirmState } from '../shell/ConfirmDialogs';
 import { streamPerfCount } from '@/stores/utils/streamDebug';
@@ -144,7 +144,7 @@ function SessionTreeItemComponent({
     setEditTitle,
   });
   const childRenderExtrasFor = renderExtras?.childRenderExtrasFor;
-  const showSubagentSessions = useSessionDisplayStore((state) => state.showSubagentSessions);
+  const showSubagentSessions = useSessionDisplayStore(listsSubagentSessions);
   const childContext: Context = {
     groupDirectory: node.session.directory ?? groupDirectory,
     projectId,

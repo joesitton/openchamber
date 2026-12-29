@@ -447,6 +447,10 @@
       "scope": "profile",
       "perSurface": true
     },
+    "sidebarFlatList": {
+      "scope": "profile",
+      "perSurface": true
+    },
     "sidebarWorktreeNameByBranch": {
       "scope": "profile"
     },

@@ -28,8 +28,8 @@ const buildKey = (session: Session, withActivityTime: boolean): string => {
   for (const [field, value] of Object.entries(session)) {
     if (ROW_ONLY_FIELDS.has(field)) continue;
     if (field === 'time') {
-      const { idle: _idle, updated, ...time } = session.time ?? {};
-      projected.time = withActivityTime ? { ...time, updated } : time;
+      const { idle, updated, ...time } = session.time ?? {};
+      projected.time = withActivityTime ? { ...time, updated, idle } : time;
     } else if (field === 'metadata') {
       projected.metadata = structuralMetadata(session.metadata);
     } else {

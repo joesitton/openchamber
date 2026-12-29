@@ -20,6 +20,7 @@ type Props = {
   showRuntimeButtons?: boolean;
   showUpdateButton?: boolean;
   namesRemoteOnly?: boolean;
+  pages?: React.ReactNode;
 };
 
 const footerButtonClassName = 'inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none';
@@ -113,6 +114,7 @@ export function SidebarFooter({
   showRuntimeButtons = true,
   showUpdateButton = true,
   namesRemoteOnly = false,
+  pages = null,
 }: Props): React.ReactNode {
   const { t } = useI18n();
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
@@ -125,7 +127,8 @@ export function SidebarFooter({
   const updateLabel = isDesktopRemote ? t('sessions.sidebar.footer.actions.updateApp') : t('sessions.sidebar.footer.actions.update');
 
   return (
-    <div className="flex shrink-0 items-center justify-start gap-1 px-2.5 py-2">
+    <div className={cn('flex shrink-0 items-center justify-start gap-1 px-2.5', pages ? 'py-1.5' : 'py-2')}>
+      {pages}
       {showRuntimeButtons ? (
         <Tooltip>
           <TooltipTrigger asChild>

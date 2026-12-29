@@ -15,7 +15,7 @@ const withFirstChild = (node: SessionNode, showSubagentSessions: boolean): reado
 
 const COLLAPSED_SECTION_MEMBERS = 10;
 
-type RetainOptions = { temporary?: boolean; showSubagentSessions?: boolean; liveSectionKeys?: ReadonlySet<string> };
+type RetainOptions = { temporary?: boolean; showSubagentSessions?: boolean; flatList?: boolean; liveSectionKeys?: ReadonlySet<string> };
 
 const rowSessionIds = (row: SessionSidebarRow, showSubagentSessions: boolean): readonly string[] => {
   switch (row.kind) {
@@ -46,7 +46,8 @@ const sidebarRowSessionIds = (model: SessionSidebarRowModel, showSubagentSession
   model.rows.flatMap((row) => [...rowSessionIds(row, showSubagentSessions), ...collapsedSectionMembers(row, liveSectionKeys)]),
 )];
 
-export const sidebarChildrenRequest = (model: SessionSidebarRowModel, showSubagentSessions: boolean): SidebarChildrenRequest => {
+export const sidebarChildrenRequest = (model: SessionSidebarRowModel, showSubagentSessions: boolean, flatList = false): SidebarChildrenRequest => {
+  if (flatList) return { expanded: [], collapsed: [], listed: (session) => isListedChildSession(session, false), filterKey: 'no-subagents', everyWorker: true };
   const expanded: string[] = [];
   const collapsed: { id: string; archived: boolean }[] = [];
   for (const row of model.rows) {
@@ -65,7 +66,7 @@ export const sidebarChildrenRequest = (model: SessionSidebarRowModel, showSubage
 export const retainSidebarRows = (model: SessionSidebarRowModel, options: RetainOptions = {}): SessionSidebarRowModel => {
   if (model.search || options.temporary) return model;
   const ids = sidebarRowSessionIds(model, options.showSubagentSessions ?? true, options.liveSectionKeys ?? new Set());
-  requestSidebarChildren(sidebarChildrenRequest(model, options.showSubagentSessions ?? true));
+  requestSidebarChildren(sidebarChildrenRequest(model, options.showSubagentSessions ?? true, options.flatList));
   if (setSidebarRetainedSessionIds(ids)) persistSidebarProjection();
   return model;
 };

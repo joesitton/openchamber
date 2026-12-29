@@ -16,7 +16,7 @@ import {
   type CustomSidebarSection,
   type SidebarPinList,
   type SidebarSectionEntry,
-  type SwitcherView,
+  type SwitcherFilter,
 } from '@/lib/sidebarSections';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { nextSidebarPageOrder } from '../pages/sidebarPageOrder';
@@ -46,7 +46,7 @@ export const useSidebarSectionsUiStore = create<SidebarSectionsUiState>(() => ({
   focus: null,
 }));
 
-export type SidebarFocusFilter = 'attention' | SwitcherView;
+export type SidebarFocusFilter = 'attention' | SwitcherFilter;
 
 export const useSidebarSectionsView = () => {
   const { t } = useI18n();
@@ -54,23 +54,16 @@ export const useSidebarSectionsView = () => {
   const focusPending = useGlobalSessionsStore((state): 'loading' | 'failed' | undefined => (state.hasLoaded ? undefined : state.status === 'error' ? 'failed' : 'loading'));
   const focusSections = React.useMemo((): readonly CustomSidebarSection[] | null => {
     if (focus?.filter === 'attention') return [attentionFocusSection(t('sessions.sidebar.sections.template.waiting'))];
-    if (focus?.filter === 'active') return activeFocusSections({ needs: t('sessions.sidebar.switcher.needsYou'), running: t('sessions.sidebar.sections.template.running') });
+    if (focus?.filter === 'active') return activeFocusSections({ needs: t('sessions.sidebar.switcher.needsYou'), running: t('sessions.sidebar.sections.template.running'), recent: t('sessions.sidebar.sections.template.recent') });
     return null;
   }, [focus, t]);
   return { draft, draftIsNew, focus: focusSections, focusPending };
 };
 
-export const resolveSwitcherView = (
-  filter: SidebarFocusFilter | null,
-  { showChatsSection, showPinnedSection }: { showChatsSection: boolean; showPinnedSection: boolean },
-): SwitcherView | null => {
-  if (filter === 'active' || (filter === 'chats' && showChatsSection) || (filter === 'pinned' && showPinnedSection)) return filter;
-  return null;
-};
-
-export const useSwitcherView = (): SwitcherView | null => {
+export const useSwitcherFilter = (): SwitcherFilter | null => {
   const filter = useSidebarSectionsUiStore((state) => state.focus?.filter ?? null);
-  return useSessionDisplayStore((state) => resolveSwitcherView(filter, state));
+  const showsPinned = useSessionDisplayStore((state) => state.showPinnedSection);
+  return filter === 'active' || (filter === 'pinned' && showsPinned) ? filter : null;
 };
 
 export const openSectionsManager = (): void => useSidebarSectionsUiStore.setState({ managerOpen: true });

@@ -47,7 +47,6 @@ export function useSessionRefLines(session: Session, worktree: WorktreeMetadata 
     [linkedChanges, prSummaries],
   );
   const uncolouredChanges = React.useMemo(() => linkedChanges.filter((change) => !change.repository), [linkedChanges]);
-  const branchPrIconColor = branchPrSummary ? `var(--pr-${branchPrSummary.visualState})` : undefined;
   const linkedIssues = React.useMemo(
     () => (isVSCode ? EMPTY_LINKED_SIDEBAR_ISSUES : getLinkedSidebarIssues(session, urlMatcher)),
     [isVSCode, session, urlMatcher],
@@ -64,7 +63,7 @@ export function useSessionRefLines(session: Session, worktree: WorktreeMetadata 
     [linkedIssues],
   );
   const linkedWorkItemStates = useTrackedWorkItemStates(linkedWorkItems);
-  const refLines = React.useMemo((): SessionRefLine[] => {
+  return React.useMemo((): SessionRefLine[] => {
     if (prSummaries.length > 0 || linkedPrsWithoutState.length > 0 || uncolouredChanges.length > 0) {
       const summaryLines = prSummaries.map((summary): SessionRefLine => {
         const descriptor = urlMatcher.descriptorOf(summary.provider ?? '');
@@ -102,5 +101,4 @@ export function useSessionRefLines(session: Session, worktree: WorktreeMetadata 
       text: item.statusKey ? `${item.label} · ${t(item.statusKey)}` : item.statusText ? `${item.label} · ${item.statusText}` : item.label,
     }));
   }, [linkedIssues, linkedWorkItemStates, linkedPrsWithoutState, prSummaries, repositoryIssueStates, t, uncolouredChanges, urlMatcher]);
-  return { refLines, branchPrIconColor };
 }

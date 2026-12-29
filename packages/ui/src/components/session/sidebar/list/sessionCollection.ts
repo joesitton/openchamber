@@ -25,6 +25,7 @@ import { useNodesStore } from '@/lib/locations/nodes-store';
 import { useGoneFolderArchivedIds, useGoneFolderProbe, useSameFolderList } from './goneFolderArchive';
 import { isBtwSession } from '@/lib/sessionBtwMetadata';
 import { isSessionlessWorkflowAgent } from '@/lib/sessionWorkflowMetadata';
+import { isOperatorChildSession } from '@/lib/sessionOperatorChild';
 import { isSubagentSession, resolveSessionNestingParentId } from '@/lib/sessionWorkLineage';
 import type { GlobalSessionStructure } from '@/stores/globalSessionStructure';
 import { countSyncPerformance } from '@/sync/performance-diagnostics';
@@ -270,20 +271,37 @@ export const withArchivedChildren = (
   return children;
 };
 
+export const onlySubagentChildren = (childrenMap: ReadonlyMap<string, Session[]>): Map<string, Session[]> => new Map(
+  [...childrenMap].flatMap(([parentId, children]): [string, Session[]][] => {
+    const kept = children.filter((child) => isSubagentSession(child) && !isOperatorChildSession(child));
+    return kept.length > 0 ? [[parentId, kept]] : [];
+  }),
+);
+
 const EMPTY_PINNED_SESSION_IDS = new Set<string>();
 
 const orderStructureSessions = (
   structure: ReturnType<typeof buildSidebarSessionStructure>,
   pinnedSessionIds: Set<string>,
   sessionOrderRanks: ReadonlyMap<string, number>,
-): Session[] => orderSessionsByLifecycleScopes(structure.sessions, pinnedSessionIds, sessionOrderRanks, structure.hierarchy);
+  flatList: boolean,
+): Session[] => (flatList
+  ? orderSessionsFlat(structure.sessions, pinnedSessionIds, sessionOrderRanks)
+  : orderSessionsByLifecycleScopes(structure.sessions, pinnedSessionIds, sessionOrderRanks, structure.hierarchy));
+
+export const orderSessionsFlat = (
+  sessions: readonly Session[],
+  pinnedSessionIds: Set<string>,
+  sessionOrderRanks: ReadonlyMap<string, number>,
+): Session[] => [...sessions].sort((left, right) => compareSessionsByLifecycleOrder(left, right, pinnedSessionIds, sessionOrderRanks, true));
 
 const orderSidebarSessionStructure = (
   structure: ReturnType<typeof buildSidebarSessionStructure>,
   pinnedSessionIds: Set<string>,
   sessionOrderRanks: ReadonlyMap<string, number>,
+  flatList = false,
 ) => {
-  const orderedSessions = orderStructureSessions(structure, pinnedSessionIds, sessionOrderRanks);
+  const orderedSessions = orderStructureSessions(structure, pinnedSessionIds, sessionOrderRanks, flatList);
   const childrenMap = new Map<string, Session[]>();
   const nestingParentOf = nestingParentResolver(structure.sessionById);
   for (const session of orderedSessions) {
@@ -332,6 +350,7 @@ export const buildSidebarSessionProjection = ({
 
 type UseSessionProjectCollectionArgs = {
   machineFiltersByActivity?: boolean;
+  flatList?: boolean;
   knownDirectories: Set<string>;
   isVSCode: boolean;
   showOtherMachines: boolean;
@@ -458,6 +477,7 @@ export const useSessionProjectCollection = ({
   searchActive,
   projectSortOrder,
   machineFiltersByActivity = false,
+  flatList = false,
 }: UseSessionProjectCollectionArgs) => {
   const nestedSessionOwners = useSessionUIStore((state) => state.nestedSessionOwners);
   const chatsRootsVersion = React.useSyncExternalStore(subscribeChatsRoot, getChatsRootsVersion, getChatsRootsVersion);
@@ -502,8 +522,8 @@ export const useSessionProjectCollection = ({
     nestedSessionOwners,
   }), [chatsRootsVersion, globalActiveSessions, globalStructure, isVSCode, knownDirectories, liveGapSessions, nestedSessionOwners]);
   const ordering = React.useMemo(
-    () => orderSidebarSessionStructure(structure, pinnedSessionIds, sessionOrderRanks),
-    [pinnedSessionIds, sessionOrderRanks, structure],
+    () => orderSidebarSessionStructure(structure, pinnedSessionIds, sessionOrderRanks, flatList),
+    [flatList, pinnedSessionIds, sessionOrderRanks, structure],
   );
   const { chatSessions, orderedSessions } = ordering;
   const activeChildrenMap = useStableChildren(ordering.childrenMap);
@@ -511,18 +531,19 @@ export const useSessionProjectCollection = ({
     let cached: Session[] | null = null;
     return (): readonly Session[] => {
       if (pinnedSessionIds.size === 0) return orderedSessions;
-      cached ??= orderStructureSessions(structure, EMPTY_PINNED_SESSION_IDS, sessionOrderRanks);
+      cached ??= orderStructureSessions(structure, EMPTY_PINNED_SESSION_IDS, sessionOrderRanks, flatList);
       return cached;
     };
-  }, [orderedSessions, pinnedSessionIds, sessionOrderRanks, structure]);
+  }, [flatList, orderedSessions, pinnedSessionIds, sessionOrderRanks, structure]);
   const sessionById = React.useMemo(() => new Map(
     [...structure.sessions, ...archivedSessions].map((session) => [session.id, session]),
   ), [archivedSessions, structure.sessions]);
   useClearHiddenMachineSelections(!isVSCode && !showOtherMachines, sessionById);
-  const childrenMap = React.useMemo(
+  const allChildrenMap = React.useMemo(
     () => withArchivedChildren(activeChildrenMap, archivedSessions),
     [activeChildrenMap, archivedSessions],
   );
+  const childrenMap = React.useMemo(() => (flatList ? onlySubagentChildren(allChildrenMap) : allChildrenMap), [allChildrenMap, flatList]);
   const childLinkVersion = React.useSyncExternalStore(subscribeChildLinks, getChildLinkVersion, getChildLinkVersion);
   const nestedSessionIds = useStableIds(React.useMemo(() => {
     const placementPending = isChildPlacementPending();
@@ -530,12 +551,12 @@ export const useSessionProjectCollection = ({
     for (const [parentId, children] of childrenMap) {
       const parentKnown = sessionById.has(parentId) || getIndexedParentId(parentId) !== null;
       for (const child of children) {
-        if (parentKnown || (placementPending && isWindowedChildSession(child))) nested.add(child.id);
+        if (flatList || parentKnown || (placementPending && isWindowedChildSession(child))) nested.add(child.id);
       }
     }
     return nested;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- childLinkVersion invalidates the window and index lookups
-  }, [childLinkVersion, childrenMap, sessionById]));
+  }, [childLinkVersion, childrenMap, flatList, sessionById]));
   const projectSessionIds = React.useMemo(
     () => new Set(structure.projectSessions.map((session) => session.id)),
     [structure.projectSessions],
@@ -549,9 +570,9 @@ export const useSessionProjectCollection = ({
     [nestedSessionIds, sessions],
   );
   const getDescendantIdsForAction = React.useCallback(
-    (sessionId: string, options: { includeArchived: boolean }) => getDescendantIds(childrenMap, sessionId)
+    (sessionId: string, options: { includeArchived: boolean }) => getDescendantIds(allChildrenMap, sessionId)
       .filter((id) => options.includeArchived || !sessionById.get(id)?.time?.archived),
-    [childrenMap, sessionById],
+    [allChildrenMap, sessionById],
   );
 
   return useAfterChatPaint({

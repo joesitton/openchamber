@@ -37,5 +37,7 @@ export const useExpandedParents = () => {
     if (keys.some((key) => !expandedParentsRef.current.has(key))) save(new Set([...expandedParentsRef.current, ...keys]));
   }, [save]);
 
-  return { expandedParents, toggleParent, expandParents };
+  const collapseParents = React.useCallback(() => save(new Set()), [save]);
+
+  return { expandedParents, toggleParent, expandParents, collapseParents };
 };
