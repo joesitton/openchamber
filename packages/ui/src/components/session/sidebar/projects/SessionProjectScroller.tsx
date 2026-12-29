@@ -51,9 +51,11 @@ import { ACTIVITY_TITLE_KEY, isBuiltinActivityKey } from '../sessionSidebarActiv
 import { useSidebarPages, useSwitcherPages } from '../pages/useSidebarPages';
 import { SidebarPageRow } from '../pages/SidebarPageRow';
 import { useScrollToTopOnChange } from '@/hooks/useScrollToTopOnChange';
-import { LeadingProjectContext } from '../sessions/rowProjectMark';
+import { RowStartContext } from '../sessions/rowProjectMark';
 import { isPinnedZoneRowKey, resolveSessionSidebarStickyHeader, type SessionSidebarRow, type SessionSidebarRowModel } from '../sessionSidebarRowModel';
 import { SortableProjectItem } from './sortableItems';
+import type { ProjectMenuActions } from './ProjectMenuItems';
+import { SwitcherProjectMenu } from './SwitcherProjectMenu';
 import { WorktreeWorkRow } from '../works/WorktreeWorkRow';
 import { RemoteSessionRow } from '../sessions/RemoteSessionRow';
 import { SessionDraftRow } from '../works/SessionDraftRow';
@@ -129,6 +131,7 @@ export type SessionProjectScrollerView = {
   projectSortOrder: ProjectSortOrder;
   projectsByUse?: boolean;
   shownInPanel?: string | null;
+  marksProjects?: boolean;
 };
 
 export type SessionProjectScrollerActions = {
@@ -357,7 +360,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
   }, [childStores, resumeFolder, t, view.projectsByUse]);
 
   const { project: projectPages } = useSwitcherPages(view.projectsByUse === true);
-  const listsPages = React.useMemo(() => model.rowModel.rows.some((row) => row.kind === 'page' && row.projectId === undefined), [model.rowModel.rows]);
+  const listsPages = React.useMemo(() => model.rowModel.rows.some((row) => row.kind === 'page'), [model.rowModel.rows]);
   const sidebarPages = useSidebarPages(listsPages);
   const pageById = React.useMemo(() => new Map(sidebarPages.map((page) => [page.id, page])), [sidebarPages]);
 
@@ -367,15 +370,44 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     startFolderRename(projectDirectory, folder);
   }, [startFolderRename, t]);
 
+  const projectActionsOf = React.useCallback((section: ProjectSection, collapsed: boolean): ProjectMenuActions & { onNewSession: () => void } => {
+    const { project, groups } = section;
+    const registered = !traitsOf(project.normalizedPath).foreignDisk;
+    const prepare = (closeMobileSwitcher: boolean): void => prepareSessionProjectAction({
+      projectId: project.id,
+      mobileVariant: view.mobileVariant,
+      closeMobileSwitcher,
+      setActiveProjectIdOnly: actions.setActiveProjectIdOnly,
+      setSessionSwitcherOpen: actions.setSessionSwitcherOpen,
+    });
+    const newSession = (lead: boolean): void => {
+      prepare(true);
+      actions.openNewSessionDraft({ selectedProjectId: project.id, directoryOverride: project.normalizedPath, lead: lead ? true : undefined, preferLastUsedMachine: true });
+    };
+    return {
+      onNewSession: () => newSession(false),
+      onNewLead: isVSCodeRuntime() ? undefined : () => newSession(true),
+      onNewWorktreeSession: () => {
+        prepare(false);
+        actions.openNewWorktreeDialog({ id: project.id, path: project.normalizedPath });
+      },
+      onManageWorktrees: registered ? () => actions.openWorktreesPage(project.id) : undefined,
+      onManageSpaces: registered && spacesPageAvailable ? () => useUIStore.getState().setSpacesPageProjectId(project.id) : undefined,
+      onOpenSourceBoard: registered && openProjectOnBoard ? () => openProjectOnBoard(project.id) : undefined,
+      onNewFolder: () => {
+        if (collapsed) actions.toggleProject(project.id);
+        startNewFolder(project.normalizedPath);
+      },
+      fileManager: fileManager ?? undefined,
+      onOpenFolder: registered && files.revealPath && (!files.getFileManager || fileManager) ? () => openProjectFolder(project.normalizedPath) : undefined,
+      onRenameStart: registered ? () => actions.openProjectEditDialog(project.id) : undefined,
+      onArchiveAll: () => void requestArchiveAll(getProjectLabel(project, view.homeDirectory), groups),
+      onClose: registered ? () => actions.removeProject(project.id) : undefined,
+    };
+  }, [actions, fileManager, files, openProjectFolder, openProjectOnBoard, requestArchiveAll, spacesPageAvailable, startNewFolder, view.homeDirectory, view.mobileVariant]);
+
   const renderRow = React.useCallback((row: SessionSidebarRow): React.ReactNode => {
     if (row.kind === 'page') {
-      const { projectId } = row;
-      if (projectId !== undefined) {
-        const projectPage = projectPages.find((entry) => entry.id === row.pageId);
-        return projectPage
-          ? <SidebarPageRow page={{ ...projectPage, iconSrc: null, open: row.open, toggle: () => projectPage.toggleFor(projectId), shortcut: null }} />
-          : null;
-      }
       const page = pageById.get(row.pageId);
       return page ? <SidebarPageRow page={page} /> : null;
     }
@@ -434,50 +466,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
         projectPickerOptions={model.singleProjectMode ? projectPickerOptions : undefined}
         onProjectSelect={model.singleProjectMode ? actions.setSingleProjectId : undefined}
         onToggle={() => { if (!model.singleProjectMode) actions.toggleProject(project.id); }}
-        onNewSession={() => {
-          prepareSessionProjectAction({
-            projectId: project.id,
-            mobileVariant: view.mobileVariant,
-            closeMobileSwitcher: true,
-            setActiveProjectIdOnly: actions.setActiveProjectIdOnly,
-            setSessionSwitcherOpen: actions.setSessionSwitcherOpen,
-          });
-          actions.openNewSessionDraft({ selectedProjectId: project.id, directoryOverride: project.normalizedPath, preferLastUsedMachine: true });
-        }}
-        onNewLead={isVSCodeRuntime() ? undefined : () => {
-          prepareSessionProjectAction({
-            projectId: project.id,
-            mobileVariant: view.mobileVariant,
-            closeMobileSwitcher: true,
-            setActiveProjectIdOnly: actions.setActiveProjectIdOnly,
-            setSessionSwitcherOpen: actions.setSessionSwitcherOpen,
-          });
-          actions.openNewSessionDraft({ selectedProjectId: project.id, directoryOverride: project.normalizedPath, lead: true, preferLastUsedMachine: true });
-        }}
-        onNewWorktreeSession={() => {
-          prepareSessionProjectAction({
-            projectId: project.id,
-            mobileVariant: view.mobileVariant,
-            closeMobileSwitcher: false,
-            setActiveProjectIdOnly: actions.setActiveProjectIdOnly,
-            setSessionSwitcherOpen: actions.setSessionSwitcherOpen,
-          });
-          actions.openNewWorktreeDialog({ id: project.id, path: project.normalizedPath });
-        }}
-        onManageWorktrees={registered ? () => actions.openWorktreesPage(project.id) : undefined}
-        onManageSpaces={registered && spacesPageAvailable ? () => useUIStore.getState().setSpacesPageProjectId(project.id) : undefined}
-        onOpenSourceBoard={registered && openProjectOnBoard ? () => openProjectOnBoard(project.id) : undefined}
-        onNewFolder={() => {
-          if (row.collapsed) actions.toggleProject(project.id);
-          startNewFolder(project.normalizedPath);
-        }}
-        fileManager={fileManager ?? undefined}
-        onOpenFolder={registered && files.revealPath && (!files.getFileManager || fileManager)
-          ? () => openProjectFolder(project.normalizedPath)
-          : undefined}
-        onRenameStart={registered ? () => actions.openProjectEditDialog(project.id) : undefined}
-        onArchiveAll={() => void requestArchiveAll(label, row.section.groups)}
-        onClose={registered ? () => actions.removeProject(project.id) : undefined}
+        {...projectActionsOf(row.section, row.collapsed)}
         showCreateButtons
       />;
     }
@@ -639,7 +628,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     return <div className="py-1 text-start typography-micro text-muted-foreground" style={{ paddingInlineStart: rowTextInset }}>
       {row.emptyKind === 'section' ? t('sessions.sidebar.sections.empty') : row.emptyKind === 'section-loading' ? t('sessions.sidebar.group.empty.loadingSessions') : row.emptyKind === 'section-failed' ? t('sessions.sidebar.group.empty.loadFailed') : t('sessions.sidebar.group.empty.noArchivedSessions')}
     </div>;
-  }, [actions, deleteFolder, fileManager, files, model, openProjectFolder, openProjectOnBoard, pageById, projectPages, projectPickerOptions, projectSortGroupById, renameFolder, renderStatus, requestArchiveAll, showDeletionDialog, sortableSection, spacesPageAvailable, startNewFolder, t, toggleFolderCollapse, view]);
+  }, [actions, deleteFolder, model, pageById, projectActionsOf, projectPages, projectPickerOptions, projectSortGroupById, renameFolder, renderStatus, showDeletionDialog, sortableSection, startNewFolder, t, toggleFolderCollapse, view]);
 
   const sortableIds = React.useMemo(() => {
     const projects: string[] = [];
@@ -760,7 +749,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       scrollRef={scrollContainerRef}
     >
       <ScrollableOverlay
-        ref={setScrollContainer} useScrollShadow hideTopScrollShadow scrollShadowSize={40}
+        ref={setScrollContainer} useScrollShadow scrollShadowSize={40}
         scrollShadowSurface={view.mobileVariant ? 'var(--background)' : 'var(--sidebar)'}
         outerClassName="flex-1 min-h-0" className={cn('oc-sidebar-scroller pb-1 ps-2.5 pe-2 [overflow-anchor:none]', view.projectsByUse && FULL_LEVEL_INDENT_CLASS)}
       >
@@ -776,9 +765,9 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
           onDragEnd={handleDragEnd}
         >
           <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
-            <LeadingProjectContext.Provider value={view.projectsByUse === true}>
-            <SessionSidebarRows model={model.rowModel} keepsTop={view.projectsByUse} scrollElement={scrollElement} pinnedRowIndexes={pinnedRowIndexes} renderRow={renderRow} onFirstVisibleIndexChange={handleFirstVisibleIndexChange} getStickyHeaderHeight={getPinnedZoneHeaderHeight} heldRowRef={heldRowRef} projectDivider={!view.isVSCode && !view.projectsByUse} />
-            </LeadingProjectContext.Provider>
+            <RowStartContext.Provider value={!view.projectsByUse ? 'slot' : view.marksProjects ? 'project' : 'title'}>
+            <SessionSidebarRows model={model.rowModel} keepsTop={view.projectsByUse} listKey={view.shownInPanel ?? null} scrollElement={scrollElement} pinnedRowIndexes={pinnedRowIndexes} renderRow={renderRow} onFirstVisibleIndexChange={handleFirstVisibleIndexChange} getStickyHeaderHeight={getPinnedZoneHeaderHeight} heldRowRef={heldRowRef} projectDivider={!view.isVSCode && !view.projectsByUse} />
+            </RowStartContext.Provider>
           </SortableContext>
           <DragOverlay dropAnimation={null}>{dragSource ? <RowDragPreview copy={dragSource} /> : null}</DragOverlay>
         </DndContext>
@@ -792,6 +781,14 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       setFolderDeleteConfirm(null);
     }} />
     {archiveAllConfirm.dialog}
+    {view.projectsByUse ? (
+      <SwitcherProjectMenu
+        sections={model.projectSections}
+        repoStatus={model.projectRepoStatus}
+        homeDirectory={view.homeDirectory}
+        actionsOf={(section) => projectActionsOf(section, !model.singleProjectMode && model.rowModel.rows.some((row) => row.kind === 'project-header' && row.collapsed && row.section.project.id === section.project.id))}
+      />
+    ) : null}
   </div>;
 }
 

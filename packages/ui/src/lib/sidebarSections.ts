@@ -28,6 +28,7 @@ export type SidebarSectionFilter = {
   projectIds: readonly string[];
   folders: readonly string[];
   activity: SidebarSectionActivity;
+  activeWithinMs?: number;
   text: readonly string[];
 };
 
@@ -195,6 +196,7 @@ export const hasSidebarSectionConditions = (filter: SidebarSectionFilter): boole
   || filter.projectIds.length > 0
   || filter.folders.length > 0
   || filter.activity !== 'any'
+  || filter.activeWithinMs !== undefined
   || filter.text.length > 0
   || (filter.exclude !== undefined && hasSidebarSectionConditions(filter.exclude))
 );
@@ -229,6 +231,7 @@ export type SidebarWorkFacts = {
   planKnown: boolean;
   hasGoal: boolean;
   lastActivityAt: number;
+  lastRanAt: number;
   texts: readonly string[];
 };
 
@@ -288,6 +291,7 @@ export const matchesSidebarSectionFilter = (filter: SidebarSectionFilter, facts:
   if (filter.projectIds.length > 0 && (facts.projectId === null || !filter.projectIds.includes(facts.projectId))) return false;
   if (filter.folders.length > 0 && (facts.folderId === null || !filter.folders.includes(facts.folderId))) return false;
   if (filter.text.length > 0 && !filter.text.some((phrase) => matchesRankQuery(facts.texts, phrase, SIDEBAR_SEARCH))) return false;
+  if (filter.activeWithinMs !== undefined && facts.lastRanAt < now - filter.activeWithinMs) return false;
   return matchesActivity(filter.activity, facts.lastActivityAt, now);
 };
 
@@ -310,12 +314,19 @@ export const createSidebarSectionFromTemplate = (template: SidebarSectionTemplat
   }
 };
 
-export type SwitcherView = 'active' | 'pinned' | 'chats';
+export type SwitcherFilter = 'active' | 'pinned';
+
+export const CHATS_PLACE = 'chats';
+
+export type SwitcherPanel = 'projects' | 'pinned' | 'chats';
 
 export const ATTENTION_FOCUS_SECTION_ID = 'focus-attention';
 
 export const ACTIVE_NEEDS_SECTION_ID = 'focus-needs';
 export const ACTIVE_RUNNING_SECTION_ID = 'focus-running';
+export const ACTIVE_RECENT_SECTION_ID = 'focus-recent';
+
+const ACTIVE_RECENT_MS = 4 * 60 * 60 * 1000;
 
 const NEEDS_STATES: readonly SidebarSectionState[] = ['needs-answer', 'waiting-on-you'];
 
@@ -330,10 +341,11 @@ export const attentionFocusSection = (name: string): CustomSidebarSection => (
   focusSection(ATTENTION_FOCUS_SECTION_ID, name, { states: ['needs-answer', 'unread'] })
 );
 
-export const activeFocusSections = (names: { needs: string; running: string }): readonly CustomSidebarSection[] => [
+export const activeFocusSections = (names: { needs: string; running: string; recent: string }): readonly CustomSidebarSection[] => [
   focusSection(ACTIVE_NEEDS_SECTION_ID, names.needs, { states: NEEDS_STATES }),
   focusSection(ACTIVE_RUNNING_SECTION_ID, names.running, { states: ['running'], exclude: { ...EMPTY_SIDEBAR_SECTION_FILTER, states: NEEDS_STATES } }),
-];
+  focusSection(ACTIVE_RECENT_SECTION_ID, names.recent, { activeWithinMs: ACTIVE_RECENT_MS, exclude: { ...EMPTY_SIDEBAR_SECTION_FILTER, states: ['running', ...NEEDS_STATES] } }),
+].map((section) => ({ ...section, hideWhenEmpty: true }));
 
 export type SidebarSectionFilterValues = Omit<SidebarSectionFilter, 'exclude'>;
 
@@ -342,7 +354,7 @@ const withExclusion = (filter: SidebarSectionFilter, raw: z.infer<typeof filterW
 );
 
 export const sidebarSectionReadsActivity = (filter: SidebarSectionFilter): boolean => (
-  filter.activity !== 'any' || (filter.exclude !== undefined && filter.exclude.activity !== 'any')
+  filter.activity !== 'any' || filter.activeWithinMs !== undefined || (filter.exclude !== undefined && filter.exclude.activity !== 'any')
 );
 
 const matchesSidebarSectionExclusion = (excluded: SidebarSectionFilterValues, facts: SidebarWorkFacts, now: number): boolean => {

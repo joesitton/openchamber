@@ -2,11 +2,17 @@ import { describe, expect, test } from 'bun:test';
 
 import { dict as enDict } from '@/lib/i18n/messages/en';
 import { formatMessage, type I18nKey, type I18nParams } from '@/lib/i18n';
-import { formatSessionActivityDuration } from './sessionActivityDurationFormat';
+import { formatSessionActivityDuration, sessionTimerRoom } from './sessionActivityDurationFormat';
 
 const t = (key: I18nKey, params?: I18nParams): string => formatMessage(enDict, key, params);
 
 const format = (ms: number): string => formatSessionActivityDuration(ms, t);
+
+test('the timer room does not depend on the time, and is wider for a language with longer labels', () => {
+  const wide = (key: I18nKey, params?: I18nParams): string => formatMessage({ ...enDict, 'common.duration.hoursMinutesCompact': '{hours}小時{minutes}分' }, key, params);
+  expect(Number.parseFloat(sessionTimerRoom(t))).toBeGreaterThan(2.5);
+  expect(Number.parseFloat(sessionTimerRoom(wide))).toBeGreaterThan(Number.parseFloat(sessionTimerRoom(t)));
+});
 
 describe('formatSessionActivityDuration', () => {
   test('renders seconds below a minute', () => {

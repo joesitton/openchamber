@@ -3,18 +3,23 @@ import { resolveProjectForSessionDirectory } from '@/lib/projectResolution';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import type { SwitcherView } from '@/lib/sidebarSections';
+import { CHATS_PLACE, type SwitcherFilter } from '@/lib/sidebarSections';
 import { showSessionList } from '@/lib/workspace/showSessionList';
-import { clearSidebarFocus, focusSidebarSection } from '../sections/sectionActions';
+import { focusSidebarSection } from '../sections/sectionActions';
 import { showFilesOfProject } from './projectSwitcherState';
 
-export const showSwitcherView = (view: SwitcherView): void => {
-  focusSidebarSection(view);
+export const showSwitcherFilter = (filter: SwitcherFilter): void => {
+  focusSidebarSection(filter);
+  showSessionList();
+};
+
+export const showChats = (): void => {
+  useSessionDisplayStore.getState().setSwitcherProjectId(CHATS_PLACE);
+  showFilesOfProject(null);
   showSessionList();
 };
 
 export const showProject = (projectId: string | null): void => {
-  clearSidebarFocus();
   useSessionDisplayStore.getState().setSwitcherProjectId(projectId);
   const openProject = resolveProjectForSessionDirectory(
     useProjectsStore.getState().projects,

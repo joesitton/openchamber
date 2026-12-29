@@ -1442,7 +1442,9 @@ children would read as their deletion and clear their tabs, folders and drafts.
   which the next baseline then reports. The sidebar publishes its
   demand on every row-model build: all children of an expanded row, and one
   listed child of a collapsed row (its chevron; children that fail the row's
-  filter are not inserted). The open session's ancestors and subtree, and every
+  filter are not inserted). The flat list asks for every active operator child
+  in the map instead (`everyWorker`), whether or not a row shows its parent.
+  The open session's ancestors and subtree, and every
   live (busy or blocking) session with its ancestors, are held too, and so are
   the subtrees of the last four opened sessions, so returning to a lead loads
   nothing. Records loaded for this demand are evicted once nothing above needs

@@ -88,7 +88,7 @@ const render = (worktreePin?: { directory: string; list: string }) => act(async 
   <I18nProvider>
     <SyncRuntimeContext.Provider value={runtime}>
     <SessionActionsMenuItems
-      session={session} directory="/wt" open={false} slots={slots} archived={false} pinned={false} worktreePin={worktreePin}
+      session={session} directory="/wt" open={false} slots={slots} archived={false} pinned={false} worktreePin={worktreePin && { ...worktreePin, at: 1 }}
       work={null} projectId={null} currentWorktree={null} descendants={[]} startWorktreeLoad={null} folders={null}
       onRename={noop} onExport={noop} onMoveSession={noop} onArchive={noop} onRestore={null} onDelete={noop}
     />

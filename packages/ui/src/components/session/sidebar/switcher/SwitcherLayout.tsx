@@ -3,6 +3,7 @@ import type { ProjectSwitcher } from '@/lib/sidebarSections';
 import { SidebarFooter, SidebarStripFooter } from '../shell/SidebarFooter';
 import { SidebarInsetLine } from '../shell/SidebarInsetLine';
 import { ProjectSwitcherStrip } from './ProjectSwitcher';
+import { SwitcherFooterPages } from './SwitcherPages';
 
 export const SwitcherLayout: React.FC<{
   switcher: ProjectSwitcher;
@@ -19,6 +20,6 @@ export const SwitcherLayout: React.FC<{
       </div>
     </div>
     {switcher === 'row' ? <SidebarInsetLine className="mx-2.5 mt-1.5 mb-1" /> : null}
-    {switcher === 'strip' ? null : <SidebarFooter {...footer} namesRemoteOnly={switcher === 'row'} />}
+    {switcher === 'strip' ? null : <SidebarFooter {...footer} namesRemoteOnly={switcher === 'row'} pages={switcher === 'row' ? <SwitcherFooterPages /> : null} />}
   </>
 );

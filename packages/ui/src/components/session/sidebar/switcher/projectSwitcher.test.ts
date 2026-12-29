@@ -4,7 +4,7 @@ import { isSplitByComputer, resolveProjectSortOrder, resolveSidebarGrouping, use
 import { clearSidebarFocus, focusSidebarSection, useSidebarSectionsUiStore } from '../sections/sectionActions';
 import type { Session } from '@/lib/opencode/model';
 import {
-  ACTIVE_NEEDS_SECTION_ID, ACTIVE_RUNNING_SECTION_ID, activeFocusSections, EMPTY_SIDEBAR_SECTION_FILTER, matchesSidebarSectionFilter,
+  ACTIVE_NEEDS_SECTION_ID, ACTIVE_RECENT_SECTION_ID, ACTIVE_RUNNING_SECTION_ID, activeFocusSections, CHATS_PLACE, EMPTY_SIDEBAR_SECTION_FILTER, matchesSidebarSectionFilter,
   type CustomSidebarSection, type SidebarWorkFacts,
 } from '@/lib/sidebarSections';
 import { resolveVisibleSidebarSections } from '../sections/sectionMembership';
@@ -48,20 +48,21 @@ describe('what each switcher view lists', () => {
     expect(visible()).toEqual(['chats', 'pinned:true', 'recent:false', 'release:false', 'clients:true', 'work:false', 'projects']);
   });
 
-  test('Active lists a running session with a question once, under Needs you', () => {
-    const active = activeFocusSections({ needs: 'Needs you', running: 'Running' });
-    expect(visible('projects', active)).toEqual([`${ACTIVE_NEEDS_SECTION_ID}:false`, `${ACTIVE_RUNNING_SECTION_ID}:false`]);
+  test('Active lists each session once: a question over running over ran in the last 4 hours', () => {
+    const active = activeFocusSections({ needs: 'Needs you', running: 'Running', recent: 'Recent' });
+    expect(visible('projects', active)).toEqual([`${ACTIVE_NEEDS_SECTION_ID}:false`, `${ACTIVE_RUNNING_SECTION_ID}:false`, `${ACTIVE_RECENT_SECTION_ID}:false`]);
     const live = new Map<string, Partial<SidebarWorkFacts>>([
-      ['asking', { running: true, needsAnswer: true }], ['waiting', { waitingOnYou: true }], ['busy', { running: true }], ['idle', {}],
+      ['asking', { running: true, needsAnswer: true }], ['waiting', { waitingOnYou: true }], ['busy', { running: true }],
+      ['fresh', {}], ['stale', { lastRanAt: NOW - 5 * 60 * 60 * 1000 }],
     ]);
     const facts = (id: string): SidebarWorkFacts => ({
       running: false, needsAnswer: false, waitingOnYou: false, unread: false, failed: false, looksDone: false, inWork: false, done: false,
       pins: [], kind: 'session', hasPr: false, hasIssue: false, hasTrackerItem: false, hasPlan: false, planKnown: true,
       inWorktree: false, lead: false, scheduled: false, hasGoal: false,
-      projectId: 'p', folderId: null, texts: [], lastActivityAt: NOW, ...live.get(id),
+      projectId: 'p', folderId: null, texts: [], lastActivityAt: NOW, lastRanAt: NOW, ...live.get(id),
     });
     const listed = active.map((section) => [...live.keys()].filter((id) => matchesSidebarSectionFilter(section.filter, facts(id), NOW)));
-    expect(listed).toEqual([['asking', 'waiting'], ['busy']]);
+    expect(listed).toEqual([['asking', 'waiting'], ['busy'], ['fresh']]);
   });
 });
 
@@ -86,7 +87,7 @@ describe('resolveSwitcherStatus', () => {
   test('a question from a subagent marks its top session and wins over running', () => {
     const status = resolve({ activeIds: new Set(['a', 'a-child', 'b', 'c']), blockingIds: new Set(['a-child']) });
     expect(status.needs).toEqual(['a']);
-    expect(status.running).toBe(3);
+    expect([null, 'one', 'two'].map((place) => status.places.get(place)?.running)).toEqual([3, 2, 1]);
     expect(status.marks.get('one')).toBe('needs');
     expect(status.marks.get('two')).toBe('running');
     expect([...status.liveRootIds]).toEqual(['a', 'b', 'c']);
@@ -95,13 +96,13 @@ describe('resolveSwitcherStatus', () => {
   test('a waiting chat counts though it has no project', () => {
     const status = resolve({ blockingIds: new Set(['chat']) });
     expect(status.needs).toEqual(['chat']);
-    expect(status.marks.size).toBe(0);
-    expect([status.chats, status.pinned]).toEqual(['needs', null]);
+    expect([...status.marks]).toEqual([[CHATS_PLACE, 'needs']]);
+    expect(status.places.get(CHATS_PLACE)).toEqual({ needs: 1, running: 0, pinned: null });
   });
 
-  test('Pinned shows the strongest state among the pins alone', () => {
+  test('Pinned shows the strongest state among the pins of the place', () => {
     const status = resolve({ blockingIds: new Set(['a']), activeIds: new Set(['b']), unreadIds: new Set(['c']) });
-    expect([status.pinned, status.chats]).toEqual(['running', null]);
+    expect([null, 'one', 'two'].map((place) => status.places.get(place)?.pinned)).toEqual(['running', 'running', 'unread']);
   });
 
   test('a project is quiet after a week, unless it is new or something in it is live', () => {
@@ -176,17 +177,22 @@ describe('splitSwitcherRow', () => {
   const ids = (list: readonly { project: { id: string } }[]) => list.map((entry) => entry.project.id).join('');
 
   test('shows every project when they fit, and keeps quiet ones and the overflow under More', () => {
-    expect(ids(splitSwitcherRow(entries, new Set(), { width: 148, height: 28 }).shown)).toBe('abcde');
-    const narrow = splitSwitcherRow(entries, new Set(), { width: 147, height: 28 });
+    expect(ids(splitSwitcherRow(entries, new Set(), { width: 148, height: 28 }, null).shown)).toBe('abcde');
+    const narrow = splitSwitcherRow(entries, new Set(), { width: 147, height: 28 }, null);
     expect([ids(narrow.shown), ids(narrow.rest)]).toEqual(['abc', 'de']);
-    const quiet = splitSwitcherRow(entries, new Set(['b']), { width: 400, height: 28 });
+    const quiet = splitSwitcherRow(entries, new Set(['b']), { width: 400, height: 28 }, null);
     expect([ids(quiet.shown), ids(quiet.rest)]).toEqual(['acde', 'b']);
   });
 
+  test('the picked project always shows, and its name takes the room of three icons', () => {
+    const named = splitSwitcherRow(entries, new Set(['e']), { width: 208, height: 28 }, 'e');
+    expect([ids(named.shown), ids(named.rest)]).toEqual(['abe', 'cd']);
+  });
+
   test('a larger interface size fits fewer icons in the same width', () => {
-    const scaled = splitSwitcherRow(entries, new Set(), { width: 148, height: 30.8 });
+    const scaled = splitSwitcherRow(entries, new Set(), { width: 148, height: 30.8 }, null);
     expect([ids(scaled.shown), ids(scaled.rest)]).toEqual(['abc', 'de']);
-    expect(ids(splitSwitcherRow(entries, new Set(), { width: 148 * 1.1, height: 30.8 }).shown)).toBe('abcde');
+    expect(ids(splitSwitcherRow(entries, new Set(), { width: 148 * 1.1, height: 30.8 }, null).shown)).toBe('abcde');
   });
 });
 

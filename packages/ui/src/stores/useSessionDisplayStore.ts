@@ -59,6 +59,8 @@ type SessionDisplayStore = {
   setShowOtherMachines: (show: boolean) => void;
   worktreeNameByBranch: boolean;
   groupWorktreeSessions: boolean;
+  flatList: boolean;
+  setFlatList: (flat: boolean) => void;
   sections: SidebarSectionEntry[];
   pinLists: SidebarPinList[];
   hiddenSections: string[];
@@ -187,6 +189,8 @@ export const useSessionDisplayStore = create<SessionDisplayStore>()(
       }),
       worktreeNameByBranch: false,
       groupWorktreeSessions: true,
+      flatList: false,
+      setFlatList: (flat) => set({ flatList: flat }),
       sections: [...DEFAULT_SIDEBAR_SECTIONS],
       pinLists: [],
       hiddenSections: [],
@@ -229,9 +233,14 @@ export type {
   ProjectSortOrder
 };
 
-export const useSidebarRowDisplay = (): Pick<SessionDisplayStore, 'showChatsSection' | 'showSubagentSessions'> => ({
+export const listsSubagentSessions = (state: Pick<SessionDisplayStore, 'flatList' | 'showSubagentSessions'>): boolean => (
+  !state.flatList && state.showSubagentSessions
+);
+
+export const useSidebarRowDisplay = (): Pick<SessionDisplayStore, 'showChatsSection' | 'showSubagentSessions' | 'flatList'> => ({
   showChatsSection: useSessionDisplayStore((state) => state.showChatsSection),
-  showSubagentSessions: useSessionDisplayStore((state) => state.showSubagentSessions),
+  showSubagentSessions: useSessionDisplayStore(listsSubagentSessions),
+  flatList: useSessionDisplayStore((state) => state.flatList),
 });
 
 export const dropSectionsOfOtherInstance = (runtimeKey: string): void => {

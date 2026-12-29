@@ -1,15 +1,16 @@
+import { CHATS_PLACE, type SwitcherPanel } from '@/lib/sidebarSections';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
-import { useSwitcherView } from '../sections/sectionActions';
+import { useSwitcherFilter } from '../sections/sectionActions';
 import { useProjectSwitcher } from './projectSwitcherState';
 
-const panelOf = (view: ReturnType<typeof useSwitcherView>): 'projects' | 'pinned' | 'chats' => (
-  view === 'pinned' || view === 'chats' ? view : 'projects'
-);
-
-export const useSwitcherPanel = (available: boolean) => {
+export const useSwitcherPanel = (available: boolean, projects: readonly { id: string }[]) => {
   const switcherOn = useProjectSwitcher(available) !== 'off';
-  const switcherProjectId = useSessionDisplayStore((state) => state.switcherProjectId);
-  const chosenView = useSwitcherView();
-  const switcherView = switcherOn ? chosenView : null;
-  return { switcherOn, switcherProjectId, switcherView, panel: switcherOn ? panelOf(switcherView) : undefined };
+  const chosenPlace = useSessionDisplayStore((state) => state.switcherProjectId);
+  const showsChats = useSessionDisplayStore((state) => state.showChatsSection);
+  const chosenFilter = useSwitcherFilter();
+  if (!switcherOn) return { switcherOn, place: null, filter: null, panel: undefined };
+  const exists = chosenPlace === CHATS_PLACE ? showsChats : projects.some((project) => project.id === chosenPlace);
+  const place = exists ? chosenPlace : null;
+  const panel: SwitcherPanel = chosenFilter === 'pinned' ? 'pinned' : place === CHATS_PLACE ? 'chats' : 'projects';
+  return { switcherOn, place, filter: chosenFilter, panel };
 };

@@ -13,6 +13,7 @@ import { runSpaceAction, spaceConditionOf, type SpaceCondition } from '@/lib/spa
 import { useSpacesStore, type SpaceAction } from '@/lib/spaces/spaces-store';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { RowMarkTooltip } from '../sidebar/sessions/RowMarkTooltip';
 import { SPACE_ACTION_TEXT } from './spaceActionText';
 import { spaceFailureText } from './spaceFailureText';
 
@@ -212,8 +213,10 @@ export const SpaceStatusMark: React.FC<{ spaceId: string }> = ({ spaceId }) => {
     return <span className="flex-shrink-0 typography-micro text-muted-foreground">{t('spaces.row.state.stopped')}</span>;
   }
   return (
-    <span role="img" aria-label={lines[0]?.text} className={cn('inline-flex flex-shrink-0 items-center', TONE_CLASS[tone])}>
-      <LineIcon tone={tone} className="size-3" />
-    </span>
+    <RowMarkTooltip label={lines[0]?.text ?? ''}>
+      <span role="img" aria-label={lines[0]?.text} className={cn('inline-flex flex-shrink-0 items-center', TONE_CLASS[tone])}>
+        <LineIcon tone={tone} className="size-3" />
+      </span>
+    </RowMarkTooltip>
   );
 };

@@ -50,6 +50,7 @@ interface SessionFoldersActions {
   followSessionMove: (sessionId: string, destination: string, destinationWorktree: string | null) => void;
   forgetScopes: (scopeKeys: string[]) => void;
   toggleFolderCollapse: (folderId: string) => void;
+  setAllFoldersCollapsed: (collapsed: boolean) => void;
   getSessionFolderId: (scopeKey: string, sessionId: string) => string | null;
   resetForRuntimeSwitch: (runtimeKey: string) => void;
 }
@@ -736,6 +737,12 @@ export const useSessionFoldersStore = create<SessionFoldersStore>()(
           } else {
             next.add(folderId);
           }
+          set({ collapsedFolderIds: next });
+          persistCollapsed(next);
+        },
+
+        setAllFoldersCollapsed: (collapsed: boolean): void => {
+          const next = new Set(collapsed ? Object.values(get().foldersMap).flatMap((folders) => folders.map((folder) => folder.id)) : []);
           set({ collapsedFolderIds: next });
           persistCollapsed(next);
         },

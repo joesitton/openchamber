@@ -4,20 +4,20 @@ import { nodeIdOfLocation } from '@/lib/locations/location';
 import { useNodesStore } from '@/lib/locations/nodes-store';
 import { updateDesktopSettings } from '@/lib/persistence';
 import { getRuntimeKey } from '@/lib/runtime-switch';
-import { ACTIVE_NEEDS_SECTION_ID, ACTIVE_RUNNING_SECTION_ID, ATTENTION_FOCUS_SECTION_ID } from '@/lib/sidebarSections';
+import { ACTIVE_NEEDS_SECTION_ID, ACTIVE_RECENT_SECTION_ID, ACTIVE_RUNNING_SECTION_ID, ATTENTION_FOCUS_SECTION_ID, CHATS_PLACE } from '@/lib/sidebarSections';
 import { useProjectsStore } from '@/stores/useProjectsStore';
+import { useSessionFoldersStore } from '@/stores/useSessionFoldersStore';
 import { getDeferredSafeStorage } from '@/stores/utils/safeStorage';
 import { z } from 'zod';
 import { machineSidebarsOf } from '../list/machineProjects';
 import { PROJECTS_CAPTION_COLLAPSE_KEY, QUIET_PROJECTS_KEY, SIDEBAR_ACTIVITY_KEYS, sidebarSectionActivityKey } from '../sessionSidebarRowModel';
-import { isSplitByComputer, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { isSplitByComputer, resolveProjectSwitcher, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useSidebarSectionsUiStore, type SidebarFocusFilter } from '../sections/sectionActions';
 
 const FOCUS_ACTIVITY_KEYS = {
   attention: [sidebarSectionActivityKey(ATTENTION_FOCUS_SECTION_ID)],
-  active: [sidebarSectionActivityKey(ACTIVE_NEEDS_SECTION_ID), sidebarSectionActivityKey(ACTIVE_RUNNING_SECTION_ID)],
+  active: [ACTIVE_NEEDS_SECTION_ID, ACTIVE_RUNNING_SECTION_ID, ACTIVE_RECENT_SECTION_ID].map(sidebarSectionActivityKey),
   pinned: ['pinned'],
-  chats: ['chats'],
 } as const satisfies Record<SidebarFocusFilter, readonly string[]>;
 const UNSAVED_ACTIVITY_KEYS: readonly string[] = [...FOCUS_ACTIVITY_KEYS.attention, ...FOCUS_ACTIVITY_KEYS.active];
 
@@ -109,11 +109,13 @@ export const useSessionProjectViewState = ({
   const [workExpansion, setWorkExpansion] = React.useState<WorkExpansion>(() => (
     parseWorkExpansion(safeStorage.getItem(WORK_EXPAND_STORAGE_KEY))
   ));
+  const [bulkFold, setBulkFold] = React.useState<{ expanded: boolean } | null>(null);
   const focus = useSidebarSectionsUiStore((state) => state.focus);
-  const [expandedForFocus, setExpandedForFocus] = React.useState(focus);
-  if (focus !== expandedForFocus) {
-    setExpandedForFocus(focus);
-    const opened: readonly string[] = focus ? FOCUS_ACTIVITY_KEYS[focus.filter] : [];
+  const onChats = useSessionDisplayStore((state) => resolveProjectSwitcher(state) !== 'off' && state.switcherProjectId === CHATS_PLACE);
+  const [expandedFor, setExpandedFor] = React.useState({ focus, onChats: false });
+  if (focus !== expandedFor.focus || onChats !== expandedFor.onChats) {
+    setExpandedFor({ focus, onChats });
+    const opened: readonly string[] = [...(focus ? FOCUS_ACTIVITY_KEYS[focus.filter] : []), ...(onChats ? ['chats'] : [])];
     if (opened.some((key) => collapsedActivities.has(key))) {
       setCollapsedActivities(new Set([...collapsedActivities].filter((key) => !opened.includes(key))));
     }
@@ -208,6 +210,8 @@ export const useSessionProjectViewState = ({
   }, []);
 
   const collapseAll = React.useCallback(() => {
+    setBulkFold({ expanded: false });
+    useSessionFoldersStore.getState().setAllFoldersCollapsed(true);
     ignoreIntersectionUntil.current = Date.now() + 150;
     groupCollapseDirty.current = true;
     activityCollapseDirty.current = true;
@@ -228,6 +232,8 @@ export const useSessionProjectViewState = ({
   }, [commitCollapsedProjects, projects, rememberChoiceWhileAwaiting]);
 
   const expandAll = React.useCallback(() => {
+    setBulkFold({ expanded: true });
+    useSessionFoldersStore.getState().setAllFoldersCollapsed(false);
     ignoreIntersectionUntil.current = Date.now() + 150;
     groupCollapseDirty.current = true;
     activityCollapseDirty.current = true;
@@ -239,6 +245,7 @@ export const useSessionProjectViewState = ({
       for (const key of SIDEBAR_ACTIVITY_KEYS) next.delete(key);
       for (const key of current) if (key.startsWith('section:') || key.startsWith('computer:')) next.delete(key);
       next.delete(PROJECTS_CAPTION_COLLAPSE_KEY);
+      next.add(QUIET_PROJECTS_KEY);
       return next;
     });
     rememberChoiceWhileAwaiting(() => ({ bulk: false, byProject: new Map() }));
@@ -278,7 +285,8 @@ export const useSessionProjectViewState = ({
     collapsedGroups,
     collapsedActivities,
     workExpansion,
-  }), [collapsedActivities, collapsedGroups, collapsedProjects, workExpansion]);
+    bulkFold,
+  }), [bulkFold, collapsedActivities, collapsedGroups, collapsedProjects, workExpansion]);
   const actions = React.useMemo(() => ({
     toggleProject,
     collapseAll,

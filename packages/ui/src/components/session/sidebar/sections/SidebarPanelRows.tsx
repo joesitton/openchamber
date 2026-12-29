@@ -98,6 +98,31 @@ export const PinListRows: React.FC = () => {
   );
 };
 
+export const FlatListRow: React.FC = () => {
+  const { t } = useI18n();
+  const flat = useSessionDisplayStore((state) => state.flatList);
+  const hintId = React.useId();
+  const label = t('sessions.sidebar.sections.flatList');
+  return (
+    <div className="flex items-center gap-2 ps-2 pe-1">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="typography-ui-label text-foreground">{label}</span>
+        <span id={hintId} className="typography-micro text-muted-foreground">{t('sessions.sidebar.sections.flatListHint')}</span>
+      </div>
+      <Switch
+        size="sm"
+        checked={flat}
+        aria-label={label}
+        aria-describedby={hintId}
+        onCheckedChange={(next) => {
+          useSessionDisplayStore.getState().setFlatList(next);
+          void updateDesktopSettings({ sidebarFlatList: next });
+        }}
+      />
+    </div>
+  );
+};
+
 export const SessionBatchSizeRow: React.FC = () => {
   const { t } = useI18n();
   const size = useSessionDisplayStore((state) => state.sessionBatchSize) ?? SIDEBAR_SESSION_BATCH_DEFAULT;

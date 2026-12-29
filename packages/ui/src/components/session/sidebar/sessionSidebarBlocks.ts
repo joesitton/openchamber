@@ -1,5 +1,5 @@
 import { nodeIdOfLocation } from '@/lib/locations/location';
-import type { SwitcherView } from '@/lib/sidebarSections';
+import type { SwitcherPanel } from '@/lib/sidebarSections';
 import type { SessionGroup, SessionNode } from './types';
 import { collectGroupActivityNodes, collectWorkEntryActivityNodes } from './sessions/collapsedActivityState';
 import type { SessionSidebarRow, SessionSidebarRowModelArgs, SessionSidebarWorkEntry } from './sessionSidebarRowModel';
@@ -44,14 +44,14 @@ export const arrangeProjectsByUse = (
 
 const ONE_PROJECT_BLOCKS: readonly SessionSidebarBlock[] = [{ kind: 'projects' }];
 
-export const arrangeForSwitcher = (blocks: readonly SessionSidebarBlock[], { view, oneProject, orderedProjectIds, quiet }: {
-  view: SwitcherView | null;
+export const arrangeForSwitcher = (blocks: readonly SessionSidebarBlock[], { panel, oneProject, orderedProjectIds, quiet }: {
+  panel: SwitcherPanel;
   oneProject: boolean;
   orderedProjectIds: readonly string[];
   quiet: { name: string; projectIds: ReadonlySet<string> };
 }): readonly SessionSidebarBlock[] => {
   if (oneProject) return ONE_PROJECT_BLOCKS;
-  if (view === 'pinned' || view === 'chats') {
+  if (panel !== 'projects') {
     return blocks.map((block) => ((block.kind === 'pinned' || block.kind === 'chats') && !block.machine ? { ...block, showsEmpty: true } : block));
   }
   return arrangeProjectsByUse(blocks, orderedProjectIds, quiet);

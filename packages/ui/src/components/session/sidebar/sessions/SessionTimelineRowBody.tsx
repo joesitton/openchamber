@@ -32,7 +32,6 @@ type Props = {
   titleMark?: React.ReactNode;
   titleClassName: string;
   smallTitle?: boolean;
-  refsAtStart?: boolean;
   branchLabel: string | null;
   placeMark?: RowPlaceMark | null;
   metaLineLead?: React.ReactNode;
@@ -43,6 +42,7 @@ type Props = {
   statusDot: React.ReactNode;
   pinnedMarker: React.ReactNode;
   timeSlot: React.ReactNode;
+  keepsTime?: boolean;
   directoryIndicator: React.ReactNode;
   prBadge: React.ReactNode;
   zombieIndicator: React.ReactNode;
@@ -119,7 +119,6 @@ export const SessionTimelineRowBody: React.FC<Props> = ({
   titleMark = null,
   titleClassName,
   smallTitle = false,
-  refsAtStart = false,
   branchLabel,
   placeMark = null,
   metaLineLead = null,
@@ -130,6 +129,7 @@ export const SessionTimelineRowBody: React.FC<Props> = ({
   statusDot,
   pinnedMarker,
   timeSlot,
+  keepsTime = false,
   directoryIndicator,
   prBadge,
   zombieIndicator,
@@ -144,16 +144,18 @@ export const SessionTimelineRowBody: React.FC<Props> = ({
   actionsReserveClass,
   actionsMaskClass,
 }) => {
-  const meta = (withMarks: boolean, padded: boolean, actionsRoomClass?: string) => <span className={cn('ms-auto flex flex-shrink-0 items-center gap-1', padded && metaPaddingClass, actionsRoomClass, hideMetaOnHoverClass)}>
-    {doneHint}
-    {compact ? goal : null}
-    {compact ? zombieIndicator ?? prBadge : null}
-    {withMarks ? marks : null}
-    {compact ? badges : null}
-    {directoryIndicator}
-    {pinnedMarker}
-    {statusDot}
-    {timeSlot ? <span className="typography-micro leading-none text-muted-foreground tabular-nums">{timeSlot}</span> : null}
+  const meta = (withMarks: boolean, padded: boolean, actionsRoomClass?: string) => <span className={cn('ms-auto flex flex-shrink-0 items-center gap-1', padded && metaPaddingClass, actionsRoomClass)}>
+    <span className={cn('flex flex-shrink-0 items-center gap-1 empty:hidden', hideMetaOnHoverClass)}>
+      {doneHint}
+      {compact ? goal : null}
+      {compact ? zombieIndicator ?? prBadge : null}
+      {withMarks ? marks : null}
+      {compact ? badges : null}
+      {directoryIndicator}
+      {pinnedMarker}
+      {statusDot}
+    </span>
+    {timeSlot ? <span className={cn('typography-micro leading-none text-muted-foreground tabular-nums', !keepsTime && hideMetaOnHoverClass)}>{timeSlot}</span> : null}
   </span>;
   const spaceIcon = placeMark
     ? <PlaceIcon mark={placeMark} className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
@@ -177,7 +179,7 @@ export const SessionTimelineRowBody: React.FC<Props> = ({
     </span>
   ) : leadIcon;
   const titleLine = titleToggle ? (
-    <TitleWithToggle title={title} titleClassName={cn('font-normal', titleClassName)} toggle={titleToggle} />
+    <TitleWithToggle title={title} titleClassName={cn('font-normal', smallTitle && 'typography-meta', titleClassName)} toggle={titleToggle} />
   ) : (
     <div dir="auto" className={cn('oc-ui-start-align min-w-0 flex-1 truncate font-normal', smallTitle ? 'typography-meta' : 'typography-ui-label', titleMark && !compact && '[--oc-actions-inset:1rem]', actionsMaskClass, titleClassName)}>{title}</div>
   );
@@ -201,9 +203,13 @@ export const SessionTimelineRowBody: React.FC<Props> = ({
       {leadSlot}
       {project && projectNamed ? <TimelineProjectName project={project} fallback={projectLabel} separated={Boolean(branchLine) && !metaLineLead && !placeBeforeBranch} /> : null}
       {project ? branchLine : metaLineLead ?? (branchLabel ? branchText : null)}
-      <span className={cn('flex flex-shrink-0 items-center gap-1', !(refsAtStart && !leadSlot && !branchLine) && 'ms-auto')}>
+      {prBadge && !zombieIndicator ? <>
+        {branchLine ? <span aria-hidden="true" className="flex-shrink-0 typography-micro text-muted-foreground/50">·</span> : null}
+        {prBadge}
+      </> : null}
+      <span className="ms-auto flex flex-shrink-0 items-center gap-1">
         {goal}
-        {zombieIndicator ?? prBadge}
+        {zombieIndicator}
         {marks}
         {badges}
       </span>
