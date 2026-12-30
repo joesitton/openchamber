@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-import { CdpClient, createPageTarget, launchChrome, reservePort, resolveChrome, wait } from './cdp.mjs';
+import { CdpClient, createPageTarget, DESKTOP_MOUSE_ARGS, launchChrome, reservePort, resolveChrome, wait } from './cdp.mjs';
 import { createFixtureDir, serveFixture } from './fixture-page.mjs';
 
 /** The header tab strip with eight tabs, rendered from the app's own component and CSS. */
@@ -237,7 +237,7 @@ async function withFixtureStrip(run) {
   let client;
   try {
     const port = await reservePort();
-    browser = launchChrome({ chrome, port, profileDir: path.join(fixture.fixture, 'profile'), headless: true, extraArgs: ['--no-sandbox', '--disable-dev-shm-usage'] });
+    browser = launchChrome({ chrome, port, profileDir: path.join(fixture.fixture, 'profile'), headless: true, extraArgs: ['--no-sandbox', '--disable-dev-shm-usage', ...DESKTOP_MOUSE_ARGS] });
     const target = await createPageTarget(port);
     client = new CdpClient(target.webSocketDebuggerUrl);
     await client.connect();
