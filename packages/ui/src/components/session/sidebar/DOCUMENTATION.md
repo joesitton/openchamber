@@ -1092,9 +1092,13 @@ With it on:
   (`useSwitcherFilter`). It narrows the place, and picking another place keeps
   it. In the row layout one line holds both, the filter at its end. The picked
   place opens its name beside its icon (`ButtonName`), and the list does not
-  name it again. The places scroll sideways, a wheel included, and fade at an
-  edge that hides more (`useSwitcherRowScroll`), which also keeps the picked
-  one in view. Dragging a project in a right-to-left row uses
+  name it again. All and Chats stay put, and drop their name on a narrow
+  sidebar to leave the projects room. Only the projects scroll sideways, a
+  wheel included, and fade at an edge that hides more (`useSwitcherRowScroll`),
+  which also keeps the picked one in view. A dot at an edge
+  (`HiddenProjectCue`) says a project hidden past it wants attention: needs
+  you, then failed, then unread, and never running (`hiddenProjectCue`). Its
+  tooltip names the nearest such project and a click scrolls to it. Dragging a project in a right-to-left row uses
   `rtlRowSortingStrategy`: dnd-kit's own row strategies assume left to right
   and misplace buttons around the wider, named one. That is why a name can stand in the line: when the line did not
   scroll, a name on a narrow sidebar pushed the other projects out
