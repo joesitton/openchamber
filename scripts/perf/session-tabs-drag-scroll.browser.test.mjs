@@ -436,7 +436,7 @@ const DRAGGABLES = {
   'panel tab': { selector: '[data-sortable-tab-id]', lifted: '[data-sortable-tab-id].opacity-50' },
   'sidebar row': { selector: '.fixture-session-row [aria-roledescription=draggable]', lifted: '.fixture-session-row .opacity-30' },
 };
-const EMPTY_SPOT = { x: 440, y: 170 };
+const EMPTY_SPOT = { x: 5, y: 295 };
 
 const pointer = ({ client, evaluate }) => {
   const BUTTONS = { left: 1, right: 2, middle: 4 };
@@ -1006,7 +1006,7 @@ test('the tab list finds a tab by name and reopens a closed one where it was', b
     await waitUntil(evaluate, `document.activeElement?.matches('[data-slot="command-input"]')`, 'the search field to take focus');
   };
   const listed = () => evaluate(`Object.fromEntries([...document.querySelectorAll('[data-slot="command-group"]')].map((group) => [
-    group.querySelector('[cmdk-group-heading]').textContent,
+    group.querySelector('[cmdk-group-heading]')?.textContent ?? 'Open',
     [...group.querySelectorAll('[data-slot="command-item"]')].map((item) => item.textContent.slice(0, 9)),
   ]))`);
   const names = (...numbers) => numbers.map((number) => `Session ${number}`);
@@ -1015,7 +1015,7 @@ test('the tab list finds a tab by name and reopens a closed one where it was', b
   await pointer(page).click(await tooltipHelpers(page).centerOf(TAB, 2), { button: 'middle' });
   await evaluate('window.__setWaiting([6])');
   await openList();
-  assert.deepEqual(await listed(), { 'Needs you': names(6), Quiet: names(1, 2, 4, 5, 7, 8), 'Recently closed': names(3) });
+  assert.deepEqual(await listed(), { Open: names(6, 1, 2, 4, 5, 7, 8), 'Recently closed': names(3) }, 'the tab that needs the user comes first');
 
   await client.send('Input.insertText', { text: 'session 7' });
   await waitUntil(evaluate, `document.querySelectorAll('[data-slot="command-item"]').length === 1`, 'the search to narrow the list');
@@ -1031,8 +1031,7 @@ test('the tab list finds a tab by name and reopens a closed one where it was', b
 
   await evaluate('window.__addProject(), window.__setRunning(5, Date.now() - 65_000)');
   await openList();
-  const [working] = await evaluate(`[...document.querySelectorAll('[data-slot="command-group"]')].filter((group) => group.textContent.startsWith('Working')).map((group) => {
-    const row = group.querySelector('[data-slot="command-item"]');
+  const [working] = await evaluate(`[...document.querySelectorAll('[data-slot="command-item"]')].filter((row) => row.textContent.includes('Working')).map((row) => {
     const box = row.getBoundingClientRect();
     const timer = [...row.querySelectorAll('span')].find((span) => /^1m \\d+s$/.test(span.textContent) && !span.children.length)?.getBoundingClientRect();
     const [icon] = row.querySelectorAll('svg');
@@ -1242,7 +1241,7 @@ test('the preview stays open when another session opens, unless its tab scrolls 
   await peek.gone();
 }));
 
-test('the preview names the project under the title, with the shortcut above and the time below on the right', browserTest, () => withFixtureStrip(async (page) => {
+test('the preview names the project under the title, with the shortcut top right and the time after the state below', browserTest, () => withFixtureStrip(async (page) => {
   const { evaluate } = page;
   const peek = peekHelpers(page);
   await evaluate('window.__addProject()');
@@ -1254,14 +1253,14 @@ test('the preview names the project under the title, with the shortcut above and
   const layout = await evaluate(`(() => {
     const card = ${peek.card};
     const box = (name) => card.querySelector('[data-peek=' + name + ']')?.getBoundingClientRect().toJSON() ?? null;
-    return { card: card.getBoundingClientRect().toJSON(), title: box('title'), project: box('project'), shortcut: box('shortcut'), time: box('time') };
+    return { card: card.getBoundingClientRect().toJSON(), title: box('title'), project: box('project'), shortcut: box('shortcut'), time: box('time'), state: card.querySelector('.home-card-state').getBoundingClientRect().toJSON() };
   })()`);
-  const { card, title, project, shortcut, time } = layout;
-  const inset = 13;
+  const { card, title, project, shortcut, time, state } = layout;
+  const inset = 17;
   assert.ok(title.top - card.top <= inset + 2, JSON.stringify(layout));
   assert.ok(project.top >= title.bottom - 1 && Math.abs(project.left - title.left) <= 1, `the project stands under the title: ${JSON.stringify(layout)}`);
   assert.ok(card.right - shortcut.right <= inset && shortcut.top < title.bottom, `the shortcut is top right: ${JSON.stringify(layout)}`);
-  assert.ok(card.right - time.right <= inset && card.bottom - time.bottom <= inset + 2, `the time is bottom right: ${JSON.stringify(layout)}`);
+  assert.ok(time.left > state.left && Math.abs(time.right - state.right) <= 1 && card.bottom - time.bottom <= inset, `the time ends the state at the bottom: ${JSON.stringify(layout)}`);
 }));
 
 test('a preview opens only on a tab the pointer moved on, and not on its close button', browserTest, () => withFixtureStrip(async (page) => {
@@ -1279,10 +1278,14 @@ test('a preview opens only on a tab the pointer moved on, and not on its close b
   await waitUntil(evaluate, `${peek.card}?.dataset.sessionTabPeek === 'ses_fixture_2'`, 'a move to open the preview of the tab now there');
 
   await mouse.send('mouseMoved', EMPTY_SPOT);
-  await peek.gone();
+  // A tab entered while the last preview still fades out opens its own at once, and an open preview stays over close buttons.
+  await waitUntil(evaluate, `!document.querySelector('[data-session-tab-peek]')`, 'the preview to finish closing');
   const close = await tooltipHelpers(page).centerOf(`${TAB} button`, 2);
-  await move(close.x + 2, close.y);
-  await move(close.x, close.y);
+  // The button takes the pointer once its tab is hovered, so the pointer crosses the tab first, as a hand does.
+  for (const x of [close.x + 24, close.x + 6, close.x + 4, close.x + 2, close.x]) {
+    await move(x, close.y);
+    await wait(20);
+  }
   const under = await evaluate(`document.elementFromPoint(${close.x}, ${close.y})?.closest('button')?.getAttribute('aria-label') ?? null`);
   assert.equal(under, 'Close tab', 'the pointer is on the close button');
   await wait(POINTER_REST_MS);
