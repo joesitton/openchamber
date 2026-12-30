@@ -91,6 +91,7 @@ export type SessionTabMenuArgs = {
   session: Session;
   open: boolean;
   select: () => void;
+  closeTab: () => void;
   closeOtherTabs: () => void;
   components: SessionMenuSlots;
 };
@@ -138,6 +139,7 @@ const SessionTabItem: React.FC<{
     session: tab.session,
     open: contextMenuOpen,
     select: openTab,
+    closeTab: () => onClose(tab.id),
     closeOtherTabs: () => closeOtherTabs(tab.id),
     components: contextSessionMenuSlots,
   };

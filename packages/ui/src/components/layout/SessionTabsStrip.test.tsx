@@ -28,7 +28,7 @@ beforeEach(async () => {
     matchMedia: (query: string) => query === motion.media ? motion : dom.matchMedia(query),
     Node: dom.Node, Element: dom.Element, HTMLElement: dom.HTMLElement,
     Event: dom.Event, CustomEvent: dom.CustomEvent, MouseEvent: dom.MouseEvent, KeyboardEvent: dom.KeyboardEvent,
-    MutationObserver: dom.MutationObserver, ResizeObserver: dom.ResizeObserver,
+    MutationObserver: dom.MutationObserver, ResizeObserver: dom.ResizeObserver, DOMRect: dom.DOMRect,
     getComputedStyle: dom.getComputedStyle.bind(dom),
     requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
     cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
@@ -291,6 +291,27 @@ test('All tabs keeps typing in its search while it is open and gives it up when 
 
   await act(async () => { rows().find((row) => row.dataset.value === 'waiting')?.click(); });
   expect(isTypingHeldElsewhere()).toBe(false);
+});
+
+test('Close tab in the menu closes that tab and opens its neighbour when it was open', async () => {
+  const { useSessionTabsStore } = await import('@/stores/useSessionTabsStore');
+  const { useSessionUIStore } = await import('@/sync/session-ui-store');
+  const { SessionTabCloseItems } = await import('./SessionTabCloseItems');
+  const { setCurrentSession } = useSessionUIStore.getState();
+  const opened: Array<string | null> = [];
+  useSessionUIStore.setState({ setCurrentSession: (id) => { opened.push(id); } });
+  try {
+    await renderStrip(false, (args) => <SessionTabCloseItems {...args} />);
+    const trigger = host.querySelector<HTMLElement>('[data-session-tab="other"] [role="tab"]');
+    await act(async () => { trigger?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); });
+    await second();
+    const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((entry) => entry.textContent === 'Close tab');
+    await act(async () => { item?.click(); });
+    expect(useSessionTabsStore.getState().tabIds).toEqual(['waiting']);
+    expect(opened).toEqual(['waiting']);
+  } finally {
+    useSessionUIStore.setState({ setCurrentSession });
+  }
 });
 
 test('Close other tabs leaves the tabs of another server alone', async () => {
