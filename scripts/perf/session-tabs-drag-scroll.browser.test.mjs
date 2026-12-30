@@ -30,7 +30,7 @@ async function createTabsFixture() {
     import { ProjectSwitcherRow } from '@/components/session/sidebar/switcher/ProjectSwitcher';
     import { ThemeSystemProvider } from '@/contexts/ThemeSystemContext';
     import { I18nProvider, useI18n } from '@/lib/i18n';
-    import { SyncRuntimeContext } from '@/sync/sync-runtime-context';
+    import { SyncContext, SyncRuntimeContext } from '@/sync/sync-runtime-context';
     import { useSessionTabsStore } from '@/stores/useSessionTabsStore';
     import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
     import { readHostBlockingRequestsSnapshot, useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
@@ -93,6 +93,9 @@ async function createTabsFixture() {
     const messageLoader = {
       coversHistory: () => true,
       subscribe: () => () => {},
+      getSnapshot: () => ({ status: 'ready' }),
+      revalidateIfStale: () => false,
+      touchSessionCache: () => {},
       retainSessionHistory: ({ sessionID }) => {
         window.__retained.add(numberOf(sessionID));
         return () => window.__retained.delete(numberOf(sessionID));
@@ -107,6 +110,7 @@ async function createTabsFixture() {
       },
     };
     const syncRuntime = { runtimeKey: 'fixture', childStores, messageLoader, currentDirectory: { get: () => directory, subscribe: () => () => {} } };
+    const syncSystem = { ...syncRuntime, directory };
     window.__enablePeek = () => useUIStore.getState().setSessionTabPeekEnabled(true);
     window.__ask = (number, resources) => {
       const sessionID = ids[number - 1];
@@ -166,6 +170,7 @@ async function createTabsFixture() {
       <I18nProvider>
         <ThemeSystemProvider>
           <TooltipProvider skipDelayDuration={150}>
+            <SyncContext.Provider value={syncSystem}>
             <SyncRuntimeContext.Provider value={syncRuntime}>
               <FixtureTabs />
               <FixtureProjects />
@@ -216,6 +221,7 @@ async function createTabsFixture() {
                 <GuestStatusViewBody guestId="monitor" source={{ path: '/status', interval: 60_000 }} directory={null} sessionId={null} onStatusControls={ignoreControls} />
               </div>
             </SyncRuntimeContext.Provider>
+            </SyncContext.Provider>
           </TooltipProvider>
         </ThemeSystemProvider>
       </I18nProvider>,
