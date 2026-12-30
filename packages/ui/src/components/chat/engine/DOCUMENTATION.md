@@ -431,6 +431,19 @@ row down by its growth (638 px in `tests/chat-history-scroll.browser.mjs`). An
 anchor names the reader's row once and holds its offset through any mix of
 insertions, removals and size changes.
 
+### Why a correction puts a fraction on the content
+
+Row heights have fractions, and `scrollTop` snaps to whole device pixels. The
+leftover, up to half a pixel, stayed in every row's position, and text and icons
+round it differently, so opening live edits moved some of them by a pixel on a
+1x screen. `exactScroll.ts` writes what `scrollTop` dropped as `top` on the
+content node, less than a pixel, and the list corrects from 0.02 px instead of
+0.5. It is `top` and not a transform because sticky headers follow layout. The
+offset goes once the list follows the end. A correction that leaves `scrollTop`
+as it was sends no scroll event, so it is not marked as the list's own scroll:
+the mark would swallow the reader's next pixel. It costs a second layout in a frame
+that corrects, about 0.3 ms.
+
 ### Why a scroll shifts the anchor instead of reading it again
 
 A scroll handler that reads positions forces a layout that already holds size
@@ -448,7 +461,8 @@ the list's resize observer, the list takes its scroll write for the reader's,
 shifts its own anchor by it and then compensates the same growth again: the row
 was painted away from its place by the whole growth for a frame or more (171 px
 on a cold open, 39,000 px when older history arrived above it). The holder calls `anchorNode` after each alignment, so the list
-keeps the held row at the offset it was just given.
+keeps the held row at the offset it was just given. `alignViewportAnchor` also
+passes the part of a pixel its own scroll left over, which the list takes up.
 
 ### Why the anchor steps to the top row after a scroll
 

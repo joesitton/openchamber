@@ -100,6 +100,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -360,6 +361,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['pt-BR'],
   ...gitRepositoriesI18n['pt-BR'],
   ...contextWindowI18n['pt-BR'],
+  ...chatViewPillI18n['pt-BR'],
   ...usageHistoryI18n['pt-BR'],
   ...markdownOutlineI18n['pt-BR'],
   ...markdownGithubI18n['pt-BR'],
@@ -797,6 +799,17 @@ export const dict: Record<I18nKey, string> = {
   "header.sessionTabs.stripAria": "Sessões abertas",
   "header.sessionTabs.closeTab": "Fechar aba",
   "header.sessionTabs.closeOtherTabs": "Fechar outras abas",
+  "settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label": "Reabrir aba fechada",
+  "header.sessionTabs.all": "Todas as abas",
+  "header.sessionTabs.search": "Buscar abas",
+  "header.sessionTabs.noMatch": "Nenhuma aba corresponde",
+  "header.sessionTabs.hiddenWaiting": "Aguarda resposta: {titles}",
+  "header.sessionTabs.group.waiting": "Aguarda resposta",
+  "header.sessionTabs.group.unread": "Concluído, não lido",
+  "header.sessionTabs.group.working": "Em andamento",
+  "header.sessionTabs.group.quiet": "Sem atividade",
+  "header.sessionTabs.group.closed": "Fechadas recentemente",
+  "header.sessionTabs.peek.loadFailed": "Não foi possível carregar as últimas mensagens.",
   "sessions.switcher.empty": "Nenhuma sessão recente",
   "sessions.switcher.draftTitle": "Nova sessão",
   "sessions.sidebar.updateCheck.errorTitle": "Não foi possível verificar atualizações",
@@ -1260,6 +1273,9 @@ export const dict: Record<I18nKey, string> = {
   "gitView.sync.commitOrStashTooltip": "Faça commit ou stash das alterações antes de sincronizar",
   "gitView.sync.moreActionsAria": "Mais ações de sincronização",
   "gitView.sync.noRemoteTooltip": "Nenhum remoto configurado",
+  "gitView.sync.remotesLoading": "Carregando remotos…",
+  "gitView.sync.remotesFailed": "Não foi possível ler os remotos",
+  "gitView.sync.upstreamNotConfigured": "O upstream deste branch não está em nenhum remoto configurado",
   "gitView.sync.pull": "Pull",
   "gitView.sync.pullRebase": "Pull (rebase)",
   "gitView.sync.push": "Push",

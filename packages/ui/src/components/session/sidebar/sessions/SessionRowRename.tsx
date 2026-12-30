@@ -5,6 +5,7 @@ import { useI18n } from '@/lib/i18n';
 import { refTintStyle } from '@/lib/source-control/prVisualState';
 import { cn } from '@/lib/utils';
 import { SessionTimelineRowBody, type TimelineRowProject } from './SessionTimelineRowBody';
+import { SessionRowRefLabel } from './SessionRowPrBadge';
 import type { SessionRefLine } from './useSessionRefLines';
 import type { RowPlaceMark } from './rowPlace';
 
@@ -23,6 +24,7 @@ type SessionRowRenameProps = {
   leadingMarks: React.ReactNode;
   leadFace: React.ReactNode;
   primaryRef: SessionRefLine | null;
+  refCount: number;
   goal: React.ReactNode;
   draft: string;
   setDraft: (value: string) => void;
@@ -47,6 +49,7 @@ export function SessionRowRename({
   leadingMarks,
   leadFace,
   primaryRef,
+  refCount,
   goal,
   draft,
   setDraft,
@@ -123,7 +126,7 @@ export function SessionRowRename({
             <span className="inline-flex flex-shrink-0 items-center typography-micro tabular-nums text-muted-foreground">
               {isOneLineTimelineRow
                 ? <Icon name={primaryRef.icon} className={cn('h-3 w-3', primaryRef.color && 'oc-ref-tint')} style={primaryRef.color ? refTintStyle(primaryRef.color) : undefined} />
-                : primaryRef.label}
+                : <SessionRowRefLabel primaryRef={primaryRef} count={refCount} />}
             </span>
           ) : null}
           zombieIndicator={null}

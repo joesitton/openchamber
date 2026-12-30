@@ -7,6 +7,7 @@ type RightSlotState = {
   workStatusReserved: boolean;
   workStatusBesidePanel: boolean;
   chatCovered: boolean;
+  sideSessionId: string | null;
 };
 
 export const useRightSlotStore = create<RightSlotState>(() => ({
@@ -14,6 +15,7 @@ export const useRightSlotStore = create<RightSlotState>(() => ({
   workStatusReserved: false,
   workStatusBesidePanel: false,
   chatCovered: false,
+  sideSessionId: null,
 }));
 
 export const setWorkStatusHost = (node: HTMLElement | null): void => {
@@ -22,6 +24,10 @@ export const setWorkStatusHost = (node: HTMLElement | null): void => {
 
 export const setChatCovered = (covered: boolean): void => {
   if (useRightSlotStore.getState().chatCovered !== covered) useRightSlotStore.setState({ chatCovered: covered });
+};
+
+export const setSideSessionId = (sessionId: string | null): void => {
+  if (useRightSlotStore.getState().sideSessionId !== sessionId) useRightSlotStore.setState({ sideSessionId: sessionId });
 };
 
 export const isZoneCoveredByPage = (zone: ContextZone, chatCovered: boolean): boolean =>

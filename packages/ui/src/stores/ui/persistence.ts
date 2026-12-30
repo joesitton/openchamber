@@ -6,12 +6,12 @@ import { EMPTY_NOTIFICATION_TEMPLATES, isLegacyDefaultTemplates } from '../utils
 import { zonePlacementSchema } from '@/lib/workspace/zones';
 import { selectionQuickRepliesFromApprovalText } from '@/lib/selectionQuickReplies';
 import { sanitizeWorkStatusSectionOrder } from '@/components/chat/work-status/sections';
+import { copyingForkFields, mergeWithForkFields } from './forkFields';
 import type { PersistOptions } from 'zustand/middleware';
 import {
   normalizeLargeTextPasteBehavior,
   documentAttachBehaviorSchema,
   normalizeFileEditorKeymap,
-  normalizeFileEditorProgram,
   DEFAULT_EDITOR_FONT_SIZE,
   DEFAULT_CONTEXT_EDITOR_TREE_WIDTH,
 } from './preferences';
@@ -44,14 +44,13 @@ const skippingAdoptions = <S>(storage: DeferredPersistStorage<S> | undefined): D
 
 const uiStorePersistOptions = {
   name: 'ui-store',
-  version: 37,
+  version: 36,
+  merge: mergeWithForkFields,
   migrate: (persistedState, version) => {
     if (!persistedState || typeof persistedState !== 'object') {
       return persistedState;
     }
     const state = persistedState as Record<string, unknown>;
-    if (version < 37) state.openEditsWhileWorking = state.openEditsWhileWorking === true ? 'always' : 'off';
-
     if (version < 36 && typeof state.terminalFontSize === 'number') {
       state.terminalFontSize = Math.min(32, state.terminalFontSize);
     }
@@ -292,7 +291,6 @@ const uiStorePersistOptions = {
     delete state.linearIssueListTeamIdByRuntime;
     delete state.linearIssueListPriority;
 
-    state.fileEditorProgram = normalizeFileEditorProgram(state.fileEditorProgram);
     state.fileEditorKeymap = normalizeFileEditorKeymap(state.fileEditorKeymap);
     state.largeTextPasteBehavior = normalizeLargeTextPasteBehavior(state.largeTextPasteBehavior);
     state.documentAttachBehavior = documentAttachBehaviorSchema.parse(state.documentAttachBehavior);
@@ -446,6 +444,8 @@ const uiStorePersistOptions = {
     sessionTabsEnabled: state.sessionTabsEnabled,
     sessionTabsPerWorkspace: state.sessionTabsPerWorkspace,
     sessionTabsForStartedSessions: state.sessionTabsForStartedSessions,
+    sessionTabPeekEnabled: state.sessionTabPeekEnabled,
+    sessionTabsInSidebar: state.sessionTabsInSidebar,
     suppressMobilePushWhileDesktopActive: state.suppressMobilePushWhileDesktopActive,
     notifyOnSubtasks: state.notifyOnSubtasks,
     dockBadgeEnabled: state.dockBadgeEnabled,
@@ -509,6 +509,7 @@ const uiStorePersistOptions = {
     keepStepNotes: state.keepStepNotes,
     expandAllSteps: state.expandAllSteps,
     openEditsWhileWorking: state.openEditsWhileWorking,
+    lastOpenEditsMode: state.lastOpenEditsMode,
     timeFormatPreference: state.timeFormatPreference,
     weekStartPreference: state.weekStartPreference,
     desktopWindowControlsPosition: state.desktopWindowControlsPosition,
@@ -536,7 +537,7 @@ export const contextWindowPersistOptions = (): PersistOptions<UIStore, unknown> 
   const ownerId = contextWindowOwnerId();
   const layoutStorage = ownerId ? createDeferredSafeJSONStorage<ContextWindowRecord>() : undefined;
   if (!ownerId || !layoutStorage) {
-    return { ...uiStorePersistOptions, storage: skippingAdoptions(createDeferredSafeJSONStorage()) };
+    return { ...uiStorePersistOptions, storage: skippingAdoptions(copyingForkFields(createDeferredSafeJSONStorage())) };
   }
   return {
     ...uiStorePersistOptions,

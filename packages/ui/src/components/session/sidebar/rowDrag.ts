@@ -11,12 +11,14 @@ import {
   type TouchSensorOptions,
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { fillStuckZoneHeaders } from './projects/zoneHeaderHosts';
+import { isPressInside, isPrimaryPress } from '@/lib/windowMouseSensor';
+import { fillStuckZoneHeaders, isInZoneHeaderOf } from './projects/zoneHeaderHosts';
 
 const ROW_CONTROLS = 'button, a[href], input, textarea, select, [role="switch"], [role="checkbox"], [role="menuitem"], [contenteditable="true"], [contenteditable="plaintext-only"]';
 
 const pressLiftsRow = (event: React.SyntheticEvent): boolean => {
-  if (!(event.target instanceof Element)) return true;
+  if (!(event.target instanceof Element)) return false;
+  if (!isPressInside(event) && !isInZoneHeaderOf(event.currentTarget, event.target)) return false;
   const control = event.target.closest(ROW_CONTROLS);
   return control === null
     || control.hasAttribute('data-row-drag')
@@ -28,7 +30,7 @@ class RowMouseSensor extends MouseSensor {
   static activators = [{
     eventName: 'onMouseDown' as const,
     handler: (event: React.MouseEvent, { onActivation }: MouseSensorOptions): boolean => {
-      if (event.nativeEvent.button !== 0 || !pressLiftsRow(event)) return false;
+      if (!isPrimaryPress(event.nativeEvent) || !pressLiftsRow(event)) return false;
       onActivation?.({ event: event.nativeEvent });
       return true;
     },

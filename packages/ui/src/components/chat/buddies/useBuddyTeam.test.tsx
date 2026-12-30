@@ -4,7 +4,7 @@ import { Window } from 'happy-dom';
 import React, { act } from 'react';
 import type { Root } from 'react-dom/client';
 
-import type { FormRequest, Message, Session } from '@/lib/opencode/model';
+import type { FormRequest, Message, Part, Session } from '@/lib/opencode/model';
 import type { State } from '@/sync/types';
 import type { BuddyStages } from './useBuddyTeam';
 
@@ -54,7 +54,7 @@ const load = async () => ({
 beforeAll(async () => {
   win = new Window({ url: 'http://localhost/' });
   const domClasses = Object.fromEntries(Object.getOwnPropertyNames(win)
-    .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser|DOMMatrix|CSSStyleSheet)$/.test(name))
+    .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser|DOMMatrix|DOMRect|CSSStyleSheet)$/.test(name))
     .map((name) => [name, Object.getOwnPropertyDescriptor(win, name)?.value]));
   const globals = {
     ...domClasses, window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage,
@@ -87,10 +87,11 @@ const Slot = ({ sessionId, shown, limit = 6 }: { sessionId: string; shown: boole
 };
 
 type SessionRef = { id: string; directory: string };
-type OwnProps = Omit<React.ComponentProps<typeof modules.OwnBuddies>, 'main' | 'gesture' | 'isNamed'> & { main: SessionRef };
+type OwnProps = Omit<React.ComponentProps<typeof modules.OwnBuddies>, 'main' | 'gesture' | 'isNamed' | 'keptSpot'> & { main: SessionRef };
 const Own = ({ main, ...props }: OwnProps) => {
   const state = modules.useOwnBuddyState(main.id, main.directory, false);
-  return <modules.OwnBuddies {...props} main={{ ...main, state }} gesture={null} isNamed={false} />;
+  const keptSpot = React.useRef(0);
+  return <div className="chat-input-column"><modules.OwnBuddies {...props} main={{ ...main, state }} gesture={null} isNamed={false} keptSpot={keptSpot} /></div>;
 };
 
 const sdk = OpenCode.make({ baseUrl: 'http://buddies.test', fetch: () => new Promise<Response>(() => undefined) });
@@ -221,6 +222,61 @@ test("switching chats never shows the previous agent's tool", async () => {
   expect(shownState()).toBe('think');
 });
 
+test("switching chats moves the main agent's buddy to the new state instead of drawing a new one", async () => {
+  const drawing = () => document.querySelector<HTMLElement>('[data-own-buddy-state] [data-buddy-id]');
+  const show = (id: string) => render(<Own session={{ id, directory }} main={{ id, directory }} look={null} chat={null} size="medium" tight={undefined} />);
+  await publish({ session: [lead, { ...otherLead, outcome: 'failed' }, agent], session_status: { lead: { type: 'busy' }, other: { type: 'idle' } } });
+  await show('lead');
+  const first = drawing();
+  const wasDrawn = first?.shadowRoot?.querySelector('.v');
+  await show('other');
+  expect(drawing()).toBe(first);
+  expect(first?.dataset.buddyId).toBe('other');
+  const now = first?.shadowRoot?.querySelector('.v');
+  expect(now).not.toBe(wasDrawn);
+  expect(now?.classList.contains('falls')).toBe(false);
+});
+
+test("a command moved to the background takes the main agent's laptop with it at once", async () => {
+  const shownState = () => document.querySelector<HTMLElement>('[data-own-buddy-state]')?.dataset.ownBuddyState;
+  const step: Message = { id: 'step', sessionID: lead.id, role: 'assistant', agent: 'build', providerID: 'test', modelID: 'test', time: { created: 2 } };
+  const call = { id: 'call', callID: 'call', sessionID: lead.id, messageID: step.id, type: 'tool', tool: 'shell' } as const;
+  const main = { id: lead.id, directory };
+  jest.useFakeTimers();
+  await publish({
+    session_status: { lead: { type: 'busy' } },
+    message: { lead: [step] },
+    part: { step: [{ ...call, state: { status: 'running', input: {}, time: { start: 2 } } }] },
+  });
+  await render(<Own session={main} main={main} look={null} chat={null} size="medium" tight={undefined} />);
+  expect(shownState()).toBe('term');
+  await publish({ part: { step: [{ ...call, state: { status: 'completed', input: {}, output: '', metadata: { status: 'running', shellID: 'sh_1' }, time: { start: 2, end: 3 } } }] } });
+  await act(async () => { jest.advanceTimersByTime(1); });
+  expect(shownState()).toBe('think');
+});
+
+test('starting a subagent gives babies to a subagent, never to the main agent', async () => {
+  const shownStates = () => [...document.querySelectorAll<HTMLElement>('[data-own-buddy-state]')].map((buddy) => buddy.dataset.ownBuddyState);
+  const step = (sessionID: string): Message => ({ id: `${sessionID}-step`, sessionID, role: 'assistant', agent: 'build', providerID: 'test', modelID: 'test', time: { created: 2 } });
+  const call = (sessionID: string): Part => ({ id: `${sessionID}-call`, callID: `${sessionID}-call`, sessionID, messageID: `${sessionID}-step`, type: 'tool', tool: 'subagent', state: { status: 'running', input: {}, time: { start: 2 } } });
+  await publish({
+    session: [lead, agent],
+    session_status: { lead: { type: 'busy' }, agent: { type: 'busy' } },
+    message: { lead: [step('lead')], agent: [step('agent')] },
+    part: { 'lead-step': [call('lead')], 'agent-step': [call('agent')] },
+  });
+  await render(<Own session={{ id: agent.id, directory }} main={{ id: lead.id, directory }} look={{ kind: 'cat', coat: 0, hasHat: false }} chat={null} size="medium" tight={undefined} />);
+  const own = document.querySelector<HTMLElement>('[role="img"] [data-buddy-id]')?.shadowRoot;
+  expect(shownStates()[0]).toBe('think');
+  expect(own?.querySelectorAll('.here')).toHaveLength(1);
+});
+
+test('babies count the direct subagents that still work, also through their own', () => {
+  const parents = new Map([['a', 'top'], ['b', 'top'], ['a1', 'a'], ['a2', 'a'], ['x', 'elsewhere']]);
+  const count = (...active: string[]) => modules.countActiveSubagents('top', new Set(active), (id) => parents.get(id));
+  expect([count(), count('top', 'x'), count('a1', 'a2'), count('a', 'a1', 'b')]).toEqual([0, 0, 1, 2]);
+});
+
 test("an open subagent answers for its helpers, the main agent does not", async () => {
   const { useGlobalBlockingRequestsStore, useGlobalSessionStatusStore } = modules;
   const labels = () => [...document.querySelectorAll('[data-own-buddy-state]')].map((buddy) => buddy.getAttribute('aria-label'));
@@ -260,6 +316,53 @@ test("picking a buddy in the main chat changes the main agent's look and keeps i
     expect([useUIStore.getState().mainBuddyKind, useUIStore.getState().mainBuddyCoat]).toEqual(['frog', 'first']);
   } finally {
     useUIStore.setState({ mainBuddyKind, mainBuddyCoat });
+  }
+});
+
+test('the main buddy can be dragged along the composer, still opens on a click and comes home when it needs the user', async () => {
+  const main = { id: lead.id, directory };
+  const matchMedia = window.matchMedia.bind(window);
+  const reduced = spyOn(window, 'matchMedia').mockImplementation((query) => Object.defineProperty(matchMedia(query), 'matches', { value: true }));
+  await render(<Own session={main} main={main} look={null} chat={null} size="medium" tight={undefined} />);
+  const column = document.querySelector<HTMLElement>('.chat-input-column');
+  const slot = document.querySelector<HTMLElement>('.oc-buddy-slot');
+  const button = slot?.querySelector('button');
+  if (!column || !slot || !button) throw new Error('Expected the main buddy');
+  spyOn(column, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 200, 600, 100));
+  spyOn(slot, 'getBoundingClientRect').mockReturnValue(new DOMRect(12, 260, 36, 40));
+  Object.defineProperty(slot, 'offsetWidth', { value: 36 });
+  const point = (type: string, x: number) => new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: x, clientY: 280 });
+  const drag = (by: number) => act(async () => {
+    button.dispatchEvent(point('pointerdown', 100));
+    window.dispatchEvent(point('pointermove', 100 + by));
+    window.dispatchEvent(point('pointerup', 100 + by));
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+  });
+  const isPickerOpen = () => document.querySelector('[data-buddy-picker]') !== null;
+  try {
+    await drag(200);
+    expect(button.style.transform).toContain('translate(200.00px,0.00px)');
+    expect(slot.hasAttribute('data-away')).toBe(true);
+    expect(isPickerOpen()).toBe(false);
+
+    await drag(2);
+    expect(button.style.transform).toContain('translate(200.00px');
+    expect(isPickerOpen()).toBe(true);
+
+    await drag(5_000);
+    expect(button.style.transform).toContain('translate(540.00px');
+    expect(isPickerOpen()).toBe(false);
+
+    await publish({ session_status: { lead: { type: 'busy' } }, permission: { lead: [{ id: 'perm', sessionID: lead.id, action: 'read', resources: ['a.ts'] }] } });
+    expect(button.style.transform).toBe('');
+    expect(slot.hasAttribute('data-away')).toBe(false);
+
+    await publish({ permission: {} });
+    await drag(200);
+    await drag(-190);
+    expect(button.style.transform).toBe('');
+  } finally {
+    reduced.mockRestore();
   }
 });
 

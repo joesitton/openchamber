@@ -1,5 +1,14 @@
 import type React from 'react';
 import type { SensorInstance, SensorProps } from '@dnd-kit/core';
+import { isMacOS } from '@/lib/utils';
+
+export const isPressInside = (event: React.SyntheticEvent): boolean => (
+  event.target instanceof Node && event.currentTarget.contains(event.target)
+);
+
+export const isPrimaryPress = ({ button, ctrlKey }: MouseEvent): boolean => (
+  button === 0 && !(ctrlKey && isMacOS())
+);
 
 type Point = { x: number; y: number };
 
@@ -30,7 +39,7 @@ export class WindowMouseSensor implements SensorInstance {
 
   static activators = [{
     eventName: 'onMouseDown' as const,
-    handler: ({ nativeEvent: event }: React.MouseEvent): boolean => event.button === 0,
+    handler: (event: React.MouseEvent): boolean => isPrimaryPress(event.nativeEvent) && isPressInside(event),
   }];
 
   constructor(props: SensorProps<WindowMouseSensorOptions>) {

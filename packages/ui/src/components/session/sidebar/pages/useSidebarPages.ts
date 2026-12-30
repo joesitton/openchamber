@@ -61,39 +61,18 @@ const openPageOfProject = (pageId: string, projectId: string): void => {
   }
 };
 
-export type SidebarProjectPage = Pick<SidebarPage, 'id' | 'label' | 'icon'> & {
-  isOpenFor: (projectId: string) => boolean;
-  toggleFor: (projectId: string) => void;
-};
-
-export const useSwitcherPages = (enabled: boolean): { global: readonly SidebarPage[]; project: readonly SidebarProjectPage[] } => {
-  const hidden = useSessionDisplayStore((state) => state.hiddenSections.includes('pages'));
-  const pages = useSidebarPages(enabled && !hidden);
-  const boardProjectId = useSourceBoardChoice().projectId;
-  const pageProjectId = useUIStore((state) => state.pageProject.id);
-  return React.useMemo(() => ({
-    global: pages.filter((page) => !PROJECT_PAGE_IDS.has(page.id)),
-    project: pages.filter((page) => PROJECT_PAGE_IDS.has(page.id)).map((page): SidebarProjectPage => {
-      const isOpenFor = (projectId: string) => page.open && projectId === (page.id === 'source-board' ? boardProjectId : pageProjectId);
-      return {
-        id: page.id, label: page.label, icon: page.icon, isOpenFor,
-        toggleFor: (projectId) => { if (isOpenFor(projectId)) page.toggle(); else openPageOfProject(page.id, projectId); },
-      };
-    }),
-  }), [boardProjectId, pageProjectId, pages]);
-};
-
 export const useSwitcherPageButtons = (): readonly SidebarPage[] => {
   const hidden = useSessionDisplayStore((state) => state.hiddenSections.includes('pages'));
   const pages = useSidebarPages(!hidden);
-  const { project: projectPages } = useSwitcherPages(true);
+  const boardProjectId = useSourceBoardChoice().projectId;
+  const pageProjectId = useUIStore((state) => state.pageProject.id);
   const place = useSessionDisplayStore((state) => state.switcherProjectId);
   const projectId = useProjectsStore((state) => state.projects.find((project) => project.id === place)?.id);
   return React.useMemo(() => pages.map((page) => {
-    const projectPage = projectId === undefined ? undefined : projectPages.find((entry) => entry.id === page.id);
-    if (!projectPage || projectId === undefined) return page;
-    return { ...page, open: projectPage.isOpenFor(projectId), toggle: () => projectPage.toggleFor(projectId) };
-  }), [pages, projectId, projectPages]);
+    if (projectId === undefined || !PROJECT_PAGE_IDS.has(page.id)) return page;
+    const open = page.open && projectId === (page.id === 'source-board' ? boardProjectId : pageProjectId);
+    return { ...page, open, toggle: open ? page.toggle : () => openPageOfProject(page.id, projectId) };
+  }), [boardProjectId, pageProjectId, pages, projectId]);
 };
 
 export const useArrangedSidebarPages = (enabled: boolean): readonly SidebarPage[] => {

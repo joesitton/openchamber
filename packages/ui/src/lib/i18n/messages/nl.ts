@@ -100,6 +100,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -350,6 +351,7 @@ export const dict: LocaleDictionary = {
   ...diffReviewedI18n['nl'],
   ...gitRepositoriesI18n['nl'],
   ...contextWindowI18n['nl'],
+  ...chatViewPillI18n['nl'],
   ...usageHistoryI18n['nl'],
   ...markdownOutlineI18n['nl'],
   ...markdownGithubI18n['nl'],
@@ -788,6 +790,17 @@ export const dict: LocaleDictionary = {
   'header.sessionTabs.stripAria': 'Sessies openen',
   'header.sessionTabs.closeTab': 'Tabblad sluiten',
   'header.sessionTabs.closeOtherTabs': 'Andere tabbladen sluiten',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'Gesloten tabblad heropenen',
+  'header.sessionTabs.all': 'Alle tabbladen',
+  'header.sessionTabs.search': 'Tabbladen zoeken',
+  'header.sessionTabs.noMatch': 'Geen tabblad gevonden',
+  'header.sessionTabs.hiddenWaiting': 'Wacht op antwoord: {titles}',
+  'header.sessionTabs.group.waiting': 'Wacht op antwoord',
+  'header.sessionTabs.group.unread': 'Klaar, ongelezen',
+  'header.sessionTabs.group.working': 'Bezig',
+  'header.sessionTabs.group.quiet': 'Rustig',
+  'header.sessionTabs.group.closed': 'Onlangs gesloten',
+  'header.sessionTabs.peek.loadFailed': 'Kan de laatste berichten niet laden.',
   'sessions.switcher.empty': 'Geen recente sessies',
   'sessions.switcher.draftTitle': 'Nieuwe sessie',
   'sessions.sidebar.updateCheck.errorTitle': 'Kan niet op updates controleren',
@@ -1261,6 +1274,9 @@ export const dict: LocaleDictionary = {
   'gitView.sync.commitOrStashTooltip': 'Commit of stash uw wijzigingen voordat u synchroniseert',
   'gitView.sync.moreActionsAria': 'Meer synchronisatieacties',
   'gitView.sync.noRemoteTooltip': 'Geen remotes geconfigureerd',
+  'gitView.sync.remotesLoading': 'Remotes laden…',
+  'gitView.sync.remotesFailed': 'Kan de remotes niet lezen',
+  'gitView.sync.upstreamNotConfigured': 'De upstream van deze branch staat niet op een geconfigureerde remote',
   'gitView.sync.pull': 'Pullen',
   'gitView.sync.pullRebase': 'Pullen (rebase)',
   'gitView.sync.push': 'Pushen',

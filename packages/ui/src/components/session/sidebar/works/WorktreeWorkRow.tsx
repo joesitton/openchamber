@@ -30,7 +30,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { DeferredTooltip } from '@/components/ui/row-tooltip';
 import { FileTreeChevron } from '@/components/views/files/FileTreeRowParts';
 import { handleSessionRenameKeyDown } from '@/components/session/sessionRenameKeyboard';
-import { useOpenTrackerItem } from '@/components/sourceBoard/openTrackerItem';
+import { SessionRowPrBadge } from '../sessions/SessionRowPrBadge';
 import { useShiftKeyHeld } from '@/hooks/useShiftKeyHeld';
 import { useI18n } from '@/lib/i18n';
 import { SessionReadShortcut } from '@/components/session/SessionReadMenuItem';
@@ -130,7 +130,6 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     setSessionSwitcherOpen,
   } = props;
   const { t } = useI18n();
-  const openTrackerItem = useOpenTrackerItem();
   const shiftHeld = useShiftKeyHeld();
   const work = useWorktreeWork({
     group,
@@ -317,30 +316,8 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
       {chevron}
     </span>
   );
-  const refMark = refs.prSummary
-    ? space || detailed ? { icon: 'git-pull-request' as const, color: refs.prColor, label: refs.prLabel ?? refs.prReference, text: refs.prReference, url: refs.prSummary.url } : null
-    : refs.primaryIssue
-      ? { icon: refs.primaryIssue.icon, color: refs.primaryIssue.color, label: refs.issueItems.map((item) => item.text).join(', '), text: refs.primaryIssue.label, url: refs.primaryIssue.url }
-      : null;
-  const ref = refMark ? (
-    <RowMarkTooltip label={refMark.label}>
-      <button
-        type="button"
-        className="inline-flex flex-shrink-0 items-center gap-0.5 rounded typography-micro text-muted-foreground oc-control-focus outline-none disabled:cursor-default"
-        disabled={!refMark.url}
-        aria-label={refMark.label}
-        onPointerDown={(event) => event.stopPropagation()}
-        onKeyDown={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          if (refMark.url) openTrackerItem(refMark.url, project?.path ?? group.directory ?? null, event);
-        }}
-      >
-        {detailed && refMark.text
-          ? <span className="tabular-nums">{refMark.text}</span>
-          : <Icon name={refMark.icon} className={cn('h-3 w-3', refMark.color && 'oc-ref-tint')} style={refMark.color ? refTintStyle(refMark.color) : undefined} />}
-      </button>
-    </RowMarkTooltip>
+  const ref = refs.lines[0] && (space || detailed || !refs.prColor) ? (
+    <SessionRowPrBadge primaryRef={refs.lines[0]} refLines={refs.lines} isOneLineTimelineRow={!detailed} trackerDirectory={project?.path ?? group.directory ?? null} />
   ) : null;
   const hasWorkAction = workAction;
   const showMenuButton = alwaysShowActions;
@@ -511,6 +488,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
           detailed ? 'py-1.5' : 'py-[5px]',
           detailed ? 'flex-col gap-px' : 'items-center gap-1.5',
           selected ? 'oc-selected' : 'hover:bg-interactive-hover/60',
+          work.showsSideSession && 'session-row-beside',
         )}
       >
         {leadingProject?.mark}

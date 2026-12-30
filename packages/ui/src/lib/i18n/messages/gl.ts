@@ -100,6 +100,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -362,6 +363,7 @@ export const dict: LocaleDictionary = {
   ...diffReviewedI18n['gl'],
   ...gitRepositoriesI18n['gl'],
   ...contextWindowI18n['gl'],
+  ...chatViewPillI18n['gl'],
   ...usageHistoryI18n['gl'],
   ...markdownOutlineI18n['gl'],
   ...markdownGithubI18n['gl'],
@@ -799,6 +801,17 @@ export const dict: LocaleDictionary = {
   "header.sessionTabs.stripAria": "Sesións abertas",
   "header.sessionTabs.closeTab": "Pechar a lapela",
   "header.sessionTabs.closeOtherTabs": "Pechar as demais lapelas",
+  "settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label": "Abrir de novo a lapela pechada",
+  "header.sessionTabs.all": "Todas as lapelas",
+  "header.sessionTabs.search": "Buscar lapelas",
+  "header.sessionTabs.noMatch": "Ningunha lapela coincide",
+  "header.sessionTabs.hiddenWaiting": "Agarda resposta: {titles}",
+  "header.sessionTabs.group.waiting": "Agarda resposta",
+  "header.sessionTabs.group.unread": "Rematado, sen ler",
+  "header.sessionTabs.group.working": "En curso",
+  "header.sessionTabs.group.quiet": "Sen actividade",
+  "header.sessionTabs.group.closed": "Pechadas hai pouco",
+  "header.sessionTabs.peek.loadFailed": "Non se puideron cargar as últimas mensaxes.",
   "sessions.switcher.empty": "Non hai sesións recentes",
   "sessions.switcher.draftTitle": "Nova sesión",
   "sessions.sidebar.updateCheck.errorTitle": "Non se puideron buscar actualizacións",
@@ -1261,6 +1274,9 @@ export const dict: LocaleDictionary = {
   "gitView.sync.commitOrStashTooltip": "Fai commit ou stash dos teus cambios antes de sincronizar",
   "gitView.sync.moreActionsAria": "Máis accións de sincronización",
   "gitView.sync.noRemoteTooltip": "Non hai remotos configurados",
+  "gitView.sync.remotesLoading": "Cargando remotos…",
+  "gitView.sync.remotesFailed": "Non se puideron ler os remotos",
+  "gitView.sync.upstreamNotConfigured": "O upstream desta rama non está en ningún remoto configurado",
   "gitView.sync.pull": "Pull",
   "gitView.sync.pullRebase": "Pull (rebase)",
   "gitView.sync.push": "Push",

@@ -187,7 +187,7 @@ Read-only banners, mobile comment composers, and morph-pinned inline heights can
 
 ### Why anchor composer riders together and not position them independently
 
-A shared zero-height anchor on the slot's top edge makes the status row and scroll button follow keyboard movement and the mobile pill morph without jumps. The status row shares the pill's column and distance from the input; its glass chip lives inside `StatusRow` because the size-container root cannot shrink-wrap. The agent buddies stand on the same anchor: the chat's own agent at the start, with the pills after it, and its team at the other end. The status row drops its chip there, so it reads as that buddy's words. A chat too narrow for all of them lifts the pills above the buddies, where the status row keeps its chip (`../buddies/DOCUMENTATION.md`).
+A shared zero-height anchor on the slot's top edge makes the status row and scroll button follow keyboard movement and the mobile pill morph without jumps. The status row shares the pill's column and distance from the input; its glass chip lives inside `StatusRow` because the size-container root cannot shrink-wrap. The agent buddies stand on the same anchor: the chat's own agent at the start, with the pills after it, and its team at the other end. Where buddies show, the status row's text is only for screen readers; a retry countdown and the button that moves work to the background stay visible, without the chip. A chat too narrow for all of them lifts the pills above the buddies, where the status row keeps its chip (`../buddies/DOCUMENTATION.md`).
 
 ### Why reserve status height before measurement and not only after it appears
 
@@ -227,6 +227,34 @@ The scroll hook needs history loading while the timeline controller needs scroll
 ### Why jump between turns and not smooth-scroll across virtual rows
 
 Virtualized row remounts can cancel a long smooth scroll before its target. Prompt navigation uses an immediate jump; synthetic turns select the preceding real prompt to keep the rail stable, and its mark requires 3 real prompts because shorter rails look like a stray dash. Mini chat omits the navigator panel because it is too narrow.
+
+### Why the view pill stays mounted while it is hidden
+
+`ChatViewPill` is a round button whose menu holds live edits and the other view
+settings. Its icon takes the theme's main color while live edits are open. It shows in the main chat only: the settings apply to
+every chat, and phones and the mini chat have no room for it. Chat search and
+the Work Status overlay cover its corner, so it hides under them, but it also
+owns the `toggle_live_edits` shortcut and measures the chat's width for Auto,
+and both have to work then.
+
+It stands under the prompt navigator, a circle of the same size and surface
+(`chatCornerButton.styles.ts`), and takes the navigator's place while a chat has
+too few prompts for one. Both stand in the margin past the message column, so
+they do not cover the text; a chat with no margin keeps them inside the column.
+The open prompt list lies over both. `.oc-chat-corner-end` in
+`styles/typography.css` places them.
+
+### Why a view setting remembers the row being read
+
+The list keeps the reader's row in place through a change that keeps the row.
+Closing live edits or all steps can remove it and leave a chat so short that its
+end is the nearest place. `useViewOptionPlace` reads the row in a store
+listener, which runs before React draws the change, and aligns to it when the
+same view comes back. A wheel, touch, press or scroll key in between drops it.
+The row is found by its key: found by message, a folded step would be opened
+and stay open. The way back can pass through the list's temporary end, which
+starts end-following again while a turn runs, so the reader takes the viewport
+once more when the row has settled.
 
 ### Why a published lead reply opens a separate exchange
 

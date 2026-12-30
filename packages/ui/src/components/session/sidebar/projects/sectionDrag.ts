@@ -1,6 +1,14 @@
+import type { SidebarSectionEntry } from '@/lib/sidebarSections';
+import { isPinListSection } from '../sections/sectionMembership';
 import type { SessionSidebarRow } from '../sessionSidebarRowModel';
 
-export const SECTION_SORT_GROUP = 'sections';
+const SECTION_SORT_GROUP = 'sections';
+const PIN_SECTION_SORT_GROUP = 'pin-sections';
+
+export const sectionSortGroup = (entry: SidebarSectionEntry, pinsLead: boolean): string => {
+  const listsPins = entry.kind === 'custom' ? isPinListSection(entry) : entry.id === 'pinned';
+  return pinsLead && listsPins ? PIN_SECTION_SORT_GROUP : SECTION_SORT_GROUP;
+};
 
 export const sectionDragId = (sectionId: string): string => `section-drag:${sectionId}`;
 

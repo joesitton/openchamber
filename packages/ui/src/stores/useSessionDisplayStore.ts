@@ -46,6 +46,8 @@ type SessionDisplayStore = {
   setSplitByComputer: (split: boolean) => void;
   sessionBatchSize: number | null;
   setSessionBatchSize: (size: number) => void;
+  projectSessionBatchSize: number | null;
+  setProjectSessionBatchSize: (size: number) => void;
   animatedActivityIndicators: boolean;
   setAnimatedActivityIndicators: (enabled: boolean) => void;
   showChatsSection: boolean;
@@ -140,7 +142,7 @@ export const resolveSidebarGrouping = (
 };
 
 export const resolveProjectSortOrder = (state: Pick<SessionDisplayStore, 'projectSwitcher' | 'projectSortOrder'>): ProjectSortOrder => (
-  isSwitcherOn(state) ? 'recent' : state.projectSortOrder
+  isSwitcherOn(state) ? 'manual' : state.projectSortOrder
 );
 
 export const isSplitByComputer = (
@@ -175,6 +177,8 @@ export const useSessionDisplayStore = create<SessionDisplayStore>()(
       setSplitByComputer: (split) => set({ splitByComputer: split }),
       sessionBatchSize: null,
       setSessionBatchSize: (size) => set({ sessionBatchSize: clampSessionBatchSize(size) }),
+      projectSessionBatchSize: null,
+      setProjectSessionBatchSize: (size) => set({ projectSessionBatchSize: clampSessionBatchSize(size) }),
       showChatsSection: true,
       chatsSectionFollowsChats: null,
       showWorkSection: true,

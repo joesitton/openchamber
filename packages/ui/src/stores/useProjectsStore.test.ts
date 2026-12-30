@@ -121,6 +121,22 @@ describe("useProjectsStore selection identity", () => {
   })
 })
 
+describe("useProjectsStore order", () => {
+  test("a drag moves the project in the order on screen when the server lists them in another", () => {
+    const projects = ["a", "b", "c"].map((id): ProjectEntry => ({ id, path: `/repo-${id}` }))
+    useProjectsStore.setState({ projects, activeProjectId: "a", manualProjectOrder: ["c", "b", "a"] })
+    const { moveProject } = useProjectsStore.getState()
+
+    moveProject("a", "c")
+    const state = useProjectsStore.getState()
+    expect(state.manualProjectOrder).toEqual(["a", "c", "b"])
+    expect(state.projects.map((project) => project.id)).toEqual(["a", "c", "b"])
+
+    moveProject("a", "not-registered")
+    expect(useProjectsStore.getState().manualProjectOrder).toEqual(["a", "c", "b"])
+  })
+})
+
 describe("useProjectsStore default model and thinking level", () => {
   const seed = (project: ProjectEntry) => {
     useProjectsStore.setState({

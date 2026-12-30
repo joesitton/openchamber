@@ -14,6 +14,7 @@ import {
 } from '@/components/chat/composer/state/composerTailInset';
 import { registerComposerInsetReader } from '@/components/chat/composer/state/composerInsetReaders';
 import { SessionErrorNotice } from '@/components/chat/SessionErrorNotice';
+import { ChatViewPill } from '../components/ChatViewPill';
 import { PromptNavigatorRail } from '../components/PromptNavigatorRail';
 import type { TimelineListHandle } from '@/hooks/useChatTimelineScroll';
 import { OverlayScrollbar } from '@/components/ui/OverlayScrollbar';
@@ -70,6 +71,7 @@ type ChatViewportProps = {
     railActiveTurnId: string | null;
     onSelectTurn: (turnId: string) => void;
     showPromptNavigator: boolean;
+    viewPill: 'shown' | 'hidden' | null;
     canLoadEarlierPrompts: boolean;
     isLoadingOlderPrompts: boolean;
     onLoadEarlierPrompts: () => void;
@@ -114,6 +116,7 @@ export const ChatViewport = React.memo(({
     railActiveTurnId,
     onSelectTurn,
     showPromptNavigator,
+    viewPill,
     canLoadEarlierPrompts,
     isLoadingOlderPrompts,
     onLoadEarlierPrompts,
@@ -128,6 +131,7 @@ export const ChatViewport = React.memo(({
         registerList(list, currentSessionKey);
     }, [currentSessionKey, registerList]);
     const showingTranscript = placeholder === undefined;
+    const hasNavigator = showPromptNavigator && promptTurnIds.length >= 3;
     const desktop = isDesktopShell();
     const transcriptVisible = showingTranscript && !(desktop && isDesktopExpandedInput);
     const focusScrollContainer = React.useCallback((event: React.MouseEvent<HTMLElement>) => {
@@ -270,7 +274,8 @@ export const ChatViewport = React.memo(({
                         observeMutations={false}
                         onThumbDragStart={onScrollbarDrag}
                     />
-                    {showPromptNavigator && promptTurnIds.length >= 3 ? (
+                    {viewPill ? <ChatViewPill hidden={viewPill === 'hidden'} belowNavigator={hasNavigator} /> : null}
+                    {hasNavigator ? (
                         <PromptNavigatorRail
                             sessionId={currentSessionId}
                             directory={directory}
@@ -320,6 +325,7 @@ export const ChatViewport = React.memo(({
         && prev.railActiveTurnId === next.railActiveTurnId
         && prev.onSelectTurn === next.onSelectTurn
         && prev.showPromptNavigator === next.showPromptNavigator
+        && prev.viewPill === next.viewPill
         && prev.canLoadEarlierPrompts === next.canLoadEarlierPrompts
         && prev.isLoadingOlderPrompts === next.isLoadingOlderPrompts
         && prev.onLoadEarlierPrompts === next.onLoadEarlierPrompts;

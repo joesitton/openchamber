@@ -1,11 +1,13 @@
 import React from 'react';
 
-export const PresenceContext = React.createContext<((id: string, present: boolean) => void) | null>(null);
+type ReportPresence = (id: string, present: boolean, waiting: boolean) => void;
 
-export const useReportWorkStatusPresence = (id: string, present: boolean): void => {
+export const PresenceContext = React.createContext<ReportPresence | null>(null);
+
+export const useReportWorkStatusPresence = (id: string, present: boolean, waiting = false): void => {
   const report = React.useContext(PresenceContext);
   React.useEffect(() => {
-    report?.(id, present);
-    return () => report?.(id, false);
-  }, [id, present, report]);
+    report?.(id, present, waiting);
+    return () => report?.(id, false, false);
+  }, [id, present, report, waiting]);
 };

@@ -32,6 +32,7 @@ import { useProjectRepoStatus } from './sidebar/projects/useProjectRepoStatus';
 import { ProjectEditDialog } from '@/components/layout/ProjectEditDialog';
 import { UpdateDialog } from '@/components/ui/UpdateDialog';
 import { SidebarHeader } from './sidebar/shell/SidebarHeader';
+import { SidebarTabsView } from './sidebar/switcher/SidebarTabsView';
 import { SwitcherLayout } from './sidebar/switcher/SwitcherLayout';
 import { ProjectSwitcherRow } from './sidebar/switcher/ProjectSwitcher';
 import { useProjectSwitcher } from './sidebar/switcher/projectSwitcherState';
@@ -162,7 +163,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
   const removeProject = useProjectsStore((state) => state.removeProject);
   const setActiveProjectIdOnly = useProjectsStore((state) => state.setActiveProjectIdOnly);
   const updateProjectMeta = useProjectsStore((state) => state.updateProjectMeta);
-  const reorderProjects = useProjectsStore((state) => state.reorderProjects);
+  const moveProject = useProjectsStore((state) => state.moveProject);
 
   const setSettingsDialogOpen = useUIStore((state) => state.setSettingsDialogOpen);
   const setSessionSwitcherOpen = useUIStore((state) => state.setSessionSwitcherOpen);
@@ -698,7 +699,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
         },
         openProjectEditDialog: setEditingProjectDialogId,
         removeProject,
-        reorderProjects,
+        moveProject,
         startSessionWorktreeMenuLoad: handleSessionWorktreeMenuLoad,
         initialActiveSessionByProject,
         persistActiveSessionByProject,
@@ -743,7 +744,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
       />
       {switcher === 'row' && !(filesView && showsFiles) ? <ProjectSwitcherRow /> : null}
 
-      {collection}
+      <SidebarTabsView isSearching={hasSessionSearchQuery}>{collection}</SidebarTabsView>
       </SidebarViews>
       </SwitcherLayout>
 

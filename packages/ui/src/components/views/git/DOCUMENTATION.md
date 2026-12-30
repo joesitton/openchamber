@@ -38,6 +38,11 @@ operation contracts belong to the runtime APIs and source-control modules.
   name differs from the local branch. An upstream outside the available
   remotes has no automatic fallback because another destination could expose
   work kept on a local path.
+- Sync does not wait for the list of remotes: the operation checks the upstream
+  with the server. Sync asks for targets at once only when a list that was read
+  lacks the upstream's remote. A list still loading or a failed read never
+  reads as "No remotes configured"; opening the sync menu after a failure
+  reads the list again.
 - A new branch's automatic publish destination comes from its bound identity
   or its sole eligible remote. Inherited fork access permits fetching and
   requires an explicit choice before publication to that fork.
@@ -361,8 +366,10 @@ operation contracts belong to the runtime APIs and source-control modules.
 - A sync, publish or push prepared in one repository stays valid when another
   repository is opened (`useGitPublishChooser`): only a change of that
   repository's branch, a runtime change or the panel closing makes it stale.
-  A remembered publish selection is reused only for the directory it was
-  made for. The operation's repository is refreshed on every way out,
+  A publish with obvious targets reads the repository's binding, status and
+  branches once; each read starts about 12 Git processes. Only targets picked
+  in the dialog are read again after the choice and after the publish, which
+  remembers them. They are reused only for the directory they were made for. The operation's repository is refreshed on every way out,
   including a refusal before anything was sent.
 - With repositories listed, a result toast for a repository other than the
   active one names it (`describeResult`, "Pushed to origin (in api)"); a

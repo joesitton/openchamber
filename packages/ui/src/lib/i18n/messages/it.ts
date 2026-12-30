@@ -99,6 +99,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -351,6 +352,7 @@ export const dict = {
   ...diffReviewedI18n['it'],
   ...gitRepositoriesI18n['it'],
   ...contextWindowI18n['it'],
+  ...chatViewPillI18n['it'],
   ...usageHistoryI18n['it'],
   ...markdownOutlineI18n['it'],
   ...markdownGithubI18n['it'],
@@ -726,6 +728,17 @@ export const dict = {
   'header.sourceControl.accountsTitle': "Account {provider}",
   'header.sessionTabs.closeTab': "Chiudi scheda",
   'header.sessionTabs.closeOtherTabs': "Chiudi le altre schede",
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': "Riapri la scheda chiusa",
+  'header.sessionTabs.all': "Tutte le schede",
+  'header.sessionTabs.search': "Cerca schede",
+  'header.sessionTabs.noMatch': "Nessuna scheda corrisponde",
+  'header.sessionTabs.hiddenWaiting': "Ti aspetta: {titles}",
+  'header.sessionTabs.group.waiting': "Ti aspetta",
+  'header.sessionTabs.group.unread': "Finito, non letto",
+  'header.sessionTabs.group.working': "In corso",
+  'header.sessionTabs.group.quiet': "Senza attività",
+  'header.sessionTabs.group.closed': "Chiuse di recente",
+  'header.sessionTabs.peek.loadFailed': "Impossibile caricare gli ultimi messaggi.",
   'sessions.switcher.empty': "Nessuna sessione recente",
   'sessions.switcher.draftTitle': "Nuova sessione",
   'sessions.sidebar.updateCheck.errorTitle': "Controllo degli aggiornamenti non riuscito",
@@ -1175,6 +1188,9 @@ export const dict = {
   'gitView.sync.commitOrStashTooltip': "Esegui il commit o metti in stash le modifiche prima di sincronizzare",
   'gitView.sync.moreActionsAria': "Altre azioni di sincronizzazione",
   'gitView.sync.noRemoteTooltip': "Nessun remote configurato",
+  'gitView.sync.remotesLoading': "Caricamento dei remote…",
+  'gitView.sync.remotesFailed': "Impossibile leggere i remote",
+  'gitView.sync.upstreamNotConfigured': "L'upstream di questo branch non si trova su un remote configurato",
   'gitView.sync.pull': "Pull",
   'gitView.sync.pullRebase': "Pull (rebase)",
   'gitView.sync.push': "Push",

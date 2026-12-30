@@ -1,4 +1,5 @@
 import { collectWrappedTerminalLinkLine, extractTerminalLinks } from './terminalLinks';
+import { fitTerminalCanvas } from './canvasSize';
 import { canvasFontFamilies, isMonospaceFamily } from './fonts';
 import { observeTerminalViewport } from './hiddenBitmap';
 import { CapturedTerminalKeys, isTerminalAltGraphText } from './keyboardOwnership';
@@ -706,8 +707,7 @@ export class GhosttyTerminalSurface {
     mount.replaceChildren(canvas, input, preedit, scrollbar);
     const initialRatio = window.devicePixelRatio || 1;
     if (options.visible !== false && mount.clientWidth > 0 && mount.clientHeight > 0) {
-      canvas.width = Math.max(1, Math.round(mount.clientWidth * initialRatio));
-      canvas.height = Math.max(1, Math.round(mount.clientHeight * initialRatio));
+      fitTerminalCanvas(canvas, mount.clientWidth, mount.clientHeight, initialRatio);
     }
 
     const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
@@ -863,16 +863,8 @@ export class GhosttyTerminalSurface {
     }
     this.hasSize = true;
     const ratio = window.devicePixelRatio || 1;
-    const pixelWidth = Math.max(1, Math.round(width * ratio));
-    const pixelHeight = Math.max(1, Math.round(height * ratio));
     let shouldRender = false;
-    if (
-      this.canvas.width !== pixelWidth ||
-      this.canvas.height !== pixelHeight ||
-      !this.canvasConfigured
-    ) {
-      this.canvas.width = pixelWidth;
-      this.canvas.height = pixelHeight;
+    if (fitTerminalCanvas(this.canvas, width, height, ratio) || !this.canvasConfigured) {
       this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
       this.canvasConfigured = true;
       this.forceFullRender = true;

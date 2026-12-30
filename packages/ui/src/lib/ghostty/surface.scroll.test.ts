@@ -88,6 +88,15 @@ async function createSurface({ reducedMotion = false } = {}) {
   return { terminal, frame, wheel, dispatch, sent, box, rects, timers, pending: () => frames.length };
 }
 
+test('the canvas box has the exact size of its bitmap, whatever fraction the panel ends on', async () => {
+  const { terminal, box } = await createSurface();
+  expect([terminal.canvas.width, terminal.canvas.style.width]).toEqual([800, '400px']);
+  expect([terminal.canvas.height, terminal.canvas.style.height]).toEqual([HEIGHT * 2, `${HEIGHT}px`]);
+  box.height = HEIGHT + 31;
+  terminal.fit();
+  expect([terminal.canvas.height, terminal.canvas.style.height]).toEqual([(HEIGHT + 31) * 2, `${HEIGHT + 31}px`]);
+});
+
 const BASELINE = 13;
 /** One pixel into the row whose text sits on this baseline. */
 const topOf = (baseline: number) => baseline - BASELINE + 1;

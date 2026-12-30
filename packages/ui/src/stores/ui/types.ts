@@ -336,6 +336,8 @@ export interface UIStore {
   sessionTabsEnabled: boolean;
   sessionTabsPerWorkspace: boolean;
   sessionTabsForStartedSessions: boolean;
+  sessionTabPeekEnabled: boolean;
+  sessionTabsInSidebar: boolean;
   showOpenCodeUpdateNotifications: boolean;
   agentControlToolEnabled: boolean;
   agentScheduleToolEnabled: boolean;
@@ -391,6 +393,7 @@ export interface UIStore {
   keepStepNotes: boolean;
   expandAllSteps: boolean;
   openEditsWhileWorking: OpenEditsMode;
+  lastOpenEditsMode: Exclude<OpenEditsMode, 'off'>;
   timeFormatPreference: TimeFormatPreference;
   weekStartPreference: WeekStartPreference;
   desktopWindowControlsPosition: DesktopWindowControlsPosition;
@@ -633,6 +636,8 @@ export interface UIStore {
   setSessionTabsEnabled: (value: boolean) => void;
   setSessionTabsPerWorkspace: (value: boolean) => void;
   setSessionTabsForStartedSessions: (value: boolean) => void;
+  setSessionTabPeekEnabled: (value: boolean) => void;
+  setSessionTabsInSidebar: (value: boolean) => void;
   setSuppressMobilePushWhileDesktopActive: (value: boolean) => void;
   setNotifyOnSubtasks: (value: boolean) => void;
   setDockBadgeEnabled: (value: boolean) => void;

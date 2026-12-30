@@ -39,6 +39,8 @@ import { useDraftRemoteTarget } from '@/lib/locations/useDraftRemoteTarget';
 import { panelContentDirectory } from '@/lib/spaces/space-creation-requests';
 import { HeaderPlaceMark } from '@/components/session/spaces/HeaderPlaceMark';
 import { SessionSwitcherDropdown } from '@/components/session/SessionSwitcherDropdown';
+import { useSessionTabsPlace } from '@/lib/sessionTabsPlace';
+import { SidebarSessionTabs } from './SidebarSessionTabs';
 import { SessionTabsStrip, type SessionTabMenuArgs } from './SessionTabsStrip';
 import { SessionMenuItemHint } from '@/components/session/SessionMenuItemHint';
 import { MoveSessionDialog } from '@/components/session/MoveSessionDialog';
@@ -83,7 +85,7 @@ export const Header: React.FC = () => {
   const { t, direction } = useI18n();
   const isSidebarOpen = useUIStore((state) => state.isSidebarOpen);
   const layoutAnimationMs = useLayoutAnimationMs();
-  const sessionTabsEnabled = useUIStore((state) => state.sessionTabsEnabled);
+  const tabsPlace = useSessionTabsPlace();
 
   const isNewSessionDraftOpen = useSessionUIStore((state) => Boolean(state.newSessionDraft?.open));
   const currentSessionId = useSessionUIStore((state) => state.currentSessionId);
@@ -353,6 +355,12 @@ export const Header: React.FC = () => {
     setHeaderSessionTitleDraft(currentSession?.title?.trim() || currentSessionTitle);
     setIsRenamingHeaderSession(true);
   }, [currentSession?.title, currentSessionId, currentSessionTitle]);
+
+  const startPendingRename = (menuOpen: boolean) => {
+    if (menuOpen || !currentSessionId || pendingHeaderRenameRef.current !== currentSessionId) return;
+    pendingHeaderRenameRef.current = null;
+    beginHeaderSessionRename();
+  };
 
   const beginHeaderSessionRenameRef = React.useRef(beginHeaderSessionRename);
   beginHeaderSessionRenameRef.current = beginHeaderSessionRename;
@@ -702,7 +710,7 @@ export const Header: React.FC = () => {
   }, []);
   const exportSession = sessionExport.requestExport;
 
-  const renderSessionTabMenu = React.useCallback(({ session, open, isActive, select, closeOtherTabs, components }: SessionTabMenuArgs) => {
+  const renderSessionTabMenu = React.useCallback(({ session, open, select, closeOtherTabs, components }: SessionTabMenuArgs) => {
     const { Item, Separator } = components;
     return (
       <>
@@ -716,7 +724,7 @@ export const Header: React.FC = () => {
           sessionId={session.id}
           open={open}
           slots={components}
-          onRename={() => { if (!isActive) select(); pendingHeaderRenameRef.current = session.id; }}
+          onRename={() => { select(); pendingHeaderRenameRef.current = session.id; }}
           onExport={exportSession}
           onMoveSession={requestSessionMove}
           onArchive={() => void runHeaderRetentionAction('archive', session.id)}
@@ -749,7 +757,7 @@ export const Header: React.FC = () => {
         className="app-region-no-drag shrink-0 self-stretch transition-[width] motion-reduce:transition-none"
         style={{ width: headerControlsSpacerWidth, transitionDuration: layoutAnimationMs > 0 ? `${SIDEBAR_SPACER_SPRING.durationMs}ms` : '0ms', transitionTimingFunction: SIDEBAR_SPACER_SPRING.easing }}
       />
-      <div className="flex min-w-0 flex-1 items-center">
+      <div className="flex min-w-0 flex-1 items-center self-stretch">
         {activeSurfaceHeader ? (
           <>
           <Tooltip>
@@ -777,7 +785,7 @@ export const Header: React.FC = () => {
             ) : null}
           </div>
           </>
-        ) : (isVSCode || !sessionTabsEnabled) ? (
+        ) : tabsPlace !== 'top' ? (
           <div className="app-region-no-drag me-3 flex min-w-0 max-w-full items-center gap-0.5 py-0.5 -my-0.5 text-start">
             {isCurrentSessionAiRenaming ? <Icon name="loader-4" className="me-1 size-3 shrink-0 animate-spin text-primary" aria-label={t('sessions.aiRename.generating')} /> : null}
             {!isSidebarOpen ? (
@@ -868,12 +876,7 @@ export const Header: React.FC = () => {
                 <DropdownMenu
                   open={isHeaderSessionMenuOpen}
                   onOpenChange={setIsHeaderSessionMenuOpen}
-                  onOpenChangeComplete={(open) => {
-                    if (!open && pendingHeaderRenameRef.current && pendingHeaderRenameRef.current === currentSessionId) {
-                      pendingHeaderRenameRef.current = null;
-                      beginHeaderSessionRename();
-                    }
-                  }}
+                  onOpenChangeComplete={startPendingRename}
                 >
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="xs" className="h-[1.125rem] w-6 px-0 text-muted-foreground hover:text-foreground" aria-label={t('header.sessionActions.openAria')}>
@@ -902,12 +905,7 @@ export const Header: React.FC = () => {
               renderMenu={renderSessionTabMenu}
               suppressActiveTabControls={isRenamingHeaderSession}
               menuReturnsFocus={() => !headerRenameOpenRef.current}
-              onMenuOpenChangeComplete={(open) => {
-                if (!open && pendingHeaderRenameRef.current && pendingHeaderRenameRef.current === currentSessionId) {
-                  pendingHeaderRenameRef.current = null;
-                  beginHeaderSessionRename();
-                }
-              }}
+              onMenuOpenChangeComplete={startPendingRename}
             >
             <div className="flex min-w-0 flex-col justify-center">
               {isRenamingHeaderSession ? (
@@ -957,7 +955,7 @@ export const Header: React.FC = () => {
           </div>
         )}
 
-        {activeSurfaceHeader || isVSCode || !sessionTabsEnabled ? <div className="flex-1" /> : null}
+        {activeSurfaceHeader || tabsPlace !== 'top' ? <div className="flex-1" /> : null}
 
         <div className="flex shrink-0 items-center gap-2">
           {!isVSCode && !activeSurfaceHeader ? (
@@ -1002,6 +1000,7 @@ export const Header: React.FC = () => {
       >
         {renderDesktop()}
       </header>
+      {tabsPlace === 'sidebar' ? <SidebarSessionTabs openTitle={currentSessionTitle} renderMenu={renderSessionTabMenu} menuReturnsFocus={() => !headerRenameOpenRef.current} onMenuOpenChangeComplete={startPendingRename} /> : null}
       {moveSessionTarget ? (
         <MoveSessionDialog
           open

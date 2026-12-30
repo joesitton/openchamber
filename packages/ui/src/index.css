@@ -701,17 +701,18 @@ div[data-chat-input-footer="true"] {
 }
 
 /* The session list pins a section header at its top (CrossfadeZoneHeaders sets
-   its height), and rows fade out right below it. */
+   how much of it shows), and rows fade out right below it. The fade closes as
+   the next header arrives to push this one out. */
 .oc-sidebar-scroller ~ .scroll-fade-band--top {
   top: var(--oc-pinned-header-height, 0px);
-  height: 24px;
+  height: var(--oc-pinned-header-fade, 24px);
 }
 
 /* In the see-through window no single colour is behind the list, so the bands
    draw nothing there. A mask fades the rows and leaves the header whole. */
 .oc-glass-workspace [data-left-sidebar] .oc-sidebar-scroller[data-top-scroll="true"],
 .oc-glass-workspace [data-left-sidebar] .oc-sidebar-scroller[data-top-bottom-scroll="true"] {
-  --oc-list-fade-top: 24px;
+  --oc-list-fade-top: var(--oc-pinned-header-fade, 24px);
   mask-image: linear-gradient(
     to bottom,
     #000 var(--oc-pinned-header-height, 0px),
@@ -2996,7 +2997,8 @@ diffs-container {
 /* Desktop app shell (Electron/native window): native apps use the arrow cursor
    for clickable controls, not the web's hand/pointer. Neutralize pointer
    cursors under the desktop runtime only — web in a browser keeps them.
-   Resize/grab/text cursors are untouched. */
+   Resize/grab/text cursors are untouched. A control that keeps the hand here
+   too uses `cursor-pointer!`: an important utility wins over these rules. */
 html.desktop-runtime
   :where(button, [role="button"], a[href], summary, label[for]):not(:disabled):not([aria-disabled="true"]) {
   cursor: default;
@@ -3008,29 +3010,13 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
   cursor: default;
 }
 
-/* Header session tabs: thin separators between inactive neighbours, hidden
-   around the active or hovered tab (mirrors the titlebar tab language). */
 .session-tab-slot {
   position: relative;
 }
-.session-tab-slot:not(:first-child):not([data-active='true'])::before {
-  content: '';
-  position: absolute;
-  top: 8px;
-  inset-inline-start: -2.75px;
-  width: 1.5px;
-  height: 12px;
-  border-radius: 9999px;
-  background: var(--border);
-}
-.session-tab-slot[data-active='true'] + .session-tab-slot::before,
-.session-tab-slot:not([data-active='true']):hover::before,
-.session-tab-slot:not([data-active='true']):hover + .session-tab-slot::before {
-  display: none;
-}
 
-/* The open tab: a neutral step above the header, lit along its top edge. The
-   scroller clips anything outside the tab, so the lift is drawn inside it.
+/* The open tab in the sidebar list: a neutral step above the page, lit along
+   its top edge. The scroller clips anything outside the tab, so the lift is
+   drawn inside it.
    Built-in themes set their own tone and title colour in lib/theme/themeLook.ts;
    the title is read from the same variable, so theirs wins. */
 .session-tab-raised {
@@ -3053,10 +3039,64 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
     inset 0 0.5px 0 0 rgb(255 255 255 / 0.12),
     inset 0 0 0 0.5px color-mix(in srgb, var(--surface-foreground) 5%, transparent);
 }
+/* A tab whose session waits for the user. */
+.session-tab-slot[data-waiting='true'] .session-tab:not(.session-tab-raised) {
+  color: var(--surface-foreground);
+  background-color: color-mix(in srgb, var(--status-warning) 18%, transparent);
+}
+.session-tab-slot[data-waiting='true'] .session-tab:not(.session-tab-raised):hover {
+  background-color: color-mix(in srgb, var(--status-warning) 26%, transparent);
+}
+/* Outranks the open-tab tone that built-in themes set in lib/theme/themeLook.ts. */
+:root .session-tabs-scroll .session-tab-slot[data-waiting='true'] .session-tab-raised {
+  background-color: color-mix(in srgb, var(--status-warning) 32%, transparent);
+}
+/* The open tab in the header takes the chat's own fill and runs one pixel over
+   the chat card's edge, so the two read as one piece. Its foot curves out into
+   the bar on both sides. */
+.session-tabs-joined {
+  --oc-tab-foot: calc(8px * var(--oc-corners, 1));
+  --oc-tab-fill: var(--oc-chat-fill, var(--background));
+}
+.session-tabs-joined .session-tab-raised {
+  background-color: var(--oc-tab-fill);
+  box-shadow: none;
+}
+.session-tabs-joined .session-tab-slot[data-active='true'] {
+  z-index: 1;
+}
+.session-tabs-joined .session-tab-slot[data-active='true']::before,
+.session-tabs-joined .session-tab-slot[data-active='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: var(--oc-tab-foot);
+  height: calc(var(--oc-tab-foot) + 1px);
+  pointer-events: none;
+}
+.session-tabs-joined .session-tab-slot[data-active='true']::before {
+  right: 100%;
+  background: radial-gradient(circle at 0 0, transparent calc(var(--oc-tab-foot) - 0.5px), var(--oc-tab-fill) var(--oc-tab-foot));
+}
+.session-tabs-joined .session-tab-slot[data-active='true']::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--oc-tab-foot) - 0.5px), var(--oc-tab-fill) var(--oc-tab-foot));
+}
+:root .session-tabs-joined .session-tab-slot[data-waiting='true'] .session-tab-raised {
+  background-color: color-mix(in srgb, var(--status-warning) 32%, var(--oc-tab-fill));
+  background-image: linear-gradient(to bottom, transparent 40%, var(--oc-tab-fill));
+}
+.session-row-beside {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-foreground) 28%, transparent);
+}
 @media (forced-colors: active) {
   .session-tab-raised,
   .session-row-raised {
     outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+  .session-row-beside {
+    outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
 }
@@ -3079,7 +3119,9 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
    A strip that fits keeps per-tab regions, so its gaps drag through the
    header. The region is inherited, so the content element, as wide as all
    tabs, resets it too. */
-html.desktop-runtime .session-tabs-scroll[data-tabs-overflow] {
+html.desktop-runtime .session-tabs-scroll[data-tabs-overflow],
+/* An open preview follows the pointer over the gaps, which a drag region hides. */
+html.desktop-runtime .session-tabs-scroll:has(.session-tab[data-popup-open]) {
   -webkit-app-region: no-drag;
 }
 html.desktop-runtime .session-tabs-scroll[data-tabs-overflow] > *,

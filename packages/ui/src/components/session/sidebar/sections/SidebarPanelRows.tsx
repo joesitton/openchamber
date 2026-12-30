@@ -123,25 +123,51 @@ export const FlatListRow: React.FC = () => {
   );
 };
 
+const BatchSizeRow: React.FC<{ label: string; name?: string; size: number; onChange: (size: number) => void }> = ({ label, name = label, size, onChange }) => (
+  <div className="flex min-h-8 items-center gap-2 ps-2 pe-1">
+    <span className="min-w-0 flex-1 truncate typography-ui-label text-foreground">{label}</span>
+    <NumberInput
+      aria-label={name}
+      value={size}
+      min={SIDEBAR_SESSION_BATCH_MIN}
+      max={SIDEBAR_SESSION_BATCH_MAX}
+      containerClassName="h-7 w-24"
+      deferExternalValueWhileFocused
+      onValueChange={onChange}
+    />
+  </div>
+);
+
+const saveBatchSize = (size: number): void => {
+  useSessionDisplayStore.getState().setSessionBatchSize(size);
+  void updateDesktopSettings({ sidebarSessionBatchSize: useSessionDisplayStore.getState().sessionBatchSize ?? size });
+};
+
+const saveProjectBatchSize = (size: number): void => {
+  useSessionDisplayStore.getState().setProjectSessionBatchSize(size);
+  void updateDesktopSettings({ sidebarProjectSessionBatchSize: useSessionDisplayStore.getState().projectSessionBatchSize ?? size });
+};
+
 export const SessionBatchSizeRow: React.FC = () => {
   const { t } = useI18n();
   const size = useSessionDisplayStore((state) => state.sessionBatchSize) ?? SIDEBAR_SESSION_BATCH_DEFAULT;
-  const label = t('sessions.sidebar.sections.batchSize');
+  return <BatchSizeRow label={t('sessions.sidebar.sections.batchSize')} size={size} onChange={saveBatchSize} />;
+};
+
+export const SwitcherBatchSizeRows: React.FC = () => {
+  const { t } = useI18n();
+  const size = useSessionDisplayStore((state) => state.sessionBatchSize) ?? SIDEBAR_SESSION_BATCH_DEFAULT;
+  const chosenProjectSize = useSessionDisplayStore((state) => state.projectSessionBatchSize);
+  const heading = t('sessions.sidebar.sections.batchSize');
+  const all = t('sessions.sidebar.header.projectDisplay.all');
+  const project = t('sessions.sidebar.panel.selectedProject');
   return (
-    <div className="flex items-center gap-2 ps-2 pe-1">
-      <span className="min-w-0 flex-1 truncate typography-ui-label text-foreground">{label}</span>
-      <NumberInput
-        aria-label={label}
-        value={size}
-        min={SIDEBAR_SESSION_BATCH_MIN}
-        max={SIDEBAR_SESSION_BATCH_MAX}
-        containerClassName="h-7 w-24"
-        deferExternalValueWhileFocused
-        onValueChange={(next) => {
-          useSessionDisplayStore.getState().setSessionBatchSize(next);
-          void updateDesktopSettings({ sidebarSessionBatchSize: useSessionDisplayStore.getState().sessionBatchSize ?? next });
-        }}
-      />
-    </div>
+    <>
+      <BatchSizeRow label={all} name={`${heading}: ${all}`} size={size} onChange={(next) => {
+        if (chosenProjectSize === null) saveProjectBatchSize(size);
+        saveBatchSize(next);
+      }} />
+      <BatchSizeRow label={project} name={`${heading}: ${project}`} size={chosenProjectSize ?? size} onChange={saveProjectBatchSize} />
+    </>
   );
 };

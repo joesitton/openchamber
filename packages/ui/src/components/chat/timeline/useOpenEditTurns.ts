@@ -16,8 +16,13 @@ const watchedTurnsWith = (runningTurnId: string | undefined): ReadonlySet<string
     return new Set(watchedTurns);
 };
 
-export const useOpenEditTurns = (mode: OpenEditsMode, wide: boolean, runningTurnId: string | undefined): ReadonlySet<string> | undefined => {
+export const useOpenEditTurns = (mode: OpenEditsMode, wide: boolean, runningTurnId: string | undefined, latestTurnId: string | undefined): ReadonlySet<string> | undefined => {
     const enabled = mode !== 'off';
+    const [wasEnabled, setWasEnabled] = React.useState(enabled);
+    if (wasEnabled !== enabled) {
+        setWasEnabled(enabled);
+        if (enabled && latestTurnId !== undefined) watchTurn(latestTurnId);
+    }
     const turns = React.useMemo(() => (enabled ? watchedTurnsWith(runningTurnId) : undefined), [enabled, runningTurnId]);
     return mode === 'auto' && !wide ? undefined : turns;
 };

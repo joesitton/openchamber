@@ -3,19 +3,20 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { cn } from '@/lib/utils';
 import { ROW_SORT_TRANSITION } from '../rowDrag';
-import { SECTION_SORT_GROUP, sectionDragId } from './sectionDrag';
+import { sectionDragId } from './sectionDrag';
 
 export const SortableSidebarSection: React.FC<{
   sectionId: string;
+  sortGroup: string;
   rowKey: string;
   disabled: boolean;
   label: string;
   children: React.ReactNode;
-}> = ({ sectionId, rowKey, disabled, label, children }) => {
+}> = ({ sectionId, sortGroup, rowKey, disabled, label, children }) => {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, node, transform, transition, isDragging } = useSortable({
     id: sectionDragId(sectionId),
     disabled,
-    data: { type: 'section', sortGroup: SECTION_SORT_GROUP, sectionId, rowKey, element: () => node.current },
+    data: { type: 'section', sortGroup, sectionId, rowKey, element: () => node.current },
     transition: ROW_SORT_TRANSITION,
   });
   const setRef = React.useCallback((node: HTMLElement | null) => {

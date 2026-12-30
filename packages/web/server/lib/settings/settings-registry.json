@@ -416,6 +416,9 @@
     "sidebarSessionBatchSize": {
       "scope": "profile"
     },
+    "sidebarProjectSessionBatchSize": {
+      "scope": "profile"
+    },
     "sidebarProjectSortOrder": {
       "scope": "profile"
     },
@@ -739,6 +742,20 @@
       ]
     },
     "sessionTabsForStartedSessions": {
+      "scope": "profile",
+      "surfaces": [
+        "web",
+        "desktop"
+      ]
+    },
+    "sessionTabPeekEnabled": {
+      "scope": "profile",
+      "surfaces": [
+        "web",
+        "desktop"
+      ]
+    },
+    "sessionTabsInSidebar": {
       "scope": "profile",
       "surfaces": [
         "web",
@@ -1342,6 +1359,10 @@
       "local": true
     },
     "questionsInChat": {
+      "scope": "device",
+      "local": true
+    },
+    "lastOpenEditsMode": {
       "scope": "device",
       "local": true
     },

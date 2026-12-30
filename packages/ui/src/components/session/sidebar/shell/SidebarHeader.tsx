@@ -25,6 +25,7 @@ import { useI18n, type I18nKey } from '@/lib/i18n';
 import { updateDesktopSettings } from '@/lib/persistence';
 import { useHasPairedMachines } from '@/hooks/useMachines';
 import { toggleSidebarMachines } from '../list/useMachineProjects';
+import { SWITCHER_BUTTON_CLASS } from '../switcher/switcherButton.styles';
 import { SessionSearchInput } from '@/components/session/SessionSearchInput';
 import { markAllSessionsViewed } from '@/sync/notification-store';
 import { useHasUnreadSession } from '@/sync/session-unread';
@@ -231,6 +232,15 @@ export function SidebarHeader(props: Props): React.ReactNode {
     </>);
   }
   displayMenuSections.push(<MarkAllReadItem />);
+  const customizeInMenu = showSectionControls && projectSwitcher;
+  if (customizeInMenu) {
+    displayMenuSections.push(
+      <DropdownMenuItem onClick={openSectionsManager} className="flex items-center gap-2">
+        <Icon name="list-settings" className="h-4 w-4" />
+        <span>{t('sessions.sidebar.panel.title')}</span>
+      </DropdownMenuItem>,
+    );
+  }
 
   const searchText = sessionSearchQuery.trim();
   const canSaveSearch = showSectionControls && !projectSwitcher && searchText !== '' && !searchText.toLowerCase().startsWith('ses_')
@@ -281,7 +291,7 @@ export function SidebarHeader(props: Props): React.ReactNode {
 
   const listControls = (
     <>
-          {showSectionControls ? (
+          {showSectionControls && !projectSwitcher ? (
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -289,13 +299,13 @@ export function SidebarHeader(props: Props): React.ReactNode {
                   type="button"
                   onClick={sectionsManagerOpen ? closeSectionsManager : openSectionsManager}
                   className={cn(headerActionButtonClass, IDLE_BUTTON_CLASS, sectionsManagerOpen && 'text-foreground')}
-                  aria-label={t(projectSwitcher ? 'sessions.sidebar.panel.title' : 'sessions.sidebar.sections.customize')}
+                  aria-label={t('sessions.sidebar.sections.customize')}
                   aria-expanded={sectionsManagerOpen}
                 >
                   <Icon name="list-settings" className={headerActionIconClass} />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={4}><p>{t(projectSwitcher ? 'sessions.sidebar.panel.title' : 'sessions.sidebar.sections.customize')}</p></TooltipContent>
+              <TooltipContent side="bottom" sideOffset={4}><p>{t('sessions.sidebar.sections.customize')}</p></TooltipContent>
             </Tooltip>
           ) : null}
           {showSectionControls && SectionsManager ? <SectionsManager anchor={headerRef} trigger={sectionsTriggerRef} pages={showPagesSection} /> : null}
@@ -305,11 +315,12 @@ export function SidebarHeader(props: Props): React.ReactNode {
               <TooltipTrigger asChild>
                 <DropdownMenuTrigger asChild>
                   <button
+                    ref={customizeInMenu ? sectionsTriggerRef : undefined}
                     type="button"
-                    className={cn(headerActionButtonClass, IDLE_BUTTON_CLASS)}
+                    className={projectSwitcher ? SWITCHER_BUTTON_CLASS : cn(headerActionButtonClass, IDLE_BUTTON_CLASS)}
                     aria-label={t('sessions.sidebar.header.displayMode.label')}
                   >
-                    <Icon name="more" className={headerActionIconClass} />
+                    <Icon name={customizeInMenu ? 'list-settings' : 'more'} className={headerActionIconClass} />
                   </button>
                 </DropdownMenuTrigger>
               </TooltipTrigger>
@@ -330,7 +341,7 @@ export function SidebarHeader(props: Props): React.ReactNode {
   return (
     <div ref={headerRef} className="select-none flex-shrink-0 px-2.5 py-1">
       <div className="flex h-auto min-h-8 flex-col gap-1">
-        <div className="ms-[3px] flex min-h-8 items-center gap-1.5">
+        <div className={cn('ms-[3px] flex min-h-8 items-center', projectSwitcher ? 'gap-1' : 'gap-1.5')}>
           <div className="min-w-0 flex-1">
             <SessionSearchInput
               inputRef={sessionSearchInputRef}

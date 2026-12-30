@@ -126,7 +126,7 @@ describe('buildSessionSidebarRowModel', () => {
     input.singleProjectId = 'project-a';
     input.switcherRows = true;
     input.blocks = [{ kind: 'projects' }];
-    expect(buildSessionSidebarRowModel(input).rows.map((row) => row.kind)).toEqual(['session']);
+    expect(buildSessionSidebarRowModel(input).rows.map((row) => row.kind)).toEqual(['sessions-heading', 'session']);
     input.switcherRows = false;
     expect(buildSessionSidebarRowModel(input).rows.map((row) => row.kind)).toEqual(['project-header', 'session']);
   });
@@ -193,12 +193,34 @@ describe('buildSessionSidebarRowModel', () => {
     });
   });
 
-  test('an open Pinned view without pins says so, and Pinned elsewhere stays away', () => {
+  test('Pinned stays above the project the switcher shows, whose sessions get a heading that sticks in its place', () => {
+    const input = args([project([group([node('a'), node('pin')])])]);
+    input.singleProjectMode = true;
+    input.singleProjectId = 'project-a';
+    input.switcherRows = true;
+    input.blocks = [{ kind: 'pinned' }, { kind: 'projects' }];
+    input.pinnedItems = [{ node: node('pin'), projectId: 'project-a', groupDirectory: '/repo', secondaryMeta: null }];
+    input.movedSessionIds = new Set(['pin']);
+    const model = buildSessionSidebarRowModel(input);
+    expect(model.rows.map((row) => (row.kind === 'session' ? row.node.session.id : row.kind))).toEqual(['activity-header', 'pin', 'sessions-heading', 'a']);
+    expect(model.stickyHeaders.map(({ rowIndex }) => rowIndex)).toEqual([0, 2]);
+    expect(model.rows[2]).toMatchObject({ projectId: 'project-a' });
+  });
+
+  test('without pins there is no Pinned section', () => {
     const input = args([project([group([node('a')])])]);
-    input.blocks = [{ kind: 'pinned', showsEmpty: true }];
-    expect(buildSessionSidebarRowModel(input).rows.map((row) => row.kind)).toEqual(['activity-header', 'empty']);
     input.blocks = [{ kind: 'pinned' }];
     expect(buildSessionSidebarRowModel(input).rows).toMatchObject([{ kind: 'empty', emptyKind: 'sidebar' }]);
+  });
+
+  test('opening Quiet projects is one disclosure, so its rows open like a folded project', () => {
+    const input = args([project([group([node('a')])])]);
+    input.switcherRows = true;
+    input.blocks = [{ kind: 'quiet-projects', name: 'Quiet projects', projectIds: new Set(['project-a']) }];
+    const closed = buildSessionSidebarRowModel(input).rows;
+    const open = buildSessionSidebarRowModel({ ...input, collapsedActivities: new Set(['quiet-projects']) }).rows;
+    expect(findSessionSidebarDisclosure(closed, open)).toMatchObject({ opened: true, blockStart: 1, blockEnd: 3 });
+    expect(findSessionSidebarDisclosure(open, closed)).toMatchObject({ opened: false });
   });
 
   test('an open Chats view says when there are no chats, and not beside one', () => {
@@ -209,6 +231,19 @@ describe('buildSessionSidebarRowModel', () => {
     expect(kinds()).toEqual(['activity-header', 'empty']);
     input.chatGroup = group([node('chat')], { id: 'chats' });
     expect(kinds()).toEqual(['activity-header', 'session']);
+  });
+
+  test('a Chats view named by the switcher is headed Recent, and a saved fold does not empty it', () => {
+    const input = args([project([group([node('a')])])]);
+    input.blocks = [{ kind: 'chats', showsEmpty: true, unheaded: true }];
+    input.collapsedActivities = new Set(['chats']);
+    const rows = () => buildSessionSidebarRowModel(input).rows;
+    input.chatGroup = group([node('chat')], { id: 'chats' });
+    expect(rows().map((row) => row.kind)).toEqual(['sessions-heading', 'session']);
+    input.chatGroup = group([], { id: 'chats' });
+    expect(rows()).toMatchObject([{ kind: 'sessions-heading', projectId: null }, { kind: 'empty', emptyKind: 'section' }]);
+    input.groupStatusByKey = new Map([['activity:chats', { state: 'loading', directory: null, canGrantAccess: false }]]);
+    expect(rows()).toMatchObject([{ kind: 'sessions-heading' }, { kind: 'empty', emptyKind: 'section-loading' }]);
   });
 
   test('Sessions keeps space and machine worktree rows grouped, including machine pins', () => {

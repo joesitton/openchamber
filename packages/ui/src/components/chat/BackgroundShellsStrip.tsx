@@ -4,21 +4,19 @@ import { Icon } from '@/components/icon/Icon';
 import { Button, ButtonFeedback } from '@/components/ui/button';
 import { toast } from '@/components/ui';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { formatSessionActivityDuration } from '@/components/session/sessionActivityDurationFormat';
-import { useDurationTickerNow } from '@/hooks/useDurationTicker';
+import { useBuddiesShown } from '@/hooks/useBuddiesShown';
 import { useRevealWhileOpen } from '@/hooks/useRevealWhileOpen';
+import { useSessionTreeIds, useSessionTreeShells } from '@/hooks/useSessionTreeShells';
+import { useStopShells } from '@/hooks/useStopShells';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { opencodeClient } from '@/lib/opencode/client';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
-import {
-  sessionsInTree,
-  backgroundShellsOfSessions,
-  useBackgroundShellsStore,
-  type TrackedShell,
-} from '@/sync/background-shells';
-import { isForegroundShellStopping, useForegroundShellStopping, useForegroundShellStoppingIds } from './message/parts/foregroundShellStop';
+import type { TrackedShell } from '@/sync/background-shells';
+import { ShellElapsed } from './ShellElapsed';
+import { useForegroundShellStopping, useForegroundShellStoppingIds } from './message/parts/foregroundShellStop';
 import { renderTerminalOutput } from './message/parts/toolOutput';
 import { ShellCallLabel } from './message/parts/toolRow/ShellCallLabel';
 import { ToolScrollableSection } from './message/parts/toolRow/ToolScrollableSection';
@@ -33,78 +31,14 @@ interface BackgroundShellsStripProps {
 
 const COMMAND_TOOLTIP_DELAY_MS = 500;
 
-const useTreeIds = (sessionId: string, workingSessionIds: ReadonlySet<string>): ReadonlySet<string> => {
-  const treeKey = useGlobalSessionsStore(React.useCallback((state) => (
-    workingSessionIds.size === 0
-      ? ''
-      : sessionsInTree(workingSessionIds, sessionId, (id) => state.entityById.get(id)?.parentID ?? undefined).join('\n')
-  ), [sessionId, workingSessionIds]));
-  return React.useMemo(() => new Set(treeKey ? treeKey.split('\n') : []), [treeKey]);
-};
-
-const useSessionTreeShells = (sessionId: string): TrackedShell[] => {
-  const treeIds = useTreeIds(sessionId, useBackgroundShellsStore((state) => state.sessionIds));
-  return useBackgroundShellsStore(useShallow(React.useCallback((state) => (
-    treeIds.size === 0 ? [] : backgroundShellsOfSessions(state.byId, treeIds)
-  ), [treeIds])));
-};
-
 const useSessionTreeImages = (sessionId: string): RunningMediaJob[] => {
-  const treeIds = useTreeIds(sessionId, useBackgroundImagesStore((state) => state.sessionIds));
+  const treeIds = useSessionTreeIds(sessionId, useBackgroundImagesStore((state) => state.sessionIds));
   return useBackgroundImagesStore(useShallow(React.useCallback((state) => (
     treeIds.size === 0 ? [] : backgroundImagesOfSessions(state.byId, treeIds)
   ), [treeIds])));
 };
 
-const ShellElapsed: React.FC<{ startedAt: number }> = ({ startedAt }) => {
-  const { t } = useI18n();
-  const now = useDurationTickerNow(true);
-  const label = formatSessionActivityDuration(now - startedAt, t);
-  return (
-    <span className="shrink-0 typography-meta tabular-nums text-muted-foreground" title={t('chat.backgroundShells.elapsed', { duration: label })}>
-      {label}
-    </span>
-  );
-};
-
 const STOP_BUTTON_CLASS = 'typography-meta shrink-0';
-
-const useStopShells = (rootSessionId: string, rootDirectory: string | undefined) => {
-  const { t } = useI18n();
-  const [stoppingIds, setStoppingIds] = React.useState<ReadonlySet<string>>(() => new Set());
-
-  const stop = React.useCallback((shells: readonly TrackedShell[]) => {
-    const pending = shells.filter((shell) => !stoppingIds.has(shell.id) && !isForegroundShellStopping(shell.id));
-    if (pending.length === 0) return;
-    setStoppingIds((current) => new Set([...current, ...pending.map((shell) => shell.id)]));
-    const bySession = new Map<string, [TrackedShell, ...TrackedShell[]]>();
-    for (const shell of pending) {
-      const group = bySession.get(shell.sessionID);
-      if (group) group.push(shell);
-      else bySession.set(shell.sessionID, [shell]);
-    }
-    for (const [sessionID, [first, ...rest]] of bySession) {
-      const sessionDirectory = sessionID === rootSessionId
-        ? rootDirectory
-        : useGlobalSessionsStore.getState().entityById.get(sessionID)?.directory ?? first.directory;
-      const toStop = (shell: TrackedShell) => ({ shellID: shell.id, shellDirectory: shell.directory, command: shell.command });
-      opencodeClient.stopBackgroundShells({
-        sessionID,
-        sessionDirectory,
-        shells: [toStop(first), ...rest.map(toStop)],
-      }).catch(() => {
-        setStoppingIds((current) => {
-          const next = new Set(current);
-          for (const shell of [first, ...rest]) next.delete(shell.id);
-          return next;
-        });
-        toast.error(t('chat.toolPart.background.stopFailed'));
-      });
-    }
-  }, [rootDirectory, rootSessionId, stoppingIds, t]);
-
-  return { stoppingIds, stop };
-};
 
 const ShellRow: React.FC<{
   shell: TrackedShell;
@@ -267,7 +201,9 @@ const MediaRow: React.FC<{ job: RunningMediaJob; fromSubagent: boolean; director
 
 export const BackgroundShellsStrip: React.FC<BackgroundShellsStripProps> = React.memo(({ sessionId, directory }) => {
   const { t } = useI18n();
-  const shells = useSessionTreeShells(sessionId ?? '');
+  const isComposerExpanded = useUIStore((state) => state.isExpandedInput);
+  const shownAsLaptops = useBuddiesShown() && !isComposerExpanded;
+  const shells = useSessionTreeShells(shownAsLaptops ? '' : sessionId ?? '');
   const images = useSessionTreeImages(sessionId ?? '');
   const [expanded, setExpanded] = React.useState(false);
   const [expandedShellIds, setExpandedShellIds] = React.useState<ReadonlySet<string>>(() => new Set());

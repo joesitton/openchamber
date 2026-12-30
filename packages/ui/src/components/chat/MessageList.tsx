@@ -17,7 +17,7 @@ import { useTimelineRowIndexes } from './timeline/useTimelineRowIndexes';
 import { useFoldMotion } from '@/hooks/useFoldMotion';
 import { useScrollHoverPause } from '@/hooks/useScrollHoverPause';
 import { useUnattendedTitles } from '@/hooks/useUnattendedTitles';
-import { useWidthAtLeast } from '@/hooks/useWidthAtLeast';
+import { useWideEnoughForEdits } from '@/hooks/useWideEnoughForEdits';
 import { findUnreadReplyRow } from './lib/turns/unreadReply';
 import { toggleFromShown } from './lib/turns/stepExpansion';
 import { useMessageListHandle } from './timeline/useMessageListHandle';
@@ -41,9 +41,6 @@ import type {
 } from './timeline/types';
 
 export type { MessageListHandle } from './timeline/types';
-
-const OPEN_EDITS_MIN_CHAT_WIDTH = 560;
-const CLOSE_EDITS_BELOW_CHAT_WIDTH = 520;
 
 interface MessageListProps {
     sessionKey: string;
@@ -115,7 +112,7 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
         directory,
         retryOverlay,
     );
-    const [measureWidth, wideEnoughForEdits] = useWidthAtLeast<HTMLDivElement>(OPEN_EDITS_MIN_CHAT_WIDTH, CLOSE_EDITS_BELOW_CHAT_WIDTH);
+    const [measureWidth, wideEnoughForEdits] = useWideEnoughForEdits();
     const { allEntries, trailingStreamingEntry, rows, stickyRowIndices, unreadSince, expandedTurns } = useTimelineRows(sessionKey, displayMessages, {
         showTurnChangedFiles,
         showReasoningTraces,

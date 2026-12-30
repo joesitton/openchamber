@@ -727,6 +727,44 @@ test('the chosen answer keeps its readable label while it is sent, after it, and
   expect(host.querySelector('button .opacity-0')).toBeNull();
 });
 
+test('an answer settles on the press, with no mark added, and a failed send gives both buttons back', async () => {
+  const source = 'root = Stack([a, b])\na = Button("Merge", "primary", "merge")\nb = Button("Not yet", "secondary", "merge")';
+  const states = () => [...host.querySelectorAll('button')].filter((button) => ['Merge', 'Not yet'].includes(button.textContent ?? ''))
+    .map((button) => button.dataset.answer);
+  const delivery = held();
+  await draw(source, () => delivery.promise);
+  expect(states()).toEqual(['open', 'open']);
+  await press('Merge');
+  expect(states()).toEqual(['chosen', 'passed']);
+  expect(host.querySelector('button[aria-pressed="true"] svg')).toBeNull();
+  await delivery.reject();
+  expect(states()).toEqual(['open', 'open']);
+
+  await render(source, { kind: 'page', submit: null, answered: { button: 'Not yet', value: 'merge', values: {} } });
+  expect(states()).toEqual(['passed', 'chosen']);
+  expect(host.querySelector('button[aria-pressed="true"] svg')).toBeNull();
+});
+
+test('a chosen button in a reply leaves the others open until the answer is sent', async () => {
+  const source = 'root = Stack([a, b, c])\na = Button("Yes", "primary", "one")\nb = Button("No", "secondary", "one")\nc = Button("Go", "primary", "two")';
+  const state = (label: string) => [...host.querySelectorAll('button')].find((button) => button.textContent === label)?.dataset.answer;
+  await render(source, { kind: 'reply', submit: async () => {}, answered: null });
+  await press('Yes');
+  expect([state('Yes'), state('No'), state('Go')]).toEqual(['chosen', 'open', 'open']);
+  await press('Go');
+  expect([state('Yes'), state('No'), state('Go')]).toEqual(['chosen', 'passed', 'chosen']);
+});
+
+test('a reply answered by its buttons says Sending on its status line until the answer is delivered', async () => {
+  const delivery = held();
+  await render('root = Stack([a])\na = Button("Merge", "primary", "merge")', { kind: 'reply', submit: () => delivery.promise, answered: null });
+  expect(host.textContent).not.toContain('Sending…');
+  await press('Merge');
+  expect(host.querySelector('[role="status"]')?.textContent).toBe('Sending…');
+  await delivery.resolve();
+  expect(host.textContent).not.toContain('Sending…');
+});
+
 test('a shared page keeps the quiet note-only button', async () => {
   await draw('root = Stack([q, Row([a, b])])\nq = Text("Which fix?")\na = Button("Minimal", "primary", "minimal")\nb = Button("Full", "secondary", "full")', async () => {});
   await press('Add a note');

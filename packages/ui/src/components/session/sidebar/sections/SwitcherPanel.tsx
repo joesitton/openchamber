@@ -20,7 +20,7 @@ import {
   setSwitcherPageShown,
 } from './sectionActions';
 import { isPinListSection } from './sectionMembership';
-import { FlatListRow, PageRows, PinListRows, SessionBatchSizeRow, ShownRow, SortableList, SortableRow } from './SidebarPanelRows';
+import { FlatListRow, PageRows, PinListRows, ShownRow, SortableList, SortableRow, SwitcherBatchSizeRows } from './SidebarPanelRows';
 
 const SUBHEAD_CLASS = 'flex min-h-6 items-center justify-between gap-2 ps-2 typography-micro text-muted-foreground';
 
@@ -102,7 +102,10 @@ export const SwitcherPanel: React.FC = () => {
       ) : null}
       <PinListRows />
       <FlatListRow />
-      <SessionBatchSizeRow />
+      <div className="flex flex-col gap-0.5">
+        <span className={SUBHEAD_CLASS}>{t('sessions.sidebar.sections.batchSize')}</span>
+        <SwitcherBatchSizeRows />
+      </div>
     </ScrollableOverlay>
   );
 };

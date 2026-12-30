@@ -24,11 +24,6 @@ export const MarkDot: React.FC<{ mark: ProjectMark; className?: string }> = ({ m
   <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', MARK_CLASS[mark], className)} />
 );
 
-export const MarkName: React.FC<{ mark: ProjectMark }> = ({ mark }) => {
-  const { t } = useI18n();
-  return <span className="sr-only">{t(MARK_KEY[mark])}</span>;
-};
-
 export type SwitcherSide = 'top' | 'bottom' | 'right';
 
 type SwitcherButtonProps = Omit<React.ComponentPropsWithRef<'button'>, 'children'> & {
@@ -37,10 +32,19 @@ type SwitcherButtonProps = Omit<React.ComponentPropsWithRef<'button'>, 'children
   mark?: ProjectMark;
   shortcut?: string;
   side: SwitcherSide;
+  named?: boolean;
   children: React.ReactNode;
 };
 
-export const SwitcherButton: React.FC<SwitcherButtonProps> = ({ label, pressed, mark, shortcut = '', side, children, className, ...button }) => {
+const ButtonName: React.FC<{ label: string; open: boolean }> = ({ label, open }) => (
+  <span aria-hidden="true" className={cn('grid transition-[grid-template-columns] duration-200 ease-[var(--oc-ease-out)] motion-reduce:transition-none', open ? 'grid-cols-[1fr]' : 'grid-cols-[0fr]')}>
+    <span className="min-w-0 overflow-hidden">
+      <span dir="auto" className="block w-max max-w-40 truncate ps-[7px] pe-[3px] typography-ui-label font-medium">{label}</span>
+    </span>
+  </span>
+);
+
+export const SwitcherButton: React.FC<SwitcherButtonProps> = ({ label, pressed, mark, shortcut = '', side, named, children, className, ...button }) => {
   const { t } = useI18n();
   const name = mark ? `${label} · ${t(MARK_KEY[mark])}` : label;
   return (
@@ -48,6 +52,7 @@ export const SwitcherButton: React.FC<SwitcherButtonProps> = ({ label, pressed, 
       <TooltipTrigger asChild>
         <button type="button" {...button} aria-label={name} aria-pressed={pressed} className={cn(SWITCHER_BUTTON_CLASS, pressed && SWITCHER_PRESSED_CLASS, className)}>
           {children}
+          {named === undefined ? null : <ButtonName label={label} open={named} />}
           {mark ? <MarkDot mark={mark} className={SWITCHER_CORNER_CLASS} /> : null}
         </button>
       </TooltipTrigger>

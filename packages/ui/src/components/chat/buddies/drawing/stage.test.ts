@@ -147,6 +147,29 @@ test('a tail that did not move is not blended when the hidden outline reports no
   expect(blend).not.toHaveBeenCalled();
 });
 
+const babies = () => ['.k1', '.k2'].map((name) => {
+  const { classList } = drawnPart(name);
+  return classList.contains('here') ? 'here' : classList.contains('gone') ? 'gone' : 'none';
+});
+
+test('a buddy has one baby for one subagent and never more than two', () => {
+  start('cat', 'kids');
+  expect(babies()).toEqual(['here', 'none']);
+  stage.helpers(3);
+  expect(babies()).toEqual(['here', 'here']);
+  stage.helpers(1);
+  expect(babies()).toEqual(['here', 'gone']);
+
+  stage.show('think');
+  expect(babies()).toEqual(['gone', 'gone']);
+  stage.helpers(2);
+  expect(babies()).toEqual(['gone', 'gone']);
+  jest.advanceTimersByTime(2_000);
+  expect(drawnState()?.state).toBe('think');
+  stage.show('kids');
+  expect(babies()).toEqual(['here', 'here']);
+});
+
 test('with reduced motion a hovered buddy that works again after failing stays on the ground', () => {
   withReducedMotion(() => {
     start('cat', 'think');
@@ -194,6 +217,77 @@ test('nothing eases between drawings with reduced motion', () => {
     drawnPart('.body .tail').style.transform = TILTED;
     expect(movesDuring(() => stage.show('term'))).toEqual([]);
   });
+});
+
+for (const [from, to] of [['edit', 'term'], ['term', 'edit']] as const) {
+  test(`the laptop stays out from ${from} to ${to} and only its screen changes`, () => {
+    start('cat', from);
+    drawnPart('.v').classList.add('held');
+    const laptop = drawnPart('.prop');
+    const oldWindow = drawnPart('.window');
+    stage.show(to);
+    expect(drawnState()?.s).toBe(to);
+    expect(drawnPart('.prop')).toBe(laptop);
+    expect(drawnPart('.v').classList.contains('in')).toBe(false);
+    expect(drawnPart('.window:last-child')).not.toBe(oldWindow);
+    expect(drawnPart('.window:last-child').querySelector('.scroll') !== null).toBe(to === 'edit');
+    jest.advanceTimersByTime(1_000);
+    expect(host.shadowRoot?.querySelectorAll('.window')).toHaveLength(1);
+    expect(oldWindow.isConnected).toBe(false);
+  });
+}
+
+test('with reduced motion the laptop swaps its screen at once', () => {
+  withReducedMotion(() => {
+    start('cat', 'edit');
+    expect(movesDuring(() => stage.show('term'))).toEqual([]);
+    expect(host.shadowRoot?.querySelectorAll('.window')).toHaveLength(1);
+  });
+});
+
+test('a buddy that has failed falls, but one met on arrival already lies there', () => {
+  start('cat', 'think');
+  stage.show('failed');
+  expect(drawnPart('.v').classList.contains('falls')).toBe(true);
+  start('cat', 'think');
+  stage.show('failed', true);
+  expect(drawnPart('.v').classList.contains('falls')).toBe(false);
+});
+
+const glassesIn = (): number => host.shadowRoot?.querySelectorAll('.arm.near:not(.halo) .paw .tool').length ?? 0;
+
+for (const [from, to] of [['read', 'find'], ['find', 'read']] as const) {
+  test(`the paper stays in hand from ${from} to ${to} and only the glass comes or goes`, () => {
+    start('cat', from);
+    drawnPart('.v').classList.add('held');
+    const paper = drawnPart('.prop');
+    const farPaw = drawnPart('.arm.far:not(.halo) .paw');
+    stage.show(to);
+    expect(drawnState()?.s).toBe(to);
+    expect(drawnPart('.prop')).toBe(paper);
+    expect(drawnPart('.arm.far:not(.halo) .paw')).toBe(farPaw);
+    expect(drawnPart('.v').classList.contains('in')).toBe(false);
+    jest.advanceTimersByTime(1_000);
+    expect(paper.querySelector('.leaf') !== null).toBe(to === 'read');
+    expect(paper.querySelector('.file') !== null).toBe(to === 'find');
+    expect(glassesIn()).toBe(to === 'find' ? 2 : 0);
+  });
+}
+
+test('with reduced motion the paper changes at once', () => {
+  withReducedMotion(() => {
+    start('cat', 'read');
+    expect(movesDuring(() => stage.show('find'))).toEqual([]);
+    expect(drawnPart('.prop').querySelector('.leaf')).toBeNull();
+  });
+});
+
+test('a book is still put away before the laptop comes out', () => {
+  start('cat', 'read');
+  stage.show('term');
+  expect(drawnState()?.s).toBe('read');
+  jest.advanceTimersByTime(1_000);
+  expect(drawnState()?.s).toBe('term');
 });
 
 const numbersIn = (element: Element | null | undefined): number[] => (

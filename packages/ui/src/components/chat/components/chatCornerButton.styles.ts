@@ -1,0 +1,1 @@
+export const CHAT_CORNER_BUTTON_CLASS = 'oc-surface-floating oc-glass-floating oc-control-focus oc-control-press oc-press-fade pointer-events-auto flex size-7 shrink-0 items-center justify-center rounded-full [corner-shape:round] text-muted-foreground hover:text-foreground';

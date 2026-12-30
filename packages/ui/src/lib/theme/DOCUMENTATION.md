@@ -194,9 +194,10 @@ no `markdown.bold`. Catppuccin keeps its official Text.
 An earlier band capped dark body text at 13.6:1 and light near 9:1, with bold a
 step brighter, against after-images on near-black canvases; beside T3 Code it
 read dim and the light themes read grey, so the maintainer chose T3 Code's level.
-Built-in themes tint selected session rows in the left sidebar and active
-session tabs in the header with the surface foreground over the actual
-surface (7% in light themes, 13% in dark themes). Both use the session row's selected title colour. An opaque selection painted
+Built-in themes tint selected session rows and the open session tab in the left
+sidebar with the surface foreground over the actual
+surface (7% in light themes, 13% in dark themes). In the header the open tab
+takes the chat's fill instead. All use the session row's selected title colour. An opaque selection painted
 on the chat canvas can match the desktop showing through the glass. Other
 lists keep their selection pair, as do imported themes, even with the same ID.
 

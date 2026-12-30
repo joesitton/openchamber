@@ -6,6 +6,7 @@ type HeaderEntry = { slot: HTMLDivElement; host: HTMLDivElement };
 type RegisterHeader = (entry: HeaderEntry) => () => void;
 // external: https://developer.mozilla.org/en-US/docs/Web/API/Element/moveBefore State-preserving moves need an optional declaration with the installed DOM types.
 type HostParent = HTMLElement & { moveBefore?: (node: Node, child: Node | null) => void };
+const ROW_FADE = 24;
 const HeaderContext = React.createContext<RegisterHeader | null>(null);
 
 function getLayoutTop(element: HTMLElement): number {
@@ -53,12 +54,9 @@ export function CrossfadeZoneHeaders({ suspended = false, layoutKey = '', scroll
     root.prepend(layer);
 
     let active: HeaderEntry | null = null;
-    let outgoing: HTMLElement | null = null;
-    let animation: Animation | null = null;
     let frame = 0;
     const observed = new Set<HeaderEntry>();
     let boundaries: { entry: HeaderEntry; top: number }[] = [];
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let rows: HTMLElement | null = null;
     let headerHeight = 0;
     const measureHeader = (entry: HeaderEntry) => {
@@ -79,34 +77,8 @@ export function CrossfadeZoneHeaders({ suspended = false, layoutKey = '', scroll
       if (restoreFocus) focused.focus({ preventScroll: true });
       if (scrollTop !== null && root.scrollTop !== scrollTop) root.scrollTop = scrollTop;
     };
-    const clearAnimation = () => {
-      animation?.cancel();
-      animation = null;
-      outgoing?.remove();
-      outgoing = null;
-    };
-    const sync = () => {
-      let next: HeaderEntry | null = null;
-      let nearestTop = -Infinity;
-      for (const { entry, top } of boundaries) {
-        if (top <= root.scrollTop && top >= nearestTop) {
-          nearestTop = top;
-          next = entry;
-        }
-      }
+    const activate = (next: HeaderEntry | null) => {
       if (active === next) return;
-
-      clearAnimation();
-      if (active && next && !reducedMotion.matches) {
-        const snapshot = active.host.cloneNode(true);
-        if (snapshot instanceof HTMLElement) {
-          snapshot.inert = true;
-          snapshot.setAttribute('aria-hidden', 'true');
-          snapshot.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
-          snapshot.className = 'pointer-events-none absolute inset-x-0 top-0 z-30';
-          outgoing = snapshot;
-        }
-      }
       if (active) {
         moveHost(active, active.slot);
         active.slot.style.removeProperty('height');
@@ -117,26 +89,31 @@ export function CrossfadeZoneHeaders({ suspended = false, layoutKey = '', scroll
 
       measureHeader(next);
       moveHost(next, layer);
-      if (outgoing) {
-        layer.append(outgoing);
-        animation = outgoing.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: 150,
-          easing: 'ease-out',
-        });
-        animation.onfinish = clearAnimation;
-      }
     };
-    let fadeStart = 0;
-    const syncFade = () => {
-      const next = active ? headerHeight : 0;
-      if (next === fadeStart) return;
-      fadeStart = next;
-      root.parentElement?.style.setProperty('--oc-pinned-header-height', `${next}px`);
-    };
+    let drawn = '';
     const syncHeader = () => {
-      sync();
-      syncFade();
-      if (rows) rows.style.clipPath = active ? clipBehindHeader(root.scrollTop, headerHeight) : '';
+      const { scrollTop } = root;
+      let next: HeaderEntry | null = null;
+      let ownTop = -Infinity;
+      let followingTop = Infinity;
+      for (const { entry, top } of boundaries) {
+        if (top > scrollTop) followingTop = Math.min(followingTop, top);
+        else if (top >= ownTop) {
+          ownTop = top;
+          next = entry;
+        }
+      }
+      activate(next);
+      const room = followingTop - scrollTop;
+      const shown = next ? Math.min(headerHeight, room) : 0;
+      const fade = next ? Math.max(0, Math.min(ROW_FADE, scrollTop - ownTop, room - headerHeight)) : ROW_FADE;
+      if (rows) rows.style.clipPath = next ? clipBehindHeader(scrollTop, shown) : '';
+      const drawing = `${shown}|${fade}`;
+      if (drawing === drawn) return;
+      drawn = drawing;
+      layer.style.translate = next && shown < headerHeight ? `0 ${shown - headerHeight}px` : '';
+      root.parentElement?.style.setProperty('--oc-pinned-header-height', `${shown}px`);
+      root.parentElement?.style.setProperty('--oc-pinned-header-fade', `${fade}px`);
     };
     const measure = () => {
       if (!rows?.isConnected && root.closest('.oc-glass-workspace [data-left-sidebar]')) {
@@ -192,9 +169,9 @@ export function CrossfadeZoneHeaders({ suspended = false, layoutKey = '', scroll
       root.removeEventListener('scroll', syncHeader);
       rows?.style.removeProperty('clip-path');
       root.parentElement?.style.removeProperty('--oc-pinned-header-height');
+      root.parentElement?.style.removeProperty('--oc-pinned-header-fade');
       resize.disconnect();
       positionObserver.disconnect();
-      clearAnimation();
       layer.hidden = true;
       if (active) {
         moveHost(active, active.slot);

@@ -206,6 +206,8 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'sessionTabsEnabled'
   | 'sessionTabsPerWorkspace'
   | 'sessionTabsForStartedSessions'
+  | 'sessionTabPeekEnabled'
+  | 'sessionTabsInSidebar'
   | 'showOpenCodeUpdateNotifications'
   | 'agentControlToolEnabled'
   | 'agentScheduleToolEnabled'
@@ -261,6 +263,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'keepStepNotes'
   | 'expandAllSteps'
   | 'openEditsWhileWorking'
+  | 'lastOpenEditsMode'
   | 'timeFormatPreference'
   | 'weekStartPreference'
   | 'desktopWindowControlsPosition'
@@ -484,6 +487,8 @@ export const createInitialUIState = (): Pick<UIStore,
   sessionTabsEnabled: false,
   sessionTabsPerWorkspace: false,
   sessionTabsForStartedSessions: false,
+  sessionTabPeekEnabled: true,
+  sessionTabsInSidebar: false,
   showOpenCodeUpdateNotifications: true,
   agentControlToolEnabled: true,
   agentScheduleToolEnabled: true,
@@ -539,6 +544,7 @@ export const createInitialUIState = (): Pick<UIStore,
   keepStepNotes: false,
   expandAllSteps: false,
   openEditsWhileWorking: 'off',
+  lastOpenEditsMode: 'auto',
   timeFormatPreference: 'auto',
   weekStartPreference: 'auto',
   desktopWindowControlsPosition: 'right',

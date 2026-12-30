@@ -33,6 +33,9 @@ export const obviousPublishTargets = (context: GitPublishContext): GitPublishTar
   return home ? { push: { remoteName: home.name, ref: `refs/heads/${branch}` } } : null;
 };
 
+export const syncsWithUpstream = ({ status, targets }: Pick<GitPublishSelection, 'status' | 'targets'>): boolean =>
+  targets.fetch !== undefined && status.tracking === `${targets.fetch.remoteName}/${targets.fetch.ref.slice('refs/heads/'.length)}`;
+
 export function useGitPublishChooser({ directory, branch, chooseContributor }: {
   directory: string | null | undefined;
   branch: string | undefined;
@@ -131,9 +134,11 @@ export function useGitPublishChooser({ directory, branch, chooseContributor }: {
     }
 
     let selection: GitPublishSelection;
+    let picked = false;
     const previous = confirmed.current?.directory === directory ? confirmed.current : null;
-    if (!options.forceChoose && previous && (action === 'push' || previous.targets.fetch)) {
+    if (!options.forceChoose && previous && (action === 'push' || syncsWithUpstream(previous))) {
       confirmed.current = null;
+      picked = true;
       const current = await validateGitPublishSelection({ selection: previous, git, sourceControl, allowNewCommit: true });
       selection = { ...current, action, targets: previous.targets };
     } else {
@@ -142,7 +147,8 @@ export function useGitPublishChooser({ directory, branch, chooseContributor }: {
         assertCurrent,
         choose: (next) => {
           const obvious = options.forceChoose ? null : obviousPublishTargets(next);
-          if (obvious) return Promise.resolve(obvious);
+          if (obvious) return obvious;
+          picked = true;
           return new Promise<GitPublishTargets | null>((resolve) => {
             pending.current?.(null);
             pending.current = resolve;
@@ -152,12 +158,13 @@ export function useGitPublishChooser({ directory, branch, chooseContributor }: {
       });
     }
     assertCurrent();
-    confirmed.current = selection;
+    if (picked) confirmed.current = selection;
     return async () => {
       assertCurrent();
       confirmed.current = null;
-      const operation = await runPreparedGitPublish({ selection, git, sourceControl, allowNewCommit: options.beforeCommit, assertCurrent, onOperation: options.onOperation, isCurrentVisit: options.isCurrentVisit });
+      const operation = await runPreparedGitPublish({ selection, git, sourceControl, allowNewCommit: options.beforeCommit, justRead: !options.beforeCommit, assertCurrent, onOperation: options.onOperation, isCurrentVisit: options.isCurrentVisit });
       assertCurrent();
+      if (!picked) return operation;
       const current = await readGitPublishContext({ action, directory, git, sourceControl }).catch(() => null);
       assertCurrent();
       const previousBinding = effectiveRepositoryBinding(selection.bindingRead);

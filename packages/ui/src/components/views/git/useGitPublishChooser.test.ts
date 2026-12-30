@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { GitPublishContext } from '@/lib/boundGitNetworkOperation';
-import { obviousPublishTargets } from './useGitPublishChooser';
+import { obviousPublishTargets, syncsWithUpstream } from './useGitPublishChooser';
 
 const ENDPOINT = { displayUrl: 'https://example.com/team/repo.git', fingerprint: 'f'.repeat(64) };
 const contextOf = (tracking: string | null): GitPublishContext => ({
@@ -20,6 +20,14 @@ const contextOf = (tracking: string | null): GitPublishContext => ({
       remotes: [{ name: 'origin', fetch: ENDPOINT, push: ENDPOINT }],
     },
   },
+});
+
+test('a sync reuses confirmed targets only when they are the upstream', () => {
+  const origin = { remoteName: 'origin', ref: 'refs/heads/topic' };
+  const confirmed = (tracking: string, fetch?: typeof origin) => syncsWithUpstream({ ...contextOf(tracking), targets: { push: origin, fetch } });
+  expect(confirmed('origin/topic', origin)).toBe(true);
+  expect(confirmed('gone/topic', origin)).toBe(false);
+  expect(confirmed('origin/topic')).toBe(false);
 });
 
 describe('obviousPublishTargets', () => {

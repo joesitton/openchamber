@@ -100,6 +100,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -350,6 +351,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['pl'],
   ...gitRepositoriesI18n['pl'],
   ...contextWindowI18n['pl'],
+  ...chatViewPillI18n['pl'],
   ...usageHistoryI18n['pl'],
   ...markdownOutlineI18n['pl'],
   ...markdownGithubI18n['pl'],
@@ -630,6 +632,17 @@ export const dict: Record<I18nKey, string> = {
   'header.sourceControl.connectedWithLogin': '{provider}: {login}',
   'header.sessionTabs.closeTab': 'Zamknij kartę',
   'header.sessionTabs.closeOtherTabs': 'Zamknij pozostałe karty',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'Otwórz ponownie zamkniętą kartę',
+  'header.sessionTabs.all': 'Wszystkie karty',
+  'header.sessionTabs.search': 'Szukaj kart',
+  'header.sessionTabs.noMatch': 'Brak pasujących kart',
+  'header.sessionTabs.hiddenWaiting': 'Czeka na odpowiedź: {titles}',
+  'header.sessionTabs.group.waiting': 'Czeka na odpowiedź',
+  'header.sessionTabs.group.unread': 'Zakończone, nieprzeczytane',
+  'header.sessionTabs.group.working': 'W toku',
+  'header.sessionTabs.group.quiet': 'Bez aktywności',
+  'header.sessionTabs.group.closed': 'Ostatnio zamknięte',
+  'header.sessionTabs.peek.loadFailed': 'Nie udało się wczytać ostatnich wiadomości.',
   'sessions.switcher.empty': 'Brak ostatnich sesji',
   'sessions.switcher.draftTitle': 'Nowa sesja',
   'sessions.sidebar.updateCheck.errorTitle': 'Nie udało się sprawdzić aktualizacji',
@@ -3339,6 +3352,9 @@ export const dict: Record<I18nKey, string> = {
   'gitView.sync.commitOrStashTooltip': 'Zacommituj lub schowaj zmiany przed synchronizacją.',
   'gitView.sync.moreActionsAria': 'Więcej akcji synchronizacji',
   'gitView.sync.noRemoteTooltip': 'Brak skonfigurowanego zdalnego repozytorium.',
+  'gitView.sync.remotesLoading': 'Wczytywanie zdalnych repozytoriów…',
+  'gitView.sync.remotesFailed': 'Nie udało się odczytać zdalnych repozytoriów',
+  'gitView.sync.upstreamNotConfigured': 'Upstream tej gałęzi nie znajduje się w żadnym skonfigurowanym zdalnym repozytorium',
   'gitView.sync.sync': 'Synchronizuj',
   'gitView.sync.syncChanges': 'Synchronizuj zmiany',
   'gitView.sync.syncChangesTooltip': 'Pobierz i wypchnij najnowsze zmiany.',

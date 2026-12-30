@@ -26,7 +26,7 @@ export const BackgroundWorkButton: React.FC<{ onClick: () => void; className?: s
                     }}
                     aria-label={label}
                     className={cn(
-                        'inline-flex shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors',
+                        'inline-flex shrink-0 cursor-pointer! items-center justify-center rounded-full text-muted-foreground transition-colors',
                         'hover:text-foreground focus-visible:text-foreground',
                         className,
                     )}

@@ -8,7 +8,7 @@ import type { Message } from '@/lib/opencode/model';
 import { useUIStore } from '@/stores/useUIStore';
 import { useBackgroundShellsStore } from '@/sync/background-shells';
 import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
-import { collectSessionAndAncestorIds, hasActiveSubagent, useGlobalSessionStatusStore } from '@/sync/global-session-status';
+import { collectSessionAndAncestorIds, countActiveSubagents, useGlobalSessionStatusStore } from '@/sync/global-session-status';
 import { useDirectorySync } from '@/sync/sync-context';
 import type { State } from '@/sync/types';
 import { advancePresence, arrangeBuddies, assignLooks, resolveBuddyState, type BuddyKind, type BuddyState, type DressedLook, type Presence } from './buddyState';
@@ -24,6 +24,7 @@ export type TeamBuddy = {
   look: DressedLook;
   state: BuddyState | null;
   running: boolean;
+  helpers: number;
   waitsFor: readonly string[];
   waitsForIds: readonly string[];
   memberName: string | null;
@@ -102,19 +103,20 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
   const joinedIds = rows.map((row) => row.child.id).join('\n');
   const ids = React.useMemo(() => [...idsIn(joinedIds)], [joinedIds]);
   const asking = useAskingIds(ids);
-  const withHelpers = useGlobalSessionStatusStore(React.useCallback(
-    (state) => ids.filter((id) => hasActiveSubagent(id, state.activeSessionIds)).join('\n'), [ids],
+  const joinedHelpers = useGlobalSessionStatusStore(React.useCallback(
+    (state) => ids.map((id) => countActiveSubagents(id, state.activeSessionIds)).join(' '), [ids],
   ));
   const withShell = useBackgroundShellsStore(React.useCallback(
     (state) => ids.filter((id) => state.sessionIds.has(id)).join('\n'), [ids],
   ));
 
   const team = React.useMemo(() => {
-    const helped = idsIn(withHelpers);
+    const counts = joinedHelpers.split(' ');
+    const helpersOf = new Map(ids.map((id, index) => [id, Number(counts[index])]));
     const inShell = idsIn(withShell);
     const looks = assignLooks(rows.map(({ child }) => ({ id: child.id, created: child.time.created })), mainKind);
     const idsByName = new Map([...swarm.members.values()].map(({ name, session }) => [name, session]));
-    const isWorking = ({ busy, waitingOnBackground, child: { id } }: SubagentRow) => busy || waitingOnBackground || helped.has(id) || inShell.has(id);
+    const isWorking = ({ busy, waitingOnBackground, child: { id } }: SubagentRow) => busy || waitingOnBackground || (helpersOf.get(id) ?? 0) > 0 || inShell.has(id);
     const isSwarmOver = [...swarm.members.values()].every(({ retired, done }) => retired || done)
       && !rows.some((row) => swarm.members.has(row.child.id) && isWorking(row));
     return rows.flatMap((row): TeamBuddy[] => {
@@ -123,11 +125,12 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
       if (!look) return [];
       const member = swarm.members.get(id);
       const running = row.busy && !row.waitingOnBackground;
+      const helpers = helpersOf.get(id) ?? 0;
       const state = resolveBuddyState({
         asksUser: row.blocked || row.asked || asking.has(id),
         running,
         tool: null,
-        helpersRunning: helped.has(id),
+        helpersRunning: helpers > 0,
         shellRunning: inShell.has(id),
         waitingOnBackground: row.waitingOnBackground,
         failed: row.failed,
@@ -137,12 +140,12 @@ export const useBuddyTeam = (sessionId: string | null, directory: string | null,
       const isMembershipOpen = !swarm.answered && state === 'done';
       const waitsFor = member?.waitsFor ?? [];
       return [{
-        id, created: row.child.time.created, row, look: { ...look, hasHat: member?.agent === VERIFIER }, state: isMembershipOpen ? null : state, running,
+        id, created: row.child.time.created, row, look: { ...look, hasHat: member?.agent === VERIFIER }, state: isMembershipOpen ? null : state, running, helpers,
         waitsFor, waitsForIds: waitsFor.flatMap((name) => idsByName.get(name) ?? []),
         memberName: member?.name ?? null, cheersWithSwarm: member !== undefined && isSwarmOver && state === 'done',
       }];
     });
-  }, [asking, mainKind, rows, swarm.answered, swarm.members, withHelpers, withShell]);
+  }, [asking, mainKind, rows, swarm.answered, swarm.members, ids, joinedHelpers, withShell]);
 
   const before = (root.id ? stages.get(root.id) : undefined) ?? NOBODY;
   const advanced = team.length > 0 ? advancePresence(before, new Map(team.map(({ id, state }) => [id, state])), lastPromptId) : before;

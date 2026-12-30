@@ -8,7 +8,7 @@ import { isTerminalAltGraphText } from '@/lib/ghostty/keyboardOwnership';
 import { getTerminalFocusOwner, isTerminalEventTarget } from '@/lib/terminalFocus';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import { activateAdjacentSessionTab, activateSessionTabByIndex, closeSessionTabAndActivateNeighbour } from '@/lib/sessionTabs';
+import { activateAdjacentSessionTab, activateSessionTabByIndex, closeSessionTabAndActivateNeighbour, reopenClosedSessionTab } from '@/lib/sessionTabs';
 import { navigateSessionHistory } from '@/lib/sessionNavigationHistory';
 import { useSelectionStore } from '@/sync/selection-store';
 import { normalizeContextPanelDirectoryKey, useUIStore } from '@/stores/useUIStore';
@@ -279,6 +279,10 @@ export const useKeyboardShortcuts = () => {
       if (currentSessionId) {
         closeSessionTabAndActivateNeighbour(currentSessionId);
       }
+    },
+    reopen_session_tab: () => {
+      if (isVSCodeRuntime() || !useUIStore.getState().sessionTabsEnabled) return false;
+      return reopenClosedSessionTab() ? undefined : false;
     },
     new_chat: () => {
       guardGuestPageLeave(() => {

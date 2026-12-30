@@ -819,7 +819,7 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   box-shadow: inset 0 0.5px 1px 0 rgb(0 0 0 / 0.16);
 }
 
-.oc-raised:is(button, [role="button"]):active {
+.oc-raised:is(button, [role="button"]):is(:active, [data-press-held]) {
   background-image: none;
   box-shadow: inset 0 0 0 var(--oc-raised-edge-width, 1px) var(--oc-raised-edge, transparent);
 }
@@ -950,8 +950,9 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
 
 /* The chat's own agent stands at the composer's start
    (chat/buddies/OwnBuddies.tsx). The pills start after it, and the status loses
-   its chip so it reads as that buddy's words. Lifted pills start at the edge
-   and keep the chip, because they can reach the transcript's last line. */
+   its chip so a retry countdown reads as that buddy's words. Lifted pills start
+   at the edge and keep the chip, because they can reach the transcript's last
+   line. */
 .oc-composer-riders:has([data-own-buddies='small']) {
   --oc-own-size: 28px;
 }
@@ -964,16 +965,216 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   --oc-own-size: 48px;
 }
 
+/* Its background commands stand after it (chat/buddies/BackgroundLaptops.tsx). */
+.oc-composer-riders:has([data-laptops='1']) {
+  --oc-laptops-width: calc(var(--oc-own-size) * 1.25);
+}
+
+.oc-composer-riders:has([data-laptops='2']) {
+  --oc-laptops-width: calc(var(--oc-own-size) * 2.25);
+}
+
+.oc-composer-riders:has([data-laptops='3']) {
+  --oc-laptops-width: calc(var(--oc-own-size) * 3.25);
+}
+
+.oc-composer-riders:has([data-laptops-folded]) {
+  --oc-laptops-count-width: 32px;
+}
+
 .oc-composer-riders:has([data-own-buddies]:not([data-buddies-tight])) {
-  --oc-own-buddies-width: calc(12px + var(--oc-own-size) * 1.6);
+  --oc-own-buddies-width: calc(12px + var(--oc-own-size) * 1.6 + var(--oc-laptops-width, 0px) + var(--oc-laptops-count-width, 0px));
 }
 
 .oc-composer-riders:has([data-with-main]:not([data-buddies-tight])) {
-  --oc-own-buddies-width: calc(12px + var(--oc-own-size) * 2.5);
+  --oc-own-buddies-width: calc(12px + var(--oc-own-size) * 2.5 + var(--oc-laptops-width, 0px) + var(--oc-laptops-count-width, 0px));
 }
 
 .oc-composer-riders:has([data-own-buddies]:not([data-buddies-tight])) [data-status-pill] {
   background-color: transparent;
+}
+
+/* The main agent's place on the composer (chat/buddies/throwable.ts). The ring
+   marks it while the buddy is held or stands elsewhere. */
+.oc-buddy-slot {
+  position: relative;
+}
+
+.oc-buddy-slot > button {
+  display: block;
+  transform-origin: 50% 58%;
+}
+
+.oc-buddy-slot[data-away] > button {
+  z-index: 1;
+}
+
+.oc-buddy-slot[data-held] > button {
+  cursor: grabbing;
+}
+
+.oc-buddy-slot [data-buddy-id] {
+  transform-origin: 50% 92%;
+}
+
+.oc-buddy-slot::after {
+  content: '';
+  position: absolute;
+  inset-inline: 4%;
+  bottom: 0;
+  height: calc(var(--size) * 0.19);
+  border: 1.5px dashed var(--muted-foreground);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.oc-buddy-slot[data-away]::after {
+  opacity: 0.55;
+}
+
+.oc-buddy-slot[data-near-home]::after {
+  border-style: solid;
+  border-color: var(--primary);
+  opacity: 1;
+}
+
+/* One background command (chat/buddies/BackgroundLaptops.tsx). It hops over
+   from the main agent, shows how it ended and folds shut. */
+.oc-laptop {
+  --ahead: 1;
+  display: block;
+  flex: none;
+  width: calc(var(--size) * 0.8);
+  border-radius: 6px;
+  transform-origin: 50% 100%;
+  transition: translate 0.15s, opacity 0.16s;
+}
+
+.oc-laptop:dir(rtl) {
+  --ahead: -1;
+}
+
+.oc-laptop:is(:hover, [aria-expanded='true']) {
+  translate: 0 -2px;
+}
+
+.oc-laptop[data-arrives] {
+  animation: oc-laptop-arrives 0.64s;
+}
+
+.oc-laptop:is([data-laptop='good'], [data-laptop='bad']) {
+  animation: oc-laptop-ends 0.45s ease-out;
+}
+
+.oc-laptop[data-leaving] {
+  opacity: 0;
+  transition-delay: 0s, 0.26s;
+}
+
+.oc-laptop > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* index.css forces the fill of every shape inside a button, for icons. */
+.oc-laptop .shell {
+  fill: #8a9fb9 !important;
+}
+
+.oc-laptop .deck {
+  fill: #667587 !important;
+}
+
+.oc-laptop .screen {
+  fill: #1d2029 !important;
+}
+
+.oc-laptop .lines rect {
+  fill: #9aa1b0 !important;
+}
+
+.oc-laptop .lines .prompt {
+  fill: #8fd460 !important;
+}
+
+.oc-laptop .lid {
+  transform-origin: 15px 17.4px;
+  transition: transform 0.3s cubic-bezier(0.5, 0, 0.8, 0.5);
+}
+
+.oc-laptop[data-leaving] .lid {
+  transform: scaleY(0.06);
+}
+
+.oc-laptop :is(.result, .tick, .cross) {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.oc-laptop :is(.tick, .cross) {
+  fill: none !important;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.oc-laptop[data-laptop='good'] .result {
+  fill: #3f9142 !important;
+}
+
+.oc-laptop[data-laptop='bad'] .result {
+  fill: #c8463c !important;
+}
+
+.oc-laptop[data-laptop='good'] :is(.result, .tick),
+.oc-laptop[data-laptop='bad'] :is(.result, .cross) {
+  opacity: 1;
+}
+
+@keyframes oc-laptop-arrives {
+  0% {
+    transform: translate(calc(var(--place) * var(--size) * -1 * var(--ahead)), calc(var(--size) * -0.15)) rotate(calc(8deg * var(--ahead))) scale(0.55, 0.72);
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
+  }
+  45% {
+    transform: translate(calc(var(--place) * var(--size) * -0.45 * var(--ahead)), -22px) rotate(calc(-5deg * var(--ahead))) scale(0.9);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
+  }
+  78% {
+    transform: scale(1.1, 0.84);
+    animation-timing-function: ease-out;
+  }
+  90% {
+    transform: scale(0.97, 1.05);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes oc-laptop-ends {
+  35% {
+    transform: translateY(-5px) scale(0.96, 1.06);
+  }
+  70% {
+    transform: scale(1.07, 0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-laptop,
+  .oc-laptop .lid {
+    animation: none !important;
+    transition: none;
+  }
+
+  .oc-laptop .lines {
+    transform: none !important;
+  }
 }
 
 /* The buddy looking over the composer's edge for the finished agents

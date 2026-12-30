@@ -15,6 +15,7 @@ interface WorkingPlaceholderProps {
   agentName?: string;
   modelName?: string | null;
   providerId?: string | null;
+  isTextHidden?: boolean;
 }
 
 const STATUS_DISPLAY_TIME_MS = 1200;
@@ -34,6 +35,7 @@ export function WorkingPlaceholder({
   retryInfo,
   modelName,
   providerId,
+  isTextHidden = false,
 }: WorkingPlaceholderProps) {
   const { t, locale } = useI18n();
   const [displayedText, setDisplayedText] = React.useState<AgentStatus | null>(null);
@@ -207,7 +209,7 @@ export function WorkingPlaceholder({
       data-waiting={displayedPermission ? 'true' : undefined}
     >
       {providerLogo}
-      <ShimmerText still={displayedPermission || isWaitingForPermission} className="text-[0.8125rem] leading-4">{label}</ShimmerText>
+      <ShimmerText still={displayedPermission || isWaitingForPermission || isTextHidden} className="text-[0.8125rem] leading-4">{label}</ShimmerText>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useAssistantStatus } from '@/hooks/useAssistantStatus';
 import { useBackgroundSessionWork } from '@/hooks/useBackgroundSessionWork';
+import { useBuddiesShown } from '@/hooks/useBuddiesShown';
 import { useKeybind } from '@/hooks/useKeybind';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { getProviderModelDisplayName } from '@/lib/modelDisplay';
@@ -12,6 +13,7 @@ export const StatusRowContainer: React.FC = React.memo(() => {
     const currentAgentName = useConfigStore((state) => state.currentAgentName);
     const providers = useConfigStore((state) => state.providers);
     const backgroundWork = useBackgroundSessionWork();
+    const besideBuddy = useBuddiesShown();
 
     useKeybind('background_session_work', () => {
         if (!working.canBackground) return false;
@@ -40,6 +42,7 @@ export const StatusRowContainer: React.FC = React.memo(() => {
             modelName={modelDisplayName}
             providerId={activeModel?.providerId ?? null}
             onBackground={working.canBackground ? backgroundWork : undefined}
+            besideBuddy={besideBuddy}
         />
     );
 });

@@ -7,8 +7,8 @@ import type { SessionSidebarRow, SessionSidebarRowModelArgs, SessionSidebarWorkE
 export type SessionSidebarBlock =
   | SessionSidebarComputer
   | { kind: 'pages'; pages: readonly { id: string; open: boolean }[] }
-  | { kind: 'chats'; showsEmpty?: boolean; machine?: { id: string; nodeId: string; name: string; group: SessionGroup } }
-  | { kind: 'pinned'; showsEmpty?: boolean; machine?: { id: string; nodeId: string; name: string; entries: readonly SessionSidebarWorkEntry[] } }
+  | { kind: 'chats'; showsEmpty?: boolean; unheaded?: boolean; machine?: { id: string; nodeId: string; name: string; group: SessionGroup } }
+  | { kind: 'pinned'; machine?: { id: string; nodeId: string; name: string; entries: readonly SessionSidebarWorkEntry[] } }
   | { kind: 'work' }
   | { kind: 'custom'; id: string; name: string; entries: readonly SessionSidebarWorkEntry[]; hideWhenEmpty: boolean; preview: boolean; pending?: 'loading' | 'failed' }
   | SessionSidebarProjectGroup
@@ -19,17 +19,15 @@ export type SessionSidebarProjectGroup = { kind: 'project-group'; id: string; na
 
 type SessionSidebarComputer = { kind: 'computer'; nodeId: string | null; name: string };
 
-export const arrangeProjectsByUse = (
+export const foldQuietProjects = (
   blocks: readonly SessionSidebarBlock[],
-  orderedProjectIds: readonly string[],
   quiet: { name: string; projectIds: ReadonlySet<string> },
 ): readonly SessionSidebarBlock[] => {
   if (!blocks.some((block) => block.kind === 'projects')) return blocks;
   const arranged = blocks.map((block): SessionSidebarBlock => {
     if (block.kind === 'project-group') {
-      const members = new Set(block.projectIds);
-      const projectIds = orderedProjectIds.filter((id) => members.has(id) && !quiet.projectIds.has(id));
-      return { ...block, projectIds, hideWhenEmpty: block.hideWhenEmpty || members.size > 0 };
+      const projectIds = block.projectIds.filter((id) => !quiet.projectIds.has(id));
+      return { ...block, projectIds, hideWhenEmpty: block.hideWhenEmpty || block.projectIds.length > 0 };
     }
     return block.kind === 'projects'
       ? { ...block, excludedProjectIds: new Set([...(block.excludedProjectIds ?? []), ...quiet.projectIds]) }
@@ -42,19 +40,17 @@ export const arrangeProjectsByUse = (
   return arranged;
 };
 
-const ONE_PROJECT_BLOCKS: readonly SessionSidebarBlock[] = [{ kind: 'projects' }];
-
-export const arrangeForSwitcher = (blocks: readonly SessionSidebarBlock[], { panel, oneProject, orderedProjectIds, quiet }: {
+export const arrangeForSwitcher = (blocks: readonly SessionSidebarBlock[], { panel, namesPlace, oneProject, quiet }: {
   panel: SwitcherPanel;
+  namesPlace: boolean;
   oneProject: boolean;
-  orderedProjectIds: readonly string[];
   quiet: { name: string; projectIds: ReadonlySet<string> };
 }): readonly SessionSidebarBlock[] => {
-  if (oneProject) return ONE_PROJECT_BLOCKS;
-  if (panel !== 'projects') {
-    return blocks.map((block) => ((block.kind === 'pinned' || block.kind === 'chats') && !block.machine ? { ...block, showsEmpty: true } : block));
+  if (oneProject) return [...blocks.filter((block) => block.kind === 'pinned' || block.kind === 'custom'), { kind: 'projects' }];
+  if (panel === 'chats') {
+    return blocks.map((block) => (block.kind === 'chats' ? { ...block, showsEmpty: !block.machine, unheaded: namesPlace && !block.machine } : block));
   }
-  return arrangeProjectsByUse(blocks, orderedProjectIds, quiet);
+  return foldQuietProjects(blocks, quiet);
 };
 
 export const sidebarComputerKey = (nodeId: string | null): `computer:${string}` => `computer:${nodeId ?? 'hub'}`;

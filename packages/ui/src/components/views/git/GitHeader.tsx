@@ -14,6 +14,7 @@ import { BranchSelector } from './BranchSelector';
 import { NestedRepoPicker } from './NestedRepoPicker';
 import { WorktreeBranchDisplay } from './WorktreeBranchDisplay';
 import { SyncActions } from './SyncActions';
+import type { RemotesRead } from './useRepositoryRemotes';
 import { hasUncommittedTrackedChanges } from './changeStatus';
 import type {
   GitStatus,
@@ -58,9 +59,11 @@ interface GitHeaderProps {
   syncAction: SyncAction;
   operationBlocked?: boolean;
   remotes: GitRemote[];
+  remotesRead: RemotesRead;
+  onRefreshRemotes: () => Promise<void>;
   onFetch: (remote: GitRemote) => void;
   onPull: (remote: GitRemote) => void;
-  onSync: (remote: GitRemote) => void;
+  onSync: () => void;
   onPublish: () => void;
   onChooseSyncTargets: () => void;
   onRemoveRemote: (remote: GitRemote) => void;
@@ -326,6 +329,8 @@ const GitHeaderBody: React.FC<GitHeaderProps> = ({
   syncAction,
   operationBlocked = false,
   remotes,
+  remotesRead,
+  onRefreshRemotes,
   onFetch,
   onPull,
   onSync,
@@ -561,6 +566,8 @@ const GitHeaderBody: React.FC<GitHeaderProps> = ({
     <SyncActions
       syncAction={syncAction}
       remotes={remotes}
+      remotesRead={remotesRead}
+      onRefreshRemotes={onRefreshRemotes}
       onFetch={onFetch}
       onPull={onPull}
       onSync={onSync}

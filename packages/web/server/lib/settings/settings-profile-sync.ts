@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 
 import type { SettingsDocument } from './settings-helpers.js';
+import { FORK_PROFILE_KEYS } from './fork-profile-copy.js';
 import {
   flattenPreferences,
   instancePartOf,
@@ -33,7 +34,7 @@ export type SettingsChange = SettingsFileChange & { origin: 'save' | 'import' | 
 export const isSyncableProfileKey = (key: string): boolean => {
   const field = registry.fields[key];
   return isProfileSettingsKey(key) && !!field && !field.derived && !field.computed && !field.secret
-    && field.owner !== 'desktop-shell' && !MACHINE_BOUND_PROFILE_KEYS.has(key);
+    && field.owner !== 'desktop-shell' && !MACHINE_BOUND_PROFILE_KEYS.has(key) && !FORK_PROFILE_KEYS.has(key);
 };
 
 type ProfileUnitKey = { key: string; surface: SettingsSurface | null };

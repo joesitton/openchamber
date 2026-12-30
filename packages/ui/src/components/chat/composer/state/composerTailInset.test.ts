@@ -16,6 +16,13 @@ describe('resolveComposerTailInset', () => {
         expect(resolveComposerTailInset(120, 248)).toBe(240);
     });
 
+    test('a grown composer never lets the buddies standing on it reach the last line', () => {
+        const buddies = 53;
+        expect(resolveComposerTailInset(120, 120, buddies)).toBe(200);
+        expect(resolveComposerTailInset(120, 160, buddies)).toBe(160 + buddies + 20);
+        expect(resolveComposerTailInset(120, 208, buddies) - 208).toBe(buddies + 20);
+    });
+
     test('a pill-to-composer swap moves the end by the inset change, not the slot change', () => {
         const pill = 64;
         const expanded = 260;
@@ -40,6 +47,13 @@ describe('recordComposerSlotHeight', () => {
         const column = {} as HTMLElement;
         expect(recordComposerSlotHeight(column, 74, false)).toEqual({ tailInset: 208, grown: false });
         expect(recordComposerSlotHeight(column, 300, false)).toEqual({ tailInset: 292, grown: false });
+    });
+
+    test('buddies on a grown composer push the end above them', () => {
+        // SAFETY: the column is only a WeakMap key here, so any object stands in for it.
+        const column = {} as HTMLElement;
+        recordComposerSlotHeight(column, 128);
+        expect(recordComposerSlotHeight(column, 190, true, 0, 40)).toEqual({ tailInset: 250, grown: true });
     });
 
     test('a pinned slot taller than the resting composer is grown, without moving the floor', () => {

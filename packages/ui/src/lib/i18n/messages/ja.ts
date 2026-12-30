@@ -100,6 +100,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -350,6 +351,7 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['ja'],
   ...gitRepositoriesI18n['ja'],
   ...contextWindowI18n['ja'],
+  ...chatViewPillI18n['ja'],
   ...usageHistoryI18n['ja'],
   ...markdownOutlineI18n['ja'],
   ...markdownGithubI18n['ja'],
@@ -793,6 +795,17 @@ export const dict: Record<I18nKey, string> = {
   'header.sourceControl.accountsTitle': '{provider}アカウント',
   'header.sessionTabs.closeTab': 'タブを閉じる',
   'header.sessionTabs.closeOtherTabs': '他のタブを閉じる',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': '閉じたタブを開き直す',
+  'header.sessionTabs.all': 'すべてのタブ',
+  'header.sessionTabs.search': 'タブを検索',
+  'header.sessionTabs.noMatch': '一致するタブはありません',
+  'header.sessionTabs.hiddenWaiting': '回答待ち: {titles}',
+  'header.sessionTabs.group.waiting': '回答待ち',
+  'header.sessionTabs.group.unread': '完了・未読',
+  'header.sessionTabs.group.working': '作業中',
+  'header.sessionTabs.group.quiet': '動きなし',
+  'header.sessionTabs.group.closed': '最近閉じたタブ',
+  'header.sessionTabs.peek.loadFailed': '最後のメッセージを読み込めませんでした。',
   'sessions.switcher.empty': '最近のセッションはありません',
   'sessions.switcher.draftTitle': '新しいセッション',
   'sessions.sidebar.updateCheck.errorTitle': '更新の確認に失敗しました',
@@ -1262,6 +1275,9 @@ export const dict: Record<I18nKey, string> = {
   'gitView.sync.commitOrStashTooltip': '同期する前に変更をコミットまたはスタッシュしてください',
   'gitView.sync.moreActionsAria': 'その他の同期アクション',
   'gitView.sync.noRemoteTooltip': 'リモートが設定されていません',
+  'gitView.sync.remotesLoading': 'リモートを読み込み中…',
+  'gitView.sync.remotesFailed': 'リモートを読み取れませんでした',
+  'gitView.sync.upstreamNotConfigured': 'このブランチの upstream は設定済みのリモートにありません',
   'gitView.sync.pull': 'プル',
   'gitView.sync.pullRebase': 'プル（リベース）',
   'gitView.sync.push': 'プッシュ',

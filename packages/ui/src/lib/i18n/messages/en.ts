@@ -99,6 +99,7 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -349,6 +350,7 @@ export const dict = {
   ...diffReviewedI18n['en'],
   ...gitRepositoriesI18n['en'],
   ...contextWindowI18n['en'],
+  ...chatViewPillI18n['en'],
   ...usageHistoryI18n['en'],
   ...markdownOutlineI18n['en'],
   ...markdownGithubI18n['en'],
@@ -792,6 +794,17 @@ export const dict = {
   'header.sourceControl.accountsTitle': '{provider} Accounts',
   'header.sessionTabs.closeTab': 'Close tab',
   'header.sessionTabs.closeOtherTabs': 'Close other tabs',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'Reopen closed tab',
+  'header.sessionTabs.all': 'All tabs',
+  'header.sessionTabs.search': 'Search tabs',
+  'header.sessionTabs.noMatch': 'No tab matches',
+  'header.sessionTabs.hiddenWaiting': 'Needs you: {titles}',
+  'header.sessionTabs.group.waiting': 'Needs you',
+  'header.sessionTabs.group.unread': 'Finished, not read',
+  'header.sessionTabs.group.working': 'Working',
+  'header.sessionTabs.group.quiet': 'Quiet',
+  'header.sessionTabs.group.closed': 'Recently closed',
+  'header.sessionTabs.peek.loadFailed': 'Could not load the last messages.',
   'sessions.switcher.empty': 'No recent sessions',
   'sessions.switcher.draftTitle': 'New session',
   'sessions.sidebar.updateCheck.errorTitle': 'Failed to check for updates',
@@ -1265,6 +1278,9 @@ export const dict = {
   'gitView.sync.commitOrStashTooltip': 'Commit or stash your changes before syncing',
   'gitView.sync.moreActionsAria': 'More sync actions',
   'gitView.sync.noRemoteTooltip': 'No remotes configured',
+  'gitView.sync.remotesLoading': 'Loading remotes…',
+  'gitView.sync.remotesFailed': "Couldn't read the remotes",
+  'gitView.sync.upstreamNotConfigured': "This branch's upstream isn't on a configured remote",
   'gitView.sync.pull': 'Pull',
   'gitView.sync.pullRebase': 'Pull (rebase)',
   'gitView.sync.push': 'Push',

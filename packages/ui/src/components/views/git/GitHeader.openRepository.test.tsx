@@ -50,6 +50,8 @@ test('the repository menu opens provider links and hides the entry elsewhere', a
     remoteBranches: [],
     branchInfo: undefined,
     syncAction: null,
+    remotesRead: 'ready' as const,
+    onRefreshRemotes: async () => {},
     onFetch: () => {},
     onPull: () => {},
     onSync: () => {},
