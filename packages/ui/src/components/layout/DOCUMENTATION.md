@@ -114,6 +114,13 @@ new-session draft decline it.
   tab stays flat over one. In the sidebar the
   open tab is a neutral raised step (`session-tab-raised`), not the theme's
   selection colour.
+- The bar's fill fades into the top 48px of the chat, at every scroll position
+  (`oc-chat-bleed`, behind the chat's content), and the card has no line there.
+  The transcript's top band repeats the same gradient, so messages fade into it.
+  Below the open tab both carry the chat's fill, placed by anchor, so the tab
+  still opens into the chat; it is drawn in the fades, not over the chat, so it
+  dims none of the strips and buttons there. A page that covers the chat has neither and
+  keeps its edge.
 - The tabs and the "+" stay above the chat card (`useTabBarWithinChat`), so the
   open tab never joins a side panel or the gap beside it. The hook watches the
   chat area, which moves with a panel before the chat, and the chat, which moves
@@ -135,9 +142,14 @@ new-session draft decline it.
 - The store keeps ids and order only. An id whose session is not in the
   loaded list stays stored and does not render, so a partial session list
   never destroys the working set.
-- Every tab has the same fixed width (`w-44`); tabs that shrink as more open
-  were considered and rejected by the maintainer. Overflow scrolls, with an
-  edge fade while tabs hide behind it.
+- A tab is 11rem wide. When the bar runs out of room, the tabs other than the
+  open one shrink evenly to 6rem, which keeps the start of the title readable;
+  past that the bar scrolls, with an edge fade while tabs hide behind it. The
+  open tab keeps its width. The grid's columns do this: a slot's `min-w` is its
+  column's minimum, and `contain-inline-size` keeps a long title from raising
+  it. This is a choice of this fork. Upstream rejected shrinking tabs, after an
+  earlier version squeezed them to slivers. Tabs do not collapse to icons,
+  because tabs of one project share its icon.
 - A long title fades out at its end (`.session-tab-title` in `index.css`)
   rather than ending in an ellipsis, which read as clutter next to the state
   mark. Only the wrapper clips the title. Its mask has vertical room for the
@@ -175,9 +187,8 @@ new-session draft decline it.
 - While the session or one of its subagents waits for an answer or a
   permission, the tab is tinted amber and carries the yellow request icon, on
   the active tab too. In the header the active tab's amber runs on through its
-  feet and fades out 28px inside the chat (`session-tab-bleed`), and the chat
-  card's top line fades out before it. Browsers without CSS anchor positioning
-  show the tab without that part. A request that arrives shakes its tab once
+  feet and fades out 28px inside the chat (`session-tab-bleed`). Browsers
+  without CSS anchor positioning show the tab without that part. A request that arrives shakes its tab once
   (`useNewRequestShake.ts`), but not the active tab, not for requests already
   there on load, and not with reduced motion. After that only the icon moves.
   Reduced motion or turning off animated indicators keeps the icon static, as
@@ -208,8 +219,9 @@ new-session draft decline it.
   project's icon, which gives way to a close button under the pointer, as on a tab;
   closing leaves the list open, highlights the next open tab and keeps typing in
   the search field. The highlight moves before the row goes (`flushSync`), because
-  cmdk highlights the first row when the highlighted one unmounts. It ends with its state in words and its time: a live timer
-  while it works, else how long ago it last did. The search field matches titles and project names, and
+  cmdk highlights the first row when the highlighted one unmounts. It ends with the state mark its tab shows (`SessionTabMark.tsx`)
+  right beside its time, as in a sidebar row: a live timer while it works (only the mark when the work
+  has none), else how long ago it last did. The search field matches titles and project names, and
   Enter opens the first match. A closed tab reopens kept, at its old place. The
   command palette and the `reopen_session_tab` shortcut, which has no key by
   default, reopen the last one.
