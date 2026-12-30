@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { computeContextUsage } from '@/components/chat/work-status/contextUsage';
 import type { ContextCategory, SessionContextReport } from '@/lib/opencode/session-context-report';
-import { composeContext, groupRequests, layoutMap } from './contextComposition';
+import { compactsAutomatically, composeContext, groupRequests, layoutMap } from './contextComposition';
 
 const category = (id: ContextCategory['id'], tokens: number, items: ContextCategory['items'] = []): ContextCategory => ({ id, tokens, count: items.length, items });
 
@@ -10,6 +10,13 @@ const report = (over: Partial<SessionContextReport>): SessionContextReport => ({
 });
 
 const tokensOf = (rows: ReadonlyArray<{ id: string; tokens: number }>) => Object.fromEntries(rows.map((row) => [row.id, row.tokens]));
+
+test('automatic compaction is on unless the loaded config turns it off', () => {
+  expect(compactsAutomatically({ config: { model: 'p/m' } })).toBe(true);
+  expect(compactsAutomatically({ config: { compaction: { auto: true } } })).toBe(true);
+  expect(compactsAutomatically({ config: { compaction: { auto: false } } })).toBe(false);
+  expect(compactsAutomatically({ config: {} })).toBe(false);
+});
 
 describe('composeContext', () => {
   test('adds up to the total the readout and Work Status show', () => {

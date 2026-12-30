@@ -19,13 +19,13 @@ import { messagesBefore } from '@/sync/message-ordering';
 import { isUnechoedOptimistic } from '@/sync/optimistic';
 import { resolveSessionRevertMessageID } from '@/sync/session-revert-resolver';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import { useSession, useSessionMessagesSelector } from '@/sync/sync-context';
+import { useDirectorySync, useSession, useSessionMessagesSelector } from '@/sync/sync-context';
 import type { State } from '@/sync/types';
 import { ContextContents, ContextRail, ContextRequests } from './ContextContents';
 import { ContextPanelHeaderToolbar } from './contextPanelHeaderSlot';
 import { useInContextPanelHeader } from './contextPanelHeaderSlotContext';
 import { ContextRawMessages } from './ContextRawMessages';
-import { composeContext } from './contextComposition';
+import { compactsAutomatically, composeContext } from './contextComposition';
 import { formatNumber } from './contextFormat';
 
 const UNKNOWN = '—';
@@ -134,7 +134,8 @@ const ContextOverview: React.FC<{ sessionId: string; directory: string | undefin
   const measured = usage?.state === 'measured' ? usage : null;
   const sessionModelKey = findSessionModelKey(session);
   const sameModel = measured !== null || sessionModelKey === null || sessionModelKey === report?.modelKey;
-  const trigger = sameModel ? report?.compactionTrigger ?? null : null;
+  const autoCompacts = useDirectorySync(compactsAutomatically, directory);
+  const trigger = sameModel && autoCompacts ? report?.compactionTrigger ?? null : null;
   const status = usage?.state === 'compacted'
     ? t('contextUsage.compacted.description')
     : reading.cacheHit !== null ? t('chat.workStatus.replyCacheShort', { value: `${reading.cacheHit.toFixed(1)}%` }) : '';
@@ -174,7 +175,7 @@ const ContextOverview: React.FC<{ sessionId: string; directory: string | undefin
           <Button variant="outline" size="xs" onClick={retry}>{t('contextPanel.preview.actions.retry')}</Button>
         </div>
       ) : null}
-      {composition && composition.rows.length > 0 ? <ContextContents composition={composition} /> : null}
+      {composition && directory && composition.rows.length > 0 ? <ContextContents composition={composition} sessionId={sessionId} directory={directory} /> : null}
       {report ? <ContextRequests requests={report.requests} numbered={report.allRequests} limit={contextLimit} /> : null}
 
       <div className="h-3" />

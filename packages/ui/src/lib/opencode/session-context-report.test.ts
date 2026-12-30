@@ -72,6 +72,16 @@ describe("session context report boundary", () => {
     })
   })
 
+  test("keeps the compaction point whatever the settings say, since a kept report outlives them", async () => {
+    const config = spyOn(opencodeClient, "getConfig").mockResolvedValue({ compaction: { auto: false } })
+    try {
+      const { report } = await answerWith(() => Response.json({ data: wire }))
+      expect(report?.compactionTrigger).toBe(170_000)
+    } finally {
+      config.mockRestore()
+    }
+  })
+
   test("knows when OpenCode left out the oldest requests", async () => {
     // 2.6.7 answers with the last 200 steps.
     const steps = Array.from({ length: 200 }, () => wire.steps[0])

@@ -51,10 +51,10 @@ const RawMessageRow = React.memo(function RawMessageRow({
     : '';
 
   return (
-    <div className="oc-tile overflow-hidden rounded-xl">
+    <div className={cn('oc-tile overflow-hidden rounded-xl', !isExpanded && 'oc-tile-hover')}>
       <button
         type="button"
-        className="w-full cursor-pointer px-3 py-1.5 text-start hover:bg-[var(--interactive-hover)]"
+        className="oc-control-focus w-full rounded-xl px-3 py-1.5 text-start"
         aria-expanded={isExpanded}
         onClick={() => onToggle(message.info.id)}
       >

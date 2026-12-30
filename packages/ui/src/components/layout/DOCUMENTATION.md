@@ -376,6 +376,19 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
 - The map lays its tiles out for fixed proportions, so resizing the panel never
   reshuffles them. Categories differ by hue alone (`contextCategories.ts`) and
   none is red, which would read as an error.
+- An opened category lists its items (`ContextEntryList.tsx`). The route returns
+  at most 50 per category, the largest ones, so "Newest" orders those and the
+  heading says how many were left out. Reads, edits and writes of the same file
+  share one row that keeps every call and stays open when a larger one arrives.
+  Searches, folder listings and scripts keep their own rows, because their label
+  is only the path they looked in. Message IDs start with their creation time, so "Newest"
+  sorts by ID without loading messages.
+- An opened item loads its messages with `useFullSessionMessages`, always from
+  OpenCode: the chat may not have loaded them, and loaded pages omit long tool
+  output. A tool call is found by its call ID. Prompts and replies have no such
+  ID, so `contextEntries.ts` matches the label OpenCode cut from their text. An
+  item without a message, such as the base prompt, does not open. From the
+  detached panel, "Go to message" asks the main window, which owns the chat.
 - `useSessionContextReport` reads the route when the context fill changes
   (`contextFillVersion`), 300 ms after the last change, and shares one request
   between the panel and the Work Status meter. The read starts no location: the
@@ -394,7 +407,11 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
 - The panel prints a context limit only when the model exposes one; the
   percentage may still use the store's default. The compaction tick is hidden
   after a compaction when the session's model differs from the report's, because
-  the trigger belongs to the other model's limit.
+  the trigger belongs to the other model's limit. It is also hidden while
+  automatic compaction is off, because OpenCode reports the trigger either way.
+  The panel reads that setting from the folder's synced config, not into the
+  report, which is kept until the context changes. An empty config counts as not
+  loaded yet and hides the tick.
 - OpenCode returns at most the last 200 requests. A full answer may have lost
   older ones, so the chart then shows no request numbers. The chart is a slider
   for keyboard and touch, so its values do not need a mouse. It is a time axis
