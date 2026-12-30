@@ -63,7 +63,7 @@ import { enterpriseAgentPolicyI18n } from './enterprise-agent-policy.i18n';
 import { openchamberToolsLayoutI18n } from './openchamber-tools-layout.i18n';
 import { openchamberToolOutputI18n } from './openchamber-tool-output.i18n';
 import { opencodeToolOutputI18n } from './opencode-tool-output.i18n';
-import { agentBuddiesI18n } from './agent-buddies.i18n';
+import { agentPetsI18n } from './agent-pets.i18n';
 import { agentStatusI18n } from './agent-status.i18n';
 import { androidWidgetsI18n } from './android-widgets.i18n';
 import { selectionApprovalI18n } from './selection-approval.i18n';
@@ -3696,7 +3696,7 @@ export const dict: Record<I18nKey, string> = {
   ...openchamberToolsLayoutI18n.ar,
   ...openchamberToolOutputI18n.ar,
   ...opencodeToolOutputI18n.ar,
-  ...agentBuddiesI18n.ar,
+  ...agentPetsI18n.ar,
   ...agentStatusI18n.ar,
   ...androidWidgetsI18n.ar,
   ...snippetsI18n.ar,

@@ -120,13 +120,25 @@ describe('BackgroundShellsStrip', () => {
     expect(host.innerHTML).toBe('');
   });
 
-  test('where buddies show, commands are theirs and only images stay here', async () => {
+  test('where pets show, commands are theirs and only images stay here', async () => {
     await act(async () => useUIStore.setState({ isMobile: false }));
     await start(shell('sh_1', 'ses_root', 'bun run dev'));
     expect(host.innerHTML).toBe('');
     await startImage('image_1', 'ses_root', '/repo/assets/hero');
     expect(host.textContent).toContain('Generating an image');
     expect(host.textContent).not.toContain('bun run dev');
+  });
+
+  test('with pets off, the strip lists the commands again', async () => {
+    try {
+      await act(async () => useUIStore.setState({ isMobile: false, petsEnabled: false }));
+      await start(shell('sh_1', 'ses_root', 'bun run dev'));
+      expect(host.textContent).toContain('bun run dev');
+      await act(async () => useUIStore.setState({ petsEnabled: true }));
+      expect(host.innerHTML).toBe('');
+    } finally {
+      await act(async () => useUIStore.setState({ petsEnabled: true }));
+    }
   });
 
   test('an expanded composer hides the laptops, so the strip lists the commands again', async () => {

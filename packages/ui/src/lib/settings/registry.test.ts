@@ -73,6 +73,24 @@ describe('settings registry', () => {
       useUIStore.setState(original, true);
     }
   });
+  test('the pet set starts mixed, accepts only its four choices and is kept', () => {
+    const original = useUIStore.getState();
+    try {
+      expect(useUIStore.getInitialState().petSet).toBe('mixed');
+      expect(parseSettingsDocument({ petSet: 'dragons' })).toEqual({});
+      for (const petSet of ['animals', 'plants', 'elementals', 'mixed'] as const) {
+        const parsed = parseSettingsDocument({ petSet });
+        expect(parsed).toEqual({ petSet });
+        if (!parsed) throw new Error('Expected valid settings');
+        applySettingsToStores(parsed);
+        expect(readAutoSaveSnapshot().petSet).toBe(petSet);
+        expect(useUIStore.persist.getOptions().partialize?.(useUIStore.getState())).toMatchObject({ petSet });
+      }
+      expect(parseSettingsDocument({ mainPetKind: 'snakePlant' })).toEqual({ mainPetKind: 'snakePlant' });
+    } finally {
+      useUIStore.setState(original, true);
+    }
+  });
   test('keeps mobile push suppression off until the active server sets it', () => {
     const original = useUIStore.getState();
     try {

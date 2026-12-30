@@ -61,16 +61,16 @@ export const useComposerPresentation = ({
             const node = slot.querySelector<HTMLElement>('[data-composer-persistent-rows]');
             return node ? Math.round(node.getBoundingClientRect().height) : 0;
         };
-        const standingBuddies = () => [...slot.querySelectorAll<HTMLElement>('[data-buddies-stand]')];
-        const isOverTranscript = (node: HTMLElement) => !node.querySelector('[data-agent-buddies="beside"]');
-        const measureBuddiesHeight = () => Math.round(Math.max(0, ...standingBuddies()
+        const standingPets = () => [...slot.querySelectorAll<HTMLElement>('[data-pets-stand]')];
+        const isOverTranscript = (node: HTMLElement) => !node.querySelector('[data-agent-pets="beside"]');
+        const measurePetsHeight = () => Math.round(Math.max(0, ...standingPets()
             .filter(isOverTranscript)
             .map((node) => node.getBoundingClientRect().height)));
         const applyHeight = (height: number, persistentHeight: number) => {
             cachedHeight = height;
             cachedPersistentHeight = persistentHeight;
             const transient = slot.style.height !== '' || slot.querySelector('[data-composer-transient]') !== null;
-            const { tailInset } = recordComposerSlotHeight(column, height, !transient, persistentHeight, measureBuddiesHeight());
+            const { tailInset } = recordComposerSlotHeight(column, height, !transient, persistentHeight, measurePetsHeight());
             publishComposerInsets(column, { inset: height, tailInset: workingTailInset(column, tailInset, height, workingRef.current) });
         };
         const measureAndApply = () => {
@@ -85,24 +85,24 @@ export const useComposerPresentation = ({
             const boxHeight = entry?.borderBoxSize?.[0]?.blockSize;
             applyHeight(Math.round(boxHeight !== undefined ? boxHeight : slot.getBoundingClientRect().height), measurePersistentHeight());
         });
-        const buddiesObserver = new ResizeObserver(() => publishSlotRef.current?.());
-        const watchBuddies = () => {
-            buddiesObserver.disconnect();
-            for (const node of standingBuddies()) buddiesObserver.observe(node);
+        const petsObserver = new ResizeObserver(() => publishSlotRef.current?.());
+        const watchPets = () => {
+            petsObserver.disconnect();
+            for (const node of standingPets()) petsObserver.observe(node);
         };
         const riders = slot.querySelector('[data-composer-riders]');
         const ridersObserver = new MutationObserver(() => {
-            watchBuddies();
+            watchPets();
             publishSlotRef.current?.();
         });
         if (riders) ridersObserver.observe(riders, { childList: true });
         observer.observe(slot);
-        watchBuddies();
+        watchPets();
         measureAndApply();
         return () => {
             publishSlotRef.current = null;
             ridersObserver.disconnect();
-            buddiesObserver.disconnect();
+            petsObserver.disconnect();
             observer.disconnect();
             forgetComposerSlot(column);
             withdrawComposerInsets(column);

@@ -34,10 +34,10 @@ describe('ChatSettings', () => {
   let initialSelectionQuickReplies: ReturnType<typeof useUIStore.getState>['selectionQuickReplies'];
   let globalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
-  // The tab strip measures itself, so it needs ResizeObserver too. The buddy options draw with CSSStyleSheet.
+  // The tab strip measures itself, so it needs ResizeObserver too. The pet options draw with CSSStyleSheet.
   const globalNames = ['window', 'document', 'HTMLElement', 'Element', 'Node', 'Event', 'ResizeObserver', 'CSSStyleSheet', 'localStorage', 'sessionStorage', 'IS_REACT_ACT_ENVIRONMENT'];
 
-  // One window for all tests: the buddy drawings keep their style sheets, which belong to the window that made them.
+  // One window for all tests: the pet drawings keep their style sheets, which belong to the window that made them.
   beforeAll(() => {
     windowInstance = new Window();
   });

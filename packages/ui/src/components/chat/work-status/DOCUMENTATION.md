@@ -518,8 +518,9 @@ reads are left out, as the Workflows panel leaves them out: each step
 re-reads the whole cached prompt, so a 25-step run read 2.2M from cache
 while its own work was 118K.
 
-The section exists only on the phone and in VS Code. Elsewhere the agent
-buddies (`components/chat/buddies`) show the same agents beside the composer,
+The section exists only on the phone, in VS Code and while pets are turned off
+(`petsEnabled`). Elsewhere the agent
+pets (`components/chat/pets`) show the same agents beside the composer,
 so the panel and the sections dialog drop it
 (`useUnavailableWorkStatusSections`). Its id stays in the saved order.
 

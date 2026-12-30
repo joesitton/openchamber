@@ -11,7 +11,7 @@ import type { ContextPanelMode, PluginContextPanelMode } from '@/lib/surfaces/mo
 import type { MobileWorkspaceTab } from '@/lib/mobileWorkspaceTabs';
 import type { ContextSurfaceSizes, ContextZone, ContextZonePlacement, MovedZoneViews, RailDock } from '@/lib/workspace/zones';
 import type { FileTreeSide, SidebarView } from '@/lib/workspace/fileTreePlace';
-import type { BuddyCoat, BuddyKind } from '@/components/chat/buddies/buddyState';
+import type { PetCoat, PetKind, PetSet } from '@/components/chat/pets/petState';
 import type { WorkStatusPanelSectionId } from '@/components/chat/work-status/sections';
 import type { CommentLocationRequest } from '@/lib/commentLocation';
 import type { UpstreamKey } from '@/lib/locations/location';
@@ -52,8 +52,8 @@ export type ImageExportTarget = 'file' | 'clipboard' | 'both';
 
 export type ChatWidth = 'default' | 'wider' | 'full';
 export type OpenEditsMode = 'off' | 'auto' | 'always';
-export type BuddySize = 'small' | 'medium' | 'large';
-export type BuddyPosition = 'automatic' | 'composer' | 'left';
+export type PetSize = 'small' | 'medium' | 'large';
+export type PetPosition = 'automatic' | 'composer' | 'left';
 
 export type SessionGoalChecker = 'classifier' | 'small-model';
 import type { SessionGoalAuditTimeout } from '@/lib/sessionGoalTurnLimit';
@@ -375,10 +375,12 @@ export interface UIStore {
   enterToSendConfigured: boolean;
   mobileReturnKeySends: boolean;
   chatWidth: ChatWidth;
-  buddySize: BuddySize;
-  buddyPosition: BuddyPosition;
-  mainBuddyKind: BuddyKind;
-  mainBuddyCoat: BuddyCoat;
+  petsEnabled: boolean;
+  petSize: PetSize;
+  petPosition: PetPosition;
+  petSet: PetSet;
+  mainPetKind: PetKind;
+  mainPetCoat: PetCoat;
   codeBlockLineWrap: boolean;
   tableCellWrap: boolean;
   copyMessagesAsPlainText: boolean;

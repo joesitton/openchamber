@@ -3,6 +3,7 @@ import * as path from 'path';
 import { SETTINGS_REGISTRY_FIELDS } from './settings-registry-gate';
 import { parseJsonFileText } from '../../web/server/lib/shared/json-values.js';
 import { attachmentSaveModeSchema, legacyAttachmentSaveMode, sanitizeAttachmentSaveMode, toLegacyPastedImageSetting } from '../../web/server/lib/settings/attachment-save-mode.js';
+import { isRenamedSettingsKey, renameSettingsFields } from '../../web/server/lib/settings/renamed-settings.js';
 
 const PREFERENCES_FILE_NAME = 'preferences.json';
 const PREFERENCES_DOCUMENT_VERSION = 1;
@@ -92,7 +93,7 @@ export const parsePreferencesDocument = (raw: string): ParsedPreferencesDocument
     }
     fields[key] = next;
   }
-  return { ok: true, fields };
+  return { ok: true, fields: renameSettingsFields(fields) };
 };
 
 export const serializePreferencesDocument = (fields: PreferenceFields): string =>
@@ -177,7 +178,7 @@ export const buildPreferencesFields = (
 export const instancePartOf = (document: Record<string, unknown>): Record<string, unknown> => {
   const instance: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(document)) {
-    if (value === undefined || isProfileSettingsKey(key) || key === 'savePastedImagesAsFiles') continue;
+    if (value === undefined || isProfileSettingsKey(key) || isRenamedSettingsKey(key) || key === 'savePastedImagesAsFiles') continue;
     instance[key] = value;
   }
   return instance;

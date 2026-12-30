@@ -16,7 +16,7 @@ export const ReadOnlyPromptBanner: React.FC<{
     const offline = useChatActionUnavailable();
     const { t } = useI18n();
     return (
-    <div className="w-full py-3 [.oc-composer-riders:has([data-own-buddies])~&]:pt-0" data-composer-transient="">
+    <div className="w-full py-3 [.oc-composer-riders:has([data-own-pets])~&]:pt-0" data-composer-transient="">
         <div className="chat-input-column">
             <div className="overflow-hidden rounded-2xl border border-edge bg-[var(--surface-background)]">
             {topRows}

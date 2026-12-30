@@ -921,51 +921,51 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
 }
 }
 
-/* A chat too narrow for the buddies beside the status and scroll-to-bottom
-   pills (chat/buddies/AgentBuddies.tsx) lifts the pills above the row. */
-.oc-composer-riders:has([data-buddies-tight='small']) {
-  --oc-buddy-row-height: 34px;
+/* A chat too narrow for the pets beside the status text
+   (chat/pets/AgentPets.tsx) lifts the text above the row. The round
+   buttons in the middle never move: they stand in front of the pets. */
+.oc-composer-riders:has([data-pets-tight='small']) {
+  --oc-pet-row-height: 34px;
 }
 
-.oc-composer-riders:has([data-buddies-tight='medium']) {
-  --oc-buddy-row-height: 44px;
+.oc-composer-riders:has([data-pets-tight='medium']) {
+  --oc-pet-row-height: 44px;
 }
 
-.oc-composer-riders:has([data-buddies-tight='large']) {
-  --oc-buddy-row-height: 58px;
+.oc-composer-riders:has([data-pets-tight='large']) {
+  --oc-pet-row-height: 58px;
 }
 
-/* A swarm's names stand above the row (chat/buddies/BuddyName.tsx). */
-.oc-composer-riders:has([data-buddies-tight='small']):has([data-buddies-named]) {
-  --oc-buddy-row-height: 58px;
+/* A swarm's names stand above the row (chat/pets/PetName.tsx). */
+.oc-composer-riders:has([data-pets-tight='small']):has([data-pets-named]) {
+  --oc-pet-row-height: 58px;
 }
 
-.oc-composer-riders:has([data-buddies-tight='medium']):has([data-buddies-named]) {
-  --oc-buddy-row-height: 70px;
+.oc-composer-riders:has([data-pets-tight='medium']):has([data-pets-named]) {
+  --oc-pet-row-height: 70px;
 }
 
-.oc-composer-riders:has([data-buddies-tight='large']):has([data-buddies-named]) {
-  --oc-buddy-row-height: 88px;
+.oc-composer-riders:has([data-pets-tight='large']):has([data-pets-named]) {
+  --oc-pet-row-height: 88px;
 }
 
 /* The chat's own agent stands at the composer's start
-   (chat/buddies/OwnBuddies.tsx). The pills start after it, and the status loses
-   its chip so a retry countdown reads as that buddy's words. Lifted pills start
-   at the edge and keep the chip, because they can reach the transcript's last
-   line. */
-.oc-composer-riders:has([data-own-buddies='small']) {
+   (chat/pets/OwnPets.tsx). The status starts after it and loses its chip,
+   so a retry countdown reads as that pet's words. Lifted, it starts at the
+   edge and keeps the chip, because it can reach the transcript's last line. */
+.oc-composer-riders:has([data-own-pets='small']) {
   --oc-own-size: 28px;
 }
 
-.oc-composer-riders:has([data-own-buddies='medium']) {
+.oc-composer-riders:has([data-own-pets='medium']) {
   --oc-own-size: 36px;
 }
 
-.oc-composer-riders:has([data-own-buddies='large']) {
+.oc-composer-riders:has([data-own-pets='large']) {
   --oc-own-size: 48px;
 }
 
-/* Its background commands stand after it (chat/buddies/BackgroundLaptops.tsx). */
+/* Its background commands stand after it (chat/pets/BackgroundLaptops.tsx). */
 .oc-composer-riders:has([data-laptops='1']) {
   --oc-laptops-width: calc(var(--oc-own-size) * 1.25);
 }
@@ -982,42 +982,42 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   --oc-laptops-count-width: 32px;
 }
 
-.oc-composer-riders:has([data-own-buddies]:not([data-buddies-tight])) {
-  --oc-own-buddies-width: calc(12px + var(--oc-own-size) * 1.6 + var(--oc-laptops-width, 0px) + var(--oc-laptops-count-width, 0px));
+.oc-composer-riders:has([data-own-pets]:not([data-pets-tight])) {
+  --oc-own-pets-width: calc(12px + var(--oc-own-size) * 1.6 + var(--oc-laptops-width, 0px) + var(--oc-laptops-count-width, 0px));
 }
 
-.oc-composer-riders:has([data-with-main]:not([data-buddies-tight])) {
-  --oc-own-buddies-width: calc(12px + var(--oc-own-size) * 2.5 + var(--oc-laptops-width, 0px) + var(--oc-laptops-count-width, 0px));
+.oc-composer-riders:has([data-with-main]:not([data-pets-tight])) {
+  --oc-own-pets-width: calc(12px + var(--oc-own-size) * 2.5 + var(--oc-laptops-width, 0px) + var(--oc-laptops-count-width, 0px));
 }
 
-.oc-composer-riders:has([data-own-buddies]:not([data-buddies-tight])) [data-status-pill] {
+.oc-composer-riders:has([data-own-pets]:not([data-pets-tight])) [data-status-pill] {
   background-color: transparent;
 }
 
-/* The main agent's place on the composer (chat/buddies/throwable.ts). The ring
-   marks it while the buddy is held or stands elsewhere. */
-.oc-buddy-slot {
+/* The main agent's place on the composer (chat/pets/throwable.ts). The ring
+   marks it while the pet is held or stands elsewhere. */
+.oc-pet-slot {
   position: relative;
 }
 
-.oc-buddy-slot > button {
+.oc-pet-slot > button {
   display: block;
   transform-origin: 50% 58%;
 }
 
-.oc-buddy-slot[data-away] > button {
+.oc-pet-slot[data-away] > button {
   z-index: 1;
 }
 
-.oc-buddy-slot[data-held] > button {
+.oc-pet-slot[data-held] > button {
   cursor: grabbing;
 }
 
-.oc-buddy-slot [data-buddy-id] {
+.oc-pet-slot [data-pet-id] {
   transform-origin: 50% 92%;
 }
 
-.oc-buddy-slot::after {
+.oc-pet-slot::after {
   content: '';
   position: absolute;
   inset-inline: 4%;
@@ -1030,17 +1030,17 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   transition: opacity 0.15s;
 }
 
-.oc-buddy-slot[data-away]::after {
+.oc-pet-slot[data-away]::after {
   opacity: 0.55;
 }
 
-.oc-buddy-slot[data-near-home]::after {
+.oc-pet-slot[data-near-home]::after {
   border-style: solid;
   border-color: var(--primary);
   opacity: 1;
 }
 
-/* One background command (chat/buddies/BackgroundLaptops.tsx). It hops over
+/* One background command (chat/pets/BackgroundLaptops.tsx). It hops over
    from the main agent, shows how it ended and folds shut. */
 .oc-laptop {
   --ahead: 1;
@@ -1069,8 +1069,8 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
 }
 
 .oc-laptop[data-leaving] {
-  opacity: 0;
-  transition-delay: 0s, 0.26s;
+  animation: oc-laptop-falls 0.62s 0.3s cubic-bezier(0.45, 0, 0.9, 0.5) forwards;
+  pointer-events: none;
 }
 
 .oc-laptop > svg {
@@ -1156,6 +1156,19 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   }
 }
 
+@keyframes oc-laptop-falls {
+  22% {
+    transform: translateY(-3px) rotate(calc(-6deg * var(--ahead)));
+  }
+  45% {
+    transform: translate(calc(3px * var(--ahead)), 2px) rotate(calc(14deg * var(--ahead))) scale(1.04);
+  }
+  100% {
+    transform: translate(calc(var(--size) * 0.25 * var(--ahead)), calc(var(--size) * 2.4)) rotate(calc(38deg * var(--ahead))) scale(1.25);
+    opacity: 0;
+  }
+}
+
 @keyframes oc-laptop-ends {
   35% {
     transform: translateY(-5px) scale(0.96, 1.06);
@@ -1175,99 +1188,103 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   .oc-laptop .lines {
     transform: none !important;
   }
+
+  .oc-laptop[data-leaving] {
+    opacity: 0;
+  }
 }
 
-/* The buddy looking over the composer's edge for the finished agents
-   (chat/buddies/FinishedAgents.tsx). The clip hides what is below the edge. */
-.oc-buddy-nook {
+/* The pet looking over the composer's edge for the finished agents
+   (chat/pets/FinishedAgents.tsx). The clip hides what is below the edge. */
+.oc-pet-nook {
   display: block;
   width: var(--size);
 }
 
-.oc-buddy-peeking {
+.oc-pet-peeking {
   clip-path: inset(-60px -20px 0);
 }
 
-.oc-buddy-peeking > span {
+.oc-pet-peeking > span {
   transform: translateY(var(--sink));
   transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
-  animation: oc-buddy-rise 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+  animation: oc-pet-rise 0.5s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.oc-buddy-home:is(:hover, :focus-visible) .oc-buddy-peeking > span {
+.oc-pet-home:is(:hover, :focus-visible) .oc-pet-peeking > span {
   transform: translateY(calc(var(--sink) - 4px));
 }
 
-.oc-buddy-lying > span {
-  animation: oc-buddy-appear 0.3s;
+.oc-pet-lying > span {
+  animation: oc-pet-appear 0.3s;
 }
 
-@keyframes oc-buddy-rise {
+@keyframes oc-pet-rise {
   from { transform: translateY(calc(var(--size) * 1.2)); }
 }
 
-@keyframes oc-buddy-appear {
+@keyframes oc-pet-appear {
   from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .oc-buddy-nook > span {
+  .oc-pet-nook > span {
     animation: none;
     transition: none;
   }
 }
 
-/* An agent buddy's bubble (chat/buddies/BuddyPopup.tsx). Opaque, because glass
+/* An agent pet's bubble (chat/pets/PetPopup.tsx). Opaque, because glass
    would show a seam where the arrow overlaps the popup. */
-.oc-buddy-bubble {
+.oc-pet-bubble {
   --foreground: var(--surface-elevated-foreground);
-  --oc-buddy-bubble-fill: color-mix(in srgb, var(--surface-foreground) 7%, var(--surface-background));
-  --oc-buddy-bubble-edge: color-mix(in srgb, var(--surface-foreground) 14%, var(--surface-background));
+  --oc-pet-bubble-fill: color-mix(in srgb, var(--surface-foreground) 7%, var(--surface-background));
+  --oc-pet-bubble-edge: color-mix(in srgb, var(--surface-foreground) 14%, var(--surface-background));
   color: var(--foreground);
-  background-color: var(--oc-buddy-bubble-fill);
-  box-shadow: 0 0 0 1px var(--oc-buddy-bubble-edge), 0 12px 32px rgb(0 0 0 / 0.3);
+  background-color: var(--oc-pet-bubble-fill);
+  box-shadow: 0 0 0 1px var(--oc-pet-bubble-edge), 0 12px 32px rgb(0 0 0 / 0.3);
   transform-origin: var(--transform-origin);
   transition: opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1), transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.oc-buddy-bubble:is([data-starting-style], [data-ending-style]) {
+.oc-pet-bubble:is([data-starting-style], [data-ending-style]) {
   opacity: 0;
   transform: translateY(6px) scale(0.97);
 }
 
-.oc-buddy-bubble:not([data-side='top'], [data-side='bottom']):is([data-starting-style], [data-ending-style]) {
+.oc-pet-bubble:not([data-side='top'], [data-side='bottom']):is([data-starting-style], [data-ending-style]) {
   transform: scale(0.97);
 }
 
-.oc-buddy-bubble-arrow {
+.oc-pet-bubble-arrow {
   width: 11px;
   height: 11px;
-  background-color: var(--oc-buddy-bubble-fill);
+  background-color: var(--oc-pet-bubble-fill);
   transform: rotate(45deg);
 }
 
-.oc-buddy-bubble-arrow[data-side='top'] {
+.oc-pet-bubble-arrow[data-side='top'] {
   bottom: -5.5px;
-  box-shadow: 1px 1px 0 var(--oc-buddy-bubble-edge);
+  box-shadow: 1px 1px 0 var(--oc-pet-bubble-edge);
 }
 
-.oc-buddy-bubble-arrow[data-side='bottom'] {
+.oc-pet-bubble-arrow[data-side='bottom'] {
   top: -5.5px;
-  box-shadow: -1px -1px 0 var(--oc-buddy-bubble-edge);
+  box-shadow: -1px -1px 0 var(--oc-pet-bubble-edge);
 }
 
-.oc-buddy-bubble-arrow:is([data-side='right'], [data-side='inline-end']:dir(ltr), [data-side='inline-start']:dir(rtl)) {
+.oc-pet-bubble-arrow:is([data-side='right'], [data-side='inline-end']:dir(ltr), [data-side='inline-start']:dir(rtl)) {
   left: -5.5px;
-  box-shadow: -1px 1px 0 var(--oc-buddy-bubble-edge);
+  box-shadow: -1px 1px 0 var(--oc-pet-bubble-edge);
 }
 
-.oc-buddy-bubble-arrow:is([data-side='left'], [data-side='inline-start']:dir(ltr), [data-side='inline-end']:dir(rtl)) {
+.oc-pet-bubble-arrow:is([data-side='left'], [data-side='inline-start']:dir(ltr), [data-side='inline-end']:dir(rtl)) {
   right: -5.5px;
-  box-shadow: 1px -1px 0 var(--oc-buddy-bubble-edge);
+  box-shadow: 1px -1px 0 var(--oc-pet-bubble-edge);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .oc-buddy-bubble {
+  .oc-pet-bubble {
     transition: none;
   }
 }

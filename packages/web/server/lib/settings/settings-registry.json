@@ -603,18 +603,24 @@
     "gitChangesViewModeExplicit": {
       "scope": "profile"
     },
-    "buddySize": {
-      "scope": "profile",
-      "perSurface": true
-    },
-    "buddyPosition": {
-      "scope": "profile",
-      "perSurface": true
-    },
-    "mainBuddyKind": {
+    "petsEnabled": {
       "scope": "profile"
     },
-    "mainBuddyCoat": {
+    "petSize": {
+      "scope": "profile",
+      "perSurface": true
+    },
+    "petPosition": {
+      "scope": "profile",
+      "perSurface": true
+    },
+    "petSet": {
+      "scope": "profile"
+    },
+    "mainPetKind": {
+      "scope": "profile"
+    },
+    "mainPetCoat": {
       "scope": "profile"
     },
     "gitmojiEnabled": {

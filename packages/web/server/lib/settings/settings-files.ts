@@ -6,6 +6,7 @@ import type { Query } from '../shared/http-contracts.js';
 import { isString } from '../shared/object-guards.js';
 import { parseJsonFileText } from '../shared/json-values.js';
 import { attachmentSaveModeSchema, legacyAttachmentSaveMode, sanitizeAttachmentSaveMode, toLegacyPastedImageSetting } from './attachment-save-mode.js';
+import { isRenamedSettingsKey, renameSettingsFields } from './renamed-settings.js';
 
 const registry: { fields: Record<string, {
   scope?: string;
@@ -151,7 +152,7 @@ export const parsePreferencesDocument = (raw: string): PreferencesParseResult =>
     }
     fields[key] = next;
   }
-  return { ok: true, fields };
+  return { ok: true, fields: renameSettingsFields(fields) };
 };
 
 export const serializePreferencesDocument = (fields: PreferenceFields) => JSON.stringify({ version: PREFERENCES_DOCUMENT_VERSION, fields }, null, 2);
@@ -226,7 +227,7 @@ export const buildPreferencesFields = (previousFields: PreferenceFields, documen
 export const instancePartOf = (document: SettingsDocument) => {
   const instance: SettingsDocument = {};
   for (const [key, value] of Object.entries(document)) {
-    if (value === undefined || isProfileSettingsKey(key) || key === 'savePastedImagesAsFiles') continue;
+    if (value === undefined || isProfileSettingsKey(key) || isRenamedSettingsKey(key) || key === 'savePastedImagesAsFiles') continue;
     instance[key] = value;
   }
   return instance;

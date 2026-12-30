@@ -61,6 +61,20 @@ describe('parsePreferencesDocument', () => {
     const result = parsePreferencesDocument(JSON.stringify({ version: 1, fields: { themeId: { value: 'nord' } } }));
     assert.deepEqual(result, { ok: true, fields: { themeId: { value: 'nord', updatedAt: 0 } } });
   });
+
+  test('reads a pet choice saved under its old buddy name, unless the new name is set too', () => {
+    const surfaces = { desktop: { value: 'large', updatedAt: 5 } };
+    const result = parsePreferencesDocument(JSON.stringify({ version: 1, fields: {
+      buddySize: { updatedAt: 0, surfaces },
+      mainBuddyKind: { value: 'cat', updatedAt: 5 },
+      mainPetKind: { value: 'dog', updatedAt: 9 },
+    } }));
+    assert.deepEqual(result, { ok: true, fields: {
+      petSize: { updatedAt: 0, surfaces },
+      mainPetKind: { value: 'dog', updatedAt: 9 },
+    } });
+    assert.deepEqual(instancePartOf({ mainBuddyKind: 'cat', projects: [] }), { projects: [] });
+  });
 });
 
 describe('buildPreferencesFields', () => {
