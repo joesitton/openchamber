@@ -1300,6 +1300,20 @@ test('a preview opens only on a tab the pointer moved on, and not on its close b
   await note('gone seen');
   const close = await tooltipHelpers(page).centerOf(`${TAB} button`, 2);
   await note('close button at ' + JSON.stringify(close) + ' was at ' + JSON.stringify(second));
+  console.log(await evaluate(`(() => {
+    const lines = [];
+    const show = (node) => {
+      const r = node.getBoundingClientRect(), s = getComputedStyle(node);
+      lines.push([node.tagName, 'rect', r.left.toFixed(1), r.top.toFixed(1), r.width.toFixed(1), r.height.toFixed(1), s.display, s.position, 'inset', s.inset, 'pad', s.padding, 'box', s.boxSizing, 'font', s.fontSize, s.lineHeight, 'transform', s.transform, String(node.getAttribute('class')).slice(0, 90)].join(' '));
+    };
+    const button = document.querySelectorAll('${TAB} button')[2];
+    for (let node = button; node && !node.classList.contains('session-tabs-scroll'); node = node.parentElement) show(node);
+    lines.push('children');
+    for (const node of button.querySelectorAll('*')) show(node);
+    for (const node of button.parentElement.children) show(node);
+    lines.push('root font ' + getComputedStyle(document.documentElement).fontSize);
+    return lines.join('\\n');
+  })()`));
   await move(close.x + 2, close.y);
   await note('first move sent');
   await move(close.x, close.y);
