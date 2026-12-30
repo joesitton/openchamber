@@ -8,7 +8,7 @@ import { getProjectDisplayLabel } from '@/components/chat/composer/state/useDraf
 import { SessionActivityDuration } from '@/components/session/SessionActivityDuration';
 import { formatSessionCompactDateLabel } from '@/components/session/sidebar/utils';
 import { useMinuteTickerNow } from '@/hooks/useDurationTicker';
-import { useI18n, type I18nKey } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Session } from '@/lib/opencode/model';
 import { matchesRankQuery } from '@/lib/search/fuzzySearch';
@@ -20,19 +20,12 @@ import { useBackgroundWorkSessionIds, useGlobalSessionStatusStore, useSessionTur
 import { useHasSessionActivityDuration } from '@/sync/session-activity-timing';
 import { isSessionMarkedUnread, isSessionUnread } from '@/sync/session-unread';
 import { SessionProjectIcon } from './SessionProjectIcon';
+import { SessionTabMark } from './SessionTabMark';
 import { useWaitingTabIds } from './sessionTabRequests';
 
 type TabState = 'waiting' | 'failed' | 'unread' | 'working' | 'quiet';
 
 const TAB_STATES_IN_LIST_ORDER: readonly TabState[] = ['waiting', 'failed', 'unread', 'working', 'quiet'];
-
-const STATE_LABELS = {
-  waiting: { labelKey: 'header.sessionTabs.group.waiting', className: 'text-status-warning' },
-  failed: { labelKey: 'sessions.sidebar.session.status.failed', className: 'text-status-error' },
-  unread: { labelKey: 'header.sessionTabs.group.unread', className: 'text-status-success' },
-  working: { labelKey: 'header.sessionTabs.group.working', className: 'text-status-info' },
-  quiet: null,
-} as const satisfies Record<TabState, { labelKey: I18nKey; className: string } | null>;
 
 type SessionTabListProps = {
   sessions: readonly Session[];
@@ -41,18 +34,15 @@ type SessionTabListProps = {
   onClose: (sessionId: string) => void;
 };
 
-function RowStatus({ session, state }: { session: Session; state: TabState }) {
-  const { t } = useI18n();
+function RowStatus({ session, isActive, showMark }: { session: Session; isActive: boolean; showMark: boolean }) {
   const isWorking = useSessionTurnActivity(session.id) !== null;
   const hasTimer = useHasSessionActivityDuration(session.id, true) && isWorking;
   const { idle, updated } = session.time;
-  const label = STATE_LABELS[state];
   return (
-    <span className="flex shrink-0 items-center justify-end gap-1.5 tabular-nums text-muted-foreground">
-      {label ? <><span className={label.className}>{t(label.labelKey)}</span><span aria-hidden>·</span></> : null}
-      {hasTimer
-        ? <SessionActivityDuration sessionId={session.id} running />
-        : <span>{formatSessionCompactDateLabel(isWorking ? updated : idle ?? updated)}</span>}
+    <span className="flex shrink-0 items-center gap-1 typography-micro leading-none tabular-nums text-muted-foreground">
+      {showMark ? <SessionTabMark session={session} isActive={isActive} className="[&_svg]:size-3!" /> : null}
+      {hasTimer ? <SessionActivityDuration sessionId={session.id} running className="typography-micro leading-none" /> : null}
+      {isWorking ? null : <span>{formatSessionCompactDateLabel(idle ?? updated)}</span>}
     </span>
   );
 }
@@ -135,7 +125,7 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onC
         ) : null}
       </span>
       <span dir="auto" className="oc-ui-start-align min-w-0 flex-1 truncate" title={title}>{title}</span>
-      <RowStatus session={session} state={openState ?? 'quiet'} />
+      <RowStatus session={session} isActive={session.id === currentSessionId} showMark={openState !== undefined} />
     </CommandItem>
   );
 
@@ -144,7 +134,7 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onC
       shouldFilter={false}
       value={highlightedId}
       onValueChange={setHighlightedId}
-      className="[&_[data-slot=command-input-wrapper]]:m-1 [&_[data-slot=command-input-wrapper]]:mb-0 [&_[data-slot=command-input-wrapper]]:rounded-lg [&_[data-slot=command-input-wrapper]]:border [&_[data-slot=command-input-wrapper]]:px-2"
+      className="[&_[data-slot=command-input-wrapper]]:m-1.5 [&_[data-slot=command-input-wrapper]]:mb-0.5 [&_[data-slot=command-input-wrapper]]:rounded-md [&_[data-slot=command-input-wrapper]]:border-0 [&_[data-slot=command-input-wrapper]]:bg-interactive-hover [&_[data-slot=command-input-wrapper]]:px-1.5 [&_[data-slot=command-input-wrapper]_svg]:size-3.5"
       onKeyDown={(event) => {
         if (event.key !== 'Escape') event.stopPropagation();
       }}

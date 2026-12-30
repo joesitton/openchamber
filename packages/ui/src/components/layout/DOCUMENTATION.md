@@ -219,8 +219,9 @@ new-session draft decline it.
   project's icon, which gives way to a close button under the pointer, as on a tab;
   closing leaves the list open, highlights the next open tab and keeps typing in
   the search field. The highlight moves before the row goes (`flushSync`), because
-  cmdk highlights the first row when the highlighted one unmounts. It ends with its state in words and its time: a live timer
-  while it works, else how long ago it last did. The search field matches titles and project names, and
+  cmdk highlights the first row when the highlighted one unmounts. It ends with the state mark its tab shows (`SessionTabMark.tsx`)
+  right beside its time, as in a sidebar row: a live timer while it works (only the mark when the work
+  has none), else how long ago it last did. The search field matches titles and project names, and
   Enter opens the first match. A closed tab reopens kept, at its old place. The
   command palette and the `reopen_session_tab` shortcut, which has no key by
   default, reopen the last one.

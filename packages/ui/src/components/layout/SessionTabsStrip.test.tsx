@@ -243,7 +243,8 @@ test('All tabs lists the tabs that need the user first and closes one without cl
   await act(async () => { host.querySelector<HTMLElement>('[aria-label="All tabs"]')?.click(); });
   const rows = () => [...document.querySelectorAll<HTMLElement>('[data-slot="command-item"]')];
   expect(rows()).toHaveLength(2);
-  expect(rows()[0].textContent).toContain('Title waitingNeeds you');
+  expect(rows()[0].textContent).toContain('Title waiting');
+  expect(rows()[0].querySelector('[title="Permission required"]')).not.toBeNull();
   expect(rows()[1].textContent).toContain('Title other');
 
   await act(async () => { rows()[0].querySelector<HTMLElement>('[aria-label="Close tab"]')?.click(); });

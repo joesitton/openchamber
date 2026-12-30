@@ -1061,7 +1061,13 @@ test('the tab list finds a tab by name and reopens a closed one where it was', b
 
   await evaluate('window.__addProject(), window.__setRunning(5, Date.now() - 65_000)');
   await openList();
-  const [working] = await evaluate(`[...document.querySelectorAll('[data-slot="command-item"]')].filter((row) => row.textContent.includes('Working')).map((row) => {
+  const marks = await evaluate(`[...document.querySelectorAll('[data-slot="command-item"]')].flatMap((row) => {
+    const mark = row.querySelector('[aria-label]:not(button)');
+    return mark ? [{ row: row.textContent.slice(0, 9), label: mark.title, size: mark.querySelector('svg').getBoundingClientRect().width, gap: mark.nextElementSibling.getBoundingClientRect().left - mark.getBoundingClientRect().right }] : [];
+  })`);
+  assert.deepEqual(marks.map(({ row, label }) => [row, label]), [['Session 6', 'Permission required'], ['Session 5', 'Session active']], 'rows show the marks of their tabs');
+  assert.ok(Math.abs(marks[0].size - marks[1].size) < 0.1 && marks.every(({ gap }) => gap > 0 && gap <= 8), `each mark is right beside its time: ${JSON.stringify(marks)}`);
+  const [working] = await evaluate(`[...document.querySelectorAll('[data-slot="command-item"]')].filter((row) => row.querySelector('[data-session-activity-indicator="running"]')).map((row) => {
     const box = row.getBoundingClientRect();
     const timer = [...row.querySelectorAll('span')].find((span) => /^1m \\d+s$/.test(span.textContent) && !span.children.length)?.getBoundingClientRect();
     const [icon] = row.querySelectorAll('svg');
