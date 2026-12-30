@@ -15,6 +15,9 @@ const chatEnumSettingsSchema = z.object({
   ]).optional().catch(undefined),
   mainBuddyKind: z.enum(['ghost', 'cat', 'sprout', 'bunny', 'mushroom', 'chick', 'frog', 'wisp']).optional().catch(undefined),
   mainBuddyCoat: z.enum(['first', 'second', 'third']).optional().catch(undefined),
+  chatScene: z.enum(['off', 'snow', 'rain', 'gravity', 'galaxy', 'aurora', 'constellations', 'fireflies', 'leaves']).optional().catch(undefined),
+  chatSceneStrength: z.enum(['softer', 'soft', 'normal']).optional().catch(undefined),
+  chatSceneDensity: z.enum(['sparse', 'normal', 'dense']).optional().catch(undefined),
 });
 
 export type ChatEnumSettings = Partial<z.infer<typeof chatEnumSettingsSchema>>;
@@ -32,5 +35,8 @@ export const sanitizeChatEnumSettings = (candidate: SettingsDocument): ChatEnumS
   if (parsed.openEditsWhileWorking !== undefined) result.openEditsWhileWorking = parsed.openEditsWhileWorking;
   if (parsed.mainBuddyKind !== undefined) result.mainBuddyKind = parsed.mainBuddyKind;
   if (parsed.mainBuddyCoat !== undefined) result.mainBuddyCoat = parsed.mainBuddyCoat;
+  if (parsed.chatScene !== undefined) result.chatScene = parsed.chatScene;
+  if (parsed.chatSceneStrength !== undefined) result.chatSceneStrength = parsed.chatSceneStrength;
+  if (parsed.chatSceneDensity !== undefined) result.chatSceneDensity = parsed.chatSceneDensity;
   return result;
 };

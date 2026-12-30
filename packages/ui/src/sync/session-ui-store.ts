@@ -4,6 +4,7 @@ import { readEffortRevision, rememberEffort } from "@/lib/modelEfforts"
 import { draftSessionMetadata } from "./draft-session-metadata"
 import { activateKeepingPick, enterDraftDirectory, leaveDraftSelection, rememberDraftSelectionOnLeave, resolveDraftConfigDirectory, restoreDraftSelection, resumeDraftSelection } from "./draft-selection"
 import { promptParts } from "./lead-return"
+import { notifyMessageSent } from "./notify-message-sent"
 import { create } from "zustand"
 import { type Metadata, type Part, type Session, type TextPart } from "@/lib/opencode/model"
 import type { AttachedFile, SessionWorktreeAttachment } from "@/stores/types/sessionTypes"
@@ -11,7 +12,6 @@ import { permissionModeForNewSession, type PermissionMode } from "@/stores/utils
 import type { WorktreeMetadata } from "@/types/worktree"
 import { opencodeClient } from "@/lib/opencode/client"
 import { buildSkillMentionInstruction } from "@/lib/skillMentionInstruction"
-import { runtimeFetch } from "@/lib/runtime-fetch"
 import { useConfigStore } from "@/stores/useConfigStore"
 import { runAfterOpenCodeStartup } from "./opencode-startup-gate"
 import { useProjectsStore } from "@/stores/useProjectsStore"
@@ -274,11 +274,6 @@ function revertedUserMessageIndex(
   if (markerIndex < 0) return -1
   const reverted = messages.slice(markerIndex).find((message) => userMessages.includes(message))
   return reverted ? userMessages.indexOf(reverted) : -1
-}
-
-function notifyMessageSent(sessionId: string): void {
-  runtimeFetch(`/api/sessions/${sessionId}/message-sent`, { method: "POST" })
-    .catch(() => { /* ignore */ })
 }
 
 
