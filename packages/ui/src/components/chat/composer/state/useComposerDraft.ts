@@ -1,5 +1,7 @@
 
 import React from 'react';
+import { useChatDraftWrites } from '@/hooks/useChatDraftWrites';
+import { withoutShareLinkKeys } from '@/lib/received-pages/link';
 import { useInputStore } from '@/sync/input-store';
 import { attachmentBasename, withMissingCitations } from '@/lib/attachmentIdentity';
 import { isBtwPendingComposerKey } from '@/lib/btw';
@@ -14,7 +16,7 @@ import {
     readChatDraftClaimingFolderDraft,
     subscribeChatDraftDeletion,
     workDraftIdOfComposerKey,
-    writeChatDraft,
+    writeChatDraftForAll,
     type ChatDraftIdentity,
     type ChatDraftSnapshot,
 } from '@/lib/chatDraftPersistence';
@@ -75,6 +77,10 @@ export function useComposerDraft(options: ComposerDraftOptions): ComposerDraftCo
             confirmedMentions: new Set(confirmedMentionsRef.current),
         });
     }
+    const writeDraft = React.useCallback((target: ChatDraftIdentity, draft: string, confirmedMentions: Set<string>) => {
+        lastPersistedRef.current.set(getChatDraftIdentityKey(target), draftSignature(draft, confirmedMentions));
+        writeChatDraftForAll({ identity: target, draft: { text: draft, confirmedMentions }, writer: lastPersistedRef });
+    }, []);
     const pendingComposerRestore = useInputStore((state) => state.pendingComposerRestore);
 
     React.useLayoutEffect(() => {
@@ -107,9 +113,8 @@ export function useComposerDraft(options: ComposerDraftOptions): ComposerDraftCo
         const signature = draftSignature(draft, activeMentions);
         if (lastPersistedRef.current.get(key) === signature) return;
 
-        writeChatDraft(target, draft, activeMentions);
-        lastPersistedRef.current.set(key, signature);
-    }, [confirmedMentionsRef]);
+        writeDraft(target, draft, activeMentions);
+    }, [confirmedMentionsRef, writeDraft]);
 
     const clearPending = React.useCallback(() => {
         if (!persistTimerRef.current) return;
@@ -225,6 +230,23 @@ export function useComposerDraft(options: ComposerDraftOptions): ComposerDraftCo
         setMessage('');
     }), [clearPending, confirmedMentionsRef, setMessage]);
 
+    useChatDraftWrites(React.useCallback(({ identity: target, draft, writer, replacedText }) => {
+        if (writer === lastPersistedRef) return;
+        const key = getChatDraftIdentityKey(target);
+        const current = currentIdentityRef.current;
+        const isShown = current !== null && getChatDraftIdentityKey(current) === key;
+        const hasUnsavedEdits = withoutShareLinkKeys(text.get()) !== replacedText;
+        if (isShown && hasUnsavedEdits) return;
+
+        lastPersistedRef.current.set(key, draftSignature(draft.text, draft.confirmedMentions));
+        draftMemoryRef.current.set(key, { text: draft.text, confirmedMentions: new Set(draft.confirmedMentions) });
+        if (!isShown) return;
+        confirmedMentionsRef.current = new Set(draft.confirmedMentions);
+        if (text.get() === draft.text) return;
+        skipNextPersistRef.current = true;
+        setMessage(draft.text);
+    }, [confirmedMentionsRef, setMessage, text]));
+
     useComposerTextEffect(text, (draftSnapshot) => {
         if (skipNextPersistRef.current) {
             skipNextPersistRef.current = false;
@@ -278,20 +300,16 @@ export function useComposerDraft(options: ComposerDraftOptions): ComposerDraftCo
             confirmedMentionsRef.current = new Set(mentions);
             setMessage(merged);
         }
-        if (target && !isBtwPendingComposerKey(target.sessionId)) {
-            writeChatDraft(target, merged, mentions);
-            lastPersistedRef.current.set(getChatDraftIdentityKey(target), draftSignature(merged, mentions));
-        }
-    }, [confirmedMentionsRef, setMessage, text]);
+        if (target && !isBtwPendingComposerKey(target.sessionId)) writeDraft(target, merged, mentions);
+    }, [confirmedMentionsRef, setMessage, text, writeDraft]);
 
     const updateAwayDraft = React.useCallback((target: ChatDraftIdentity, update: (text: string) => string) => {
         const key = getChatDraftIdentityKey(target);
         const { text: saved, confirmedMentions } = draftMemoryRef.current.get(key) ?? readChatDraft(target);
         const next = update(saved);
         draftMemoryRef.current.set(key, { text: next, confirmedMentions });
-        writeChatDraft(target, next, confirmedMentions);
-        lastPersistedRef.current.set(key, draftSignature(next, confirmedMentions));
-    }, []);
+        writeDraft(target, next, confirmedMentions);
+    }, [writeDraft]);
 
     const handoffDraft = React.useCallback((target: ChatDraftIdentity | null, draft: string | null) => {
         const targetKey = target ? getChatDraftIdentityKey(target) : null;
@@ -322,8 +340,7 @@ export function useComposerDraft(options: ComposerDraftOptions): ComposerDraftCo
                 ? { text: '', confirmedMentions: new Set<string>() }
                 : readChatDraft(from));
         draftMemoryRef.current.set(getChatDraftIdentityKey(to), { text: draft.text, confirmedMentions: new Set(draft.confirmedMentions) });
-        writeChatDraft(to, draft.text, draft.confirmedMentions);
-        lastPersistedRef.current.set(getChatDraftIdentityKey(to), draftSignature(draft.text, draft.confirmedMentions));
+        writeDraft(to, draft.text, draft.confirmedMentions);
         if (from) draftMemoryRef.current.set(getChatDraftIdentityKey(from), { text: '', confirmedMentions: new Set() });
         if (from && current && getChatDraftIdentityKey(from) === getChatDraftIdentityKey(current)) {
             clearPending();
@@ -332,7 +349,7 @@ export function useComposerDraft(options: ComposerDraftOptions): ComposerDraftCo
             confirmedMentionsRef.current = new Set();
             setMessage('');
         }
-    }, [clearPending, confirmedMentionsRef, setMessage, text]);
+    }, [clearPending, confirmedMentionsRef, setMessage, text, writeDraft]);
 
     const clearDraft = React.useCallback((target: ChatDraftIdentity | null, sentText: string) => {
         const current = currentIdentityRef.current;
@@ -348,9 +365,8 @@ export function useComposerDraft(options: ComposerDraftOptions): ComposerDraftCo
         if ((draftMemoryRef.current.get(key) ?? readChatDraft(target)).text !== sentText) return;
         draftMemoryRef.current.set(key, { text: '', confirmedMentions: new Set() });
         if (isBtwPendingComposerKey(target.sessionId)) return;
-        writeChatDraft(target, '', []);
-        lastPersistedRef.current.set(key, draftSignature('', []));
-    }, [confirmedMentionsRef, persistNow, setMessage, text]);
+        writeDraft(target, '', new Set());
+    }, [confirmedMentionsRef, persistNow, setMessage, text, writeDraft]);
 
     return { persistNow, handoffDraft, restoreDraft, updateAwayDraft, migrateDraft, clearDraft };
 }

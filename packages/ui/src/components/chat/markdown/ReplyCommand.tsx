@@ -4,6 +4,7 @@ import { Icon } from '@/components/icon/Icon';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { HoverTooltip } from '@/components/ui/row-tooltip';
+import { homeExitOfClick } from '@/lib/home/homeChatExit';
 import { useI18n } from '@/lib/i18n';
 import { useRunInTerminal } from '@/hooks/useRunInTerminal';
 import { useRuntimeAPIs } from '@/hooks/useRuntimeAPIs';
@@ -58,9 +59,11 @@ function ReplyTerminalButton({ directory, language, source }: { directory: strin
   const start = async () => {
     if (!available || !directory.trim() || !source.trim()) return;
     const conversation = useSessionUIStore.getState().currentSessionId;
+    const leaveHome = homeExitOfClick();
     const tabId = await run({ directory, command: source, shell: replyCommandShell(language, useUIStore.getState().terminalShell) });
     if (tabId && useSessionUIStore.getState().currentSessionId === conversation && !openMobileWorkspace({ tab: 'terminal' })) {
       useUIStore.getState().openContextPanelTab(directory, { mode: 'terminal' });
+      leaveHome();
     }
   };
 

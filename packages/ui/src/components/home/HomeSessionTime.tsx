@@ -10,7 +10,6 @@ const LastTouched: React.FC<{ session: Session }> = ({ session }) => {
   return formatSessionCompactDateLabel(session.time.updated);
 };
 
-/** How long the turn has run, on the app's shared clock, or when the session was last touched. */
 export const HomeSessionTime: React.FC<{ session: Session; running: boolean }> = ({ session, running }) => {
   const hasStart = useSessionActivityStartedAt(session.id) !== undefined;
   return running && hasStart

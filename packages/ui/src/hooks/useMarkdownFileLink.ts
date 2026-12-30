@@ -1,6 +1,7 @@
 import React from 'react';
 import { toastContextFileOpenFailure } from '@/lib/contextFileOpenGuard';
 import { isVSCodeRuntime } from '@/lib/desktop';
+import { homeExitOfClick } from '@/lib/home/homeChatExit';
 import { getRelativeFilePath } from '@/lib/path-utils';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { checkFileReference, isLookupableFilePath, lookupFilesByName } from '@/components/chat/fileReferenceStat';
@@ -38,6 +39,7 @@ export function useOpenTappedMarkdownFile() {
       return;
     }
     const runtimeKey = getRuntimeKey();
+    const leaveHome = homeExitOfClick();
     let target = confirmed ?? reference.resolvedPath;
     let check = await checkFileReference(target, directory);
     if (confirmed && check === 'missing') {
@@ -48,10 +50,10 @@ export function useOpenTappedMarkdownFile() {
       ? await lookupFilesByName(reference.path, directory, true)
       : [];
     if (!mounted.current || !isActive() || getRuntimeKey() !== runtimeKey) return;
-    if (check === 'failed' && isVSCodeRuntime()) await open(raw, target, openExternally, inputKind);
+    if (check === 'failed' && isVSCodeRuntime()) await open(raw, target, openExternally, inputKind, leaveHome);
     else if (check === 'failed' || !named) toastContextFileOpenFailure(target, { reason: 'unreadable', message: null });
     else if (named.length > 1) toastContextFileOpenFailure(target, { reason: 'ambiguous', paths: named.map((path) => getRelativeFilePath(path, directory)) });
     else if (check === 'missing' && named.length === 0) toastContextFileOpenFailure(target, { reason: 'missing' });
-    else await open(raw, named[0] ?? target, openExternally, inputKind);
+    else await open(raw, named[0] ?? target, openExternally, inputKind, leaveHome);
   }, [directory, open]);
 }

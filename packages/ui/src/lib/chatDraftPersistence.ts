@@ -155,6 +155,21 @@ export const clearChatDraft = (identity: ChatDraftIdentity, notify = false): voi
   if (notify) deletionListeners.forEach((listener) => listener(identity));
 };
 
+type ChatDraftWrite = { identity: ChatDraftIdentity; draft: ChatDraftSnapshot; writer: object };
+type ChatDraftWritten = ChatDraftWrite & { replacedText: string };
+const writeListeners = new Set<(written: ChatDraftWritten) => void>();
+
+export const writeChatDraftForAll = ({ identity, draft, writer }: ChatDraftWrite): void => {
+  const replacedText = readChatDraft(identity).text;
+  writeChatDraft(identity, draft.text, draft.confirmedMentions);
+  writeListeners.forEach((listener) => listener({ identity, draft, writer, replacedText }));
+};
+
+export const subscribeChatDraftWrites = (listener: (written: ChatDraftWritten) => void): (() => void) => {
+  writeListeners.add(listener);
+  return () => writeListeners.delete(listener);
+};
+
 export const subscribeChatDraftDeletion = (listener: (identity: ChatDraftIdentity) => void): (() => void) => {
   deletionListeners.add(listener);
   return () => deletionListeners.delete(listener);

@@ -1,6 +1,7 @@
 import { isSameModelRef, toModelRef, type Message, type Session } from '@/lib/opencode/model';
 import { opencodeClient } from '@/lib/opencode/client';
 import { loadMagicPrompts, type MagicPromptSnapshot } from '@/lib/magicPrompts';
+import { homeExitOfClick } from '@/lib/home/homeChatExit';
 import { flattenAssistantTextParts } from '@/lib/messages/messageText';
 import {
   getOriginalSessionID,
@@ -304,6 +305,7 @@ const startAutoReview = async (input: StartReviewFlowInput, selection: SessionMo
 };
 
 export const startReviewFlow = async (input: StartReviewFlowInput): Promise<void> => {
+  const leaveHome = homeExitOfClick();
   await waitForConnectionOrThrow();
   const reviewSelection: SessionModelContext = {
     providerID: input.providerID,
@@ -340,6 +342,7 @@ export const startReviewFlow = async (input: StartReviewFlowInput): Promise<void
   const reviewSession = await createOrReuseReviewSession(input.originalSessionID, input.directory, reviewSelection);
   await sendPlainMessage(reviewSession.id, input.directory, reviewPrompt, reviewSelection, reviewSessionInstructions(prompts));
   openReviewSessionPanel(input.directory, reviewSession);
+  leaveHome();
 };
 
 export const sendReviewFeedbackToOriginal = async (reviewSessionID: string, directory: string, reviewFeedback: string): Promise<void> => {
@@ -351,6 +354,7 @@ export const sendReviewFeedbackToOriginal = async (reviewSessionID: string, dire
 };
 
 export const sendImplementationResponseToReviewer = async (originalSessionID: string, directory: string, implementationResponse: string): Promise<void> => {
+  const leaveHome = homeExitOfClick();
   const originalSession = await opencodeClient.getSession(originalSessionID, directory);
   const reviewSessionID = getReviewSessionID(originalSession);
   if (!reviewSessionID) throw new Error('Review session is missing');
@@ -364,6 +368,7 @@ export const sendImplementationResponseToReviewer = async (originalSessionID: st
   const prompt = (await loadMagicPrompts(directory)).render('session.implementationResponseToReviewer.visible', { implementation_response: implementationResponse });
   await sendPlainMessage(reviewSessionID, directory, prompt);
   openReviewSessionPanel(directory, reviewSession);
+  leaveHome();
 };
 
 export type ReviewTransferDirection = 'review-to-original' | 'original-to-review';

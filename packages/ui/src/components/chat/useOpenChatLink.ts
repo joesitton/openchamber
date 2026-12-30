@@ -5,6 +5,7 @@ import { useShowTrackerItem } from '@/components/sourceBoard/openTrackerItem';
 import { getRegisteredRuntimeAPIs } from '@/contexts/runtimeAPIRegistry';
 import { isDesktopShell, isVSCodeRuntime } from '@/lib/desktop';
 import { listNestedRepositories, openGuestCommit, readCurrentBranch } from '@/lib/guests/open-commit';
+import { homeExitOfClick } from '@/lib/home/homeChatExit';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { useSourceControlProviderRegistry } from '@/lib/source-control/providers/registry';
 import { commitShaOfUrl } from '@/lib/source-control/repositoryLinks';
@@ -18,11 +19,12 @@ export function useOpenChatLink(directory: string) {
   const descriptors = useSourceControlProviderRegistry((state) => state.ordered);
   const inWorkspace = useChatSurfaceMode() !== 'mini-chat';
 
-  const openElsewhere = React.useCallback((url: string) => {
+  const openElsewhere = React.useCallback((url: string, leaveHome: () => void) => {
     const { openTrackerLinksOnBoard, openLinksInBrowserPanel, openContextPreview } = useUIStore.getState();
     if (inWorkspace && openTrackerLinksOnBoard && showTrackerItem(url, directory)) return;
     if (inWorkspace && openLinksInBrowserPanel && !mobile && isDesktopShell() && directory) {
       openContextPreview(directory, url);
+      leaveHome();
       return;
     }
     void openExternalUrl(url);
@@ -32,8 +34,9 @@ export function useOpenChatLink(directory: string) {
     const git = getRegisteredRuntimeAPIs()?.git ?? null;
     const local = inWorkspace && directory && git && !mobile && isDesktopShell() && !isVSCodeRuntime() && !isMobileSurfaceRuntime();
     const sha = local ? commitShaOfUrl(url, descriptors) : null;
+    const leaveHome = homeExitOfClick();
     if (!sha || !git) {
-      openElsewhere(url);
+      openElsewhere(url, leaveHome);
       return;
     }
     void openGuestCommit({
@@ -44,7 +47,8 @@ export function useOpenChatLink(directory: string) {
       nestedRepositories: listNestedRepositories,
       supported: true,
     }).then((result) => {
-      if (!result.ok) openElsewhere(url);
+      if (result.ok) leaveHome();
+      else openElsewhere(url, leaveHome);
     });
   }, [descriptors, directory, inWorkspace, mobile, openElsewhere]);
 }

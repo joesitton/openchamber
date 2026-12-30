@@ -29,7 +29,6 @@ export const PullRequestMark: React.FC<{ state: NonNullable<HomeEntry['pullReque
   return <span className="text-status-error">{asSentence(t(PULL_REQUEST_KEY[state]), locale)}</span>;
 };
 
-/** What the session does right now, in the words of its footer. */
 const useStepText = ({ session, look, activity }: HomeEntry): string => {
   const { t, locale } = useI18n();
   const tool = useSessionLiveWorkStore((state) => (look === 'running' ? currentLiveTool(state.tools.get(session.id)) : undefined));
@@ -42,7 +41,6 @@ const useStepText = ({ session, look, activity }: HomeEntry): string => {
   return file ? `${toolDisplayName(tool.name, t)} · ${file}` : toolDisplayName(tool.name, t);
 };
 
-/** The old step leaves upwards while the new one comes in from below. Only the newest change plays. */
 const RollingStep: React.FC<{ text: string }> = ({ text }) => {
   const [shown, setShown] = React.useState<{ text: string; before: string | null; turn: number }>({ text, before: null, turn: 0 });
   if (shown.text !== text) setShown({ text, before: shown.text, turn: shown.turn + 1 });

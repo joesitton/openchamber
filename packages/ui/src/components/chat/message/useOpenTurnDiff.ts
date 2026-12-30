@@ -4,6 +4,7 @@ import { useMobileAppActions } from '@/apps/mobileAppContext';
 import { toast } from '@/components/ui';
 import { FULL_CONTEXT_DIFF_LINES } from '@/components/views/diffView/diffContextLines';
 import { RuntimeAPIContext } from '@/contexts/runtimeAPIContext';
+import { homeChatSessionId } from '@/lib/home/homeChatExit';
 import { useI18n } from '@/lib/i18n';
 import { opencodeClient } from '@/lib/opencode/client';
 import { useUIStore } from '@/stores/useUIStore';
@@ -42,7 +43,8 @@ export function useOpenTurnDiff() {
             return;
         }
 
-        setPendingTurnDiffFile({ file, sessionId, turnId, panelSessionId: useSessionUIStore.getState().currentSessionId });
+        const panelSessionId = homeChatSessionId() ?? useSessionUIStore.getState().currentSessionId;
+        setPendingTurnDiffFile({ file, sessionId, turnId, panelSessionId });
         if (!isMobile && directory) {
             openContextDiff(directory, file, false, 'turn');
             return;

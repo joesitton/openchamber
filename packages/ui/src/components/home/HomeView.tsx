@@ -6,6 +6,8 @@ import { Icon } from '@/components/icon/Icon';
 import { useSessionPlace } from '@/components/overview/useSessionPlace';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { useDesktopWindowControlsLayout } from '@/hooks/useDesktopWindowControlsLayout';
+import { ChatView } from '@/components/views/ChatView';
+import { useHomeChatReturnFocus } from '@/hooks/useHomeChatReturnFocus';
 import { useHomeDismissal } from '@/hooks/useHomeDismissal';
 import { useLastWords } from '@/hooks/useLastWords';
 import { isChatDirectoryPath } from '@/lib/chatDirectories';
@@ -21,7 +23,7 @@ import { resolveGlobalSessionDirectory, useGlobalSessionsStore } from '@/stores/
 import { useUIStore } from '@/stores/useUIStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { HomeCard, PullRequestMark, type HomeItemProps } from './HomeCard';
-import { HomeChat } from './HomeChat';
+import { HomeChat, type PinnedChat } from './HomeChat';
 import { HomeSessionTime } from './HomeSessionTime';
 import { useHomeSections } from './useHomeSections';
 import '@/styles/home.css';
@@ -107,7 +109,8 @@ const HomeContent: React.FC<{
   setOpenedId: (id: string | null) => void;
   close: (after?: () => void) => void;
   returnsFocus: () => boolean;
-}> = ({ popupRef, openedId, setOpenedId, close, returnsFocus }) => {
+  Chat: PinnedChat;
+}> = ({ popupRef, openedId, setOpenedId, close, returnsFocus, Chat }) => {
   const { t } = useI18n();
   const { sections: { needsYou, running, waiting, recent }, cards, asks } = useHomeSections();
   const words = useLastWords(React.useMemo(() => [...cards.needsYou, ...cards.active, ...cards.recent], [cards]));
@@ -125,16 +128,8 @@ const HomeContent: React.FC<{
     close(focusChatInput);
   }), [close]);
   const openCard = (session: Session) => setOpenedId(session.id);
-
-  // Coming back, the keyboard is on the card or row the chat was opened from.
-  const lastOpenedRef = React.useRef<string | null>(null);
-  React.useEffect(() => {
-    const last = lastOpenedRef.current;
-    lastOpenedRef.current = openedId;
-    if (openedId !== null || last === null) return;
-    const items = [...(popupRef.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? [])].filter((item) => item.dataset.homeId === last);
-    (items.find((item) => item.dataset.homeItem === 'card') ?? items[0] ?? popupRef.current)?.focus({ preventScroll: true });
-  }, [openedId, popupRef]);
+  const pressedBesideRef = React.useRef(false);
+  useHomeChatReturnFocus(openedId, popupRef, ITEM_SELECTOR);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.target instanceof Element && (event.target.closest('[data-home-chat]') || !event.currentTarget.contains(event.target))) return;
@@ -242,9 +237,10 @@ const HomeContent: React.FC<{
             <div
               data-home-backdrop
               className="absolute inset-0 px-12 pb-4"
-              onClick={(event) => { if (event.target === event.currentTarget) setOpenedId(null); }}
+              onPointerDown={(event) => { pressedBesideRef.current = event.target === event.currentTarget; }}
+              onClick={(event) => { if (pressedBesideRef.current && event.target === event.currentTarget) setOpenedId(null); }}
             >
-              <HomeChat key={opened.id} session={opened} place={placeOf(opened)} onOpenFull={openFull} />
+              <HomeChat key={opened.id} session={opened} place={placeOf(opened)} onOpenFull={openFull} Chat={Chat} />
             </div>
           ) : null}
         </div>
@@ -264,7 +260,7 @@ const HomeContent: React.FC<{
   );
 };
 
-export function HomeView(): React.ReactNode {
+export function HomeView({ Chat = ChatView }: { Chat?: PinnedChat }): React.ReactNode {
   const open = useUIStore((state) => state.isHomeOpen);
   const popupRef = React.useRef<HTMLDivElement>(null);
   const { close, returnsFocus, runAfterClose } = useHomeDismissal(open, popupRef);
@@ -277,7 +273,6 @@ export function HomeView(): React.ReactNode {
         if (next) return;
         if (details.reason === 'escape-key' && openedId !== null) {
           details.cancel();
-          // An open list or menu in the message box takes Escape for itself.
           if (!details.event.defaultPrevented && !(details.event instanceof KeyboardEvent && isIMECompositionEvent(details.event))) setOpenedId(null);
           return;
         }
@@ -290,7 +285,7 @@ export function HomeView(): React.ReactNode {
       }}
     >
       <Dialog.Portal>
-        <HomeContent popupRef={popupRef} openedId={openedId} setOpenedId={setOpenedId} close={close} returnsFocus={returnsFocus} />
+        <HomeContent popupRef={popupRef} openedId={openedId} setOpenedId={setOpenedId} close={close} returnsFocus={returnsFocus} Chat={Chat} />
       </Dialog.Portal>
     </Dialog.Root>
   );

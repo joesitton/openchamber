@@ -7,6 +7,7 @@ import React from 'react';
 import { useMobileAppActions } from '@/apps/mobileAppContext';
 import { RuntimeAPIContext } from '@/contexts/runtimeAPIContext';
 import { isBrowserClientRuntime, isDesktopLocalOriginActive, openDesktopPath } from '@/lib/desktop';
+import { homeExitOfClick } from '@/lib/home/homeChatExit';
 import { useI18n } from '@/lib/i18n';
 import { directoryKeyOn, locationOf } from '@/lib/locations/location';
 import { traitsOf } from '@/lib/locations/traits';
@@ -78,7 +79,7 @@ export function useOpenMarkdownFile() {
   const editor = apis?.editor;
   const isVSCode = apis?.runtime.isVSCode;
   const mobileActions = useMobileAppActions();
-  return React.useCallback(async (raw: string, path?: string, external = false, inputKind: FileReferenceSource = 'path') => {
+  return React.useCallback(async (raw: string, path?: string, external = false, inputKind: FileReferenceSource = 'path', leaveHome = homeExitOfClick()) => {
     const reference = resolveMarkdownFile(raw, directory, 'click', inputKind);
     if (!reference) return;
     const target = path ?? reference.resolvedPath;
@@ -87,6 +88,7 @@ export function useOpenMarkdownFile() {
     const ui = useUIStore.getState();
     if (reference.line) ui.openContextFileAtLine(directory, target, reference.line, reference.column ?? 1);
     else ui.openContextFile(directory, target);
+    leaveHome();
     mobileActions?.openFiles();
   }, [directory, editor, isVSCode, mobileActions]);
 }

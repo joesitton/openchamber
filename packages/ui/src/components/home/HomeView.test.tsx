@@ -7,7 +7,7 @@ import { Window } from 'happy-dom';
 const browser = new Window({ url: 'http://localhost', settings: { device: { prefersReducedMotion: 'reduce' } } });
 for (const [key, value] of Object.entries({
   window: browser, document: browser.document, navigator: browser.navigator, localStorage: browser.localStorage,
-  CustomEvent: browser.CustomEvent, Event: browser.Event, Element: browser.Element, HTMLElement: browser.HTMLElement, Node: browser.Node,
+  customElements: browser.customElements, CustomEvent: browser.CustomEvent, Event: browser.Event, Element: browser.Element, HTMLElement: browser.HTMLElement, Node: browser.Node,
   KeyboardEvent: browser.KeyboardEvent, PointerEvent: browser.PointerEvent, MouseEvent: browser.MouseEvent, FocusEvent: browser.FocusEvent,
   MutationObserver: browser.MutationObserver, ResizeObserver: browser.ResizeObserver, getComputedStyle: browser.getComputedStyle.bind(browser),
   requestAnimationFrame: browser.requestAnimationFrame.bind(browser), cancelAnimationFrame: browser.cancelAnimationFrame.bind(browser),
@@ -25,18 +25,18 @@ const { useGlobalSessionStatusStore } = await import('@/sync/global-session-stat
 const { useSessionLiveWorkStore } = await import('@/sync/session-live-work');
 const { useSessionUIStore } = await import('@/sync/session-ui-store');
 const { opencodeClient } = await import('@/lib/opencode/client');
+const { homeExitOfClick } = await import('@/lib/home/homeChatExit');
+const { runNextTask } = await import('@/lib/timing/runNextTask');
 const { openSession } = await import('@/lib/router/openSessionFromRoute');
 const { useSessionTodosStore } = await import('@/stores/useSessionTodosStore');
-// The chat itself needs a server and has its own tests. Home owns which session it shows and when it goes away.
-mock.module('@/components/views/ChatView', () => ({
-  ChatView: ({ pinnedSession }: { pinnedSession: { sessionId: string } }) => (
-    <>
-      <p>chat of {pinnedSession.sessionId}</p>
-      <button type="button" data-test-file-link onClick={() => useUIStore.getState().openContextFile('/repo', '/repo/a.ts')}>a.ts</button>
-    </>
-  ),
-}));
 const { HomeView } = await import('./HomeView');
+// The chat itself needs a server and has its own tests. Home owns which session it shows and when it goes away.
+const FakeChat = ({ pinnedSession }: { pinnedSession: { sessionId: string } }) => (
+  <>
+    <p>chat of {pinnedSession.sessionId}</p>
+    <button type="button" data-test-file-link onClick={() => useUIStore.getState().openContextFile('/repo', '/repo/a.ts')}>a.ts</button>
+  </>
+);
 type Session = ReturnType<typeof useGlobalSessionsStore.getState>['activeSessions'][number];
 
 let root: Root;
@@ -93,7 +93,7 @@ beforeEach(async () => {
   const host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => root.render(<I18nProvider><ThemeSystemProvider><HomeView /></ThemeSystemProvider></I18nProvider>));
+  await act(async () => root.render(<I18nProvider><ThemeSystemProvider><HomeView Chat={FakeChat} /></ThemeSystemProvider></I18nProvider>));
   await settle();
 });
 
@@ -130,11 +130,74 @@ test('Escape and a click beside the chat go back to the cards, and Escape there 
   expect(chat()).toBeNull();
   expect(document.activeElement).toBe(item('card', 'ses_one'));
   await click(item('card', 'ses_one'));
-  await click(document.querySelector<HTMLElement>('[data-home-backdrop]'));
+  const backdrop = document.querySelector<HTMLElement>('[data-home-backdrop]');
+  await act(async () => { backdrop?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+  await click(backdrop);
   expect(chat()).toBeNull();
   expect(useUIStore.getState().isHomeOpen).toBe(true);
   await press('Escape');
   expect(useUIStore.getState().isHomeOpen).toBe(false);
+});
+
+test('a text selection that ends beside the chat keeps it open', async () => {
+  await click(item('card', 'ses_one'));
+  await act(async () => { chat()?.querySelector('p')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+  // The browser sends the click to the element that holds both ends of the drag.
+  await click(document.querySelector<HTMLElement>('[data-home-backdrop]'));
+  expect(chat()?.textContent).toContain('chat of ses_one');
+});
+
+test('a panel an agent opens right after a click in the chat leaves Home open', async () => {
+  await click(item('card', 'ses_one'));
+  await click(chat()?.querySelector('p') ?? null);
+  await act(() => new Promise<void>((resolve) => { runNextTask(resolve); }));
+  await act(async () => useUIStore.getState().openContextPanelTab('/repo', { mode: 'terminal' }));
+  expect(useUIStore.getState().isHomeOpen).toBe(true);
+});
+
+test('a panel that opens later than its click closes Home once its opener says so', async () => {
+  const opened: Array<string | null> = [];
+  useSessionUIStore.setState({ setCurrentSession: (id) => { opened.push(id); } });
+  await click(item('card', 'ses_one'));
+  const leaveHome = homeExitOfClick();
+  await act(async () => leaveHome());
+  expect(opened).toEqual(['ses_one']);
+  expect(useUIStore.getState().isHomeOpen).toBe(false);
+});
+
+test('a panel that opens after the user went on to another chat leaves Home open', async () => {
+  const opened: Array<string | null> = [];
+  useSessionUIStore.setState({ setCurrentSession: (id) => { opened.push(id); } });
+  await click(item('card', 'ses_one'));
+  const leaveHome = homeExitOfClick();
+  await press('Escape');
+  await act(async () => leaveHome());
+  await click(item('card', 'ses_two'));
+  await act(async () => leaveHome());
+  expect(opened).toEqual([]);
+  expect(chat()?.textContent).toContain('chat of ses_two');
+});
+
+test('a card keeps the message of the user however many steps the agent took since', async () => {
+  const step = (index: number) => ({
+    // SAFETY: Home reads only the role, the time and the text of a message.
+    info: { id: `msg_${index}`, sessionID: 'ses_new', role: 'assistant', time: { created: index } } as Message, parts: [],
+  });
+  const asked = {
+    // SAFETY: Home reads only the role, the time and the text of a message.
+    info: { id: 'msg_1', sessionID: 'ses_new', role: 'user', time: { created: 1 } } as Message,
+    parts: [{ id: 'part', sessionID: 'ses_new', messageID: 'msg_1', type: 'text' as const, text: 'Please fix the login redirect' }],
+  };
+  spyOn(opencodeClient, 'getSessionMessages').mockImplementation(async (_id, options) => (
+    options?.cursor ? { items: [step(2), asked], cursor: {} } : { items: [step(4), step(3)], cursor: { next: 'older' } }
+  ));
+  const busy = session('ses_new', 'Login');
+  await act(async () => {
+    useGlobalSessionsStore.setState({ activeSessions: [busy], entityById: new Map([[busy.id, busy]]) });
+    useGlobalSessionStatusStore.setState({ activeSessionIds: new Set(['ses_new']) });
+  });
+  await settle();
+  expect(item('card', 'ses_new')?.textContent).toContain('Please fix the login redirect');
 });
 
 test('the chat opens in the main chat with its button, or when a click in it opens a side panel', async () => {

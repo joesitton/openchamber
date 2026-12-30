@@ -5,9 +5,10 @@
 Home is a full-window page over the app: every session in a list, and cards for
 those that need the user, are busy or finished lately. A card or a row opens that
 session's chat inside Home, so the user can answer and go on to the next one
-without leaving. Home is the first entry of the sidebar's Pages section and also
-opens with the `toggle_home` shortcut and from the command palette, on desktop and
-web. It never opens by itself. The phone and VS Code have none.
+without leaving. Home opens from the title bar (`TitlebarLeftControls.tsx`), which
+stays in view without the sidebar, from the first entry of the sidebar's Pages
+section, with the `toggle_home` shortcut and from the command palette, on desktop
+and web. It never opens by itself. The phone and VS Code have none.
 
 - `lib/home/homeSections.ts` decides which session goes in which list and which
   get a card. Pure.
@@ -42,7 +43,9 @@ cleaned up.
   see.
 - While Home is open the keys of the chat beneath do nothing: `hasOverlayOpen` in
   `useKeyboardShortcuts.ts` stops typing from reaching its composer and Escape
-  from stopping its run, and `usePermissionResponse.ts` ignores approval keys.
+  from stopping its run. Approval keys answer only a request in the chat opened
+  in Home (`usePermissionResponse.ts`), wherever in Home the focus is and also with
+  Overview beneath.
 - `classifyOverviewSession` decides what needs the user and what is busy. Home
   differs from Overview in four points: a finished reply nobody read is under
   Recent with a green dot, not under Needs you. A failed check or a conflict on a
@@ -65,6 +68,10 @@ cleaned up.
   A question takes the place of both.
 - Last words are read four sessions at a time. A stopped session is read again
   only when it changes, a running or failed read at most every 15 seconds.
+- A read takes eight messages. While they hold neither a to-do list nor a message
+  of the user it goes on to older ones, up to 200, or to the newest message of the
+  read before, whose answer then still stands. Every step of an agent is a message,
+  so the user's own is soon far back. Past 200 the card shows the agent's words.
 - A session's row and card light together, and only while the pointer or the
   keyboard is on one of them. The pointer takes over from the keyboard only when
   it really moves: scrolling the list under a resting mouse also fires
@@ -83,9 +90,23 @@ cleaned up.
   Home. An open menu or list in the composer takes Escape first. Escape does not
   stop a run here; the stop button does.
 - The cards stay mounted and inert beneath, so they keep their scroll position.
+- A click beside the chat counts only when the press began there too: a text
+  selection dragged past the edge also ends in a click on the backdrop.
 - A file, diff or terminal opens in the side panel, which Home covers. When a
   click in the chat opens a panel, Home closes to the same session in the main
-  chat. A panel an agent opens by itself does not.
+  chat (`hooks/useHomeChatPanels.ts`). A panel an agent opens by itself does not,
+  so only a panel opened while the click is being handled counts. Code that opens
+  one later, after a request, takes `homeExitOfClick()` at the click and calls it
+  once the panel is open: file and commit links, a command run in the terminal and
+  the two review actions. It does nothing when that chat is no longer the one
+  shown. New code that waits before it opens a panel needs the same.
+- A changed-file chip names the session of the card as the one the Diff panel
+  shows (`useOpenTurnDiff.ts`), because that becomes the main chat with the same
+  click, also when the chat in Home went on to a subagent.
+- Opening a fork closes Home (`sync/show-forked-session.ts`).
+- The main chat can hold a message box for the same session beneath Home. The two
+  keep one draft; see `state/useComposerDraft.ts` in
+  `components/chat/composer/DOCUMENTATION.md`.
 
 ## Decisions
 

@@ -54,7 +54,6 @@ export function pickHomeCards({ needsYou, running, waiting, recent }: HomeSectio
   return { needsYou, active, recent: (nothingElse ? recent : justFinished).slice(0, RECENT_CARDS) };
 }
 
-/** Everyone already on screen keeps their place, and newcomers go last. */
 export const inHeldOrder = (held: readonly string[], entries: readonly HomeEntry[]): HomeEntry[] => {
   const left = new Map(entries.map((entry) => [entry.session.id, entry]));
   const kept = held.flatMap((id) => {
