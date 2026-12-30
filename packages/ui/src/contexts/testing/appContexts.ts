@@ -1,8 +1,19 @@
 import type { ThemeContextValue } from '@/contexts/theme-system-context';
-import type { RuntimeAPIs } from '@/lib/api/types';
+import type { GitAPI, RuntimeAPIs } from '@/lib/api/types';
 import { getDefaultTheme } from '@/lib/theme/themes';
 
 const unavailable = (): never => { throw new Error('Unexpected runtime API call'); };
+
+const gitOutsideRepository: GitAPI = {
+    checkIsGitRepository: async () => false,
+    getGitStatus: unavailable, revertGitFile: unavailable, stageGitFile: unavailable, unstageGitFile: unavailable,
+    isLinkedWorktree: unavailable, listGitWorktrees: unavailable, getRemotes: unavailable, removeRemote: unavailable,
+    getGitBranches: unavailable, getGitUnpushedBranchCounts: unavailable, createBranch: unavailable, renameBranch: unavailable, deleteGitBranch: unavailable,
+    planNetworkOperation: unavailable, executeNetworkOperation: unavailable, getNetworkOperation: unavailable, cancelNetworkOperation: unavailable,
+    issueContributorDestination: unavailable, listContributorDestinations: unavailable, inspectCheckoutTrust: unavailable, decideCheckoutTrust: unavailable,
+    listGitStashes: unavailable, countGitStashFiles: unavailable, stashGitChanges: unavailable, applyGitStash: unavailable, popGitStash: unavailable, dropGitStash: unavailable,
+    getGitIdentities: unavailable, createGitIdentity: unavailable, updateGitIdentity: unavailable, deleteGitIdentity: unavailable,
+};
 
 export const createTestRuntimeAPIs = ({
     runtime = { platform: 'web', isDesktop: false, isVSCode: false },
@@ -10,7 +21,7 @@ export const createTestRuntimeAPIs = ({
 }: Partial<Pick<RuntimeAPIs, 'runtime' | 'terminal'>> = {}): RuntimeAPIs => ({
     runtime,
     terminal,
-    get git() { return unavailable(); },
+    git: gitOutsideRepository,
     files: { listDirectory: unavailable, search: unavailable, createDirectory: unavailable },
     get settings() { return unavailable(); },
     get notifications() { return unavailable(); },

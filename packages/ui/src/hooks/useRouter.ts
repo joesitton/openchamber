@@ -17,6 +17,7 @@ import { useDesktopWorkflowRunClicks } from './useDesktopWorkflowRunClicks';
 import { useDesktopExtensionClicks } from './useDesktopExtensionClicks';
 import { extensionLinkLeavesDirtyPage, openExtensionFromLink } from '@/lib/guests/open-extension-from-link';
 import { requestTrackerItemOpen } from '@/lib/trackerItemRequests';
+import { togglePanel } from '@/lib/workspace/togglePanel';
 
 function isVSCodeContext(): boolean {
   if (typeof window === 'undefined') {
@@ -77,6 +78,7 @@ export function useRouter(): void {
         await openExtensionFromLink(route.extensionId, { leaveDecision });
       }
 
+      if (route.trackerItem || route.diffFile) useUIStore.getState().setHomeOpen(false);
       if (route.trackerItem) {
         requestTrackerItemOpen({
           url: route.trackerItem.url,
@@ -95,7 +97,7 @@ export function useRouter(): void {
         const directory = useDirectoryStore.getState().currentDirectory;
         if (directory) {
           const mode: ContextPanelMode = route.tab === 'files' ? 'file' : route.tab;
-          useUIStore.getState().openContextSurface(directory, mode);
+          togglePanel(directory, mode);
         }
       }
 

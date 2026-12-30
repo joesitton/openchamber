@@ -157,7 +157,7 @@ interface SortableProjectItemProps extends ProjectIdentityProps, ProjectMenuActi
 
 const NewSessionMenu: React.FC<{ onNewSession: () => void; onNewLead: (() => void) | undefined; children: React.ReactNode }> = ({ onNewSession, onNewLead, children }) => {
   const { t } = useI18n();
-  const position = 'absolute inset-e-0.5 top-1/2 z-10 -translate-y-1/2';
+  const position = 'absolute inset-e-2 top-1/2 z-10 -translate-y-1/2';
   if (!onNewLead) return <div className={position}>{children}</div>;
   return (
     <ContextMenu>
@@ -282,11 +282,11 @@ export const SortableProjectItem: React.FC<SortableProjectItemProps> = ({
   const showMenuButton = !hideDirectoryControls && alwaysShowActions;
   const groupedHeaderActionCount = (showWorktreeAction ? 1 : 0) + (showMenuButton ? 1 : 0);
   const headerActionsReserveClass = groupedHeaderActionCount === 2
-    ? '[--oc-actions-reserve:4.125rem]'
+    ? '[--oc-actions-reserve:4.5rem]'
     : groupedHeaderActionCount === 1 && showCreateButtons
-      ? '[--oc-actions-reserve:2.375rem]'
+      ? '[--oc-actions-reserve:2.75rem]'
       : showCreateButtons || groupedHeaderActionCount === 1
-        ? '[--oc-actions-reserve:0.75rem]'
+        ? '[--oc-actions-reserve:1.125rem]'
         : undefined;
   const headerLabelMaskClass = alwaysShowActions || !headerActionsReserveClass
     ? undefined
@@ -411,7 +411,7 @@ export const SortableProjectItem: React.FC<SortableProjectItemProps> = ({
 
               <div className={cn(
                 'absolute top-1/2 z-10 flex -translate-y-1/2 items-center gap-1',
-                showCreateButtons ? 'inset-e-7' : 'inset-e-0.5',
+                showCreateButtons ? 'inset-e-8.5' : 'inset-e-2',
               )}>
                 {showWorktreeAction && onNewWorktreeSession ? (
                   <DeferredTooltip label={t('sessions.sidebar.project.actions.newWorktreeEllipsis')} side="bottom" sideOffset={4}>

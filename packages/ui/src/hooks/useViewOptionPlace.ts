@@ -1,17 +1,16 @@
 import React from 'react';
+import { useStore } from 'zustand';
 
 import type { MessageViewportAnchor, ViewportAnchorAlignment } from '@/components/chat/lib/scroll/messageViewportAnchor';
 import { holdPosition } from '@/components/chat/lib/scroll/positionHold';
 import { onNavigationRelease } from '@/components/chat/lib/scroll/timelineScrollIntent';
-import { useUIStore } from '@/stores/useUIStore';
+import { useChatViewOptionsSource, type ChatViewOptions } from '@/components/chat/chatViewOptions';
 
 const MOVE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter']);
 const MOVE_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 const ignore = () => {};
 
-type UIState = ReturnType<typeof useUIStore.getState>;
-
-const viewOf = (state: UIState): string => (
+const viewOf = (state: ChatViewOptions): string => (
     [state.openEditsWhileWorking !== 'off', state.expandAllSteps, state.showReasoningTraces, state.keepStepNotes].join()
 );
 
@@ -35,7 +34,8 @@ export const useViewOptionPlace = ({ sessionKey, columnRef, scrollNode, userOwns
     takeViewport: () => void;
     messageListRef: React.RefObject<{ alignViewportAnchor: (anchor: MessageViewportAnchor) => ViewportAnchorAlignment } | null>;
 }): void => {
-    const view = useUIStore(viewOf);
+    const options = useChatViewOptionsSource();
+    const view = useStore(options, viewOf);
     const userOwnsScrollRef = React.useRef(userOwnsScroll);
     userOwnsScrollRef.current = userOwnsScroll;
     const leftRef = React.useRef<{ view: string; row: MessageViewportAnchor } | null>(null);
@@ -53,7 +53,7 @@ export const useViewOptionPlace = ({ sessionKey, columnRef, scrollNode, userOwns
         };
         const stopRelease = onNavigationRelease(scrollNode, () => holdRef.current?.cancel());
         for (const name of MOVE_EVENTS) column.addEventListener(name, forget, { capture: true, passive: true });
-        const stop = useUIStore.subscribe((state, previous) => {
+        const stop = options.subscribe((state, previous) => {
             const next = viewOf(state);
             const before = viewOf(previous);
             if (next === before) return;
@@ -71,7 +71,7 @@ export const useViewOptionPlace = ({ sessionKey, columnRef, scrollNode, userOwns
             stopRelease();
             for (const name of MOVE_EVENTS) column.removeEventListener(name, forget, { capture: true });
         };
-    }, [columnRef, scrollNode, sessionKey]);
+    }, [columnRef, options, scrollNode, sessionKey]);
 
     React.useLayoutEffect(() => {
         const row = returnRef.current;

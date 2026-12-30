@@ -17,6 +17,7 @@ import {
   restartOpenCode,
   showDiagnosticTimeline,
   toggleContextTab,
+  toggleHome,
   toggleReasoningTraces,
   toggleSessionGoal,
   toggleWorkCurrentSession,
@@ -51,6 +52,7 @@ export function usePaletteShortcuts(): void {
     [overviewAvailable],
   );
   useKeybinds({
+    toggle_home: toggleHome,
     open_new_worktree_dialog: openNewWorktreeDialog,
     add_project: addProject,
     show_opencode_status: showDiagnosticTimeline,

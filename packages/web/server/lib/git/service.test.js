@@ -8252,7 +8252,7 @@ describe('parseRemoteListing', () => {
       'bare\t',
       '',
     ].join('\r\n');
-    expect(parseRemoteListing(['bare', 'mirror', 'origin'], listing)).toEqual([
+    expect(parseRemoteListing(listing)).toEqual([
       { name: 'mirror', fetchUrl: 'https://example.com/a b.git', pushUrl: 'https://example.com/a b.git' },
       { name: 'origin', fetchUrl: 'git@github.com:owner/repo.git', pushUrl: 'git@github.com:owner/push.git' },
     ]);
@@ -8272,7 +8272,7 @@ describe('parseRemoteListing', () => {
       'bare\t',
       '',
     ].join('\n');
-    expect(parseRemoteListing(['bare', 'future', 'mirror', 'origin'], listing)).toEqual([
+    expect(parseRemoteListing(listing)).toEqual([
       { name: 'future', fetchUrl: 'https://example.com/f.git', pushUrl: 'https://example.com/f.git' },
       { name: 'mirror', fetchUrl: 'https://example.com/repo.git', pushUrl: 'https://example.com/repo.git' },
       { name: 'origin', fetchUrl: 'git@github.com:owner/repo.git', pushUrl: 'git@github.com:owner/repo.git' },

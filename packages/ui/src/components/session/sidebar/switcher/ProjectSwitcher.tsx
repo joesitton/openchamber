@@ -6,7 +6,6 @@ import { Icon } from '@/components/icon/Icon';
 import { scrollTabsWithWheel } from '@/components/ui/tab-strip-wheel';
 import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { useSwitcherRowScroll } from '@/hooks/useSwitcherRowScroll';
-import type { ProjectEntry } from '@/lib/api/types';
 import { useI18n } from '@/lib/i18n';
 import { PROJECT_ICON_MAP, ProjectIconImage, resolveProjectColor } from '@/lib/projectMeta';
 import { useSidebarListsTabs } from '@/lib/sessionTabsPlace';
@@ -19,22 +18,25 @@ import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { sortProjectsByOrder } from '../list/projectSort';
+import { createSidebarProjectsReader, type SidebarProject } from '../projects/sidebarProjects';
 import { keepRowInList, ROW_SORT_TRANSITION, useRowDragSensors } from '../rowDrag';
 import { clearSidebarFocus, useSwitcherFilter } from '../sections/sectionActions';
 import { formatProjectLabel } from '../utils';
-import { EMPTY_PLACE_STATUS, openProjectMenu, projectLetters, projectTileColors, useProjectSwitcherStore, type ProjectMark } from './projectSwitcherState';
+import { HiddenProjectCue } from './HiddenProjectCue';
+import { EMPTY_PLACE_STATUS, hiddenProjectCue, openProjectMenu, projectLetters, projectTileColors, useProjectSwitcherStore, type ProjectMark } from './projectSwitcherState';
 import { showChats, showProject, showSwitcherFilter } from './showProject';
 import { MarkDot, SwitcherButton, type SwitcherSide } from './SwitcherButton';
 import { rtlRowSortingStrategy } from './rtlRowSorting';
 import { SWITCHER_CORNER_CLASS } from './switcherButton.styles';
 import { SwitcherStripPages } from './SwitcherPages';
 
-type SwitcherProject = { project: ProjectEntry; label: string; letters: string; tileColor: string | undefined; mark: ProjectMark | undefined };
+type SwitcherProject = { project: SidebarProject; label: string; letters: string; tileColor: string | undefined; mark: ProjectMark | undefined };
 
 type ProjectFace = Omit<SwitcherProject, 'mark'>;
 
 const useProjectFaces = (): ProjectFace[] => {
-  const projects = useProjectsStore((state) => state.projects);
+  const [readSidebarProjects] = React.useState(createSidebarProjectsReader);
+  const projects = useProjectsStore((state) => readSidebarProjects(state.projects));
   const manualOrder = useProjectsStore((state) => state.manualProjectOrder);
   const homeDirectory = useDirectoryStore((state) => state.homeDirectory);
   return React.useMemo(() => {
@@ -117,6 +119,7 @@ const ProjectButton: React.FC<{ entry: SwitcherProject; pressed: boolean; side: 
       mark={entry.mark}
       side={side}
       named={names ? pressed : undefined}
+      data-switcher-project={entry.project.id}
       onClick={() => showProject(pressed ? null : entry.project.id)}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -134,11 +137,11 @@ const PlaceButtons: React.FC<{ place: string | null | undefined; side: SwitcherS
   const chatsMark = useProjectSwitcherStore((state) => state.status.marks.get(CHATS_PLACE));
   return (
     <>
-      <SwitcherButton label={t('sessions.sidebar.header.projectDisplay.all')} pressed={place === null} side={side} named={names ? place === null : undefined} onClick={() => showProject(null)}>
+      <SwitcherButton label={t('sessions.sidebar.header.projectDisplay.all')} pressed={place === null} side={side} named={names ? place === null : undefined} nameClassName="@max-[15rem]:hidden" onClick={() => showProject(null)}>
         <Icon name="apps" className="size-4" />
       </SwitcherButton>
       {showsChats ? (
-        <SwitcherButton label={t('sessions.sidebar.activity.chatsTitle')} mark={chatsMark} pressed={place === CHATS_PLACE} side={side} named={names ? place === CHATS_PLACE : undefined} onClick={() => (place === CHATS_PLACE ? showProject(null) : showChats())}>
+        <SwitcherButton label={t('sessions.sidebar.activity.chatsTitle')} mark={chatsMark} pressed={place === CHATS_PLACE} side={side} named={names ? place === CHATS_PLACE : undefined} nameClassName="@max-[15rem]:hidden" onClick={() => (place === CHATS_PLACE ? showProject(null) : showChats())}>
           <Icon name="chat-1" className="size-4" />
         </SwitcherButton>
       ) : null}
@@ -206,27 +209,35 @@ export const ProjectSwitcherRow: React.FC<{ filesActionsRef?: React.Ref<HTMLDivE
   const place = useShownPlace();
   const pressedPlace = usePressedPlace(place);
   const sensors = useRowDragSensors();
-  const { rowRef, onScroll } = useSwitcherRowScroll(pressedPlace);
+  const { rowRef, onScroll, hidden, showHidden } = useSwitcherRowScroll(pressedPlace, entries.map((entry) => entry.project.id).join('\n'));
   const names = !filesActionsRef;
+  const cueOf = (nearestFirst: readonly string[]) => {
+    const cue = hiddenProjectCue(nearestFirst.flatMap((id) => entries.find((entry) => entry.project.id === id) ?? []));
+    return cue && { projectId: cue.project.id, label: cue.label, mark: cue.mark };
+  };
   return (
-    <div className="flex shrink-0 flex-col gap-0.5 px-2.5 pb-3 pt-[3px]">
+    <div className="@container flex shrink-0 flex-col gap-0.5 px-2.5 pb-3 pt-[3px]">
       <div className="ms-[3px] flex h-7 gap-0.5">
-        <div
-          ref={rowRef}
-          role="group"
-          aria-label={t('sessions.sidebar.activity.projectsTitle')}
-          onScroll={onScroll}
-          onWheel={scrollTabsWithWheel}
-          className="min-w-0 flex-1 scrollbar-hidden overflow-x-auto [mask-image:linear-gradient(var(--oc-to-inline-end),transparent,#000_var(--fade-start,0px),#000_calc(100%-var(--fade-end,0px)),transparent)]"
-        >
-          <div className="flex w-max gap-0.5 overflow-clip">
-            <PlaceButtons place={pressedPlace} side="bottom" names={names} />
-            <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={ROW_MODIFIERS} onDragEnd={moveProject}>
-              <SortableContext items={entries.map((entry) => entry.project.id)} strategy={direction === 'rtl' ? rtlRowSortingStrategy : horizontalListSortingStrategy}>
-                {entries.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === pressedPlace} side="bottom" names={names} />)}
-              </SortableContext>
-            </DndContext>
+        <PlaceButtons place={pressedPlace} side="bottom" names={names} />
+        <div className="relative min-w-0 flex-1">
+          <div
+            ref={rowRef}
+            role="group"
+            aria-label={t('sessions.sidebar.activity.projectsTitle')}
+            onScroll={onScroll}
+            onWheel={scrollTabsWithWheel}
+            className="scrollbar-hidden overflow-x-auto [mask-image:linear-gradient(var(--oc-to-inline-end),transparent,#000_var(--fade-start,0px),#000_calc(100%-var(--fade-end,0px)),transparent)]"
+          >
+            <div className="flex w-max gap-0.5 overflow-clip">
+              <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={ROW_MODIFIERS} onDragEnd={moveProject}>
+                <SortableContext items={entries.map((entry) => entry.project.id)} strategy={direction === 'rtl' ? rtlRowSortingStrategy : horizontalListSortingStrategy}>
+                  {entries.map((entry) => <ProjectButton key={entry.project.id} entry={entry} pressed={entry.project.id === pressedPlace} side="bottom" names={names} />)}
+                </SortableContext>
+              </DndContext>
+            </div>
           </div>
+          <HiddenProjectCue cue={cueOf([...hidden.before].reverse())} edge="start" onShow={showHidden} />
+          <HiddenProjectCue cue={cueOf(hidden.after)} edge="end" onShow={showHidden} />
         </div>
         {filesActionsRef ? null : <FilterButtons place={place} side="bottom" names />}
       </div>

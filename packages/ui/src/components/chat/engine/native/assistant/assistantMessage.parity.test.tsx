@@ -26,6 +26,7 @@ const { I18nProvider, useI18nStore } = await import('@/lib/i18n');
 const { sessionNoticePart } = await import('@/lib/opencode/session-notices');
 const { getDefaultTheme } = await import('@/lib/theme/themes');
 const { useUIStore } = await import('@/stores/useUIStore');
+const { registerHomeChatExit } = await import('@/lib/home/homeChatExit');
 const { useConfigStore } = await import('@/stores/useConfigStore');
 const { useDirectoryStore } = await import('@/stores/useDirectoryStore');
 const { useMessageSelectionStore } = await import('@/stores/useMessageSelectionStore');
@@ -373,6 +374,13 @@ test('only a finished answer offers changed files and routes to the correct turn
                 file: 'src/older.ts', sessionId, turnId: isLatestTurn ? undefined : turn.snapshotTurnId, panelSessionId: 'other-session',
             });
         }
+        // The chat opened in Home shows a subagent here: Home leaves to the session of its card.
+        const hideHomeChat = registerHomeChatExit({ sessionId: 'card-session', openFull: () => {} });
+        useUIStore.setState({ isHomeOpen: true });
+        await act(async () => errorButton(native, 'button[aria-label="Open src/older.ts"]').click());
+        expect(useUIStore.getState().pendingTurnDiffFile).toMatchObject({ sessionId, panelSessionId: 'card-session' });
+        useUIStore.setState({ isHomeOpen: false });
+        hideHomeChat();
         await draw({ ...value, turnGroupingContext: { ...historical, snapshotTurnId: undefined } }, 'default', hub);
         expect(native.querySelector('span[title="src/older.ts"]')?.textContent).toBe('older.ts');
         expect(native.querySelector('button[title="src/older.ts"]')).toBeNull();

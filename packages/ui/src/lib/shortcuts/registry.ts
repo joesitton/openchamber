@@ -39,9 +39,8 @@ export class ShortcutRegistry {
   }
 
   invoke(actionId: ShortcutActionId): boolean {
-    const handler = this.handlers.get(actionId)?.[0]?.handler;
-    if (!handler) return false;
-    return handler(new KeyboardEvent('keydown')) !== false;
+    const handlers = [...(this.handlers.get(actionId) ?? [])];
+    return handlers.some(({ handler }) => handler(new KeyboardEvent('keydown')) !== false);
   }
 
   suspend(): () => void {

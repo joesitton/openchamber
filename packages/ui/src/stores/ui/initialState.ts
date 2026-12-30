@@ -79,6 +79,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'isUsageStatsPageOpen'
   | 'isSourceBoardOpen'
   | 'isOverviewOpen'
+  | 'isHomeOpen'
   | 'openGuestPageId'
   | 'worktreesPageProjectId'
   | 'spacesPageProjectId'
@@ -356,6 +357,7 @@ export const createInitialUIState = (): Pick<UIStore,
   isUsageStatsPageOpen: false,
   isSourceBoardOpen: false,
   isOverviewOpen: false,
+  isHomeOpen: false,
   openGuestPageId: null,
   worktreesPageProjectId: null,
   spacesPageProjectId: null,

@@ -134,6 +134,17 @@ describe('TitlebarLeftControls', () => {
     expect(useUIStore.getState()).toMatchObject({ isSidebarOpen: true, sidebarView: 'sessions' });
   });
 
+  for (const open of [true, false]) test(`the Home button opens Home from beside the sidebar button, with the sidebar ${open ? 'open' : 'closed'}`, async () => {
+    useUIStore.setState({ isSidebarOpen: open, isHomeOpen: false });
+    await renderControls();
+    const button = document.querySelector<HTMLButtonElement>('button[aria-label="Home"]')!;
+    expect(button.previousElementSibling?.hasAttribute('data-sidebar-toggle')).toBe(true);
+
+    await act(async () => button.click());
+    expect(useUIStore.getState()).toMatchObject({ isHomeOpen: true, isSidebarOpen: open });
+    useUIStore.setState({ isHomeOpen: false });
+  });
+
   for (const platform of ['linux', 'win32', undefined]) test(`sends no header height to a ${platform ?? 'unidentified'} shell`, async () => {
     const commands: string[] = [];
     Object.assign(browser, {

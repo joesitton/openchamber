@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useUIStore } from '@/stores/useUIStore';
 import { streamPerfCount, streamPerfMark } from '@/stores/utils/streamDebug';
+import { useChatViewOption } from './chatViewOptions';
 import type { StreamPhase } from './message/types';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import type { ChatMessageEntry } from './lib/turns/types';
@@ -91,9 +92,9 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
     streamPerfMark('react.message_list_render');
     streamPerfCount('ui.message_list.render');
     const showTurnChangedFiles = useUIStore((state) => state.showTurnChangedFiles);
-    const showReasoningTraces = useUIStore((state) => state.showReasoningTraces);
+    const showReasoningTraces = useChatViewOption('showReasoningTraces');
     const collapsibleThinkingBlocks = useUIStore((state) => state.collapsibleThinkingBlocks);
-    const stickyUserHeaderSetting = useUIStore((state) => state.stickyUserHeader);
+    const stickyUserHeaderSetting = useChatViewOption('stickyUserHeader');
     const stickyUserHeader = stickyUserHeaderProp ?? stickyUserHeaderSetting;
     const reviewTransferDirection = useGlobalSessionsStore((state) => {
         return state.reviewTransferBySessionId.get(sessionKey) ?? null;

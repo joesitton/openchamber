@@ -8,7 +8,8 @@ import { useSessionUIStore } from '@/sync/session-ui-store';
 import { clearSidebarFocus, focusSidebarSection } from '@/components/session/sidebar/sections/sectionActions';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
-import { useUIStore } from '@/stores/useUIStore';
+import { isChatCoveredByPage, useUIStore } from '@/stores/useUIStore';
+import { clearGuestPageDirty, confirmGuestPageLeave, setGuestPageDirty } from './guests/page-dirty';
 import { activateAdjacentSessionTab, activateSessionTabByIndex, closeSessionTabAndActivateNeighbour, openStartedSessionTab } from './sessionTabs';
 import { getRuntimeKey } from './runtime-switch';
 import { shownSessionTabIds } from './sessionTabView';
@@ -42,6 +43,46 @@ describe('activateSessionTabByIndex', () => {
     release();
 
     expect(opened).toEqual(['b']);
+  });
+
+  test('closes the page or Home over the chat, also for the tab that is already open', () => {
+    const ui = useUIStore.getState();
+    useGlobalSessionsStore.getState().upsertSessions([session('a'), session('b')]);
+    useSessionTabsStore.setState({ tabIds: ['a', 'b'], previewTabId: null, pinOnOpenIds: [], scope: GLOBAL_SESSION_TAB_SCOPE, sets: {} });
+    useSessionUIStore.setState({ currentSessionId: 'b', setCurrentSession: () => {} });
+    try {
+      for (const covering of [{ isUsageStatsPageOpen: true }, { isArchivePageOpen: true }, { isSourceBoardOpen: true }, { openGuestPageId: 'incidents' }, { isHomeOpen: true }]) {
+        useUIStore.setState(covering);
+        expect(activateSessionTabByIndex(1)).toBe(true);
+        const after = useUIStore.getState();
+        expect({ covered: isChatCoveredByPage(after), home: after.isHomeOpen }).toEqual({ covered: false, home: false });
+      }
+    } finally {
+      useUIStore.setState(ui, true);
+    }
+  });
+
+  test('an extension page with unsaved changes keeps the session until leaving is confirmed', async () => {
+    const ui = useUIStore.getState();
+    const opened: Array<string | null> = [];
+    const page = Symbol('page');
+    useGlobalSessionsStore.getState().upsertSessions([session('a'), session('b')]);
+    useSessionTabsStore.setState({ tabIds: ['a', 'b'], previewTabId: null, pinOnOpenIds: [], scope: GLOBAL_SESSION_TAB_SCOPE, sets: {} });
+    useSessionUIStore.setState({ currentSessionId: 'b', setCurrentSession: (id) => { opened.push(id); } });
+    try {
+      useUIStore.setState({ openGuestPageId: 'incidents' });
+      setGuestPageDirty(page, { guestId: 'incidents', runtimeKey: getRuntimeKey(), dirty: true });
+      activateSessionTabByIndex(0);
+      expect(opened).toEqual([]);
+      expect(useUIStore.getState().openGuestPageId).toBe('incidents');
+      confirmGuestPageLeave();
+      await Promise.resolve();
+      expect(opened).toEqual(['a']);
+      expect(useUIStore.getState().openGuestPageId).toBeNull();
+    } finally {
+      clearGuestPageDirty(page);
+      useUIStore.setState(ui, true);
+    }
   });
 });
 

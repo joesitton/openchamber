@@ -288,7 +288,7 @@ export const MobileChangesPane: React.FC<MobileChangesPaneProps> = ({ rootDirect
   const [diffRetryNonce, setDiffRetryNonce] = React.useState(0);
   const contributorDestination = useContributorDestinationChooser();
   const publishChooser = useGitPublishChooser({ directory: currentDirectory, branch: status?.current, chooseContributor: contributorDestination.choose });
-  const operationRecovery = useGitOperationRecovery(currentDirectory, git, sourceControl);
+  const operationRecovery = useGitOperationRecovery(currentDirectory, git, sourceControl, { onTransferEnded: () => void refreshAfterGitAction({ force: true }) });
   const [pendingDirtySwitchBranch, setPendingDirtySwitchBranch] = React.useState<string | null>(null);
   const [conflictDialogOpen, setConflictDialogOpen] = React.useState(false);
   const [conflict, setConflict] = React.useState<{ directory: string; files: string[]; operation: 'merge' | 'rebase' }>({ directory: '', files: [], operation: 'rebase' });
@@ -1213,7 +1213,7 @@ export const MobileChangesPane: React.FC<MobileChangesPaneProps> = ({ rootDirect
             onChooseSyncTargets={() => void handleSyncAction('sync', undefined, true)}
             currentBranch={status?.current}
             hasTracking={Boolean(status?.tracking)}
-            disabled={isLoadingStatus || operationRecovery.blocked}
+            disabled={isLoadingStatus} blockedReason={operationRecovery.blockedReason}
             aheadCount={status?.ahead ?? 0}
             behindCount={status?.behind ?? 0}
             trackingRemoteName={status?.tracking?.split('/')[0]}

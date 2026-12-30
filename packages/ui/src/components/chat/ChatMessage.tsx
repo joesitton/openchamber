@@ -8,13 +8,13 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { MessageFreshnessDetector } from '@/lib/messageFreshness';
 import { useConfigStore } from '@/stores/useConfigStore';
-import { useUIStore } from '@/stores/useUIStore';
 import { useContextStore } from '@/stores/contextStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useSelectionStore } from '@/sync/selection-store';
 import { useDeviceInfo } from '@/lib/device';
 import { cn } from '@/lib/utils';
 import { useChatSurfaceMode } from './useChatSurfaceMode';
+import { useChatViewOption } from './chatViewOptions';
 
 import MessageBody, { type MessageExtraAction } from './message/MessageBody';
 import { GuestIcon } from '@/components/layout/GuestRailIcon';
@@ -106,7 +106,7 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
     }
 
     const providers = useConfigStore((state) => state.providers);
-    const showReasoningTraces = useUIStore((state) => state.showReasoningTraces);
+    const showReasoningTraces = useChatViewOption('showReasoningTraces');
 
     const { copied: copiedCode, confirm: confirmCopiedCode } = useCopyConfirmation();
     const [copiedMessage, confirmCopiedMessage] = useTransientFlag();

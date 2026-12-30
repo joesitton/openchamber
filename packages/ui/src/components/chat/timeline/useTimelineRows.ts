@@ -10,7 +10,7 @@ import { createTurnHeldCheck, useSupersededTurns } from './useSupersededTurns';
 import { withAllStepsOpen } from '../lib/turns/stepExpansion';
 import { buildTimelineRows } from '../lib/turns/timelineRows';
 import { streamPerfCount, streamPerfMeasure } from '@/stores/utils/streamDebug';
-import { useUIStore } from '@/stores/useUIStore';
+import { useChatViewOption } from '../chatViewOptions';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { isOperatorChildSession } from '@/lib/sessionOperatorChild';
 import { EMPTY_STATIC_ENTRY_MESSAGES, EMPTY_UNGROUPED_MESSAGE_IDS } from './emptyCollections';
@@ -127,15 +127,15 @@ export const useTimelineRows = (
 
     const superseded = useSupersededTurns(sessionKey, directory, allEntries);
 
-    const keepStepNotes = useUIStore((state) => state.keepStepNotes);
-    const expandAllSteps = useUIStore((state) => state.expandAllSteps);
+    const keepStepNotes = useChatViewOption('keepStepNotes');
+    const expandAllSteps = useChatViewOption('expandAllSteps');
     const filledExpansionRef = React.useRef<Map<string, boolean> | null>(null);
     const expandedTurns = React.useMemo(() => {
         filledExpansionRef.current = expandAllSteps ? withAllStepsOpen(turnExpansion, allEntries, filledExpansionRef.current) : null;
         return filledExpansionRef.current ?? turnExpansion;
     }, [allEntries, expandAllSteps, turnExpansion]);
 
-    const openEditsWhileWorking = useUIStore((state) => state.openEditsWhileWorking);
+    const openEditsWhileWorking = useChatViewOption('openEditsWhileWorking');
     const openEditTurns = useOpenEditTurns(openEditsWhileWorking, wideEnoughForEdits, trailingTurnAwaitsAnswer ? streamingTurn?.turnId : undefined, projection.lastTurnId ?? undefined);
 
     const previousRowsRef = React.useRef<RenderRow[]>([]);

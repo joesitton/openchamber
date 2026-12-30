@@ -54,8 +54,9 @@ test('the pages come in their order, each row opens its page and closes it on th
   useUIStore.getState().setOverviewFeatureAvailable(true);
   const { root, labels, row } = await renderPages();
   try {
-    expect(labels()).toEqual(['Overview', 'Issues and PRs', 'Scheduled tasks', 'Archive', 'Stats', 'Integrations catalog']);
+    expect(labels()).toEqual(['Home', 'Overview', 'Issues and PRs', 'Scheduled tasks', 'Archive', 'Stats', 'Integrations catalog']);
     for (const [label, isOpen] of [
+      ['Home', () => useUIStore.getState().isHomeOpen],
       ['Archive', () => useUIStore.getState().isArchivePageOpen],
       ['Scheduled tasks', () => useUIStore.getState().isScheduledTasksDialogOpen],
       ['Issues and PRs', () => useUIStore.getState().isSourceBoardOpen],
@@ -87,10 +88,11 @@ test('the rows follow the order and the hidden pages the user chose', async () =
   useSessionDisplayStore.getState().setHiddenPages(['archive', 'integrations']);
   const { root, labels } = await renderPages();
   try {
-    expect(labels()).toEqual(['Stats', 'Overview', 'Issues and PRs', 'Scheduled tasks']);
+    // Home precedes every other page by default, so an order saved before it existed gets it first.
+    expect(labels()).toEqual(['Home', 'Stats', 'Overview', 'Issues and PRs', 'Scheduled tasks']);
     await act(async () => { useSessionDisplayStore.getState().setHiddenPages([]); });
     // Integrations is not in the stored order, so it follows Stats as it does by default.
-    expect(labels()).toEqual(['Stats', 'Integrations catalog', 'Archive', 'Overview', 'Issues and PRs', 'Scheduled tasks']);
+    expect(labels()).toEqual(['Home', 'Stats', 'Integrations catalog', 'Archive', 'Overview', 'Issues and PRs', 'Scheduled tasks']);
   } finally {
     useUIStore.setState(initial);
     useSessionDisplayStore.setState(initialDisplay);
@@ -107,7 +109,7 @@ test('without the overview feature there is no Overview row', async () => {
   const { root, labels } = await renderPages();
   try {
     expect(labels()).not.toContain('Overview');
-    expect(labels()[0]).toBe('Issues and PRs');
+    expect(labels().slice(0, 2)).toEqual(['Home', 'Issues and PRs']);
   } finally {
     useUIStore.setState(initial);
     await act(async () => root.unmount());

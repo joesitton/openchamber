@@ -1,7 +1,16 @@
+import { isMacPlatform } from '../terminalInput';
+
 export function isTerminalAltGraphText(
   event: Pick<KeyboardEvent, 'getModifierState' | 'key'>,
 ): boolean {
   return event.getModifierState('AltGraph') && [...event.key].length === 1;
+}
+
+export function isTerminalMacAppShortcut(
+  event: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey'>,
+  platform = navigator.platform,
+): boolean {
+  return isMacPlatform(platform) && event.metaKey && !event.ctrlKey;
 }
 
 export class CapturedTerminalKeys {

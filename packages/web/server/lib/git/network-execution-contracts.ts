@@ -13,7 +13,7 @@ import type { ProviderReadContext } from '../source-control/provider-contract.js
 import type { inspectContributorCheckoutActions } from './service.js';
 import type { PostCheckoutHookAction } from './service-contracts.js';
 import type {
-  AuxiliaryGrant, EndpointDisplay, HydrationRequirement,
+  AuxiliaryGrant, BranchRefs, EndpointDisplay, HydrationRequirement,
   HydrationTransfer, NetworkRuntimeIdentity, PlannerOptions, TransportMode,
 } from './network-plan-contracts.js';
 import type { CheckoutHydration, HydrationPart } from './service-contracts.js';
@@ -223,9 +223,9 @@ export type LocalGitOptions = Pick<RunOptions, 'input' | 'maxOutputBytes' | 'raw
   allowedCodes?: (number | null)[];
   disableLfsFilters?: boolean;
 };
-export type NetworkOperationsOptions = Omit<PlannerOptions, 'resolveRef' | 'resolveSymbolicRef' | 'resolveRemoteFetchMapping'> & {
+export type NetworkOperationsOptions = Omit<PlannerOptions, 'resolveRef' | 'readBranchRefs' | 'resolveRemoteFetchMapping'> & {
   resolveRef?: (directory: string, ref: string, options?: PhaseOptions) => Promise<string>;
-  resolveSymbolicRef?: (directory: string, options?: PhaseOptions) => Promise<string | null>;
+  readBranchRefs?: (directory: string, refs: string[], options?: PhaseOptions) => Promise<BranchRefs>;
   resolveRemoteFetchMapping?: (directory: string, remote: string, options?: PhaseOptions) => Promise<string>;
   credentialResolver?: ReturnType<typeof createGitCredentialResolver>;
   credentialBroker?: ReturnType<typeof createGitCredentialBroker>;

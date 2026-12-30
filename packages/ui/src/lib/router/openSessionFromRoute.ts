@@ -7,6 +7,7 @@ import { isVSCodeBootstrapPresent } from '@/lib/vscodeBootstrap';
 import { getBtwOriginalSessionID } from '@/lib/sessionBtwMetadata';
 import { ensureGlobalSessionsLoaded, resolveGlobalSessionDirectory, useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useBtwStore } from '@/stores/useBtwStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { getAdmissionNavigationRevision, useSessionUIStore } from '@/sync/session-ui-store';
 import { setSessionOpener } from '@/sync/session-navigation';
 import { admitUnlistedSession } from '@/sync/unlisted-session';
@@ -118,6 +119,7 @@ export async function openSession(sessionId: string, options: SessionOpenOptions
     if (!snapshot || ![...snapshot.activeSessions, ...snapshot.archivedSessions].some((session) => session.id === requestedId)) return;
   }
 
+  useUIStore.getState().setHomeOpen(false);
   if (messageId) requestMessageFocus(requestedId, messageId, options.showHiddenMessage);
 
   const initialStore = useGlobalSessionsStore.getState();

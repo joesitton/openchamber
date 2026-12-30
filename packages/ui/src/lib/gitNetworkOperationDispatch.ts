@@ -74,14 +74,17 @@ const acceptOperation = (read: GitOperationRead, operation: GitNetworkOperation,
 export const refreshGitOperation = async (
   git: Pick<GitAPI, 'getNetworkOperation' | 'cancelNetworkOperation'>,
   read: GitOperationRead,
-  action: 'refresh' | 'cancel' = 'refresh',
+  action: 'refresh' | 'cancel' | 'cancel-if-planned' = 'refresh',
   runtimeKey = getRuntimeKey,
   isCurrent: () => boolean = () => true,
 ): Promise<GitOperationRead> => {
   if (runtimeKey() !== read.runtimeKey || !isCurrent()) return { ...read, availability: 'unavailable' };
-  if (action === 'cancel' && read.operation.state !== 'planned' && read.operation.state !== 'running') return read;
+  if (action !== 'refresh' && read.operation.state !== 'planned' && read.operation.state !== 'running') return read;
   let latest = read;
   try {
+    if (action === 'cancel-if-planned') {
+      return acceptOperation(read, await git.cancelNetworkOperation(read.operation.operationId, null, { onlyIfPlanned: true }), runtimeKey);
+    }
     if (action === 'cancel') {
       latest = acceptOperation(read, await git.getNetworkOperation(read.operation.operationId), runtimeKey);
       if (!isCurrent()) return { ...latest, availability: 'unavailable' };
@@ -130,15 +133,21 @@ export const executePlan = async (
   return read.operation;
 };
 
-export const planOperation = async (
-  git: Pick<GitAPI, 'planNetworkOperation'>,
+export const planAndExecute = async (
+  git: Pick<GitAPI, 'planNetworkOperation' | 'executeNetworkOperation' | 'getNetworkOperation'>,
   request: GitNetworkOperationRequest,
-  runtimeKey: () => string,
-  capturedRuntime: string,
-  onOperation?: (read: GitOperationRead) => void,
-  isCurrentVisit?: () => boolean,
-): Promise<GitNetworkOperationPlan> => {
+  { runtimeKey, capturedRuntime, assertCurrent, onOperation, isCurrentVisit }: {
+    runtimeKey: () => string;
+    capturedRuntime: string;
+    assertCurrent: () => void;
+    onOperation?: (read: GitOperationRead) => void;
+    isCurrentVisit?: () => boolean;
+  },
+): Promise<Extract<GitNetworkOperation, { state: 'succeeded' }>> => {
   const plan = await gitOperationRecoveryOwner.plan(git, request, capturedRuntime, () => runtimeKey() === capturedRuntime && isCurrentVisit?.() !== false);
-  if (isCurrentVisit?.() !== false) onOperation?.({ runtimeKey: capturedRuntime, operation: plan, availability: 'available' });
-  return plan;
+  try {
+    if (isCurrentVisit?.() !== false) onOperation?.({ runtimeKey: capturedRuntime, operation: plan, availability: 'available' });
+    assertCurrent();
+    return await executePlan(git, plan, runtimeKey, capturedRuntime, onOperation, isCurrentVisit);
+  } finally { gitOperationRecoveryOwner.release(plan.operationId); }
 };
