@@ -6,6 +6,7 @@ import { cn, formatDirectoryName } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { isOperatorChildSession } from '@/lib/sessionOperatorChild';
 import { useProjectsStore } from '@/stores/useProjectsStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { useProjectFolderMissing } from '@/components/session/sidebar/projects/useProjectFolderMissing';
 import { isSessionDirectoryAdmitted } from '@/sync/session-admission-rule';
 import { useSelectedNestedSessionFolder } from '@/sync/session-admission';
@@ -195,6 +196,7 @@ export const ComposerSlot: React.FC<{
     const { pinned } = useChatColumnActions();
     const paneClosing = React.useContext(ZoneClosingContext);
     const present = !pinned || active || paneClosing;
+    const homeHasComposer = useUIStore((state) => state.isHomeOpen) && !pinned;
     const showConnectionNotice = useChatActionUnavailable() && active && !pinned;
     const keepComposerMounted = useSlotHasComposerRecording(recordingSlot);
     const voice = React.useContext(ConversationContext);
@@ -258,7 +260,7 @@ export const ComposerSlot: React.FC<{
                     isMobile={isMobile}
                 />
             ) : null}
-            {present && (!promptReadOnly || keepComposerMounted) ? (
+            {present && ((!promptReadOnly && !homeHasComposer) || keepComposerMounted) ? (
                 <ComposerRecordingSlotContext.Provider value={recordingSlot}>
                     <ComposerPromptReadOnlyContext.Provider value={promptReadOnly}>
                         <div className={promptReadOnly ? 'hidden' : 'contents'}>

@@ -1,11 +1,9 @@
 import { foldPromptEntries } from '@/components/chat/lib/promptPreviews';
 import { summarizeLiveActivity } from '@/components/chat/lib/turns/liveActivitySummary';
 import type { ChatMessageEntry } from '@/components/chat/lib/turns/types';
-import { normalizeUserDisplayParts } from '@/components/chat/message/normalizeUserDisplayParts';
-import { markdownToPlainText } from '@/lib/markdownText';
 import { readPromptOrigin } from '@/lib/opencode/prompt-origin';
 import { isTodoWriteTool } from '@/lib/opencode/tools';
-import { readSourceControlProvider } from '@/lib/source-control/providers/registry';
+import { promptTextOf } from './homeActivity';
 import type { HomeTotals, HomeWords } from './homeTask';
 import { lastWordsOf } from './lastWords';
 
@@ -33,8 +31,7 @@ const askedIn = (entries: readonly ChatMessageEntry[]): string | null => {
   const listedAt = entries.findIndex(({ parts }) => parts.some((part) => part.type === 'tool' && isTodoWriteTool(part.tool)));
   const own = promptsIn(listedAt === -1 ? entries : entries.slice(0, listedAt)).filter(({ info }) => readPromptOrigin(info) === undefined).at(-1);
   if (!own) return listedAt === -1 ? null : '';
-  const text = normalizeUserDisplayParts(own.parts, readSourceControlProvider).flatMap((part) => (part.type === 'text' ? [part.text] : []));
-  return markdownToPlainText(text.join('\n')).replace(/\s+/g, ' ').trim();
+  return promptTextOf(own);
 };
 
 const totalsIn = (entries: readonly ChatMessageEntry[]): HomeTotals | null => {

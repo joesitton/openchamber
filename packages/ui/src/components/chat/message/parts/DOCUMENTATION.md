@@ -1024,7 +1024,9 @@ native, unusable-patch and long-diagnostic cases.
   keep the frame canvas transparent. In `/btw` (`peek`) the inline frame paints
   the theme's canvas with its alpha removed, because the panel's glass would
   show the blurred transcript through the page. `--surface-background` cannot
-  do this: a translucent window sets it to `transparent`.
+  do this: a translucent window sets it to `transparent`. Home's cards also run
+  in `peek` but are opaque, so `home.css` clears that canvas and the page shows
+  the card's colour.
 - Bootstrap insertion ignores raw-text elements and comments while locating the
   document head. JSON embedded in a script escapes `<` so answer data cannot
   terminate the element.

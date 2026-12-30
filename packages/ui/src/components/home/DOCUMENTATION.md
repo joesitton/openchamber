@@ -2,15 +2,17 @@
 
 ## Ownership
 
-Home is a full-window page over the app: every session in a list, and cards for
-those that need the user, are busy or finished lately. The cards come in two
-views, and the last one chosen stays. Overview shows small cards with what each
-session works on. Cards shows a sideways row of wide ones, each with its live
-conversation. A card or a row opens that session's chat inside Home, so the user
-can answer and go on to the next one without leaving. Home opens from the title bar (`TitlebarLeftControls.tsx`), which
-stays in view without the sidebar, from the first entry of the sidebar's Pages
-section, with the `toggle_home` shortcut and from the command palette, on desktop
-and web. It never opens by itself. The phone and VS Code have none.
+Home is a full-window page over the app: cards for the sessions that need the
+user, are busy or finished lately, a panel at the start with what happened in them,
+and a message box that starts a new session. The cards come in two views, and the
+last one chosen stays. Overview shows small cards with what each session works on.
+Cards shows a sideways row of wide ones, each with its live conversation. Tab goes
+from one to the other. A card or a row of the panel opens that session's chat inside
+Home, so the user can answer and go on to the next one without leaving. Home opens from the row at the top of the sidebar, above the search
+(`session/sidebar/shell/SidebarHomeRow.tsx`), which also says how many sessions
+need the user (`useHomeAskCount.ts`, the same rule as Home's own count), with the
+`toggle_home` shortcut and from the command palette, on desktop and web. With the
+sidebar hidden only the shortcut and the palette open it. It never opens by itself. The phone and VS Code have none.
 
 - `lib/home/homeSections.ts` decides which session goes in which list and which
   get a card. Pure.
@@ -20,6 +22,10 @@ and web. It never opens by itself. The phone and VS Code have none.
 - `lib/home/homeReading.ts` turns messages into what a card shows: the agent's last
   words, what the user asked since the last to-do list, and the steps, files and
   changed lines of the last turn. Pure.
+- `lib/home/homeActivity.ts` turns the same messages into the lines of the Activity
+  panel and the files edited in the last hour. Pure.
+- `lib/home/homeDraft.ts` holds the new-session draft of the message box while Home
+  is open.
 - `hooks/useLastWords.ts` reads the newest messages of the sessions that have a
   card or are open.
 - `useHomeSections.ts` gathers the facts from stores the app already keeps.
@@ -28,11 +34,21 @@ and web. It never opens by itself. The phone and VS Code have none.
   chat. `HomeCardParts.tsx` holds the header, task, step and footer all three share,
   and `useHomeCardText.ts` finds the words for them.
   `styles/home.css` styles them.
+- `HomeHeader.tsx` is the headline with the switch and the close button,
+  `HomePanel.tsx` the panel with Activity and Recent, and `HomeComposer.tsx` the
+  message box under both views. `hooks/useComposerSlotHeight.ts` gives the height of
+  a chat's message box to the CSS, so the card's footer stands right above it.
 - `HomeTranscript.tsx` is the conversation of a wide card: the chat's own
   `MessageList` without a message box.
 - `stores/useHomeViewStore.ts` keeps the view, the time Recent covers and the chat
   options of each session, on this device.
-- `homeMorph.ts` runs a change of view as a view transition.
+- `homeMorph.ts` runs a change of view as a view transition. Between Overview and
+  Cards every card turns into its next form. Opening or closing a chat moves only
+  that session's card (`onlyId`): a card with its own layer is drawn over the whole
+  page, so its neighbours in the row would leave the row's clip and lie over the
+  panel. The message box has one layer of its own that does not animate, so it
+  stays where it is. A card lights up under the pointer through one layer over it
+  (`::before`), at once and with nothing inside changing colour on its own.
 - `hooks/useHomeDismissal.ts` closes Home, remembers what to do afterwards and
   lets the close-tab command close it. It forgets the last exit on every open,
   because the shortcut closes Home without going through it.
@@ -55,8 +71,12 @@ cleaned up.
   Home they only show a panel or the sidebar, never close one the user cannot
   see.
 - While Home is open the keys of the chat beneath do nothing: `hasOverlayOpen` in
-  `useKeyboardShortcuts.ts` stops typing from reaching its composer and Escape
-  from stopping its run. Approval keys answer only a request in the chat opened
+  `useKeyboardShortcuts.ts` stops Escape from stopping its run. Text typed or pasted
+  without a focused field goes to the message box in view on Home
+  (`composer/editor/inputRedirect.ts`), never to the one beneath.
+- Tab switches the views only from the page itself or a card. In the message box and
+  an opened chat it keeps its meaning there, and on a control focused with the
+  keyboard it moves the focus on. Approval keys answer only a request in the chat opened
   in Home (`usePermissionResponse.ts`), wherever in Home the focus is and also with
   Overview beneath. `toggle_live_edits` changes only the session opened in Home, and
   nothing while none is open.
@@ -86,10 +106,16 @@ cleaned up.
 - The step line shows what the agent says a command is for, never the command: it
   can hold secrets. Without that it names the tool and the file. After a reload it
   says Running until the next step starts.
+- Activity covers every session with a card in Overview, in both views, so both read
+  the same sessions. A turn that still runs has no finished line, whatever its last
+  message says. A commit shows what the agent says the command is for, never the
+  command.
+- The headline counts files edited in the last hour, with a plus when a session has
+  more messages in that hour than Home reads.
 - Last words are read four sessions at a time. A stopped session is read again
   only when it changes, a running or failed read at most every 15 seconds.
-- A read takes 20 messages. Until it has the start of the turn and either a to-do
-  list or a message of the user, it goes on to older ones, up to 200, or to the
+- A read takes 40 messages. Until it covers the last hour and has the start of the
+  turn and either a to-do list or a message of the user, it goes on to older ones, up to 200, or to the
   newest message of the read before, which it then builds on. Every step of an
   agent is a message, so the user's own is soon far back. Past 200 a card has no
   totals, because they would be too low.
@@ -109,13 +135,15 @@ cleaned up.
 - A card holds its messages while it shows them (`hooks/usePeekedSessionMessages.ts`).
   Without that the cache drops an idle session after five minutes. It loads them the
   way the chat does, which also closes a step OpenCode left open in a stopped turn.
-- `pickRowCards` decides which cards the row has, for the row itself and for
-  `useLastWords`, so messages are read only for cards that exist.
+- `pickRowCards` decides which cards the row has.
 - A click on the card opens its chat. A click on a control in the conversation does
   what it does in the chat, and one that ends a text selection does nothing.
-- A plain wheel over the conversation scrolls that, and elsewhere it moves the row
-  (`hooks/useSidewaysWheel.ts`). Steps under 40px come from a trackpad and move it
-  at once. A mouse sends larger ones, so the row glides to where they add up to.
+- A plain wheel anywhere on the row moves the row, also over a conversation: that
+  one scrolls once its card is open (`hooks/useSidewaysWheel.ts`). The row glides
+  to where the steps add up to. A sideways swipe is the browser's own scrolling
+  and keeps the direction it began in.
+- A task sent from the message box leaves it as a spark that becomes its card
+  (`homeSpark.ts`, told by `holdHomeDraft` when the draft becomes a session).
 - Any number of cards can be in view, so a card counts as the chat a panel belongs
   to only from a click in it (`useHomeChatPanels` with `'onClick'`).
 - The menu in the header sets how much this session shows on Home, in its card and
@@ -125,6 +153,21 @@ cleaned up.
   to, not plain values, because `useViewOptionPlace` reads the row the user is on
   before a change is drawn.
 
+### The message box
+
+- It is the app's own `ChatInput` on the app's one new-session draft, with the
+  surface mode `home`: no large draft layout, and no focus taken when it appears,
+  so Tab works at once.
+- The app keeps either a draft or a current session. Home opens a draft when it
+  appears and returns to the session beneath when it closes, unless something else
+  was opened. `isHomeDraftChange` tells the layout and the router to ignore those
+  changes, so Home stays open and the address stays that of the session beneath.
+- The chat beneath draws no message box while Home is open, because two would share
+  the draft (`ComposerSlot.tsx`). One that records keeps running.
+- After a send the box is ready for the next session with the same project and
+  choices, once the server has created the one sent.
+- An unsent draft comes back with the next visit, on the same server only.
+
 ### The opened chat
 
 - It is the app's own `ChatView` pinned to one session, as in the side panel, not
@@ -132,8 +175,9 @@ cleaned up.
   mounted at a time, keyed by session.
 - It counts its session as seen (`useMarkChatViewed`, shared with the side panel)
   while the window has the user's attention.
-- Escape and a click beside the chat go back to the cards, and Escape there closes
-  Home. An open menu or list in the composer takes Escape first. Escape does not
+- Escape and a click beside the chat go back to the cards. Escape then goes from
+  Cards to Overview and stops there: the close button, the Home button and its
+  shortcut close Home. An open menu or list in the composer takes Escape first. Escape does not
   stop a run here; the stop button does.
 - The cards stay mounted and inert beneath, so they keep their scroll position.
 - A click beside the chat counts only when the press began there too: a text
