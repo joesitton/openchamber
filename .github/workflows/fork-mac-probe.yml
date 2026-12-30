@@ -1,0 +1,26 @@
+name: fork mac probe
+
+# Temporary: shows which Mac runners GitHub gives this repository. Remove it
+# once that is known.
+
+on:
+  push:
+    branches: [ci/fork-sync-build]
+
+permissions: {}
+
+jobs:
+  probe:
+    if: ${{ github.repository == 'joesitton/openchamber' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    steps:
+      - run: |
+          sw_vers
+          uname -m
+          sysctl hw.memsize hw.ncpu
+          xcodebuild -version
