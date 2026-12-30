@@ -41,6 +41,7 @@ describe('useComposerFileIntake', () => {
     let errorToasts: unknown[][];
     let infoToasts: unknown[];
     let pathReferences: Map<string, string>;
+    let landedNames: Map<string, string>;
     let reservedNames: Set<string>;
     let sharedCalls: Array<{ name: string; target?: ChatDraftIdentity | null; options?: AddAttachedFileOptions }>;
     let gate: Promise<void> | null;
@@ -55,7 +56,15 @@ describe('useComposerFileIntake', () => {
         getValue: () => draft,
         getSelection: () => selection ?? { start: draft.length, end: draft.length },
         setSelection: (start: number, end = start) => { selection = { start, end }; },
-        replaceRange: (from: number, to: number, text: string) => { draft = draft.slice(0, from) + text + draft.slice(to); },
+        insertText: (text: string, options?: { linkEnd?: number }) => {
+            const { start, end } = editor.getSelection();
+            draft = draft.slice(0, start) + text + draft.slice(end);
+            editor.setSelection(start + (options?.linkEnd ?? text.length));
+        },
+        replaceRange: (from: number, to: number, text: string, start?: number, end?: number) => {
+            draft = draft.slice(0, from) + text + draft.slice(to);
+            if (start !== undefined) editor.setSelection(start, end);
+        },
         focus: () => undefined,
     };
 
@@ -73,11 +82,7 @@ describe('useComposerFileIntake', () => {
                 pendingAttachWorkRef: { current: pendingWork },
             },
             editorActions: {
-                insertTextAtSelection: (text: string) => {
-                    const { start, end } = editor.getSelection();
-                    draft = draft.slice(0, start) + text + draft.slice(end);
-                    selection = selection && { start: start + text.length, end: start + text.length };
-                },
+                insertTextAtSelection: (text: string, _source?: unknown, linkEnd?: number) => editor.insertText(text, { linkEnd }),
             },
             selection: { currentModelMetadata: modelInput ? { id: 'test', providerId: 'google', modalities: { input: modelInput } } : undefined } as never,
             sessionScope: {
@@ -100,7 +105,7 @@ describe('useComposerFileIntake', () => {
                         useInputStore.getState().restoreAttachedFiles([landed], target ?? null);
                     }
                     attached.push(file.name);
-                    onAttached?.([{ filename: file.name, agentPath: pathReferences.get(file.name) }]);
+                    onAttached?.([{ filename: landedNames.get(file.name) ?? file.name, agentPath: pathReferences.get(file.name) }]);
                     return true;
                 },
             } as never,
@@ -140,6 +145,7 @@ describe('useComposerFileIntake', () => {
         errorToasts = [];
         infoToasts = [];
         pathReferences = new Map();
+        landedNames = new Map();
         reservedNames = new Set();
         sharedCalls = [];
         gate = null;
@@ -246,7 +252,7 @@ describe('useComposerFileIntake', () => {
                 const files = useInputStore.getState().attachedFiles;
                 expect(files).toHaveLength(originals.length);
                 originals.forEach((file, index) => expect(files[index].file).toBe(file));
-                expect(draft).toBe('Keep this [clip-12.mp4] [clip-35.mp4] [clip-100.mp4]');
+                expect(draft).toBe('Keep this [clip-12.mp4] [clip-35.mp4] [clip-100.mp4] ');
                 expect(pendingWork.size).toBe(0);
             });
         }
@@ -290,7 +296,7 @@ describe('useComposerFileIntake', () => {
             await click('Compress to ~17 MB (720p)');
             await act(async () => workers[0].reply({ file: output }));
             expect(attached).toEqual(['clip-35.mp4', 'clip-34.mp4', 'small.webm']);
-            expect(draft).toBe('Keep this [clip-35.mp4] [clip-34.mp4] [small.webm]');
+            expect(draft).toBe('Keep this [clip-35.mp4] [clip-34.mp4] [small.webm] ');
             expect(workers[0].terminated).toBe(true);
             expect(document.querySelector('button')).toBeNull();
         });
@@ -365,7 +371,7 @@ describe('useComposerFileIntake', () => {
                 ['same.mp4', '/Users/me/same.mp4'],
                 ['same-2.mp4', '/Users/me/same.mp4'],
             ]);
-            expect(draft).toBe('Keep this [Talk (1080p).mp4] [same.mp4] [same-2.mp4]');
+            expect(draft).toBe('Keep this [Talk (1080p).mp4] [same.mp4] [same-2.mp4] ');
         });
 
         test('on the local desktop a native path skips the upload limit but still offers to fit the direct model limit', async () => {
@@ -398,7 +404,7 @@ describe('useComposerFileIntake', () => {
             await click('Compress');
             editor.setSelection(0, 4);
             await act(async () => workers[0].reply({ file: output }));
-            expect(draft).toBe('Keep this [small.webm]');
+            expect(draft).toBe('Keep this [small.webm] ');
             expect(attached).toEqual(['small.webm']);
             expect(useInputStore.getState().attachedFiles[0]).toMatchObject({
                 mimeType: 'video/webm', dataUrl: 'data:video/webm;base64,AAECAw==', saveOnSend: true,
@@ -458,7 +464,7 @@ describe('useComposerFileIntake', () => {
             expect(workers[0].terminated).toBe(false);
             await act(async () => workers[0].reply({ file: output }));
             expect(names()).toEqual(['small.webm']);
-            expect(draft).toBe('Keep this [small.webm]');
+            expect(draft).toBe('Keep this [small.webm] ');
 
             await click('Compress');
             const read = spyOn(DataUrlReader.prototype, 'readAsDataURL').mockImplementation(async function (this: DataUrlReader) {
@@ -470,7 +476,7 @@ describe('useComposerFileIntake', () => {
             await act(async () => { await Promise.resolve(); });
             read.mockRestore();
             expect(names()).toEqual(['small.webm', 'small-2.webm']);
-            expect(draft).toBe('Keep this [small.webm] [small-2.webm]');
+            expect(draft).toBe('Keep this [small.webm] [small-2.webm] ');
 
             await pick(video(131));
             await click('Compress');
@@ -526,7 +532,7 @@ describe('useComposerFileIntake', () => {
             expect(workers[1].terminated).toBe(true);
             expect(document.querySelector('button')).toBeNull();
             expect(attached).toEqual(['notes.txt']);
-            expect(draft).toBe('Keep this [notes.txt]');
+            expect(draft).toBe('Keep this [notes.txt] ');
         });
     });
 
@@ -537,7 +543,7 @@ describe('useComposerFileIntake', () => {
         expect(attached).toEqual(['report.docx', 'report-2.docx', 'notes.txt']);
         expect(heldForSend()).toEqual(['report.docx', 'report-2.docx']);
         expect(writes).toEqual([]);
-        expect(draft).toBe('[report.docx] [report-2.docx] [notes.txt]');
+        expect(draft).toBe('[report.docx] [report-2.docx] [notes.txt] ');
         // A document held as is never claims it could not be converted.
         expect(infoToasts).toEqual([]);
     });
@@ -546,17 +552,29 @@ describe('useComposerFileIntake', () => {
         const restore = () => { draft = '[one.txt] first note'; selection = { start: 0, end: draft.length }; };
         restore();
         await act(async () => { await intake?.attachFilesWithCitation([text('two.txt')]); });
-        expect(draft).toBe('[one.txt] first note [two.txt]');
+        expect(draft).toBe('[one.txt] first note [two.txt] ');
 
         restore();
         await act(async () => { await intake?.attachFilesWithCitation([new File(['x'], 'image.png', { type: 'image/png' })], 'pasted words'); });
-        expect(draft).toBe('[one.txt] first note pasted words [image-1.png]');
+        expect(draft).toBe('[one.txt] first note pasted words [image-1.png] ');
 
         restore();
         await act(async () => { await intake?.attachFilesWithCitation([docx('a.docx')]); });
         await act(async () => offer?.resolve('attach', true, 'q'));
         await settle();
-        expect(draft).toBe('[one.txt] first noteq [a.docx]');
+        expect(draft).toBe('[one.txt] first noteq [a.docx] ');
+    });
+
+    test('a photo converted to another type keeps the caret after its new name', async () => {
+        landedNames.set('IMG_1.heic', 'IMG_1-converted.jpg');
+        const attach = async (text: string, caret: number) => {
+            draft = text;
+            editor.setSelection(caret);
+            await act(async () => { await intake?.attachFilesWithCitation([new File(['x'], 'IMG_1.heic', { type: 'image/heic' })]); });
+            return `${draft.slice(0, selection?.end)}|${draft.slice(selection?.end)}`;
+        };
+        expect(await attach('see', 3)).toBe('see [IMG_1-converted.jpg] |');
+        expect(await attach('see  next', 4)).toBe('see [IMG_1-converted.jpg]| next');
     });
 
     test('Ask attaches the other files at once and holds the documents until answered', async () => {
@@ -572,7 +590,7 @@ describe('useComposerFileIntake', () => {
         expect(offer).toBeNull();
         expect(heldForSend()).toEqual(['a.docx']);
         expect(writes).toEqual([]);
-        expect(draft).toBe('[notes.txt] [a.docx]');
+        expect(draft).toBe('[notes.txt] [a.docx] ');
     });
 
     test('Ask answered by typing converts the documents and keeps the typed key', async () => {
@@ -581,7 +599,7 @@ describe('useComposerFileIntake', () => {
         await settle();
         expect(writes).toEqual([]);
         expect(attached).toEqual(['a.docx']);
-        expect(draft).toBe('q [a.docx]');
+        expect(draft).toBe('q [a.docx] ');
     });
 
     test('a converted document never takes the name of a saved one, so removing its chip cannot leave it cited', async () => {
@@ -634,7 +652,7 @@ describe('useComposerFileIntake', () => {
             await paste();
             expect(sharedCalls).toEqual([{ name: 'image-1.png', target: undefined, options: { saveOnSend: 'copy' } }]);
             expect(writes).toEqual([]);
-            expect(draft).toBe('look [image-1.png]');
+            expect(draft).toBe('look [image-1.png] ');
         });
 
         test('a model that cannot read images gets the image held to send as its saved path', async () => {
@@ -642,7 +660,7 @@ describe('useComposerFileIntake', () => {
             await paste();
             expect(sharedCalls).toEqual([{ name: 'image-1.png', target: undefined, options: { saveOnSend: 'reference' } }]);
             expect(writes).toEqual([]);
-            expect(draft).toBe('look [image-1.png]');
+            expect(draft).toBe('look [image-1.png] ');
         });
 
         test('with the setting off the image attaches as an image', async () => {
@@ -674,7 +692,7 @@ describe('useComposerFileIntake', () => {
             expect(refused).toEqual([]);
             expect(sharedCalls).toEqual([{ name: 'notes.txt', target, options: { shared: true } }]);
             expect(writes).toEqual([]);
-            expect(draft).toBe('Look at this [notes.txt]');
+            expect(draft).toBe('Look at this [notes.txt] ');
             expect(away).toEqual([]);
             expect([...reservedNames]).toEqual([]);
         });
@@ -685,7 +703,7 @@ describe('useComposerFileIntake', () => {
             await act(async () => { await share([text('notes.txt')], 'Look at this'); });
             expect(attached).toEqual(['notes.txt']);
             expect(draft).toBe('my other draft');
-            expect(away).toEqual(['Look at this [notes.txt]']);
+            expect(away).toEqual(['Look at this [notes.txt] ']);
         });
 
         test('a paste while the share is reading cannot take one of its names', async () => {
@@ -708,7 +726,7 @@ describe('useComposerFileIntake', () => {
             expect(heldForSend()).toEqual(['plan.docx']);
             expect(attached).toEqual(['notes.txt', 'plan.docx']);
             expect(writes).toEqual([]);
-            expect(draft).toBe('[notes.txt] [plan.docx]');
+            expect(draft).toBe('[notes.txt] [plan.docx] ');
         });
 
         test('converting an Office document stays local too', async () => {
@@ -729,7 +747,7 @@ describe('useComposerFileIntake', () => {
             await act(async () => { await sharing; });
             expect(heldForSend()).toEqual(['plan.docx']);
             expect(writes).toEqual([]);
-            expect(away).toEqual(['[plan.docx]']);
+            expect(away).toEqual(['[plan.docx] ']);
         });
 
         test('a newer offer that replaces the Office choice settles it, so Send waits for nothing it cannot finish', async () => {
@@ -758,7 +776,7 @@ describe('useComposerFileIntake', () => {
                 await act(async () => { await share([text('notes.txt')], 'Look at this'); });
                 expect(useInputStore.getState().getAttachedFiles(moved).map((file) => file.filename)).toEqual(['notes.txt']);
                 expect(useInputStore.getState().getAttachedFiles(target)).toEqual([]);
-                expect(away).toEqual(['Look at this [notes.txt]']);
+                expect(away).toEqual(['Look at this [notes.txt] ']);
                 expect(awayTargets).toEqual([moved]);
             } finally {
                 useSessionUIStore.setState({ newSessionDraft: before });

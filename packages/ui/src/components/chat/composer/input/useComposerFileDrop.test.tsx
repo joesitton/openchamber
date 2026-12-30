@@ -8,9 +8,14 @@ type Drop = ReturnType<typeof useComposerFileDrop>['handleDrop'];
 
 const renderDrop = (draft: string) => {
     const state = { draft, attached: [] as string[] };
+    let selection = { start: 0, end: draft.length };
     const editor = {
-        getSelection: () => ({ start: 0, end: state.draft.length }),
-        replaceRange: (from: number, to: number, text: string) => { state.draft = state.draft.slice(0, from) + text + state.draft.slice(to); },
+        getSelection: () => selection,
+        setSelection: (start: number, end = start) => { selection = { start, end }; },
+        insertText: (text: string) => {
+            state.draft = state.draft.slice(0, selection.start) + text + state.draft.slice(selection.end);
+            selection = { start: selection.start + text.length, end: selection.start + text.length };
+        },
         focus: () => undefined,
     };
     let drop: Drop | undefined;
@@ -24,7 +29,7 @@ const renderDrop = (draft: string) => {
             editorState: { composerRef: { current: editor }, cursorPosRef: { current: 0 } } as never,
             sessionScope: { currentSessionId: 'session' } as never,
             selection: {} as never,
-            editorActions: { clearDropTextSuppression: () => undefined } as never,
+            editorActions: { clearDropTextSuppression: () => undefined, insertTextAtSelection: editor.insertText } as never,
             fileIntake: { attachFilesWithCitation: async (files: File[]) => { state.attached.push(...files.map((file) => file.name)); } } as never,
         };
         drop = useComposerFileDrop(dependencies).handleDrop;
@@ -67,7 +72,7 @@ test('a file dropped from Files is mentioned after the selected text instead of 
     const type = 'application/x-openchamber-file-path';
     await dropData({ types: [type], files: [], getData: (requested: string) => (requested === type ? 'README.md' : '') });
 
-    expect(state.draft).toBe('[one.txt] first note @README.md');
+    expect(state.draft).toBe('[one.txt] first note @README.md ');
 });
 
 test('folders dropped on the desktop app are mentioned by path and the files beside them are attached', async () => {
@@ -76,7 +81,7 @@ test('folders dropped on the desktop app are mentioned by path and the files bes
     openInDesktopShell(items);
     await dropData(dataTransfer);
 
-    expect(state).toEqual({ draft: 'look at @/Users/me/My Photos @src', attached: ['notes.txt'] });
+    expect(state).toEqual({ draft: 'look at @/Users/me/My Photos @src ', attached: ['notes.txt'] });
 });
 
 test('a dropped folder without a native path still reaches the attach error', async () => {

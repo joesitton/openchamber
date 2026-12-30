@@ -603,7 +603,7 @@ export const ComposerEditor = React.memo(React.forwardRef<ComposerEditorHandle, 
                 const view = viewRef.current;
                 if (!view || !text) return;
                 const { from, to } = view.state.selection.main;
-                const linkEnd = options?.linkEnd === undefined ? undefined : from + options.linkEnd;
+                const linkEnd = options?.linkEnd === undefined ? undefined : from + view.state.toText(text.slice(0, options.linkEnd)).length;
                 view.dispatch({
                     ...replaceWithCaret(view.state, from, to, text, linkEnd === undefined ? undefined : { anchor: linkEnd, head: linkEnd }),
                     effects: linkEnd === undefined ? undefined : markLinkEnd.of(linkEnd),

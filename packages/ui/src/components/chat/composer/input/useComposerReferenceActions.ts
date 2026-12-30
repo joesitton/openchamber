@@ -209,7 +209,7 @@ export function useComposerReferenceActions({
         const text = composerRef.current?.getValue() ?? composerText.get();
         const missing = fresh.filter((reference) => referencesLinkedIn(text, [reference]).length === 0);
         if (missing.length > 0) {
-            insertCitationAtSelection(missing.map(referenceTextLink).join(' '), '', { spaceAtEnd: missing.at(-1)?.kind !== 'shared-page' });
+            insertCitationAtSelection(missing.map(referenceTextLink).join(' '), '', missing.at(-1)?.kind !== 'shared-page');
         }
     }, [chatDraftIdentityKey, composerText, insertCitationAtSelection, linkedReferences, composerRef, openSharedPageKey, setOpenSharedPageKey]);
 
