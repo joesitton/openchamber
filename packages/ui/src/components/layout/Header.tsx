@@ -981,7 +981,7 @@ export const Header: React.FC = () => {
               </TooltipContent>
             </Tooltip>
           ) : null}
-          {!isVSCode ? <HeaderWorkStatusButton available={!isMobile} showsTasks={!activeSurfaceHeader} /> : null}
+          {!isVSCode ? <HeaderWorkStatusButton available={!isMobile} /> : null}
 
           <WindowsWindowControls visible={endEdgeOwnedByInWindowControls} position={windowControlsSide} />
         </div>

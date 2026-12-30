@@ -161,6 +161,7 @@ export interface UIStore {
   messageQueueExpanded: boolean;
   workStatusScrollTop: number;
   workStatusPanelEnabled: boolean;
+  workStatusShownDraftId: number | null;
   workStatusPanelVisible: boolean;
   workStatusPanelFits: boolean;
   workStatusOverlayOpen: boolean;
@@ -473,6 +474,7 @@ export interface UIStore {
   setMessageQueueExpanded: (expanded: boolean) => void;
   setWorkStatusScrollTop: (scrollTop: number) => void;
   setWorkStatusPanelEnabled: (enabled: boolean) => void;
+  setWorkStatusShownDraftId: (draftId: number | null) => void;
   setWorkStatusPanelVisible: (visible: boolean) => void;
   setWorkStatusPanelFits: (fits: boolean) => void;
   setWorkStatusOverlayOpen: (open: boolean) => void;
