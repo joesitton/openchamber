@@ -21,6 +21,7 @@ export function installDom(fetch: Fetch = defaultFetch): TestDom {
         HTMLButtonElement: browser.HTMLButtonElement, HTMLIFrameElement: browser.HTMLIFrameElement, HTMLDivElement: browser.HTMLDivElement,
         SVGElement: browser.SVGElement, Node: browser.Node, Text: browser.Text, CharacterData: browser.CharacterData,
         NodeList: browser.NodeList, Element: browser.Element, DOMRect: browser.DOMRect, DOMMatrixReadOnly: browser.DOMMatrixReadOnly,
+        DOMMatrix: browser.DOMMatrix, CSSStyleSheet: browser.CSSStyleSheet,
         Event: browser.Event, CustomEvent: browser.CustomEvent, MouseEvent: browser.MouseEvent, PointerEvent: browser.PointerEvent,
         KeyboardEvent: browser.KeyboardEvent, FocusEvent: browser.FocusEvent, Range: browser.Range, DOMParser: browser.DOMParser,
         XMLSerializer: browser.XMLSerializer, MutationObserver: browser.MutationObserver, ResizeObserver: browser.ResizeObserver,
