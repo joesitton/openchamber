@@ -131,6 +131,7 @@ export const ChatViewport = React.memo(({
         registerList(list, currentSessionKey);
     }, [currentSessionKey, registerList]);
     const showingTranscript = placeholder === undefined;
+    const hasNavigator = showPromptNavigator && promptTurnIds.length >= 3;
     const desktop = isDesktopShell();
     const transcriptVisible = showingTranscript && !(desktop && isDesktopExpandedInput);
     const focusScrollContainer = React.useCallback((event: React.MouseEvent<HTMLElement>) => {
@@ -273,8 +274,8 @@ export const ChatViewport = React.memo(({
                         observeMutations={false}
                         onThumbDragStart={onScrollbarDrag}
                     />
-                    {viewPill ? <ChatViewPill hidden={viewPill === 'hidden'} /> : null}
-                    {showPromptNavigator && promptTurnIds.length >= 3 ? (
+                    {viewPill ? <ChatViewPill hidden={viewPill === 'hidden'} belowNavigator={hasNavigator} /> : null}
+                    {hasNavigator ? (
                         <PromptNavigatorRail
                             sessionId={currentSessionId}
                             directory={directory}

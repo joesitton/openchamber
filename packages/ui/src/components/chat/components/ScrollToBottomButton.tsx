@@ -25,7 +25,7 @@ const ScrollAction: React.FC<{ onClick: () => void; children?: React.ReactNode }
                     aria-label={t('chat.scrollToBottom.aria')}
                     data-scroll-action
                     className={cn(
-                        'oc-control-focus relative inline-flex h-[calc(2.25rem-2px)] min-w-0 max-w-full flex-1 items-center rounded-full [corner-shape:round] text-start text-muted-foreground',
+                        'oc-control-focus relative inline-flex cursor-pointer! h-[calc(2.25rem-2px)] min-w-0 max-w-full flex-1 items-center rounded-full [corner-shape:round] text-start text-muted-foreground',
                         'transition-[color,background-color] duration-150 ease-[ease] hover:text-foreground active:text-foreground',
                         'hover:bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] active:bg-[color-mix(in_srgb,var(--foreground)_14%,transparent)]',
                         'before:absolute before:inset-0 active:before:-inset-2',

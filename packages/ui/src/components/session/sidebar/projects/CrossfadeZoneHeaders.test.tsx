@@ -69,6 +69,20 @@ test('uses virtual row starts for zone handoffs, and hides only the rows behind 
     scroller.dispatchEvent(new Event('scroll'));
     expect(layer?.textContent).toBe('Second');
 
+    // The next header pushes the pinned one out, and closes the row fade before it arrives.
+    dom.HTMLElement.prototype.getBoundingClientRect = () => new dom.DOMRect(0, 0, 200, 28);
+    const drawnAt = (scrollTop: number) => {
+      scroller.scrollTop = scrollTop;
+      scroller.dispatchEvent(new Event('scroll'));
+      const frame = scroller.parentElement?.style;
+      return [layer?.textContent, layer?.style.translate, frame?.getPropertyValue('--oc-pinned-header-height'), frame?.getPropertyValue('--oc-pinned-header-fade')];
+    };
+    drawnAt(100);
+    expect(drawnAt(40)).toEqual(['First', '', '28px', '24px']);
+    expect(drawnAt(62)).toEqual(['First', '', '28px', '10px']);
+    expect(drawnAt(90)).toEqual(['First', '0 -18px', '10px', '0px']);
+    expect(drawnAt(100)).toEqual(['Second', '', '28px', '0px']);
+
     // A header clicked a moment ago keeps focus. Chromium scrolls a moved
     // focused element into view; handing it back to its section above the
     // viewport must not throw the list back to the top.
@@ -94,7 +108,6 @@ test('uses virtual row starts for zone handoffs, and hides only the rows behind 
 
     // In the see-through window rows are cut out behind the header. The screen can scroll up
     // before the scroll event arrives, so the cut may not reach the rows above the header.
-    dom.HTMLElement.prototype.getBoundingClientRect = () => new dom.DOMRect(0, 0, 200, 28);
     await act(async () => root.render(
       <div className="oc-glass-workspace"><div data-left-sidebar="">
         <CrossfadeZoneHeaders scrollRef={scrollRef}>

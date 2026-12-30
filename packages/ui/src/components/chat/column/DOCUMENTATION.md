@@ -230,18 +230,19 @@ Virtualized row remounts can cancel a long smooth scroll before its target. Prom
 
 ### Why the view pill stays mounted while it is hidden
 
-`ChatViewPill` switches live edits with one click and holds the other view
-settings in its menu. It shows in the main chat only: the settings apply to
+`ChatViewPill` is a round button whose menu holds live edits and the other view
+settings. Its icon takes the theme's main color while live edits are open. It shows in the main chat only: the settings apply to
 every chat, and phones and the mini chat have no room for it. Chat search and
 the Work Status overlay cover its corner, so it hides under them, but it also
 owns the `toggle_live_edits` shortcut and measures the chat's width for Auto,
 and both have to work then.
 
-The pill stands in the margin past the message column, level with the prompt
-navigator, so it does not cover the text. When the margin has no room for the
-words, only the icon that opens the menu is left. A chat with no margin keeps
-that icon inside the column, beside the navigator. The widths are container
-queries in `styles/typography.css`.
+It stands under the prompt navigator, a circle of the same size and surface
+(`chatCornerButton.styles.ts`), and takes the navigator's place while a chat has
+too few prompts for one. Both stand in the margin past the message column, so
+they do not cover the text; a chat with no margin keeps them inside the column.
+The open prompt list lies over both. `.oc-chat-corner-end` in
+`styles/typography.css` places them.
 
 ### Why a view setting remembers the row being read
 

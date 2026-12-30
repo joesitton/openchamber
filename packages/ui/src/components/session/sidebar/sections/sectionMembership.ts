@@ -51,12 +51,12 @@ export const resolveVisibleSidebarSections = ({
     entries.splice(pinnedIndex >= 0 ? pinnedIndex + 1 : 0, 0, draft);
   }
   const hidden = new Set(hiddenSections);
-  return entries.flatMap((entry): VisibleSidebarSection[] => {
+  const visible = entries.flatMap((entry): VisibleSidebarSection[] => {
     if (entry.kind === 'builtin') {
       switch (entry.id) {
         case 'pages': return pages && !hidden.has('pages') ? [{ kind: 'pages' }] : [];
         case 'chats': return show.chats && (!panel || panel === 'chats') ? [{ kind: 'chats' }] : [];
-        case 'pinned': return show.pinned && (!panel || panel === 'pinned') ? [{ kind: 'pinned', claims: !panel && !keepPinnedInPlace }] : [];
+        case 'pinned': return show.pinned ? [{ kind: 'pinned', claims: Boolean(panel) || !keepPinnedInPlace }] : [];
         case 'work': return show.work && !panel ? [{ kind: 'work', claims: !keepWorkInPlace }] : [];
         case 'projects': return !panel || panel === 'projects' ? [{ kind: 'projects' }] : [];
       }
@@ -65,9 +65,12 @@ export const resolveVisibleSidebarSections = ({
     if (draft && draft.id === entry.id) return [{ kind: 'custom', section: draft, preview: true }];
     if (hidden.has(entry.id)) return [];
     if (!panel || (panel === 'projects' && entry.grouping === 'project')) return [{ kind: 'custom', section: entry, preview: false }];
-    return panel === 'pinned' && isPinListSection(entry) ? [{ kind: 'custom', section: { ...entry, claims: false }, preview: false }] : [];
+    return isPinListSection(entry) ? [{ kind: 'custom', section: { ...entry, claims: true }, preview: false }] : [];
   });
+  return panel ? [...visible.filter(listsPins), ...visible.filter((section) => !listsPins(section))] : visible;
 };
+
+const listsPins = (section: VisibleSidebarSection): boolean => section.kind === 'pinned' || (section.kind === 'custom' && isPinListSection(section.section));
 
 export const isPinListSection = ({ filter, grouping }: CustomSidebarSection): boolean => grouping === 'time' && filter.pins.length > 0 && !filter.pins.includes(DEFAULT_PIN_LIST);
 

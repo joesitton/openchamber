@@ -366,7 +366,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
     runKeyBySessionId,
   });
   const { getSessionsForProject, getArchivedSessionsForProject } = useProjectSessionLists({ ownership: latestOwnership });
-  const separateMachines = focusSection ? NO_MACHINE_SIDEBARS : machineSidebars;
+  const separateMachines = focusSection || (switcherOn && singleProjectMode) ? NO_MACHINE_SIDEBARS : machineSidebars;
   const latestChats = useSidebarChatGroups({
     collection: latest, separateMachines, showSubagentSessions: listsSubagentRoots, isVSCode: topology.isVSCode, showInlineArchived: view.showInlineArchived, worktreeMetadata: topology.worktreeMetadata, allWorktreeByPath, sessionOwners: latestOwnership.bySessionId,
   });
@@ -1152,7 +1152,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
     projectSortOrder: view.projectSortOrder,
     switcherOn,
     shownInPanel: switcherOn ? `${switcherFilter ?? 'list'}:${place ?? 'all'}` : null,
-    marksProjects: switcherOn && place === null,
+    marksProjects: switcherOn && (place === null || switcherFilter === null),
   }), [
     switcherOn,
     switcherFilter,

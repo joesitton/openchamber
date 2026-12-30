@@ -819,7 +819,7 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   box-shadow: inset 0 0.5px 1px 0 rgb(0 0 0 / 0.16);
 }
 
-.oc-raised:is(button, [role="button"]):active {
+.oc-raised:is(button, [role="button"]):is(:active, [data-press-held]) {
   background-image: none;
   box-shadow: inset 0 0 0 var(--oc-raised-edge-width, 1px) var(--oc-raised-edge, transparent);
 }

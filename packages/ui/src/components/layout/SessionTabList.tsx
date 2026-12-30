@@ -4,6 +4,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { HoverTooltip } from '@/components/ui/row-tooltip';
 import { getProjectDisplayLabel } from '@/components/chat/composer/state/useDraftTarget';
+import { SessionActivityDuration } from '@/components/session/SessionActivityDuration';
 import { formatSessionCompactDateLabel } from '@/components/session/sidebar/utils';
 import { useMinuteTickerNow } from '@/hooks/useDurationTicker';
 import { useI18n, type I18nKey } from '@/lib/i18n';
@@ -14,7 +15,8 @@ import { reopenClosedSessionTab } from '@/lib/sessionTabs';
 import { projectIdOf, useClosedSessionTabs } from '@/lib/sessionTabView';
 import { resolveGlobalSessionDirectory } from '@/stores/useGlobalSessionsStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
-import { useBackgroundWorkSessionIds, useGlobalSessionStatusStore } from '@/sync/global-session-status';
+import { useBackgroundWorkSessionIds, useGlobalSessionStatusStore, useSessionTurnActivity } from '@/sync/global-session-status';
+import { useHasSessionActivityDuration } from '@/sync/session-activity-timing';
 import { isSessionMarkedUnread, isSessionUnread } from '@/sync/session-unread';
 import { SessionProjectIcon } from './SessionProjectIcon';
 import { SessionTabMark } from './SessionTabMark';
@@ -34,6 +36,20 @@ type SessionTabListProps = {
   onSelect: (session: Session) => void;
 };
 
+function RowStatus({ session, isActive }: { session: Session; isActive: boolean }) {
+  const isWorking = useSessionTurnActivity(session.id) !== null;
+  const hasTimer = useHasSessionActivityDuration(session.id, true) && isWorking;
+  const { idle, updated } = session.time;
+  return (
+    <span className="flex min-w-18 shrink-0 items-center justify-end gap-1.5 tabular-nums text-muted-foreground">
+      <SessionTabMark session={session} isActive={isActive} />
+      {hasTimer
+        ? <SessionActivityDuration sessionId={session.id} running />
+        : <span>{formatSessionCompactDateLabel(isWorking ? updated : idle ?? updated)}</span>}
+    </span>
+  );
+}
+
 function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onReopen }: SessionTabListProps & {
   closed: readonly Session[];
   onReopen: (session: Session) => void;
@@ -48,9 +64,6 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onR
 
   useMinuteTickerNow(true);
   const runningIds = new Set(runningKey.split('\n'));
-  const lastActiveLabel = ({ id, time }: Session): string => (
-    formatSessionCompactDateLabel(runningIds.has(id) ? time.updated : time.idle ?? time.updated)
-  );
   const groupOf = (session: Session): (typeof GROUPS)[number]['id'] => {
     if (waitingIds.includes(session.id)) return 'waiting';
     if (runningIds.has(session.id) || backgroundIds.has(session.id)) return 'working';
@@ -72,7 +85,7 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onR
   const openRows = sessions.map(toRow).filter(matches);
   const closedRows = closed.map(toRow).filter(matches);
 
-  const renderRow = ({ session, title, projectLabel }: ReturnType<typeof toRow>, icon: React.ReactNode, onPick: (session: Session) => void) => (
+  const renderRow = ({ session, title, projectLabel }: ReturnType<typeof toRow>, onPick: (session: Session) => void) => (
     <CommandItem
       key={session.id}
       value={session.id}
@@ -83,10 +96,12 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onR
         session.id === currentSessionId && 'bg-interactive-selection/60 text-interactive-selection-foreground hover:bg-interactive-selection data-[selected=true]:bg-interactive-selection',
       )}
     >
-      <span className="inline-flex size-3.5 shrink-0 items-center justify-center">{icon}</span>
+      <span className="inline-flex size-3.5 shrink-0 items-center justify-center">
+        <SessionProjectIcon directory={resolveGlobalSessionDirectory(session)} projectID={session.projectID || null} />
+      </span>
       <span dir="auto" className="oc-ui-start-align min-w-0 flex-1 truncate" title={title}>{title}</span>
       {projectLabel ? <span dir="auto" className="max-w-36 shrink-0 truncate text-muted-foreground">{projectLabel}</span> : null}
-      <span className="min-w-8 shrink-0 text-end tabular-nums text-muted-foreground">{lastActiveLabel(session)}</span>
+      <RowStatus session={session} isActive={session.id === currentSessionId} />
     </CommandItem>
   );
 
@@ -110,19 +125,13 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onR
           const rows = openRows.filter((row) => groupOf(row.session) === group.id);
           return rows.length > 0 ? (
             <CommandGroup key={group.id} heading={<span className="typography-meta">{t(group.labelKey)}</span>}>
-              {rows.map((row) => renderRow(row, (
-                <SessionTabMark
-                  session={row.session}
-                  isActive={row.session.id === currentSessionId}
-                  fallback={<SessionProjectIcon directory={resolveGlobalSessionDirectory(row.session)} projectID={row.session.projectID || null} />}
-                />
-              ), onSelect))}
+              {rows.map((row) => renderRow(row, onSelect))}
             </CommandGroup>
           ) : null;
         })}
         {closedRows.length > 0 ? (
-          <CommandGroup heading={<span className="typography-meta">{t('header.sessionTabs.group.closed')}</span>}>
-            {closedRows.map((row) => renderRow(row, <Icon name="arrow-go-back" className="size-3.5 text-muted-foreground" />, onReopen))}
+          <CommandGroup heading={<span className="flex items-center gap-2 typography-meta"><Icon name="arrow-go-back" className="size-3.5" />{t('header.sessionTabs.group.closed')}</span>}>
+            {closedRows.map((row) => renderRow(row, onReopen))}
           </CommandGroup>
         ) : null}
       </CommandList>

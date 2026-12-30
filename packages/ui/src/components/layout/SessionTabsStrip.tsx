@@ -70,7 +70,9 @@ const restrictToXAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
 const STRIP_MODIFIERS = [restrictToXAxis];
 const SIDEBAR_MODIFIERS = [keepRowInList];
 
-const SIDEBAR_SLOT_CLASS = 'w-full touch-manipulation before:hidden!';
+const SIDEBAR_SLOT_CLASS = 'h-7 w-full touch-manipulation';
+const HEADER_SLOT_CLASS = 'mt-1.5 w-44 self-stretch';
+const HEADER_TAB_CLASS = 'rounded-t-lg pb-1.5';
 
 const onActivationKey = (activate: () => void) => (event: React.KeyboardEvent): void => {
   if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -143,7 +145,7 @@ const SessionTabItem: React.FC<{
     <div
       ref={setNodeRef}
       style={{ transform: DndCSS.Translate.toString(transform), transition }}
-      className={cn('app-region-no-drag session-tab-slot flex h-7 shrink-0', isInSidebar ? SIDEBAR_SLOT_CLASS : 'w-44 touch-none', isDragging && 'z-10 opacity-60')}
+      className={cn('app-region-no-drag session-tab-slot flex shrink-0', isInSidebar ? SIDEBAR_SLOT_CLASS : cn(HEADER_SLOT_CLASS, 'touch-none'), isDragging && 'z-10 opacity-60')}
       data-active={isActive ? 'true' : 'false'}
       data-session-tab={tab.id}
       data-waiting={isWaiting ? 'true' : undefined}
@@ -185,7 +187,8 @@ const SessionTabItem: React.FC<{
                     }
                   }}
                   className={cn(
-                    'session-tab oc-control-focus group/session-tab relative flex h-7 w-full min-w-0 select-none items-center rounded-md px-2',
+                    'session-tab oc-control-focus group/session-tab relative flex w-full min-w-0 select-none items-center px-2',
+                    isInSidebar ? 'rounded-md' : HEADER_TAB_CLASS,
                     isActive
                       ? 'session-tab-raised'
                       : 'cursor-pointer text-muted-foreground hover:bg-interactive-hover hover:text-foreground',
@@ -199,7 +202,7 @@ const SessionTabItem: React.FC<{
                         className={cn(!suppressControls && 'group-hover/session-tab:opacity-0 group-has-[:focus-visible]/session-tab:opacity-0')}
                       />
                       {!suppressControls ? (
-                        <Tooltip>
+                        <Tooltip onOpenChange={(open, event) => { if (open && peek?.handle.isOpen) event.cancel(); }}>
                         <TooltipTrigger asChild>
                         <button
                           type="button"
@@ -372,6 +375,7 @@ export const SessionTabsStrip: React.FC<{
     }
   }, [reorderTabs]);
 
+  const peek = useSessionTabPeek();
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
   const setSidebarScroller = React.useCallback((node: HTMLElement | null) => {
     scrollRef.current = node instanceof HTMLDivElement ? node : null;
@@ -401,14 +405,16 @@ export const SessionTabsStrip: React.FC<{
     if (!node || !tab) return;
     if (sidebarHost) {
       tab.scrollIntoView({ block: 'nearest' });
+      peek?.noteReveal(node);
       return;
     }
     const alertRoom = useGlobalBlockingRequestsStore.getState().bySession.size > 0 ? SESSION_TAB_EDGE_ALERT_PX : 0;
     const delta = sessionTabRevealDelta(node.getBoundingClientRect(), tab.getBoundingClientRect(), SESSION_TAB_EDGE_FADE_PX + alertRoom);
     if (delta === 0) return;
     node.scrollLeft += delta;
+    peek?.noteReveal(node);
     updateEdges();
-  }, [currentSessionId, sidebarHost, updateEdges]);
+  }, [currentSessionId, peek, sidebarHost, updateEdges]);
 
   const tabIdsInOrder = React.useMemo(() => tabs.map((tab) => tab.id), [tabs]);
   const tabSessions = React.useMemo(() => tabs.map((tab) => tab.session), [tabs]);
@@ -427,9 +433,8 @@ export const SessionTabsStrip: React.FC<{
   const hiddenSessions = (ids: readonly string[]) => tabSessions.filter((session) => ids.includes(session.id));
   const selectListed = (session: Session) => handleSelect({ id: session.id, session });
 
-  const peek = useSessionTabPeek();
   const showPendingTab = Boolean(currentSessionId) && !tabs.some((tab) => tab.id === currentSessionId);
-  const fixedTabClassName = cn('app-region-no-drag session-tab-slot flex h-7 shrink-0 items-center rounded-md session-tab-raised px-2', isInSidebar ? SIDEBAR_SLOT_CLASS : 'w-44');
+  const fixedTabClassName = cn('app-region-no-drag session-tab-slot flex shrink-0 items-center session-tab-raised px-2', isInSidebar ? cn(SIDEBAR_SLOT_CLASS, 'rounded-md') : cn(HEADER_SLOT_CLASS, HEADER_TAB_CLASS));
   const fixedTabProps = isInSidebar ? { tabIndex: 0, onClick: returnToChat, onKeyDown: onActivationKey(returnToChat) } : undefined;
   const stripStrategy = isRtl ? rectSortingStrategy : horizontalListSortingStrategy;
   const sidebarHoverSide = isRtl ? 'left' : 'right';
@@ -492,7 +497,7 @@ export const SessionTabsStrip: React.FC<{
     return sidebarHost ? createPortal(
       <>
         <ScrollableOverlay ref={setSidebarScroller} disableHorizontal outerClassName="min-h-0 flex-1" className="session-tabs-scroll px-2.5 pb-3">
-          <div role="tablist" aria-orientation="vertical" aria-label={t('header.sessionTabs.stripAria')} className="flex flex-col gap-0.5 overflow-clip">
+          <div role="tablist" aria-orientation="vertical" aria-label={t('header.sessionTabs.stripAria')} className="flex flex-col gap-0.5 overflow-clip" {...peek?.stripProps}>
             {tabItems}
           </div>
           <button
@@ -513,7 +518,7 @@ export const SessionTabsStrip: React.FC<{
   return (
     <div className="flex h-full min-w-0 flex-1 items-center" role="tablist" aria-label={t('header.sessionTabs.stripAria')}>
       <SessionTabList sessions={tabSessions} currentSessionId={currentSessionId} onSelect={selectListed} />
-      <div role="presentation" className="relative flex min-w-0 flex-initial items-center">
+      <div role="presentation" className="relative flex min-w-0 flex-initial self-stretch">
       {/* external: https://github.com/clauderic/dnd-kit/blob/master/packages/core/src/hooks/utilities/useRect.ts dnd-kit re-measures a dragged tab when a child is added to one of its ancestors, so each alert appears inside a holder of its own. */}
       <span className="contents"><SessionTabEdgeAlert side="start" sessions={hiddenSessions(hiddenWaiting.start)} onOpen={selectListed} /></span>
       <div
@@ -523,11 +528,12 @@ export const SessionTabsStrip: React.FC<{
           hiddenWaiting.update();
         }}
         onWheel={scrollTabsWithWheel}
-        className="session-tabs-scroll flex min-w-0 flex-initial items-center gap-1.5 overflow-x-auto overscroll-x-contain"
+        {...peek?.stripProps}
+        className="session-tabs-scroll session-tabs-joined -mb-px flex min-w-0 flex-initial overflow-x-auto overscroll-x-contain"
         style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
         data-tabs-overflow={edges.left || edges.right ? '' : undefined}
       >
-        <div role="presentation" className="flex h-full w-max flex-none items-center gap-1.5 overflow-clip">
+        <div role="presentation" className="flex w-max flex-none gap-0.5 overflow-clip px-[var(--oc-tab-foot)]">
           {tabItems}
         </div>
       </div>

@@ -6,7 +6,6 @@ import { EMPTY_SWITCHER_STATUS, publishSwitcherStatus, resolveSwitcherStatus } f
 import { buildSessionRootIndex } from '@/components/session/sidebar/works/sidebarWorks';
 import { isChatDirectoryPath } from '@/lib/chatDirectories';
 import { nodeIdOfLocation } from '@/lib/locations/location';
-import { isSessionPinned } from '@/lib/sessionPins';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 
@@ -42,14 +41,13 @@ export const useSwitcherList = ({ enabled, projects, collection, ownership, sess
       live: liveFacts,
       projectOf: (sessionId) => ownership.bySessionId.get(sessionId)?.projectId ?? null,
       isChat: (session) => isChatDirectoryPath(session.directory),
-      isPinned: (session) => isSessionPinned(collection.pinnedSessionIds, session.directory, session.id),
       projects: projects.filter((project) => nodeIdOfLocation(project.normalizedPath) === null),
       sessionsByProject: ownership.sessionsByProject,
       sessionsLoaded,
       openProjectId,
       now: Date.now(),
     });
-  }, [collection.pinnedSessionIds, listed, liveFacts, openProjectId, ownership, projects, sessionsLoaded]);
+  }, [listed, liveFacts, openProjectId, ownership, projects, sessionsLoaded]);
   React.useEffect(() => { publishSwitcherStatus(status); }, [status]);
 
   const quietProjectKey = [...(heldQuietProjectIds ?? status.quietProjectIds)].join('\n');

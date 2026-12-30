@@ -453,12 +453,12 @@ preserving its controls and menu state. The global virtualizer keeps the current
 and adjacent project/activity headers mounted and publishes each row's logical
 start for boundary measurement. Row and header resizing or virtual-start changes
 refresh cached boundaries; scrolling only compares those offsets
-and changes the DOM at a zone handoff. On the translucent macOS sidebar the
+and changes the DOM at a zone handoff or while the next header pushes the
+pinned one out. On the translucent macOS sidebar the
 virtual list clips rows at the bottom of the active heading using its measured
 height and the scroll offset. An opaque fill would cover the desktop blur.
-An inert, accessibility-hidden snapshot of
-the outgoing header fades over the incoming header for 150 ms. Reduced motion
-skips the fade. Dragging a project or a section temporarily returns headers to
+The next header pushes the pinned one out as it scrolls in, so the motion is the
+scroll itself and stays with reduced motion. Dragging a project or a section temporarily returns headers to
 their sections without remounting controls. Only headers of the dragged kind
 take part in the sort (`sessionFolderCollision` by sort group), so nothing else
 shifts under the pointer and a drop always lands on a header of that kind: a
@@ -1088,26 +1088,32 @@ With it on:
 
 - A place and a filter together decide the list (`useSwitcherPanel`). The
   places are All, Chats and each project, one at a time, kept in
-  `switcherProjectId` (`CHATS_PLACE` for Chats). The filters are Active and
-  Pinned (`useSwitcherFilter`). They narrow the place, and picking another
-  place keeps them. In the row layout the places have the first strip; the
-  second names the picked place (`PlaceName`), with the filters at its end. On
-  Chats that name is the heading: the list has none of its own (`unheaded`), and
-  the row carries New session. In the Files view the tree's "+" takes the
-  filters' place, so the search field above keeps its width. Files itself is a
-  button in the title bar beside the sidebar's (`TitlebarLeftControls`), since it
-  swaps the whole sidebar and filters nothing. The first strip measures its buttons, which grow with the interface size,
-  and moves what does not fit into a menu whose button counts it ("+9"), in the
-  color of the strongest mark in it (`splitSwitcherRow`, `MoreProjects`). The
-  picked project always shows there as an icon. Its name was in the strip once,
-  and on a narrow sidebar it pushed every other project out (2026-12-29). The
-  list does not name the place again. Pinned holds the sections with a Pins condition
-  too. Hiding Pinned or Chats in Customize sidebar takes its icon away.
-- With `sessionTabsInSidebar` on, a third filter, Open tabs, replaces the list
+  `switcherProjectId` (`CHATS_PLACE` for Chats). The filter is Active
+  (`useSwitcherFilter`). It narrows the place, and picking another place keeps
+  it. In the row layout one line holds both, the filter at its end. The picked
+  place opens its name beside its icon (`ButtonName`), and the list does not
+  name it again. The places scroll sideways, a wheel included, and fade at an
+  edge that hides more (`useSwitcherRowScroll`), which also keeps the picked
+  one in view. Dragging a project in a right-to-left row uses
+  `rtlRowSortingStrategy`: dnd-kit's own row strategies assume left to right
+  and misplace buttons around the wider, named one. That is why a name can stand in the line: when the line did not
+  scroll, a name on a narrow sidebar pushed the other projects out
+  (2026-12-29). In the Files view a second line names the place (`PlaceName`)
+  and holds the tree's "+". Files itself is a button in the title bar beside
+  the sidebar's (`TitlebarLeftControls`), since it swaps the whole sidebar and
+  filters nothing. Hiding Chats in Customize sidebar takes its icon away.
+- Pinned leads the list on every place, with all pins whatever the place is,
+  and a pinned session is listed only there. The sections with a Pins condition
+  follow it. Active and Open tabs leave Pinned out. Without pins there is no
+  section, and Customize sidebar hides it. These sections drag only among
+  themselves (`sectionSortGroup`), since any other order would be saved but not
+  shown. With one project picked, Separate by machine is off, so every
+  machine's pins share the one Pinned.
+- With `sessionTabsInSidebar` on, a second filter, Open tabs, replaces the list
   with the header's tabs (`SidebarTabsView.tsx`, see *Header session tabs* in
   `components/layout/DOCUMENTATION.md`). It is the view the sidebar starts on.
-  Its tabs come from every project, so no place is pressed, the heading reads
-  Open tabs, and picking a place leaves the tabs for that place's sessions.
+  Its tabs come from every project, so no place is pressed, the filter's
+  button opens its name, and picking a place leaves the tabs for that place's sessions.
   With `sessionTabsPerWorkspace` on, the tabs follow the place instead and
   picking one keeps them. A search shows its results over the tabs. Selecting
   sessions and folding or unfolding all lead back to the list they act on. The
@@ -1120,9 +1126,8 @@ With it on:
   ends does not move the rest up; Recent is left out when empty. The icon carries the number that
   need you in the place, or a dot while something only runs (`places` in
   `resolveSwitcherStatus`). `next_waiting_session` goes round every project.
-- A pinned session also stays in its project, with a pin. In work and the
-  user's other sections by time are left out.
-- A top-level row in those views starts with its project's icon instead of
+- In work and the user's other sections by time are left out.
+- A top-level row in Pinned and Active starts with its project's icon instead of
   naming the project on its second line, and its chevron follows the title
   (`sessions/rowProjectMark.tsx`). A pinned chat gets a chat icon.
 - Every row's chevron follows its title, so a row without one leaves no gap
@@ -1164,8 +1169,8 @@ With it on:
   or one kept per project (`projectLetters`, `projectTileColors`).
 - An icon filters the projects to its own: its folders under a Folders heading
   with a button for a new one (`folders-heading` row), then its sessions under
-  a Recent heading (`sessions-heading` row). Without folders there is neither
-  heading. Pressing it again, or All, shows everything. Opening a session of
+  a Recent heading with New session (`sessions-heading` row), which Chats has
+  too. An empty project with no pins above it has no heading. Both headings stick to the top like a project's. Pressing it again, or All, shows everything. Opening a session of
   another project does not change the choice. Another place or filter opens at
   its top (`shownInPanel` in `SessionProjectScroller`). A right-click on an
   icon opens the project's menu (`projects/SwitcherProjectMenu.tsx`), with the
@@ -1209,7 +1214,10 @@ goes first, so the row moves at once.
 ### Top fade under the pinned header
 
 Rows fade out just below the header pinned at the top. `CrossfadeZoneHeaders`
-writes its height to `--oc-pinned-header-height` on the scroller's frame. On an
+writes how much of it shows to `--oc-pinned-header-height` and the fade's height
+to `--oc-pinned-header-fade` on the scroller's frame. The fade closes as the
+next header arrives, or it would dim that header, and grows back with the
+scroll once the header is pinned. On an
 opaque sidebar a band draws the fade. In the see-through window a mask on the
 scroller does, with the header left whole.
 
@@ -2066,7 +2074,11 @@ rest it is as quiet as the button was.
   motion ends it at once and the list shows its final rows: kept running, it
   left a blank strip where closing rows were never drawn, and rows mounted by
   the scroll overlapped the ones still sliding. A scroll event that leaves the
-  position unchanged does not end it. The block also
+  position unchanged does not end it. Quiet projects end the list, so they
+  opened below its lower edge and nothing seemed to happen: opening them scrolls
+  as far as their last row, or until their header is at the top. The list slides
+  that distance with the rows, as it does when closing rows at the end of the
+  list shortens its scroll (`restingScrollTop`). The block also
   fades: closing rows are gone by 60% of the motion, and an opening row comes
   up as the boundary uncovers it, solid once half of it shows. Clipped at full strength, a
   closing row stayed legible until the rows sliding up cut through it, which

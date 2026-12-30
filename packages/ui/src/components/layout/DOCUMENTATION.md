@@ -105,9 +105,15 @@ new-session draft decline it.
   tab or the draft closes a page that covers the chat. New session is a row
   that scrolls with the tabs, and the titlebar's button stays hidden under a
   page too, because the tabs do not leave.
-- The open tab is a neutral raised step (`session-tab-raised` in `index.css`),
-  not the theme's selection colour. The scroller clips anything outside a tab,
-  so its highlight and edge are inset.
+- The open tab in the header takes the chat's fill and runs into the chat card
+  below it, with feet that curve out on both sides (`session-tabs-joined` in
+  `index.css`). The scroller clips what is outside it, so the strip keeps a
+  foot's width (`--oc-tab-foot`, 8px at default corners) at both ends and overlaps
+  the card by one pixel. A theme's own chat color reaches the tab as
+  `--oc-chat-fill`; a picture or pattern behind the chat cannot be matched, so the
+  tab stays flat over one. In the sidebar the
+  open tab is a neutral raised step (`session-tab-raised`), not the theme's
+  selection colour.
 - A click in the session list opens a preview tab that the next click
   replaces. The session menu's "Open in → New tab" opens the session as a kept
   tab, the same as a double-click on the preview tab or a sent message; the
@@ -132,16 +138,23 @@ new-session draft decline it.
   The tab's preview, or its tooltip with previews off, wraps the title to at most
   four lines, because a title can be a whole first message.
 - Resting on a tab for half a second previews its session (`SessionTabPeek.tsx`,
-  `sessionTabPeekEnabled`, on by default): the title, then the last question on
+  `sessionTabPeekEnabled`, on by default): the project's icon, the title with the project's
+  name under it and the shortcut at the top right, then the last question on
   one line, the last reply and a pending permission or question to answer there,
-  then a footer with state, project and shortcut. One card serves all tabs, so a
+  then a footer with the state and, on the right, the time. One card serves all tabs, so a
   neighbour's opens at once. It reads messages through the shared message loader
   and does not select the session. The request shows only after the messages
   loaded or failed, and the messages hold still while it shows, because a change
   would move its buttons under the pointer. The card needs a real pointer move on
   the tab, so one that slides under a still pointer opens nothing, and
-  resting on the close button closes the card in favour of the button's own
-  tooltip, while crossing it on the way to another tab does not. A press, a key on the tab or a scroll closes the card; leaving it does
+  neither does a close button, which has its own tooltip. An open card wins: it
+  stays while the pointer is anywhere in the strip, gaps included, and a close
+  button previews its own tab without a tooltip. While it is open the strip is no
+  window-drag region, since macOS hides the pointer over one. Leaving the strip
+  repeats the tab's `mouseleave`, which was held until then, so that Base UI
+  closes the card itself: after a `handle.close()` it ignores a pointer that
+  comes right back. The strip scrolling the newly opened tab into view does not
+  close the card while its own tab stays in view (`noteReveal`). A press, a key on the tab or a scroll closes the card; leaving it does
   not while its text field has focus. Project, branch and PR cards were removed
   upstream as noise, so keep the preview to what is inside the session.
 - The tabs sit in one content element inside the scroller that clips to their
@@ -179,8 +192,9 @@ new-session draft decline it.
 - Before the first tab, a tabs icon with their number opens the tab list (`SessionTabList.tsx`),
   with room for two digits so the tabs do not shift as the count grows:
   the shown tabs grouped by state, those that need the user first, then the
-  recently closed ones. The open session's row is filled, and each row ends with
-  how long ago the session last worked. The search field matches titles and project names, and
+  recently closed ones. The open session's row is filled. Each row starts with its
+  project's icon and ends with its state and time, as in the sidebar: a live timer
+  while it works, else how long ago it last did. The search field matches titles and project names, and
   Enter opens the first match. A closed tab reopens kept, at its old place. The
   command palette and the `reopen_session_tab` shortcut, which has no key by
   default, reopen the last one.

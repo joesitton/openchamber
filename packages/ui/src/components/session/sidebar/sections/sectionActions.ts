@@ -63,9 +63,8 @@ export const useSidebarSectionsView = () => {
 
 export const useSwitcherFilter = (): SwitcherFilter | null => {
   const filter = useSidebarSectionsUiStore((state) => state.focus?.filter ?? null);
-  const showsPinned = useSessionDisplayStore((state) => state.showPinnedSection);
   const listsTabs = useSidebarListsTabs();
-  return filter === 'active' || (filter === 'pinned' && showsPinned) || (filter === 'tabs' && listsTabs) ? filter : null;
+  return filter === 'active' || (filter === 'tabs' && listsTabs) ? filter : null;
 };
 
 export const openSectionsManager = (): void => useSidebarSectionsUiStore.setState({ managerOpen: true });

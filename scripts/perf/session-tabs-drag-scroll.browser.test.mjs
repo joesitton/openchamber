@@ -27,8 +27,9 @@ async function createTabsFixture() {
     import { SortableSidebarSection } from '@/components/session/sidebar/projects/SortableSidebarSection';
     import { sectionDragId } from '@/components/session/sidebar/projects/sectionDrag';
     import { SortableList } from '@/components/session/sidebar/sections/SidebarPanelRows';
+    import { ProjectSwitcherRow } from '@/components/session/sidebar/switcher/ProjectSwitcher';
     import { ThemeSystemProvider } from '@/contexts/ThemeSystemContext';
-    import { I18nProvider } from '@/lib/i18n';
+    import { I18nProvider, useI18n } from '@/lib/i18n';
     import { SyncRuntimeContext } from '@/sync/sync-runtime-context';
     import { useSessionTabsStore } from '@/stores/useSessionTabsStore';
     import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
@@ -37,7 +38,11 @@ async function createTabsFixture() {
     import { ChildStoreManager } from '@/sync/child-store';
     import { setSyncRefs } from '@/sync/sync-refs';
     import { useConfigStore } from '@/stores/useConfigStore';
+    import { useGlobalSessionStatusStore } from '@/sync/global-session-status';
+    import { useSessionActivityTimingStore } from '@/sync/session-activity-timing';
+    import { useProjectsStore } from '@/stores/useProjectsStore';
     import { useUIStore } from '@/stores/useUIStore';
+    import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
     import '@/index.css';
 
     const directory = '/fixture/project';
@@ -47,6 +52,13 @@ async function createTabsFixture() {
       hasLoaded: true,
     });
     useSessionTabsStore.setState({ tabIds: ids, previewTabId: null, scope: 'global', sets: {} });
+    window.__switchTo = (number) => useSessionUIStore.setState({ currentSessionId: ids[number - 1] });
+    window.__touchSessions = () => useGlobalSessionsStore.setState((state) => ({ activeSessions: state.activeSessions.map((session) => ({ ...session, time: { ...session.time, updated: Date.now() } })) }));
+    window.__addProject = () => useProjectsStore.setState({ projects: [{ id: 'fixture', path: directory, label: 'Fixture' }] });
+    window.__setRunning = (number, startedAt) => {
+      useGlobalSessionStatusStore.setState({ activeSessionIds: new Set([ids[number - 1]]) });
+      useSessionActivityTimingStore.setState({ startedAt: new Map([[ids[number - 1], startedAt]]) });
+    };
     window.__resetTabs = () => useSessionTabsStore.setState({ tabIds: ids });
     window.__setWaiting = (numbers) => useGlobalBlockingRequestsStore.setState({
       bySession: new Map(numbers.map((number) => [ids[number - 1], { directory, permissions: [{ id: 'per_' + number, sessionID: ids[number - 1], action: 'bash', resources: [] }], forms: [], pages: [] }])),
@@ -123,6 +135,17 @@ async function createTabsFixture() {
     };
     const ignoreControls = () => {};
     const sectionScroller = React.createRef();
+    const FixtureProjects = () => {
+      const [shown, setShown] = React.useState(false);
+      window.__setLocale = useI18n().setLocale;
+      window.__showProjects = () => {
+        useProjectsStore.setState({ projects: Array.from({ length: 12 }, (_, index) => ({ id: 'project-' + index, path: '/fixture/project-' + index, label: 'Project ' + index })) });
+        setShown(true);
+      };
+      window.__pickProject = (id) => useSessionDisplayStore.getState().setSwitcherProjectId(id);
+      window.__projectOrder = () => [...document.querySelectorAll('.fixture-projects button[aria-label^="Project "]')].map((button) => Number(button.getAttribute('aria-label').slice(8)));
+      return shown ? <div className="fixture-projects" style={{ position: 'absolute', left: 0, top: 50, width: 260 }}><ProjectSwitcherRow /></div> : null;
+    };
     const FixtureTabs = () => {
       const [inSidebar, setInSidebar] = React.useState(false);
       const [host, setHost] = React.useState(null);
@@ -133,7 +156,7 @@ async function createTabsFixture() {
       return (
         <>
           <div className="app-region-drag" style={{ height: 40, width: 560, marginLeft: 220 }}>{inSidebar ? null : tabs}</div>
-          {inSidebar ? <div ref={setHost} className="fixture-sidebar bg-background" style={{ position: 'absolute', zIndex: 20, left: 0, top: 0, width: 200, height: 160, display: 'flex', flexDirection: 'column' }} /> : null}
+          {inSidebar ? <div ref={setHost} data-left-sidebar="" className="fixture-sidebar bg-background" style={{ position: 'absolute', zIndex: 20, left: 0, top: 0, width: 200, height: 160, display: 'flex', flexDirection: 'column' }} /> : null}
           {inSidebar ? tabs : null}
         </>
       );
@@ -145,6 +168,7 @@ async function createTabsFixture() {
           <TooltipProvider skipDelayDuration={150}>
             <SyncRuntimeContext.Provider value={syncRuntime}>
               <FixtureTabs />
+              <FixtureProjects />
               <div className="fixture-panel-tabs" style={{ position: 'absolute', left: 20, top: 250, height: 32, width: 400 }}>
                 <SortableTabsStrip
                   items={['One', 'Two', 'Three'].map((label) => ({ id: label, label }))}
@@ -157,7 +181,7 @@ async function createTabsFixture() {
               <CrossfadeZoneHeaders scrollRef={sectionScroller}>
                 <div ref={sectionScroller} className="fixture-section" style={{ position: 'absolute', left: 150, top: 100, height: 120, width: 130, overflowY: 'auto' }}>
                   <SortableList ids={[sectionDragId('pinned')]} onReorder={ignoreControls}>
-                    <SortableSidebarSection sectionId="pinned" rowKey="pinned" disabled={false} label="Pinned">
+                    <SortableSidebarSection sectionId="pinned" sortGroup="sections" rowKey="pinned" disabled={false} label="Pinned">
                       <CrossfadeZoneHeader>Pinned header</CrossfadeZoneHeader>
                     </SortableSidebarSection>
                   </SortableList>
@@ -244,6 +268,9 @@ async function withFixtureStrip(run) {
 }
 
 const browserTest = { skip: !chrome && 'Set OPENCHAMBER_TEST_CHROME to run the browser regression', timeout: 120_000 };
+
+/** The open tab's foot curves out this far into the bar on each side. */
+const TAB_FOOT_PX = 8;
 
 /**
  * Dragging a header tab toward an edge auto-scrolls the strip. The dragged tab
@@ -336,7 +363,7 @@ test('the header tab strip stops at the end of its tabs while a tab is dragged',
   const farthest = Math.max(...duringDrag.samples);
   assert.ok(farthest <= strip.max + 1, `the strip scrolled ${farthest}px past a scroll range of ${strip.max}px: ${JSON.stringify(duringDrag.samples)}`);
   assert.ok(Math.abs(settled.scrollLeft - strip.max) <= 1, `the strip stays at its end after the drop: ${settled.scrollLeft} against ${strip.max}`);
-  assert.ok(Math.abs(settled.lastRight - settled.viewRight) <= 1, `the scroll range reaches the last tab's edge: ${settled.lastRight} against ${settled.viewRight}`);
+  assert.ok(Math.abs(settled.viewRight - settled.lastRight - TAB_FOOT_PX) <= 1, `the scroll range ends with the last tab and room for its foot: ${settled.lastRight} against ${settled.viewRight}`);
 }));
 
 /**
@@ -506,6 +533,70 @@ test('a sidebar section still drags by its header while the header is pinned out
   await mouse.send('mousePressed', own);
   await mouse.slide(own, 30, { held: true });
   assert.equal((await mouse.lifted('.fixture-section [aria-roledescription=sortable].opacity-0')).length, 1);
+}));
+
+const PROJECT_ROW = `document.querySelector('.fixture-projects [role=group]')`;
+const PROJECT_BUTTON = '.fixture-projects button[aria-label^="Project "]';
+
+test('the sidebar project row stops at its last project while one is dragged there, and drops it last', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  await evaluate('window.__showProjects()');
+  await waitUntil(evaluate, `document.querySelectorAll('${PROJECT_BUTTON}').length === 12`, 'the projects to show');
+  const mouse = pointer(page);
+  const own = await tooltipHelpers(page).centerOf(PROJECT_BUTTON, 0);
+  const row = await evaluate(`(() => { const row = ${PROJECT_ROW}; return { max: row.scrollWidth - row.clientWidth, right: row.getBoundingClientRect().right }; })()`);
+  assert.ok(row.max > 50, `the row overflows: ${JSON.stringify(row)}`);
+  await mouse.send('mouseMoved', own);
+  await mouse.send('mousePressed', own);
+  await mouse.slide(own, Math.round(row.right - 6 - own.x), { held: true });
+  await wait(3_000);
+  const held = await evaluate(`${PROJECT_ROW}.scrollLeft`);
+  await mouse.send('mouseReleased', { x: Math.round(row.right - 6), y: own.y });
+  await wait(500);
+  assert.ok(Math.abs(held - row.max) <= 1, `the row scrolled to ${held} in a range of ${row.max}`);
+  assert.deepEqual(await evaluate('window.__projectOrder()'), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0]);
+}));
+
+test('dragging a project in a right-to-left row moves its neighbour into the gap', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  await evaluate(`window.__setLocale('ar')`);
+  await waitUntil(evaluate, `document.documentElement.dir === 'rtl'`, 'the right-to-left layout');
+  await evaluate('window.__showProjects()');
+  await waitUntil(evaluate, `document.querySelectorAll('${PROJECT_BUTTON}').length === 12`, 'the projects to show');
+  const mouse = pointer(page);
+  const { centerOf } = tooltipHelpers(page);
+  const box = (index) => evaluate(`(() => { const box = document.querySelectorAll('${PROJECT_BUTTON}')[${index}].getBoundingClientRect(); return { right: box.right, width: box.width }; })()`);
+  await evaluate(`window.__pickProject('project-1')`);
+  await wait(600);
+  const gap = await box(0);
+  assert.ok((await box(1)).width > gap.width + 10, 'the picked project shows its name, so it is wider');
+  const own = await centerOf(PROJECT_BUTTON, 0);
+  const next = await centerOf(PROJECT_BUTTON, 1);
+  assert.ok(next.x < own.x, 'the next project sits to the left');
+  await mouse.send('mouseMoved', own);
+  await mouse.send('mousePressed', own);
+  await mouse.slide(own, next.x - own.x, { held: true });
+  await wait(400);
+  const moved = await box(1);
+  await mouse.send('mouseReleased', next);
+  assert.ok(Math.abs(moved.right - gap.right) <= 1, `the neighbour starts at ${moved.right}, and the gap at ${gap.right}`);
+}));
+
+test('a button that opens a menu stays pressed until it is let go', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const mouse = pointer(page);
+  const button = 'button[aria-label="All tabs"]';
+  const own = await tooltipHelpers(page).centerOf(button, 0);
+  const scale = () => evaluate(`getComputedStyle(document.querySelector('${button}')).scale`);
+  await mouse.send('mouseMoved', own);
+  for (const step of ['opens', 'closes']) {
+    await mouse.send('mousePressed', own);
+    await wait(400);
+    assert.equal(await scale(), '0.97', `held while the menu ${step}`);
+    await mouse.send('mouseReleased', own);
+    await wait(400);
+    assert.notEqual(await scale(), '0.97', `let go after the menu ${step}`);
+  }
 }));
 
 test('a header tab lets go once the button is up, even when its release was lost', browserTest, () => withFixtureStrip(async (page) => {
@@ -932,7 +1023,16 @@ test('the tab list finds a tab by name and reopens a closed one where it was', b
   await waitUntil(evaluate, 'window.__openNumber() === 3', 'the closed session to reopen');
   assert.deepEqual(await evaluate('window.__tabNumbers()'), [1, 2, 3, 4, 5, 6, 7, 8]);
 
+  await evaluate('window.__addProject(), window.__setRunning(5, Date.now() - 65_000)');
   await openList();
+  const [working] = await evaluate(`[...document.querySelectorAll('[data-slot="command-group"]')].filter((group) => group.textContent.startsWith('Working')).map((group) => {
+    const row = group.querySelector('[data-slot="command-item"]');
+    const box = row.getBoundingClientRect();
+    const timer = [...row.querySelectorAll('span')].find((span) => /^1m \\d+s$/.test(span.textContent) && !span.children.length)?.getBoundingClientRect();
+    const [icon] = row.querySelectorAll('svg');
+    return { iconFromStart: icon.getBoundingClientRect().left - box.left, timerFromEnd: timer && box.right - timer.right };
+  })`);
+  assert.ok(working.iconFromStart < 16 && working.timerFromEnd < 16, `a working row starts with its project and ends with a live timer: ${JSON.stringify(working)}`);
   assert.equal((await listed())['Recently closed'], undefined, 'a reopened tab leaves the closed ones');
   await press('Escape', 27);
   await waitUntil(evaluate, `!document.querySelector('[data-slot="command-input"]')`, 'Escape to close the list');
@@ -1057,6 +1157,107 @@ test('the preview holds the messages above a request still, and follows them onc
   await waitUntil(evaluate, 'window.__retained.size === 0', 'the closed preview to let its history go');
 }));
 
+test('the preview stays open over the gaps between tabs and over close buttons, and closes once the pointer leaves', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const mouse = pointer(page);
+  const { move, tooltips, centerOf } = tooltipHelpers(page);
+  const peek = peekHelpers(page);
+  const shown = () => evaluate(`${peek.card}?.dataset.sessionTabPeek ?? null`);
+  await evaluate(`document.documentElement.classList.add('desktop-runtime')`);
+  await evaluate('window.__enablePeek()');
+  const second = await peek.restOn(1);
+  await waitUntil(evaluate, `!!${peek.card}`, 'the preview to open');
+
+  const gap = await evaluate(`(() => {
+    const [, tab, next] = document.querySelectorAll('${TAB}');
+    return (tab.getBoundingClientRect().right + next.getBoundingClientRect().left) / 2;
+  })()`);
+  await move(gap, second.y);
+  assert.equal(await evaluate(`document.elementFromPoint(${gap}, ${second.y}).closest('${TAB}')`), null, 'the pointer is between two tabs');
+  await wait(1_000);
+  assert.equal(await shown(), 'ses_fixture_1', 'resting between tabs keeps the preview');
+
+  const close = await centerOf(`${TAB} button`, 2);
+  await move(close.x + 1, close.y);
+  await move(close.x, close.y);
+  await wait(1_000);
+  assert.equal(await shown(), 'ses_fixture_2', 'a close button previews its own tab');
+  assert.deepEqual(await tooltips(), [], 'without a tooltip over the preview');
+
+  await mouse.click(close);
+  await peek.gone();
+  assert.equal(await evaluate('window.__tabNumbers().length'), 7, 'the button still closes the tab');
+
+  await mouse.send('mouseMoved', EMPTY_SPOT);
+  const again = await peek.restOn(1);
+  await waitUntil(evaluate, `!!${peek.card}`, 'the preview to open again');
+  await move(gap, again.y);
+  await wait(300);
+  await mouse.send('mouseMoved', EMPTY_SPOT);
+  await peek.gone();
+  await peek.restOn(1);
+  await waitUntil(evaluate, `!!${peek.card}`, 'the preview to open for a pointer that comes right back');
+}));
+
+test('the preview stays open when another session opens, unless its tab scrolls out of view', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const mouse = pointer(page);
+  const { scrollAndWatch } = tooltipHelpers(page);
+  const peek = peekHelpers(page);
+  const shown = () => evaluate(`${peek.card}?.dataset.sessionTabPeek ?? null`);
+  const scrolled = () => evaluate(`document.querySelector('.session-tabs-scroll').scrollLeft`);
+  const openPreview = async () => {
+    await mouse.send('mouseMoved', { x: 5, y: 295 });
+    await peek.gone();
+    await evaluate(`window.__switchTo(1), document.querySelector('.session-tabs-scroll').scrollLeft = 0`);
+    await wait(200);
+    const at = await peek.restOn(1);
+    await waitUntil(evaluate, `!!${peek.card}`, 'the preview to open');
+    await wait(300);
+    return at;
+  };
+  await evaluate('window.__openWithoutServer(), window.__enablePeek()');
+
+  const at = await openPreview();
+  await evaluate('window.__switchTo(3)');
+  await wait(900);
+  assert.ok(await scrolled() > 0, 'the strip scrolled to show the opened tab');
+  assert.equal(await shown(), 'ses_fixture_1');
+  await scrollAndWatch('.session-tabs-scroll', { ...at, xDistance: -100 });
+  await peek.gone();
+
+  await openPreview();
+  await evaluate('window.__switchTo(2), window.__touchSessions(), window.__setRunning(2, Date.now())');
+  await wait(900);
+  assert.equal(await shown(), 'ses_fixture_1', 'opening the previewed session itself keeps it too');
+
+  await openPreview();
+  await evaluate('window.__switchTo(8)');
+  await peek.gone();
+}));
+
+test('the preview names the project under the title, with the shortcut above and the time below on the right', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const peek = peekHelpers(page);
+  await evaluate('window.__addProject()');
+  await evaluate(`window.__history = { 2: [['user', 'Fix the totals'], ['assistant', 'They add up now.']] }`);
+  await evaluate('window.__enablePeek()');
+  await peek.restOn(1);
+  await peek.shows('They add up now.');
+  await wait(300);
+  const layout = await evaluate(`(() => {
+    const card = ${peek.card};
+    const box = (name) => card.querySelector('[data-peek=' + name + ']')?.getBoundingClientRect().toJSON() ?? null;
+    return { card: card.getBoundingClientRect().toJSON(), title: box('title'), project: box('project'), shortcut: box('shortcut'), time: box('time') };
+  })()`);
+  const { card, title, project, shortcut, time } = layout;
+  const inset = 13;
+  assert.ok(title.top - card.top <= inset + 2, JSON.stringify(layout));
+  assert.ok(project.top >= title.bottom - 1 && Math.abs(project.left - title.left) <= 1, `the project stands under the title: ${JSON.stringify(layout)}`);
+  assert.ok(card.right - shortcut.right <= inset && shortcut.top < title.bottom, `the shortcut is top right: ${JSON.stringify(layout)}`);
+  assert.ok(card.right - time.right <= inset && card.bottom - time.bottom <= inset + 2, `the time is bottom right: ${JSON.stringify(layout)}`);
+}));
+
 test('a preview opens only on a tab the pointer moved on, and not on its close button', browserTest, () => withFixtureStrip(async (page) => {
   const { evaluate } = page;
   const mouse = pointer(page);
@@ -1071,10 +1272,11 @@ test('a preview opens only on a tab the pointer moved on, and not on its close b
   await move(second.x + 4, second.y);
   await waitUntil(evaluate, `${peek.card}?.dataset.sessionTabPeek === 'ses_fixture_2'`, 'a move to open the preview of the tab now there');
 
+  await mouse.send('mouseMoved', EMPTY_SPOT);
+  await peek.gone();
   const close = await tooltipHelpers(page).centerOf(`${TAB} button`, 2);
   await move(close.x + 2, close.y);
   await move(close.x, close.y);
-  await peek.gone();
   await wait(POINTER_REST_MS);
   assert.equal(await peek.isOpen(), false);
   assert.match((await tooltips()).join(), /^Close tab/, 'only the button says what it does');
@@ -1131,10 +1333,6 @@ test('an open preview follows the pointer from tab to tab, at any speed', browse
   assert.deepEqual(lost, []);
   assert.equal(await evaluate('window.__stopWatch = true, window.__closedFrames'), 0, 'the preview never closes on the way');
 
-  const button = await centerOf(`${TAB} button`, 1);
-  await move(button.x, button.y);
-  await move(button.x + 1, button.y);
-  await peek.gone();
 }));
 
 test('the preview closes after a typed answer is sent with the pointer elsewhere', browserTest, () => withFixtureStrip(async (page) => {
@@ -1229,6 +1427,18 @@ test('tabs in the sidebar are full rows that open, reorder downwards, close and 
     const list = document.querySelector('.fixture-sidebar').getBoundingClientRect();
     return !!tab && tab.top >= list.top && tab.bottom <= list.bottom;
   })()`, 'the open tab to scroll into view');
+}));
+
+test('the open tab in the sidebar turns amber while its session waits', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const openTab = () => evaluate(`getComputedStyle(document.querySelector('[data-active-session-tab] [role=tab]')).backgroundColor`);
+  await evaluate('window.__openWithoutServer(), window.__switchTo(2)');
+  await showInSidebar(page);
+  await waitUntil(evaluate, `document.adoptedStyleSheets.some((sheet) => sheet.cssRules.length > 0)`, 'the theme to set its own open-tab tone');
+  const calm = await openTab();
+  await evaluate('window.__setWaiting([2])');
+  await wait(150);
+  assert.notEqual(await openTab(), calm);
 }));
 
 test('a tab in the sidebar previews its session beside the list', browserTest, () => withFixtureStrip(async (page) => {

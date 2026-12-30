@@ -68,7 +68,9 @@
    unseen layer behind its content grows by as much as the button shrinks
    (1 / 0.97) and keeps the resting box clickable. Its duration and curve are
    the button's own, so the two cancel out in every frame and nothing
-   overflows. oc-control-still turns both off, for text links, list rows and
+   overflows. A menu opens on the press and takes focus, which ends :active
+   while the button is still held, so data-press-held (press-hold.ts) stands in
+   for it. oc-control-still turns both off, for text links, list rows and
    pictures. */
 @media (prefers-reduced-motion: no-preference) {
   .oc-control-press:not(.oc-control-still)::before {
@@ -80,11 +82,11 @@
     transition: scale 160ms var(--oc-ease-out), visibility 0s 160ms;
   }
 
-  .oc-control-press:not(.oc-control-still, :disabled):active {
+  .oc-control-press:not(.oc-control-still, :disabled):is(:active, [data-press-held]) {
     scale: 0.97;
   }
 
-  .oc-control-press:not(.oc-control-still, :disabled):active::before {
+  .oc-control-press:not(.oc-control-still, :disabled):is(:active, [data-press-held])::before {
     scale: 1.0309;
     visibility: visible;
     transition-delay: 0s;

@@ -17,7 +17,6 @@ import { leaveSidebarTabs, useSidebarSectionsUiStore, type SidebarFocusFilter } 
 const FOCUS_ACTIVITY_KEYS = {
   attention: [sidebarSectionActivityKey(ATTENTION_FOCUS_SECTION_ID)],
   active: [ACTIVE_NEEDS_SECTION_ID, ACTIVE_RUNNING_SECTION_ID, ACTIVE_RECENT_SECTION_ID].map(sidebarSectionActivityKey),
-  pinned: ['pinned'],
   tabs: [],
 } as const satisfies Record<SidebarFocusFilter, readonly string[]>;
 const UNSAVED_ACTIVITY_KEYS: readonly string[] = [...FOCUS_ACTIVITY_KEYS.attention, ...FOCUS_ACTIVITY_KEYS.active];

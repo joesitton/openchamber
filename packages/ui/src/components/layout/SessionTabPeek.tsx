@@ -7,14 +7,12 @@ import { closeOnceTypingEnds, isTypingIn, type SessionTabPeekControl } from '@/h
 import { lazyWithChunkRecovery } from '@/lib/chunkLoadRecovery';
 import { useI18n } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
-import { afterDelay } from '@/lib/timing/afterDelay';
 import { SessionTabPeekSkeleton } from './SessionTabPeekSkeleton';
 
 const SessionTabPeekBody = lazyWithChunkRecovery(() => import('./SessionTabPeekBody'));
 
 const OPEN_DELAY_MS = 500;
 const CLOSE_DELAY_MS = 220;
-const CONTROL_REST_MS = 300;
 
 const isOnNestedControl = (tab: Element, target: EventTarget): boolean => {
   const control = target instanceof Element ? target.closest('[data-slot=tooltip-trigger]') : null;
@@ -41,16 +39,9 @@ export function SessionTabHover({ peek, sessionId, title, shortcut, side, childr
       const tab = event.currentTarget;
       if (event.buttons !== 0) return;
       if (!(event.target instanceof Node) || !tab.contains(event.target) || (event.movementX === 0 && event.movementY === 0)) return;
-      if (isOnNestedControl(tab, event.target)) {
+      if (!peek.handle.isOpen && isOnNestedControl(tab, event.target)) {
         peek.pointedTabRef.current = null;
-        peek.cancelControlRestRef.current ??= afterDelay(CONTROL_REST_MS, () => {
-          peek.cancelControlRestRef.current = null;
-          const popup = peek.popupRef.current;
-          if (!popup?.matches(':hover') && !isTypingIn(popup)) peek.handle.close();
-        });
       } else if (peek.pointedTabRef.current !== tab) {
-        peek.cancelControlRestRef.current?.();
-        peek.cancelControlRestRef.current = null;
         peek.pointedTabRef.current = tab;
         tab.dispatchEvent(new MouseEvent('mouseenter', { clientX: event.clientX, clientY: event.clientY }));
       }
@@ -61,7 +52,7 @@ export function SessionTabHover({ peek, sessionId, title, shortcut, side, childr
         payload={payload}
         delay={OPEN_DELAY_MS}
         closeDelay={CLOSE_DELAY_MS}
-        onPointerDown={dismiss}
+        onPointerDownCapture={dismiss}
         onKeyDown={dismiss}
         onPointerEnter={(event) => { if (event.buttons === 0) peek.dismissedRef.current = false; }}
         onPointerMove={followPointer}
@@ -92,7 +83,9 @@ export function SessionTabPeek({ peek, sessions, currentSessionId, side }: {
 }): React.ReactNode {
   const { t } = useI18n();
   const [hoveredTab, setHoveredTab] = React.useState<Element | null>(null);
-  useCloseWhenScrolledAway(hoveredTab, () => peek.handle.close());
+  useCloseWhenScrolledAway(hoveredTab, () => {
+    if (!hoveredTab || !peek.wasMovedByReveal(hoveredTab)) peek.handle.close();
+  });
 
   const handleOpenChange = (open: boolean, event: PreviewCard.Root.ChangeEventDetails) => {
     const isHover = event.reason === 'trigger-hover';
@@ -103,7 +96,11 @@ export function SessionTabPeek({ peek, sessions, currentSessionId, side }: {
     const popup = peek.popupRef.current;
     if (isHover && popup && isTypingIn(popup)) {
       event.cancel();
-      if (!open) closeOnceTypingEnds(popup, hoveredTab, () => peek.handle.close());
+      if (!open) closeOnceTypingEnds(popup, peek.isHeld, () => peek.handle.close());
+      return;
+    }
+    if (isHover && !open && peek.isHeld()) {
+      event.cancel();
       return;
     }
     setHoveredTab(open && isHover ? event.trigger ?? null : null);

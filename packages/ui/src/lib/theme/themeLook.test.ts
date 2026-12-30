@@ -55,6 +55,12 @@ describe('theme look', () => {
       .toContain(':root[data-oc-activity="busy"] .oc-chat-frame {\n  --oc-transcript-fill: transparent;');
   });
 
+  test('gives the joined tab the chat color a theme sets, per state too', () => {
+    const css = look({ parts: { chat: { background: 'rgba(17, 34, 51, 0.5)' } }, states: { activity: { busy: { parts: { chat: { background: '#445566' } } } } } });
+    expect(css).toContain(':root {\n  --oc-chat-fill: color-mix(in srgb, #112233 50%, var(--background));');
+    expect(css).toContain(':root[data-oc-activity="busy"] {\n  --oc-chat-fill: color-mix(in srgb, #445566 100%, var(--background));');
+  });
+
   test('paints the backdrop with pattern, dimming and picture, and drops the chat fades over it', () => {
     const css = look({ background: { image: 'forest.jpg', dim: 0.75, dimColor: '#090d0b', fit: 'tile', position: 'top-left', pattern: { kind: 'dots', color: '#ffffff10', size: 16 } } });
     expect(css).toContain(':root [data-theme-part="backdrop"] {\n  background: var(--oc-backdrop-pattern, none), linear-gradient(');
