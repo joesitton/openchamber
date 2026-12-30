@@ -267,7 +267,8 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   styles across the transcript before the first frame.
 - Full-page surfaces hide the chat, its floating controls, the work-status card
   and the bottom zone. Selecting a session or draft closes the page, including
-  switching between drafts whose open boolean stays true. Desktop Close acts
+  switching between drafts whose open boolean stays true. A session tab digit
+  also closes it when its session is already the open one. Desktop Close acts
   on that page before session tabs or the window.
 - File and terminal Close handlers belong to their own editors or strips. File
   closure must retain the unsaved-edits prompt and reconcile the panel's tabs.

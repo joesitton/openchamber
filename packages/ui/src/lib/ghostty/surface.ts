@@ -2,7 +2,7 @@ import { collectWrappedTerminalLinkLine, extractTerminalLinks } from './terminal
 import { fitTerminalCanvas } from './canvasSize';
 import { canvasFontFamilies, isMonospaceFamily } from './fonts';
 import { observeTerminalViewport } from './hiddenBitmap';
-import { CapturedTerminalKeys, isTerminalAltGraphText } from './keyboardOwnership';
+import { CapturedTerminalKeys, isTerminalAltGraphText, isTerminalMacAppShortcut } from './keyboardOwnership';
 import { sendTerminalKeyTap } from './keyTap';
 import { sendMouseReports } from './mouseReports';
 import { isMacPlatform, isTerminalPasteShortcut } from '../terminalInput';
@@ -308,13 +308,6 @@ function applyTerminalCopyEvent(
   if (selection.length === 0 || !clipboardData) return false;
   clipboardData.setData('text/plain', selection);
   return true;
-}
-
-export function isTerminalMacAppShortcut(
-  event: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey'>,
-  platform = navigator.platform,
-) {
-  return isMacPlatform(platform) && event.metaKey && !event.ctrlKey;
 }
 
 export function isTerminalZoomShortcut(
