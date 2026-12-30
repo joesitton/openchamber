@@ -1,26 +1,35 @@
+import { useUIStore } from '@/stores/useUIStore';
 import type { SettingsSearchItem } from './search';
 
 export const CHAT_SENDING_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
+  {
+    id: 'chat.pets-enabled',
+    page: 'chat',
+    titleKey: 'settings.openchamber.pets.show',
+    descriptionKey: 'settings.openchamber.pets.showInfo',
+    keywords: ['pet', 'pets', 'agents', 'subagents', 'animals', 'hide', 'off', 'disable'],
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+  },
   {
     id: 'chat.main-pet',
     page: 'chat',
     titleKey: 'chat.pets.pick',
     keywords: ['pet', 'pets', 'main', 'agent', 'animals', 'ghost', 'cat', 'sprout', 'bunny', 'mushroom', 'chick', 'frog', 'flame', 'penguin', 'axolotl', 'hammerhead', 'alligator', 'dog', 'plants', 'cactus', 'monstera', 'snake plant', 'succulent', 'bonsai', 'elementals', 'droplet', 'cloud', 'pebble', 'ice', 'spark'],
-    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode && useUIStore.getState().petsEnabled,
   },
   {
     id: 'chat.main-pet-color',
     page: 'chat',
     titleKey: 'chat.pets.color',
     keywords: ['pet', 'pets', 'main', 'agent', 'colour'],
-    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode && useUIStore.getState().petsEnabled,
   },
   {
     id: 'chat.pet-size',
     page: 'chat',
     titleKey: 'settings.openchamber.pets.size',
     keywords: ['pet', 'pets', 'agents', 'subagents', 'animals', 'small', 'large'],
-    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode && useUIStore.getState().petsEnabled,
   },
   {
     id: 'chat.pet-set',
@@ -28,7 +37,7 @@ export const CHAT_SENDING_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     titleKey: 'settings.openchamber.pets.set',
     descriptionKey: 'settings.openchamber.pets.setInfo',
     keywords: ['pet', 'pets', 'agents', 'subagents', 'animals', 'plants', 'elementals', 'mixed'],
-    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode && useUIStore.getState().petsEnabled,
   },
   {
     id: 'chat.pet-position',
@@ -36,7 +45,7 @@ export const CHAT_SENDING_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     titleKey: 'settings.openchamber.pets.position',
     descriptionKey: 'settings.openchamber.pets.positionInfo',
     keywords: ['pet', 'pets', 'agents', 'subagents', 'animals', 'composer', 'left'],
-    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode,
+    isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode && useUIStore.getState().petsEnabled,
   },
   {
     id: 'chat.keep-model-on-agent-switch',

@@ -149,6 +149,28 @@ describe('ChatSettings', () => {
     }
   });
 
+  test('the pets switch hides the other pet rows while off and keeps their choices', async () => {
+    useChatSettingsTabStore.setState({ tab: 'composer' });
+    useUIStore.setState({ petsEnabled: true, petSize: 'large' });
+    const row = (id: string) => host.querySelector(`[data-settings-item="${id}"]`);
+    const others = ['chat.main-pet', 'chat.main-pet-color', 'chat.pet-size', 'chat.pet-set', 'chat.pet-position'];
+    try {
+      await act(async () => root.render(<I18nProvider><ChatSettings /></I18nProvider>));
+      const petsSwitch = row('chat.pets-enabled')?.querySelector<HTMLElement>('[role="switch"]');
+      if (!petsSwitch) throw new Error('Missing pets switch');
+      expect(petsSwitch.getAttribute('aria-checked')).toBe('true');
+      expect(others.map((id) => Boolean(row(id)))).toEqual(others.map(() => true));
+      await act(async () => petsSwitch.click());
+      expect(useUIStore.getState().petsEnabled).toBe(false);
+      expect(others.map((id) => Boolean(row(id)))).toEqual(others.map(() => false));
+      await act(async () => petsSwitch.click());
+      expect(others.map((id) => Boolean(row(id)))).toEqual(others.map(() => true));
+      expect(useUIStore.getState().petSize).toBe('large');
+    } finally {
+      useUIStore.setState({ petsEnabled: true, petSize: 'medium' });
+    }
+  });
+
   test('search reaches the quick reply list and it grows from one default to at most five', async () => {
     const t = (key: I18nKey): string => key;
     const result = buildSettingsSearchResults({ query: 'quick replies', runtimeCtx, t, getPageTitle: (page) => `${page}-page` })

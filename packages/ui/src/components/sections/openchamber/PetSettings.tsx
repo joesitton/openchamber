@@ -2,7 +2,7 @@ import React from 'react';
 
 import { PetColorOptions, PetKindOptions } from '@/components/chat/pets/PetPicker';
 import type { PetSet } from '@/components/chat/pets/petState';
-import { SettingsChipGroup, SettingsFieldRow, SettingsSection } from '@/components/sections/shared/SettingsSection';
+import { SettingsCheckboxRow, SettingsChipGroup, SettingsFieldRow, SettingsSection } from '@/components/sections/shared/SettingsSection';
 import { useI18n } from '@/lib/i18n';
 import { useUIStore, type PetPosition, type PetSize } from '@/stores/useUIStore';
 import { useChipOptions, type ChipOption } from './useChipOptions';
@@ -28,6 +28,23 @@ const POSITION_OPTIONS: ChipOption<PetPosition>[] = [
 
 export const PetSettings: React.FC = () => {
   const { t } = useI18n();
+  const enabled = useUIStore((state) => state.petsEnabled);
+  return (
+    <SettingsSection title={t('settings.openchamber.pets.title')}>
+      <SettingsCheckboxRow
+        checked={enabled}
+        onChange={(petsEnabled) => useUIStore.setState({ petsEnabled })}
+        label={t('settings.openchamber.pets.show')}
+        info={t('settings.openchamber.pets.showInfo')}
+        settingsItem="chat.pets-enabled"
+      />
+      {enabled ? <PetOptions /> : null}
+    </SettingsSection>
+  );
+};
+
+const PetOptions: React.FC = () => {
+  const { t } = useI18n();
   const size = useUIStore((state) => state.petSize);
   const position = useUIStore((state) => state.petPosition);
   const set = useUIStore((state) => state.petSet);
@@ -35,7 +52,7 @@ export const PetSettings: React.FC = () => {
   const sizeOptions = useChipOptions(SIZE_OPTIONS);
   const positionOptions = useChipOptions(POSITION_OPTIONS);
   return (
-    <SettingsSection title={t('settings.openchamber.pets.title')}>
+    <>
       <SettingsFieldRow label={t('chat.pets.pick')} settingsItem="chat.main-pet">
         <PetKindOptions />
       </SettingsFieldRow>
@@ -74,6 +91,6 @@ export const PetSettings: React.FC = () => {
           aria-label={t('settings.openchamber.pets.position')}
         />
       </SettingsFieldRow>
-    </SettingsSection>
+    </>
   );
 };
