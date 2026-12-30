@@ -165,7 +165,10 @@ new-session draft decline it.
   close button takes its slot, so the tab reserves no room for a control.
 - While the session or one of its subagents waits for an answer or a
   permission, the tab is tinted amber and carries the yellow request icon, on
-  the active tab too. A request that arrives shakes its tab once
+  the active tab too. In the header the active tab's amber runs on through its
+  feet and fades out 28px inside the chat (`session-tab-bleed`), and the chat
+  card's top line fades out before it. Browsers without CSS anchor positioning
+  show the tab without that part. A request that arrives shakes its tab once
   (`useNewRequestShake.ts`), but not the active tab, not for requests already
   there on load, and not with reduced motion. After that only the icon moves.
   Reduced motion or turning off animated indicators keeps the icon static, as

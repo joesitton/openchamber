@@ -60,6 +60,16 @@ export function withInlineInsertionBoundaries(
     return `${needsLeadingSpace ? ' ' : ''}${content}${needsTrailingSpace ? ' ' : ''}`;
 }
 
+/**
+ * Text for a chip that what is typed next must not touch. At the end of a draft it brings its
+ * own space. Before other text `linkEnd` puts the caret against the chip, where the editor adds
+ * the space with the first typed character (`editor/linkEnd.ts`).
+ */
+export function buildSeparatedInsertion(content: string, before: string, after: string): { text: string; linkEnd?: number } {
+    const text = withInlineInsertionBoundaries(content, before, after, { spaceAtEnd: true });
+    return after ? { text, linkEnd: text.trimEnd().length } : { text };
+}
+
 export function buildImagePasteInsertion(pastedText: string, citationText: string): string {
     if (!pastedText) {
         return citationText;

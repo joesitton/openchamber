@@ -21,7 +21,7 @@ import { resolveOpenWorkDraftIdentity } from './composerDraftIdentity';
 import { toast } from '@/components/ui';
 import { assignImageAttachmentFilenames, buildAttachmentCitationText, findImagePathCitationNames, imageSaveModeForModel, renameFileForAttachmentCitation } from '../../attachmentCitations';
 import { assignFileAttachmentFilenames, attachmentsCitedIn } from '@/lib/attachmentIdentity';
-import { buildImagePasteInsertion, withInlineInsertionBoundaries } from '../../composer/text';
+import { buildImagePasteInsertion, buildSeparatedInsertion, withInlineInsertionBoundaries } from '../../composer/text';
 import { getFileMentionInputSourceForInsertedText } from './composerMentionTokens';
 import { inspectTextContent, isDocumentAttachmentFilename } from '@/sync/attachment-files';
 import { isCapacitorApp } from '@/lib/platform';
@@ -178,22 +178,20 @@ export function useComposerFileIntake({
     const insertCitationAtSelection = React.useCallback((
         citationText: string,
         leadingText: string,
-        options?: { spaceAtEnd?: boolean },
+        separateTyping: boolean = citationText !== '',
     ) => {
         if (!citationText && !leadingText) return;
         keepSelectedText();
         const editor = composerRef.current;
         const currentMessage = editor?.getValue() ?? composerText.get();
         const caret = editor?.getSelection().end ?? currentMessage.length;
+        const content = buildImagePasteInsertion(leadingText, citationText);
+        const before = currentMessage.slice(0, caret);
         const after = currentMessage.slice(caret);
-        const insertionText = withInlineInsertionBoundaries(
-            buildImagePasteInsertion(leadingText, citationText),
-            currentMessage.slice(0, caret),
-            after,
-            options,
-        );
-        const linkEnd = options?.spaceAtEnd && after ? insertionText.trimEnd().length : undefined;
-        insertTextAtSelection(insertionText, getFileMentionInputSourceForInsertedText(insertionText), linkEnd);
+        const { text, linkEnd } = separateTyping
+            ? buildSeparatedInsertion(content, before, after)
+            : { text: withInlineInsertionBoundaries(content, before, after), linkEnd: undefined };
+        insertTextAtSelection(text, getFileMentionInputSourceForInsertedText(text), linkEnd);
     }, [insertTextAtSelection, keepSelectedText, composerText, composerRef]);
 
     const saveImageCopies = useUIStore((state) => state.attachmentSaveMode !== 'none');
@@ -206,7 +204,17 @@ export function useComposerFileIntake({
         const citation = `[${from}]`;
         const text = editor.getValue();
         const start = text.lastIndexOf(citation);
-        if (start >= 0) editor.replaceRange(start, start + citation.length, `[${to}]`);
+        if (start < 0) return;
+        const end = start + citation.length;
+        const renamed = `[${to}]`;
+        const caret = editor.getSelection();
+        if (caret.start === end && caret.end === end) {
+            editor.setSelection(start, end);
+            editor.insertText(renamed, { linkEnd: renamed.length });
+            return;
+        }
+        const moved = (position: number) => (position >= end ? position + renamed.length - citation.length : Math.min(position, start + renamed.length));
+        editor.replaceRange(start, end, renamed, moved(caret.start), moved(caret.end));
     }, [composerRef]);
 
     const attachFilesWithCitationNow = React.useCallback(async (
@@ -226,7 +234,7 @@ export function useComposerFileIntake({
                 const message = editor.getValue();
                 const { start, end } = editor.getSelection();
                 if (start !== message.length || end !== start) {
-                    editor.replaceRange(message.length, message.length, withInlineInsertionBoundaries(citation, message, ''), start, end);
+                    editor.replaceRange(message.length, message.length, buildSeparatedInsertion(citation, message, '').text, start, end);
                     return;
                 }
             }
@@ -371,7 +379,7 @@ export function useComposerFileIntake({
             const citation = names.length > 0 ? buildAttachmentCitationText(names) : '';
             if (!citation && !text) return;
             if (isOnScreen()) insertCitationAtSelection(citation, text);
-            else writeAway(currentTarget(), buildImagePasteInsertion(text, citation));
+            else writeAway(currentTarget(), citation ? buildSeparatedInsertion(buildImagePasteInsertion(text, citation), '', '').text : text);
         };
         const attachLocally = async (file: File, landedNames: string[]) => {
             const used = currentTarget();

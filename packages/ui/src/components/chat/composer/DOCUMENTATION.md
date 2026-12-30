@@ -2305,7 +2305,8 @@ its submodules' links already read through it.
   adds one with the first typed character (`editor/linkEnd.ts`), so punctuation
   keeps its spacing when nothing is typed. Typed punctuation stays against the
   link until a word follows it directly, as in `.NET`; the space then goes
-  before the punctuation.
+  before the punctuation. The citation of an attached file and the mention of
+  a file dropped from Files follow the same rule (`buildSeparatedInsertion`).
   A click on the chip opens the item in the Tracker; an extension's item goes
   back to its extension. A shared page opens its preview when ready and
   shows its PIN or current status at the chip otherwise. An attached page's
