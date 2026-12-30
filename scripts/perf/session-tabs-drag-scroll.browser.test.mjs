@@ -912,7 +912,7 @@ test('a waiting tab that is scrolled out of view shows a count on its side, whic
 }));
 
 test('a waiting tab is tinted until answered, and shakes once when its request arrives', browserTest, () => withFixtureStrip(async ({ client, evaluate }) => {
-  const background = (number) => evaluate(`getComputedStyle(document.querySelector('[data-session-tab="ses_fixture_${number - 1}"] [role=tab]')).backgroundColor`);
+  const background = (number) => evaluate(`(() => { const style = getComputedStyle(document.querySelector('[data-session-tab="ses_fixture_${number - 1}"] [role=tab]')); return style.backgroundColor + ' ' + style.backgroundImage; })()`);
   const shaken = () => evaluate('window.__shaken.splice(0)');
   await evaluate('window.__openWithoutServer()');
   await evaluate(`(() => {
