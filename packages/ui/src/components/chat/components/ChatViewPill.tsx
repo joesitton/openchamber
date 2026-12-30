@@ -1,57 +1,46 @@
 import React from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
 import { Icon } from '@/components/icon/Icon';
 import { ButtonTooltip } from '@/components/ui/action-toolbar';
-import {
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuLabel,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useKeybind } from '@/hooks/useKeybind';
 import { useWideEnoughForEdits } from '@/hooks/useWideEnoughForEdits';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useI18n } from '@/lib/i18n';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
-import { useUIStore, type OpenEditsMode } from '@/stores/useUIStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { areEditsOpen, nextOpenEditsMode } from '../lib/openEdits';
 import { SceneMenu } from '../scenes/SceneMenu';
 import { CHAT_CORNER_BUTTON_CLASS } from './chatCornerButton.styles';
-
-const MODES = [
-    { id: 'off', label: 'chat.viewPill.mode.off', hint: 'chat.viewPill.mode.offHint' },
-    { id: 'auto', label: 'chat.viewPill.mode.auto', hint: 'chat.viewPill.mode.autoHint' },
-    { id: 'always', label: 'chat.viewPill.mode.always', hint: 'chat.viewPill.mode.alwaysHint' },
-] as const;
-
-const Choice = ({ label, hint }: { label: string; hint: string }) => (
-    <span className="flex min-w-0 flex-col">
-        <span>{label}</span>
-        <span className="typography-meta text-muted-foreground">{hint}</span>
-    </span>
-);
+import { ChatViewChoices } from './ChatViewChoices';
 
 export function ChatViewPill({ hidden, belowNavigator }: { hidden: boolean; belowNavigator: boolean }) {
     const { t } = useI18n();
     const [measure, wide] = useWideEnoughForEdits();
-    const mode = useUIStore((state) => state.openEditsWhileWorking);
-    const setMode = useUIStore((state) => state.setOpenEditsWhileWorking);
-    const expandAllSteps = useUIStore((state) => state.expandAllSteps);
-    const setExpandAllSteps = useUIStore((state) => state.setExpandAllSteps);
-    const showReasoningTraces = useUIStore((state) => state.showReasoningTraces);
-    const setShowReasoningTraces = useUIStore((state) => state.setShowReasoningTraces);
-    const keepStepNotes = useUIStore((state) => state.keepStepNotes);
-    const setKeepStepNotes = useUIStore((state) => state.setKeepStepNotes);
+    const options = useUIStore(useShallow((state) => ({
+        openEditsWhileWorking: state.openEditsWhileWorking,
+        expandAllSteps: state.expandAllSteps,
+        showReasoningTraces: state.showReasoningTraces,
+        keepStepNotes: state.keepStepNotes,
+    })));
+    const mode = options.openEditsWhileWorking;
     const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
     const open = areEditsOpen(mode, wide);
 
-    const toggle = () => setMode(nextOpenEditsMode(mode, useUIStore.getState().lastOpenEditsMode, wide));
-    useKeybind('toggle_live_edits', toggle);
+    const change = (next: Partial<typeof options>) => {
+        const store = useUIStore.getState();
+        if (next.openEditsWhileWorking !== undefined) store.setOpenEditsWhileWorking(next.openEditsWhileWorking);
+        if (next.expandAllSteps !== undefined) store.setExpandAllSteps(next.expandAllSteps);
+        if (next.showReasoningTraces !== undefined) store.setShowReasoningTraces(next.showReasoningTraces);
+        if (next.keepStepNotes !== undefined) store.setKeepStepNotes(next.keepStepNotes);
+    };
+    useKeybind('toggle_live_edits', () => {
+        const { isHomeOpen, lastOpenEditsMode } = useUIStore.getState();
+        if (isHomeOpen) return false;
+        change({ openEditsWhileWorking: nextOpenEditsMode(mode, lastOpenEditsMode, wide) });
+    });
 
     const shortcut = formatShortcutForDisplay(getEffectiveShortcutCombo('toggle_live_edits', shortcutOverrides));
     const state = mode === 'auto'
@@ -81,34 +70,18 @@ export function ChatViewPill({ hidden, belowNavigator }: { hidden: boolean; belo
                             </DropdownMenuTrigger>
                         </ButtonTooltip>
                         <DropdownMenuContent align="end" className="w-60" data-chat-view-pill>
-                            <DropdownMenuRadioGroup value={mode} onValueChange={(value: OpenEditsMode) => setMode(value)}>
-                                <DropdownMenuLabel className="flex items-center justify-between gap-2">
-                                    {t('chat.viewPill.liveEdits')}
-                                    {shortcut ? (
-                                        <span
-                                            className="typography-meta font-normal"
-                                            title={t(open ? 'chat.viewPill.closeEdits' : 'chat.viewPill.openEdits')}
-                                        >
-                                            {shortcut}
-                                        </span>
-                                    ) : null}
-                                </DropdownMenuLabel>
-                                {MODES.map((item) => (
-                                    <DropdownMenuRadioItem key={item.id} value={item.id} closeOnClick={false}>
-                                        <Choice label={t(item.label)} hint={t(item.hint)} />
-                                    </DropdownMenuRadioItem>
-                                ))}
-                            </DropdownMenuRadioGroup>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuCheckboxItem checked={expandAllSteps} onCheckedChange={setExpandAllSteps} closeOnClick={false}>
-                                <Choice label={t('chat.viewPill.steps')} hint={t('chat.viewPill.stepsHint')} />
-                            </DropdownMenuCheckboxItem>
-                            <DropdownMenuCheckboxItem checked={showReasoningTraces} onCheckedChange={setShowReasoningTraces} closeOnClick={false}>
-                                <Choice label={t('chat.viewPill.thinking')} hint={t('chat.viewPill.thinkingHint')} />
-                            </DropdownMenuCheckboxItem>
-                            <DropdownMenuCheckboxItem checked={keepStepNotes} onCheckedChange={setKeepStepNotes} closeOnClick={false}>
-                                <Choice label={t('chat.viewPill.notes')} hint={t('chat.viewPill.notesHint')} />
-                            </DropdownMenuCheckboxItem>
+                            <ChatViewChoices
+                                options={options}
+                                onChange={change}
+                                shortcut={shortcut ? (
+                                    <span
+                                        className="typography-meta font-normal"
+                                        title={t(open ? 'chat.viewPill.closeEdits' : 'chat.viewPill.openEdits')}
+                                    >
+                                        {shortcut}
+                                    </span>
+                                ) : null}
+                            />
                             {isVSCodeRuntime() ? null : (
                                 <>
                                     <DropdownMenuSeparator />

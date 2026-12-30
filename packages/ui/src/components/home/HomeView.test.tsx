@@ -29,6 +29,10 @@ const { homeExitOfClick } = await import('@/lib/home/homeChatExit');
 const { runNextTask } = await import('@/lib/timing/runNextTask');
 const { openSession } = await import('@/lib/router/openSessionFromRoute');
 const { useSessionTodosStore } = await import('@/stores/useSessionTodosStore');
+const { useHomeViewStore } = await import('@/stores/useHomeViewStore');
+const { useChatViewOption } = await import('@/components/chat/chatViewOptions');
+const { ChatViewPill } = await import('@/components/chat/components/ChatViewPill');
+const { shortcutRegistry } = await import('@/lib/shortcuts/registry');
 const { HomeView } = await import('./HomeView');
 // The chat itself needs a server and has its own tests. Home owns which session it shows and when it goes away.
 const FakeChat = ({ pinnedSession }: { pinnedSession: { sessionId: string } }) => (
@@ -36,6 +40,13 @@ const FakeChat = ({ pinnedSession }: { pinnedSession: { sessionId: string } }) =
     <p>chat of {pinnedSession.sessionId}</p>
     <button type="button" data-test-file-link onClick={() => useUIStore.getState().openContextFile('/repo', '/repo/a.ts')}>a.ts</button>
   </>
+);
+const FakeTranscript = ({ sessionId }: { sessionId: string }) => (
+  <div data-test-transcript={sessionId} data-all-steps={useChatViewOption('expandAllSteps')}>
+    <p>conversation of {sessionId}</p>
+    <button type="button">copy</button>
+    <button type="button" data-test-file-link onClick={() => useUIStore.getState().openContextFile('/repo', '/repo/a.ts')}>a.ts</button>
+  </div>
 );
 type Session = ReturnType<typeof useGlobalSessionsStore.getState>['activeSessions'][number];
 
@@ -88,12 +99,13 @@ beforeEach(async () => {
   useGlobalSessionStatusStore.setState({ activeSessionIds: new Set(['ses_one']) });
   useSessionLiveWorkStore.setState({ tools: new Map() });
   useSessionTodosStore.setState({ entries: {} });
+  useHomeViewStore.setState({ level: 'overview', recentHours: 2, chatViews: {} });
   useUIStore.setState({ contextPanelByDirectory: {} });
   useUIStore.setState({ isHomeOpen: true });
   const host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => root.render(<I18nProvider><ThemeSystemProvider><HomeView Chat={FakeChat} /></ThemeSystemProvider></I18nProvider>));
+  await act(async () => root.render(<I18nProvider><ThemeSystemProvider><HomeView Chat={FakeChat} Transcript={FakeTranscript} /></ThemeSystemProvider></I18nProvider>));
   await settle();
 });
 
@@ -226,6 +238,123 @@ test('a card shows the to-do item under way and how far the list is', async () =
   } } }));
   expect(item('card', 'ses_one')?.textContent).toContain('2/2Fix the redirect');
   expect([...item('card', 'ses_one')?.querySelectorAll<HTMLElement>('[data-step]') ?? []].map((step) => step.dataset.step)).toEqual(['done', 'current']);
+});
+
+const showCards = () => click([...document.querySelectorAll<HTMLElement>('[role="group"] button')].find((button) => button.textContent === 'Cards') ?? null);
+const conversation = (id: string) => document.querySelector<HTMLElement>(`[data-test-transcript="${id}"]`);
+
+test('Cards shows the conversation of each busy session, and stays chosen', async () => {
+  await showCards();
+  expect(conversation('ses_one')).not.toBeNull();
+  expect(conversation('ses_two')).toBeNull();
+  await act(async () => useUIStore.getState().setHomeOpen(false));
+  await act(async () => useUIStore.getState().setHomeOpen(true));
+  await settle();
+  expect(conversation('ses_one')).not.toBeNull();
+});
+
+test('with nobody busy, Cards shows the sessions that finished lately', async () => {
+  await act(async () => useGlobalSessionStatusStore.setState({ activeSessionIds: new Set() }));
+  await showCards();
+  expect(conversation('ses_one')).not.toBeNull();
+  expect(conversation('ses_two')).not.toBeNull();
+});
+
+test('a click in a card opens its chat, and a click on a control in it does not', async () => {
+  await showCards();
+  await click(conversation('ses_one')?.querySelector('button') ?? null);
+  expect(chat()).toBeNull();
+  await click(conversation('ses_one')?.querySelector('p') ?? null);
+  expect(chat()?.textContent).toContain('chat of ses_one');
+  await press('Escape');
+  expect(document.activeElement).toBe(item('card', 'ses_one'));
+});
+
+test('a file opened from a card leaves Home for the chat of that card', async () => {
+  const opened: Array<string | null> = [];
+  useSessionUIStore.setState({ setCurrentSession: (id) => { opened.push(id); } });
+  await showCards();
+  await click(conversation('ses_one')?.querySelector('[data-test-file-link]') ?? null);
+  expect(opened).toEqual(['ses_one']);
+  expect(useUIStore.getState().isHomeOpen).toBe(false);
+});
+
+test('a late panel of a card still leaves Home after its session record was replaced', async () => {
+  const opened: Array<string | null> = [];
+  useSessionUIStore.setState({ setCurrentSession: (id) => { opened.push(id); } });
+  await showCards();
+  await click(conversation('ses_one')?.querySelector('button') ?? null);
+  const leaveHome = homeExitOfClick();
+  const renamed = session('ses_one', 'Fix the login loop for good');
+  await act(async () => useGlobalSessionsStore.setState({ activeSessions: [renamed], entityById: new Map([[renamed.id, renamed]]) }));
+  await act(async () => leaveHome());
+  expect(opened).toEqual(['ses_one']);
+});
+
+test('Cards reads only the sessions it shows', async () => {
+  await showCards();
+  await act(async () => useUIStore.getState().setHomeOpen(false));
+  await settle();
+  const read = new Set<string>();
+  spyOn(opencodeClient, 'getSessionMessages').mockImplementation(async (id) => { read.add(id); return reply(id, ''); });
+  await act(async () => useUIStore.getState().setHomeOpen(true));
+  await settle();
+  expect([...read]).toEqual(['ses_one']);
+});
+
+test('arrow keys on a control inside a card stay with that control', async () => {
+  await showCards();
+  const control = conversation('ses_one')?.querySelector('button');
+  control?.focus();
+  await press('ArrowDown');
+  expect(document.activeElement).toBe(control ?? null);
+  const menu = document.querySelector<HTMLElement>('.home-wide [aria-haspopup]');
+  menu?.focus();
+  await press('ArrowRight');
+  expect(document.activeElement).toBe(menu);
+  item('card', 'ses_one')?.focus();
+  await press('ArrowLeft');
+  expect(document.activeElement).toBe(item('list', 'ses_one'));
+});
+
+test('the live edits shortcut in Home changes the opened session and never the main chat beneath', async () => {
+  useUIStore.setState({ openEditsWhileWorking: 'off', lastOpenEditsMode: 'always' });
+  const beneath = createRoot(document.body.appendChild(document.createElement('div')));
+  await act(async () => beneath.render(<I18nProvider><ThemeSystemProvider><ChatViewPill hidden={false} belowNavigator={false} /></ThemeSystemProvider></I18nProvider>));
+  const pressShortcut = () => act(async () => {
+    shortcutRegistry.getAll('toggle_live_edits').some((handler) => handler(new KeyboardEvent('keydown')) !== false);
+  });
+  await pressShortcut();
+  expect(useUIStore.getState().openEditsWhileWorking).toBe('off');
+  await click(item('card', 'ses_one'));
+  await pressShortcut();
+  expect(useHomeViewStore.getState().chatViews.ses_one?.openEditsWhileWorking).toBe('always');
+  expect(useUIStore.getState().openEditsWhileWorking).toBe('off');
+  await act(async () => useUIStore.getState().setHomeOpen(false));
+  await settle();
+  await pressShortcut();
+  expect(useUIStore.getState().openEditsWhileWorking).toBe('always');
+  await act(async () => beneath.unmount());
+});
+
+test('the options of a card change that card and not the main chat', async () => {
+  useUIStore.setState({ expandAllSteps: false });
+  await showCards();
+  expect(conversation('ses_one')?.dataset.allSteps).toBe('false');
+  await act(async () => useHomeViewStore.getState().changeChatView('ses_one', { expandAllSteps: true }));
+  expect(conversation('ses_one')?.dataset.allSteps).toBe('true');
+  await act(async () => useHomeViewStore.getState().changeChatView('ses_two', { stickyUserHeader: false }));
+  expect(conversation('ses_one')?.dataset.allSteps).toBe('true');
+  expect(useUIStore.getState().expandAllSteps).toBe(false);
+});
+
+test('Recent says so when nothing finished in the chosen time', async () => {
+  const old = { ...session('ses_old', 'Old work'), time: { created: 1, updated: Date.now() - 3 * 60 * 60 * 1000 } };
+  await act(async () => useGlobalSessionsStore.setState({ activeSessions: [old], entityById: new Map([[old.id, old]]) }));
+  expect(item('card', 'ses_old')).toBeNull();
+  expect(page()?.textContent).toContain('No sessions finished in this time');
+  await act(async () => useHomeViewStore.getState().setRecentHours(8));
+  expect(item('card', 'ses_old')).not.toBeNull();
 });
 
 test('Escape and the close button leave the page beneath open', async () => {

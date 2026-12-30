@@ -8,6 +8,7 @@ import { useRepositoryUrlMatcher } from '@/lib/source-control/repositoryUrlMatch
 import { repositoryThread } from '@/lib/trackedItems/fromLinks';
 import { useTrackedItems } from '@/lib/trackedItems/interest';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
+import { useHomeViewStore } from '@/stores/useHomeViewStore';
 import { readTrackedPullVisualSummary, useTrackedItemsStore } from '@/stores/useTrackedItemsStore';
 import { useWithoutPendingRemovals } from '@/sync/session-optimistic-edits';
 
@@ -16,6 +17,7 @@ export function useHomeSections() {
   const records = useTrackedItemsStore((state) => state.records);
   const urlMatcher = useRepositoryUrlMatcher();
   const now = useMinuteTickerNow(true);
+  const recentHours = useHomeViewStore((state) => state.recentHours);
   const { activityByRoot, asks } = useSessionSignals();
 
   const linked = React.useMemo(() => sessions.filter(isListedConversation).map((session) => ({
@@ -42,9 +44,9 @@ export function useHomeSections() {
   }), now), [activityByRoot, asks, linked, now, records]);
   const [held, setHeld] = React.useState<readonly string[]>([]);
   const cards = React.useMemo(() => {
-    const picked = pickHomeCards(sections, now);
+    const picked = pickHomeCards(sections, now, recentHours);
     return { ...picked, active: inHeldOrder(held, picked.active) };
-  }, [held, now, sections]);
+  }, [held, now, recentHours, sections]);
   const order = cards.active.map(({ session }) => session.id);
   if (order.join() !== held.join()) setHeld(order);
   return { sections, cards, asks };

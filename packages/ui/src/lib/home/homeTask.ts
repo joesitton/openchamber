@@ -1,6 +1,7 @@
 import type { SessionTodo } from '@/stores/useSessionTodosStore';
 
-export type HomeWords = { said: string; asked: string };
+export type HomeTotals = { steps: number; files: number; additions: number; deletions: number };
+export type HomeWords = { said: string; asked: string; totals: HomeTotals | null };
 
 type HomeStep = 'done' | 'current' | 'todo';
 type HomeTask =

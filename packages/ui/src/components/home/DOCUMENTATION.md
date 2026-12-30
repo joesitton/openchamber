@@ -3,9 +3,11 @@
 ## Ownership
 
 Home is a full-window page over the app: every session in a list, and cards for
-those that need the user, are busy or finished lately. A card or a row opens that
-session's chat inside Home, so the user can answer and go on to the next one
-without leaving. Home opens from the title bar (`TitlebarLeftControls.tsx`), which
+those that need the user, are busy or finished lately. The cards come in two
+views, and the last one chosen stays. Overview shows small cards with what each
+session works on. Cards shows a sideways row of wide ones, each with its live
+conversation. A card or a row opens that session's chat inside Home, so the user
+can answer and go on to the next one without leaving. Home opens from the title bar (`TitlebarLeftControls.tsx`), which
 stays in view without the sidebar, from the first entry of the sidebar's Pages
 section, with the `toggle_home` shortcut and from the command palette, on desktop
 and web. It never opens by itself. The phone and VS Code have none.
@@ -15,11 +17,22 @@ and web. It never opens by itself. The phone and VS Code have none.
 - `lib/home/homeTask.ts` picks what a busy card says the session works on. Pure.
 - `lib/home/lastWords.ts` takes the last paragraph or list item of a reply as
   plain text. It skips code, UI blocks, tables and headings. Pure.
+- `lib/home/homeReading.ts` turns messages into what a card shows: the agent's last
+  words, what the user asked since the last to-do list, and the steps, files and
+  changed lines of the last turn. Pure.
 - `hooks/useLastWords.ts` reads the newest messages of the sessions that have a
-  card: what the agent said last and what the user asked since its last to-do list.
+  card or are open.
 - `useHomeSections.ts` gathers the facts from stores the app already keeps.
-- `HomeCard.tsx` draws a card, `HomeChat.tsx` the opened chat and
-  `HomeSessionTime.tsx` the time both show. `styles/home.css` styles them.
+- `HomeLevels.tsx` lays out both views and the switch between them. `HomeCard.tsx`
+  is a small card, `HomeWideCard.tsx` a wide one and `HomeChat.tsx` the opened
+  chat. `HomeCardParts.tsx` holds the header, task, step and footer all three share,
+  and `useHomeCardText.ts` finds the words for them.
+  `styles/home.css` styles them.
+- `HomeTranscript.tsx` is the conversation of a wide card: the chat's own
+  `MessageList` without a message box.
+- `stores/useHomeViewStore.ts` keeps the view, the time Recent covers and the chat
+  options of each session, on this device.
+- `homeMorph.ts` runs a change of view as a view transition.
 - `hooks/useHomeDismissal.ts` closes Home, remembers what to do afterwards and
   lets the close-tab command close it. It forgets the last exit on every open,
   because the shortcut closes Home without going through it.
@@ -45,7 +58,8 @@ cleaned up.
   `useKeyboardShortcuts.ts` stops typing from reaching its composer and Escape
   from stopping its run. Approval keys answer only a request in the chat opened
   in Home (`usePermissionResponse.ts`), wherever in Home the focus is and also with
-  Overview beneath.
+  Overview beneath. `toggle_live_edits` changes only the session opened in Home, and
+  nothing while none is open.
 - `classifyOverviewSession` decides what needs the user and what is busy. Home
   differs from Overview in four points: a finished reply nobody read is under
   Recent with a green dot, not under Needs you. A failed check or a conflict on a
@@ -58,26 +72,58 @@ cleaned up.
   suggestions; without it a question in plain text is not known to be one.
 - Home reads pull requests a session links, not the branch of its worktree.
   Overview reads those too, which takes a request per worktree.
-- Every session that needs the user or is busy has a card. Recent has up to eight
-  cards of sessions touched in the last two hours, or the last eight sessions when
-  there would be no card at all. The Recent list stops at 50.
+- Every session that needs the user or is busy has a card. In Overview so has every
+  session that finished in the time chosen beside Recent, two hours at first. Cards
+  leaves those out while any other session has a card. The Recent list stops at 50.
 - Active cards keep their places while sessions work: a newcomer goes last
   (`inHeldOrder`). The list is sorted by time.
 - A busy card shows the to-do item under way, or the user's message when it is
   newer than the list. A message under 16 characters, such as "yes", is skipped.
-  A question takes the place of both.
+  A question takes the place of both. A wide card and the opened chat show only the
+  to-do item, because the message is in the conversation right below.
+- The line under a card's header is the to-do list, one segment per item. State and
+  time stay at the start of the footer and the totals at its end, in every state.
+- The step line shows what the agent says a command is for, never the command: it
+  can hold secrets. Without that it names the tool and the file. After a reload it
+  says Running until the next step starts.
 - Last words are read four sessions at a time. A stopped session is read again
   only when it changes, a running or failed read at most every 15 seconds.
-- A read takes eight messages. While they hold neither a to-do list nor a message
-  of the user it goes on to older ones, up to 200, or to the newest message of the
-  read before, whose answer then still stands. Every step of an agent is a message,
-  so the user's own is soon far back. Past 200 the card shows the agent's words.
+- A read takes 20 messages. Until it has the start of the turn and either a to-do
+  list or a message of the user, it goes on to older ones, up to 200, or to the
+  newest message of the read before, which it then builds on. Every step of an
+  agent is a message, so the user's own is soon far back. Past 200 a card has no
+  totals, because they would be too low.
+- A message another session sent starts a turn, but it is not shown as the user's.
 - A session's row and card light together, and only while the pointer or the
   keyboard is on one of them. The pointer takes over from the keyboard only when
   it really moves: scrolling the list under a resting mouse also fires
   `pointerover`.
-- Up and Down go to the nearest card in the next row, and by one in the list.
+- Up and Down go to the nearest card in the next row, and by one in the list. In a
+  card's conversation and on a menu button the arrow keys belong to that control.
 - Closed, Home costs nothing: its content unmounts.
+
+### Wide cards
+
+- Only cards in the row's view, or within half its width, have their conversation
+  (`hooks/useNearView.ts`). Beneath an opened chat none of them follows the stream.
+- A card holds its messages while it shows them (`hooks/usePeekedSessionMessages.ts`).
+  Without that the cache drops an idle session after five minutes. It loads them the
+  way the chat does, which also closes a step OpenCode left open in a stopped turn.
+- `pickRowCards` decides which cards the row has, for the row itself and for
+  `useLastWords`, so messages are read only for cards that exist.
+- A click on the card opens its chat. A click on a control in the conversation does
+  what it does in the chat, and one that ends a text selection does nothing.
+- A plain wheel over the conversation scrolls that, and elsewhere it moves the row
+  (`hooks/useSidewaysWheel.ts`). Steps under 40px come from a trackpad and move it
+  at once. A mouse sends larger ones, so the row glides to where they add up to.
+- Any number of cards can be in view, so a card counts as the chat a panel belongs
+  to only from a click in it (`useHomeChatPanels` with `'onClick'`).
+- The menu in the header sets how much this session shows on Home, in its card and
+  its opened chat. The main chat and its settings stay as they are:
+  `ChatViewOptionsContext` in `components/chat/chatViewOptions.ts` wins over the
+  app-wide options for every transcript inside it. It carries a source to subscribe
+  to, not plain values, because `useViewOptionPlace` reads the row the user is on
+  before a change is drawn.
 
 ### The opened chat
 

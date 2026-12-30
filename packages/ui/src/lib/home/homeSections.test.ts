@@ -65,21 +65,16 @@ test('subagents and archived sessions are not listed, and recent sessions stop a
 
 const HOUR = 60 * 60 * 1000;
 
-test('cards show who needs you, who is active and up to eight that finished in the last two hours', () => {
-  const others = Array.from({ length: 20 }, (_, index) => facts(session(`s${index}`, index + 10)));
-  const cards = pickHomeCards(build([
+test('cards show who needs you, who is active and who finished in the chosen time', () => {
+  const sections = build([
     facts(session('runs', 1), { activity: 'running' }), facts(session('timer', 3), { activity: 'extensionWait' }),
-    facts(session('asks', 2), { blocking: 'question' }), ...others,
-  ]), NOW);
+    facts(session('asks', 2), { blocking: 'question' }), facts(session('fresh', HOUR)), facts(session('old', 3 * HOUR)),
+  ]);
+  const cards = pickHomeCards(sections, NOW, 2);
   expect(ids(cards.needsYou)).toEqual(['asks']);
   expect(ids(cards.active)).toEqual(['runs', 'timer']);
-  expect(ids(cards.recent)).toEqual(['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7']);
-});
-
-test('older sessions have a card only when there is nothing else to show', () => {
-  const old = facts(session('old', 3 * HOUR));
-  expect(ids(pickHomeCards(build([facts(session('runs', 1), { activity: 'running' }), old]), NOW).recent)).toEqual([]);
-  expect(ids(pickHomeCards(build([old]), NOW).recent)).toEqual(['old']);
+  expect(ids(cards.recent)).toEqual(['fresh']);
+  expect(ids(pickHomeCards(sections, NOW, 8).recent)).toEqual(['fresh', 'old']);
 });
 
 test('a session keeps its place while others work, and a newcomer goes last', () => {

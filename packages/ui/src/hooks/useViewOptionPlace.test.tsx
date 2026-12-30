@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeEach, expect, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { createStore } from 'zustand';
+import type { ChatViewOptions } from '@/components/chat/chatViewOptions';
 import { installDom } from '@/components/chat/engine/native/testing/dom';
 import type { MessageViewportAnchor, ViewportAnchorAlignment } from '@/components/chat/lib/scroll/messageViewportAnchor';
 
@@ -8,6 +10,7 @@ const dom = installDom();
 afterAll(() => dom.restore());
 
 const { useUIStore } = await import('@/stores/useUIStore');
+const { ChatViewOptionsContext } = await import('@/components/chat/chatViewOptions');
 const { useViewOptionPlace } = await import('./useViewOptionPlace');
 
 const ROW_HEIGHT = 100;
@@ -97,6 +100,18 @@ test('the row under a stuck prompt is the line being read', async () => {
     await setEdits('off');
     await setEdits('always');
     expect(aligned[0]?.rowKey).toBe('edit-1');
+});
+
+test('a chat with its own options keeps the place when those change, and ignores the app-wide ones', async () => {
+    const own = createStore<ChatViewOptions>(() => ({ keepStepNotes: false, expandAllSteps: true, showReasoningTraces: false, openEditsWhileWorking: 'off', stickyUserHeader: true }));
+    showRows(['step-1', 'step-2'], -50);
+    await act(async () => root.render(<ChatViewOptionsContext.Provider value={own}><Column reading /></ChatViewOptionsContext.Provider>));
+    await setEdits('off');
+    await setEdits('always');
+    expect(aligned).toEqual([]);
+    await act(async () => own.setState({ expandAllSteps: false }));
+    await act(async () => own.setState({ expandAllSteps: true }));
+    expect(aligned[0]?.rowKey).toBe('step-1');
 });
 
 test('all steps open keeps the place the same way', async () => {

@@ -21,8 +21,7 @@ export type HomeSections = { needsYou: HomeEntry[]; running: HomeEntry[]; waitin
 export type HomeCards = { needsYou: HomeEntry[]; active: HomeEntry[]; recent: HomeEntry[] };
 
 const MAX_RECENT = 50;
-const RECENT_CARD_FOR_MS = 2 * 60 * 60 * 1000;
-const RECENT_CARDS = 8;
+const HOUR_MS = 60 * 60 * 1000;
 
 export const isHomeFollowed = (session: Session, now: number): boolean => isOverviewFollowed(session, { workEnabled: false, now });
 
@@ -47,12 +46,15 @@ export function buildHomeSections(facts: readonly OverviewSessionFacts[], now: n
   return sections;
 }
 
-export function pickHomeCards({ needsYou, running, waiting, recent }: HomeSections, now: number): HomeCards {
-  const active = [...running, ...waiting];
-  const justFinished = recent.filter(({ session }) => now - session.time.updated < RECENT_CARD_FOR_MS);
-  const nothingElse = needsYou.length === 0 && active.length === 0 && justFinished.length === 0;
-  return { needsYou, active, recent: (nothingElse ? recent : justFinished).slice(0, RECENT_CARDS) };
+export function pickHomeCards({ needsYou, running, waiting, recent }: HomeSections, now: number, recentHours: number): HomeCards {
+  const justFinished = recent.filter(({ session }) => now - session.time.updated < recentHours * HOUR_MS);
+  return { needsYou, active: [...running, ...waiting], recent: justFinished };
 }
+
+export const pickRowCards = ({ needsYou, active, recent }: HomeCards): HomeEntry[] => {
+  const busy = [...needsYou, ...active];
+  return busy.length > 0 ? busy : [...recent];
+};
 
 export const inHeldOrder = (held: readonly string[], entries: readonly HomeEntry[]): HomeEntry[] => {
   const left = new Map(entries.map((entry) => [entry.session.id, entry]));

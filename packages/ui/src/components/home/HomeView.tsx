@@ -12,7 +12,7 @@ import { useHomeDismissal } from '@/hooks/useHomeDismissal';
 import { useLastWords } from '@/hooks/useLastWords';
 import { isChatDirectoryPath } from '@/lib/chatDirectories';
 import { guardGuestPageLeave } from '@/lib/guests/page-dirty';
-import type { HomeEntry, HomeLook } from '@/lib/home/homeSections';
+import { pickRowCards, type HomeEntry, type HomeLook } from '@/lib/home/homeSections';
 import { useI18n, type I18nKey } from '@/lib/i18n';
 import { isIMECompositionEvent } from '@/lib/ime';
 import type { Session } from '@/lib/opencode/model';
@@ -21,14 +21,21 @@ import { cn } from '@/lib/utils';
 import { revealPanelQuestion } from '@/lib/workflows/panel';
 import { resolveGlobalSessionDirectory, useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { useHomeViewStore, type HomeLevel } from '@/stores/useHomeViewStore';
+import { LivePartsVisible } from '@/sync/session-message-hooks';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import { HomeCard, PullRequestMark, type HomeItemProps } from './HomeCard';
+import type { HomeItemProps } from './HomeCard';
+import { PullRequestMark } from './HomeCardParts';
 import { HomeChat, type PinnedChat } from './HomeChat';
+import { HomeCardRow, HomeLevelSwitch, HomeOverview } from './HomeLevels';
+import { morphHome } from './homeMorph';
 import { HomeSessionTime } from './HomeSessionTime';
+import { HomeTranscript, type CardTranscript } from './HomeTranscript';
 import { useHomeSections } from './useHomeSections';
 import '@/styles/home.css';
 
 const ITEM_SELECTOR = '[data-home-item]';
+const OWN_KEYS_SELECTOR = '[data-home-chat], .home-wide, [aria-haspopup]';
 
 const DOT_COLOR = {
   asks: 'var(--status-warning)',
@@ -110,13 +117,22 @@ const HomeContent: React.FC<{
   close: (after?: () => void) => void;
   returnsFocus: () => boolean;
   Chat: PinnedChat;
-}> = ({ popupRef, openedId, setOpenedId, close, returnsFocus, Chat }) => {
+  Transcript: CardTranscript;
+}> = ({ popupRef, openedId, setOpenedId, close, returnsFocus, Chat, Transcript }) => {
   const { t } = useI18n();
   const { sections: { needsYou, running, waiting, recent }, cards, asks } = useHomeSections();
-  const words = useLastWords(React.useMemo(() => [...cards.needsYou, ...cards.active, ...cards.recent], [cards]));
   const { projectOf } = useSessionPlace();
   const loaded = useGlobalSessionsStore((state) => state.hasLoaded);
   const opened = useGlobalSessionsStore((state) => (openedId ? state.entityById.get(openedId) : undefined));
+  const openedCard = React.useMemo((): HomeEntry | null => (opened
+    ? [...needsYou, ...running, ...waiting, ...recent].find(({ session }) => session.id === opened.id)
+      ?? { session: opened, look: 'stopped', activity: null, unread: false, pullRequest: null }
+    : null), [needsYou, opened, recent, running, waiting]);
+  const level = useHomeViewStore((state) => state.level);
+  const words = useLastWords(React.useMemo(() => {
+    const shown = level === 'cards' ? pickRowCards(cards) : [...cards.needsYou, ...cards.active, ...cards.recent];
+    return openedCard && !shown.some(({ session }) => session.id === openedCard.session.id) ? [openedCard, ...shown] : shown;
+  }, [cards, level, openedCard]));
   const [litId, setLitId] = React.useState<string | null>(null);
   const { usesFramelessChrome, side } = useDesktopWindowControlsLayout();
 
@@ -127,18 +143,19 @@ const HomeContent: React.FC<{
     revealPanelQuestion(session.id, directory ?? null);
     close(focusChatInput);
   }), [close]);
-  const openCard = (session: Session) => setOpenedId(session.id);
+  const openCard = React.useCallback((session: Session) => setOpenedId(session.id), [setOpenedId]);
   const pressedBesideRef = React.useRef(false);
   useHomeChatReturnFocus(openedId, popupRef, ITEM_SELECTOR);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.target instanceof Element && (event.target.closest('[data-home-chat]') || !event.currentTarget.contains(event.target))) return;
+    if (event.defaultPrevented || !(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
+    if (event.target.closest(OWN_KEYS_SELECTOR) && !event.target.matches(ITEM_SELECTOR)) return;
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || !moveFocus(event.currentTarget, event.key)) return;
     event.preventDefault();
     event.stopPropagation();
   };
   const idAt = (target: EventTarget): string | null => (
-    target instanceof Element ? target.closest<HTMLElement>(ITEM_SELECTOR)?.dataset.homeId ?? null : null
+    target instanceof Element ? target.closest<HTMLElement>('[data-home-id]')?.dataset.homeId ?? null : null
   );
   const keyboardHoldsItem = () => document.activeElement?.matches(ITEM_SELECTOR) === true;
   const onPointerOver = (event: React.PointerEvent) => {
@@ -168,27 +185,8 @@ const HomeContent: React.FC<{
       ))}
     </>
   ));
-  const group = (caption: I18nKey, entries: readonly HomeEntry[], asksYou = false) => (entries.length === 0 ? null : (
-    <section>
-      <h2 className={cn('mb-2 flex gap-1.5 typography-ui-label font-medium', asksYou ? 'text-status-warning' : 'text-muted-foreground')}>
-        {t(caption)}
-        <span className="font-normal tabular-nums opacity-75">{entries.length}</span>
-      </h2>
-      <div className="home-cards">
-        {entries.map((card) => (
-          <HomeCard
-            key={card.session.id}
-            card={card}
-            place={placeOf(card.session)}
-            ask={asks.get(card.session.id)}
-            words={words.get(card.session.id)}
-            lit={litId === card.session.id}
-            onOpen={openCard}
-          />
-        ))}
-      </div>
-    </section>
-  ));
+  const levelProps = { cards, asks, words, litId, placeOf, onOpen: openCard };
+  const changeLevel = (next: HomeLevel) => morphHome(popupRef.current, () => useHomeViewStore.getState().setLevel(next));
   const isEmpty = needsYou.length + running.length + waiting.length + recent.length === 0;
 
   return (
@@ -224,23 +222,32 @@ const HomeContent: React.FC<{
           ) : null}
         </ScrollableOverlay>
         <div className="relative h-full min-w-0 flex-1">
-          <div inert={opened !== undefined} className={cn('h-full', opened && 'invisible')}>
-            <ScrollableOverlay outerClassName="h-full" className="px-4 pb-4" disableHorizontal>
-              <div className="mx-auto flex max-w-[95rem] flex-col gap-6">
-                {group('overview.section.waiting', cards.needsYou, true)}
-                {group('home.section.active', cards.active)}
-                {group('home.section.recent', cards.recent)}
-              </div>
-            </ScrollableOverlay>
+          <div inert={opened !== undefined} className={cn('home-level', opened && 'invisible')}>
+            {isEmpty ? null : <div className="home-column flex justify-end pb-2"><HomeLevelSwitch onChange={changeLevel} /></div>}
+            <div className="min-h-0 flex-1">
+              <LivePartsVisible.Provider value={opened === undefined}>
+                {isEmpty ? null : level === 'cards'
+                  ? <HomeCardRow {...levelProps} onOpenFull={openFull} Transcript={Transcript} />
+                  : <HomeOverview {...levelProps} />}
+              </LivePartsVisible.Provider>
+            </div>
           </div>
-          {opened ? (
+          {openedCard ? (
             <div
               data-home-backdrop
-              className="absolute inset-0 px-12 pb-4"
+              className="absolute inset-0 px-4 pb-4"
               onPointerDown={(event) => { pressedBesideRef.current = event.target === event.currentTarget; }}
               onClick={(event) => { if (pressedBesideRef.current && event.target === event.currentTarget) setOpenedId(null); }}
             >
-              <HomeChat key={opened.id} session={opened} place={placeOf(opened)} onOpenFull={openFull} Chat={Chat} />
+              <HomeChat
+                key={openedCard.session.id}
+                card={openedCard}
+                place={placeOf(openedCard.session)}
+                ask={asks.get(openedCard.session.id)}
+                words={words.get(openedCard.session.id)}
+                onOpenFull={openFull}
+                Chat={Chat}
+              />
             </div>
           ) : null}
         </div>
@@ -260,11 +267,12 @@ const HomeContent: React.FC<{
   );
 };
 
-export function HomeView({ Chat = ChatView }: { Chat?: PinnedChat }): React.ReactNode {
+export function HomeView({ Chat = ChatView, Transcript = HomeTranscript }: { Chat?: PinnedChat; Transcript?: CardTranscript }): React.ReactNode {
   const open = useUIStore((state) => state.isHomeOpen);
   const popupRef = React.useRef<HTMLDivElement>(null);
   const { close, returnsFocus, runAfterClose } = useHomeDismissal(open, popupRef);
   const [openedId, setOpenedId] = React.useState<string | null>(null);
+  const show = React.useCallback((id: string | null) => morphHome(popupRef.current, () => setOpenedId(id)), []);
 
   return (
     <Dialog.Root
@@ -273,7 +281,7 @@ export function HomeView({ Chat = ChatView }: { Chat?: PinnedChat }): React.Reac
         if (next) return;
         if (details.reason === 'escape-key' && openedId !== null) {
           details.cancel();
-          if (!details.event.defaultPrevented && !(details.event instanceof KeyboardEvent && isIMECompositionEvent(details.event))) setOpenedId(null);
+          if (!details.event.defaultPrevented && !(details.event instanceof KeyboardEvent && isIMECompositionEvent(details.event))) show(null);
           return;
         }
         close();
@@ -285,7 +293,7 @@ export function HomeView({ Chat = ChatView }: { Chat?: PinnedChat }): React.Reac
       }}
     >
       <Dialog.Portal>
-        <HomeContent popupRef={popupRef} openedId={openedId} setOpenedId={setOpenedId} close={close} returnsFocus={returnsFocus} Chat={Chat} />
+        <HomeContent popupRef={popupRef} openedId={openedId} setOpenedId={show} close={close} returnsFocus={returnsFocus} Chat={Chat} Transcript={Transcript} />
       </Dialog.Portal>
     </Dialog.Root>
   );

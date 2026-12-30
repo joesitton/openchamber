@@ -76,6 +76,13 @@ describe('session live work', () => {
     expect(tool('ses_1')).toEqual({ partID: 'c1', name: 'bash', path: null });
   });
 
+  test('keeps what the agent says a command is for', () => {
+    apply(toolStarted('ses_1', 'c1', 'bash'), toolCalled('ses_1', 'c1', { command: 'TOKEN=secret deploy', description: 'Deploy the site' }));
+    expect(tool('ses_1')).toEqual({ partID: 'c1', name: 'bash', path: null, title: 'Deploy the site' });
+    apply(toolSucceeded('ses_1', 'c1'));
+    expect(tool('ses_1')?.title).toBe('Deploy the site');
+  });
+
   test('parallel calls: the newest shows, and a faster one ending leaves the slower one', () => {
     apply(toolStarted('ses_1', 'slow', 'read'), toolStarted('ses_1', 'fast', 'glob'));
     expect(tool('ses_1')?.name).toBe('glob');
