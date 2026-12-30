@@ -688,7 +688,7 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   background-color: transparent !important;
 }
 
-.oc-chat-frame[data-chat-scene] .chat-scroll-fade {
+.oc-chat-frame[data-chat-scene] .chat-scroll-fade--end {
   display: none !important;
 }
 

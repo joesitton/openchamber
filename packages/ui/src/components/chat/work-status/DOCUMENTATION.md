@@ -201,6 +201,18 @@ moved, hidden and folded apart from the project. Folded, the default, it keeps
 the whole reading: percentage, cost, meter, cache hit and cost split. Open, it
 adds the three largest categories and sums the rest as Other.
 
+When the Magic Context plugin trims the chat before its window is full, the
+heading shows the size and the trim point ("230K / 300K") instead of the
+percentage, and a full meter means the next trim. A trim is routine, so nearing
+it stays calm; the size turns amber only 10% past the trim point, when trimming
+did not happen. The heading's tooltip names the trim point and the last trim,
+and counts today's trims by the same rule as the Context panel's chart
+(`lastTrimDay`); it leaves the count out when the start of the day is missing.
+The Context panel's bar still covers the whole window. Without the plugin, its
+limit or a successful read, the section shows the share of the window.
+`useMagicContext` keeps its answers per session, so a switch never shows another
+chat's trim point.
+
 A card eases into its new height when the user folds or unfolds something in
 it, the same height motion an open dropdown uses
 (`useSettledHeightMorphRef`), and rows it reveals fade in on the same

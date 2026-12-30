@@ -624,13 +624,14 @@ div[data-chat-input-footer="true"] {
   pointer-events: none;
 }
 
+/* In the open tab's fill, so the tab runs on into the chat on every theme. */
 .chat-scroll-fade--top {
   display: none;
   top: 0;
   height: var(--scroll-shadow-top-size, var(--scroll-shadow-size));
   background-image: linear-gradient(
     to bottom,
-    var(--background) var(--scroll-shadow-top-clear-size, 0px),
+    var(--oc-chat-fill, var(--background)) var(--scroll-shadow-top-clear-size, 0px),
     transparent 100%
   );
 }

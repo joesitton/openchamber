@@ -170,10 +170,10 @@ export const SidebarSectionsManager: React.FC<{
       }}
     >
       <Popover.Portal>
-        <Popover.Positioner anchor={anchor} side="inline-end" align="start" sideOffset={8} collisionPadding={8} className="z-50">
+        <Popover.Positioner anchor={anchor} side="inline-end" align="start" sideOffset={8} alignOffset={8} collisionPadding={8} className="z-50">
           <Popover.Popup
             aria-label={t(switcherOn ? 'sessions.sidebar.panel.title' : 'sessions.sidebar.sections.title')}
-            className={cn(SECTIONS_PANEL_CLASS, 'flex max-h-[min(40rem,calc(100vh-4rem))] w-[26rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden')}
+            className={cn(SECTIONS_PANEL_CLASS, 'flex max-h-[min(40rem,calc(100vh-4rem))] w-[26rem] max-w-[var(--available-width)] flex-col overflow-hidden')}
             initialFocus={false}
           >
             {view}

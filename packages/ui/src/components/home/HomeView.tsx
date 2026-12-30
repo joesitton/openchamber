@@ -34,6 +34,7 @@ import { HomePanel } from './HomePanel';
 import { flyHomeSpark } from './homeSpark';
 import { HomeTranscript, type CardTranscript } from './HomeTranscript';
 import { useHomeSections } from './useHomeSections';
+import '@/styles/home-card-parts.css';
 import '@/styles/home.css';
 
 const ITEM_SELECTOR = '[data-home-item]';

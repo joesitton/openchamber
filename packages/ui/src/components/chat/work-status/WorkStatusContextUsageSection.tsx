@@ -4,6 +4,7 @@ import { composeContext, type ContextComposition } from '@/components/layout/con
 import { formatShare, formatTokens } from '@/components/layout/contextFormat';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useContextWindowLimits } from '@/hooks/useContextWindowLimits';
+import { useMagicContext } from '@/hooks/useMagicContext';
 import { useSessionContextReport } from '@/hooks/useSessionContextReport';
 import { useI18n } from '@/lib/i18n';
 import type { Message } from '@/lib/opencode/model';
@@ -19,10 +20,12 @@ import { WorkStatusTouchContext } from './touchContext';
 import { useSessionMessagesPending } from './useSessionPending';
 import { useSubagentCostRollup } from './useSubagentCostRollup';
 import { WorkStatusCollapsibleSection, WorkStatusMeter, WorkStatusNote, WorkStatusRow, WorkStatusRowAction, WorkStatusValue } from './WorkStatusPrimitives';
+import { WorkStatusTrimTooltip } from './WorkStatusTrimTooltip';
 import { WorkStatusWarmingToggle } from './WorkStatusWarmingToggle';
 
 const UNKNOWN_PERCENT = '\u2014';
 const LARGEST_SHOWN = 3;
+const OVERDUE_PERCENT = 110;
 
 const formatPercent = (percent: number): string => `${Math.min(percent, 999).toFixed(1)}%`;
 
@@ -109,6 +112,7 @@ export const WorkStatusContextUsageSection: React.FC<{
     : null;
 
   const { report, failed, retry } = useSessionContextReport({ sessionId, directory, version, epoch, sending, visible });
+  const { context: magicContext } = useMagicContext(sessionId, directory, report);
   const measured = usage?.state === 'measured';
   const expanded = useUIStore((state) => state.workStatusExpandedSections.context === true);
   const sizesPending = visible && expanded && measured && !report && !failed;
@@ -123,8 +127,15 @@ export const WorkStatusContextUsageSection: React.FC<{
   useReportWorkStatusPresence('context', usage !== null, usage === null && messagesPending);
   if (usage === null) return null;
 
-  const percent = usage.state === 'measured' ? usage.percent : null;
-  const toneColor = percent === null ? undefined : usageToneColor(percent);
+  const trimLimit = magicContext?.limit ?? null;
+  const toTrim = usage.state === 'measured' && magicContext && trimLimit !== null && trimLimit < usage.limit
+    ? { limit: trimLimit, used: usage.totalTokens, percent: (usage.totalTokens / trimLimit) * 100, trims: magicContext.trims }
+    : null;
+  const windowPercent = usage.state === 'measured' ? usage.percent : null;
+  const percent = toTrim?.percent ?? windowPercent;
+  const windowTone = windowPercent === null ? undefined : usageToneColor(windowPercent);
+  const trimTone = toTrim && toTrim.percent >= OVERDUE_PERCENT ? 'var(--status-warning)' : undefined;
+  const toneColor = toTrim ? trimTone : windowTone;
   const cacheHitText = cacheHit !== null ? `${cacheHit.toFixed(1)}%` : null;
   const costBreakdown = cost !== null && subagentCount > 0 && subagentCost > 0
     ? t('chat.workStatus.cost.breakdown', {
@@ -181,9 +192,14 @@ export const WorkStatusContextUsageSection: React.FC<{
       icon="donut-chart"
       wrapSummary
       hold={sizesPending}
+      summaryTooltip={toTrim ? <WorkStatusTrimTooltip limit={toTrim.limit} used={toTrim.used} trims={toTrim.trims} report={report} /> : undefined}
       summary={(
         <>
-          <span style={toneColor ? { color: toneColor } : undefined}>{percent !== null ? formatPercent(percent) : UNKNOWN_PERCENT}</span>
+          {toTrim ? (
+            <bdi><span style={toneColor ? { color: toneColor } : undefined}>{formatTokens(toTrim.used)}</span> / {formatTokens(toTrim.limit)}</bdi>
+          ) : (
+            <span style={toneColor ? { color: toneColor } : undefined}>{percent !== null ? formatPercent(percent) : UNKNOWN_PERCENT}</span>
+          )}
           {cost !== null ? (
             <>
               {' · '}

@@ -33,7 +33,8 @@ sidebar hidden only the shortcut and the palette open it. It never opens by itse
   is a small card, `HomeWideCard.tsx` a wide one and `HomeChat.tsx` the opened
   chat. `HomeCardParts.tsx` holds the header, task, step and footer all three share,
   and `useHomeCardText.ts` finds the words for them.
-  `styles/home.css` styles them.
+  `styles/home.css` styles them, and `styles/home-card-parts.css` the parts a card
+  shares with a tab's preview (`layout/SessionTabPeekBody.tsx`).
 - `HomeHeader.tsx` is the headline with the switch and the close button,
   `HomePanel.tsx` the panel with Activity and Recent, and `HomeComposer.tsx` the
   message box under both views. `hooks/useComposerSlotHeight.ts` gives the height of

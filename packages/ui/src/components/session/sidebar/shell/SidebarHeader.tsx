@@ -35,6 +35,7 @@ import { SearchStatusMark } from '@/components/search/SearchStatusMark';
 import type { ContentSearchStatus } from '@/hooks/useConversationSearch';
 
 type Props = {
+  columnRef: React.RefObject<HTMLElement | null>;
   hideDirectoryControls: boolean;
   showProjectDisplayControls: boolean;
   showSectionControls: boolean;
@@ -70,12 +71,12 @@ function MarkAllReadItem(): React.ReactNode {
 
 export function SidebarHeader(props: Props): React.ReactNode {
   const { t } = useI18n();
-  const headerRef = React.useRef<HTMLDivElement | null>(null);
   const sectionsTriggerRef = React.useRef<HTMLButtonElement | null>(null);
   const sectionsManagerOpen = useSidebarSectionsUiStore((state) => state.managerOpen);
   const sidebarSections = useSessionDisplayStore((state) => state.sections);
   const SectionsManager = useOnDemandComponent(props.showSectionControls && sectionsManagerOpen, loadSectionsManager, closeSectionsManager);
   const {
+    columnRef,
     hideDirectoryControls,
     showProjectDisplayControls,
     showSectionControls,
@@ -308,7 +309,7 @@ export function SidebarHeader(props: Props): React.ReactNode {
               <TooltipContent side="bottom" sideOffset={4}><p>{t('sessions.sidebar.sections.customize')}</p></TooltipContent>
             </Tooltip>
           ) : null}
-          {showSectionControls && SectionsManager ? <SectionsManager anchor={headerRef} trigger={sectionsTriggerRef} pages={showPagesSection} /> : null}
+          {showSectionControls && SectionsManager ? <SectionsManager anchor={columnRef} trigger={sectionsTriggerRef} pages={showPagesSection} /> : null}
 
           <DropdownMenu>
             <Tooltip>
@@ -339,7 +340,7 @@ export function SidebarHeader(props: Props): React.ReactNode {
   );
 
   return (
-    <div ref={headerRef} className="select-none flex-shrink-0 px-2.5 py-1">
+    <div className="select-none flex-shrink-0 px-2.5 py-1">
       <div className="flex h-auto min-h-8 flex-col gap-1">
         <div className={cn('ms-[3px] flex min-h-8 items-center', projectSwitcher ? 'gap-1' : 'gap-1.5')}>
           <div className="min-w-0 flex-1">

@@ -14,7 +14,7 @@ import type { ContextPart, ShellKind } from './contextParts';
 import { ContextReveal } from './ContextReveal';
 import { ContextSectionTitle } from './ContextSectionTitle';
 
-export type RailTick = { percent: number; label: string; color: string };
+type RailTick = { percent: number; label: string; color: string };
 
 export const ContextRail: React.FC<{
   rows: readonly ContextRow[];

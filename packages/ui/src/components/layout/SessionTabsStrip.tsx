@@ -57,6 +57,7 @@ import { LeadAvatarIcon } from '@/components/session/LeadAvatarIcon';
 import { useHiddenWaitingTabs } from '@/hooks/useHiddenWaitingTabs';
 import { useNewRequestShake } from '@/hooks/useNewRequestShake';
 import { useSessionTabPeek, type SessionTabPeekControl } from '@/hooks/useSessionTabPeek';
+import { useTabBarWithinChat } from '@/hooks/useTabBarWithinChat';
 import { useMultiRunMemberIds } from '@/lib/multirun/useMultiRuns';
 import { SessionProjectIcon } from './SessionProjectIcon';
 import { SessionTabEdgeAlert } from './SessionTabEdgeAlert';
@@ -90,6 +91,7 @@ export type SessionTabMenuArgs = {
   session: Session;
   open: boolean;
   select: () => void;
+  closeTab: () => void;
   closeOtherTabs: () => void;
   components: SessionMenuSlots;
 };
@@ -137,6 +139,7 @@ const SessionTabItem: React.FC<{
     session: tab.session,
     open: contextMenuOpen,
     select: openTab,
+    closeTab: () => onClose(tab.id),
     closeOtherTabs: () => closeOtherTabs(tab.id),
     components: contextSessionMenuSlots,
   };
@@ -210,7 +213,7 @@ const SessionTabItem: React.FC<{
                           aria-label={t('header.sessionTabs.closeTab')}
                           onClick={(event) => { event.stopPropagation(); onClose(tab.id); }}
                           onPointerDown={(event) => event.stopPropagation()}
-                          className="oc-control-focus absolute inset-0 flex items-center justify-center rounded text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover/session-tab:opacity-100"
+                          className="oc-control-focus pointer-events-none absolute inset-0 flex items-center justify-center rounded text-muted-foreground opacity-0 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/session-tab:pointer-events-auto group-hover/session-tab:opacity-100"
                         >
                           <Icon name="close" className="size-3.5" />
                         </button>
@@ -391,16 +394,7 @@ export const SessionTabsStrip: React.FC<{
     const right = fromLeft < max - 2;
     setEdges((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
   }, []);
-  React.useEffect(() => {
-    updateEdges();
-    const node = scrollRef.current;
-    if (!node || !globalThis.ResizeObserver) return;
-    const observer = new ResizeObserver(updateEdges);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [updateEdges, shownTabIds, tabs.length, showDraftTab, currentSessionId]);
-
-  React.useEffect(() => {
+  const revealOpenTab = React.useCallback(() => {
     const node = scrollRef.current;
     const tab = node?.querySelector<HTMLElement>('[data-active-session-tab]');
     if (!node || !tab) return;
@@ -415,7 +409,31 @@ export const SessionTabsStrip: React.FC<{
     node.scrollLeft += delta;
     peek?.noteReveal(node);
     updateEdges();
-  }, [currentSessionId, peek, sidebarHost, updateEdges]);
+  }, [peek, sidebarHost, updateEdges]);
+  React.useEffect(revealOpenTab, [currentSessionId, revealOpenTab]);
+
+  const stripWidthRef = React.useRef(0);
+  React.useEffect(() => {
+    updateEdges();
+    const node = scrollRef.current;
+    if (!node || !globalThis.ResizeObserver) return;
+    const observer = new ResizeObserver(() => {
+      const previousWidth = stripWidthRef.current;
+      stripWidthRef.current = node.clientWidth;
+      const tab = node.querySelector('[data-active-session-tab]')?.getBoundingClientRect();
+      if (tab && !isInSidebar && node.clientWidth < previousWidth) {
+        const strip = node.getBoundingClientRect();
+        const start = isRightToLeft(node) ? strip.right - tab.right : tab.left - strip.left;
+        const wasInView = start < previousWidth && start + tab.width > 0;
+        if (wasInView) revealOpenTab();
+      }
+      updateEdges();
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [updateEdges, revealOpenTab, isInSidebar, shownTabIds, tabs.length, showDraftTab, currentSessionId]);
+
+  const barRef = useTabBarWithinChat(!isInSidebar);
 
   const tabIdsInOrder = React.useMemo(() => tabs.map((tab) => tab.id), [tabs]);
   const tabSessions = React.useMemo(() => tabs.map((tab) => tab.session), [tabs]);
@@ -521,8 +539,8 @@ export const SessionTabsStrip: React.FC<{
   }
 
   return (
-    <div className="flex h-full min-w-0 flex-1 items-center" role="tablist" aria-label={t('header.sessionTabs.stripAria')}>
-      <SessionTabList sessions={tabSessions} currentSessionId={currentSessionId} onSelect={selectListed} />
+    <div ref={barRef} className="flex h-full min-w-0 flex-1 items-center" role="tablist" aria-label={t('header.sessionTabs.stripAria')}>
+      <SessionTabList sessions={tabSessions} currentSessionId={currentSessionId} onSelect={selectListed} onClose={handleClose} />
       <div role="presentation" className="relative flex min-w-0 flex-initial self-stretch">
       {/* external: https://github.com/clauderic/dnd-kit/blob/master/packages/core/src/hooks/utilities/useRect.ts dnd-kit re-measures a dragged tab when a child is added to one of its ancestors, so each alert appears inside a holder of its own. */}
       <span className="contents"><SessionTabEdgeAlert side="start" sessions={hiddenSessions(hiddenWaiting.start)} onOpen={selectListed} /></span>
