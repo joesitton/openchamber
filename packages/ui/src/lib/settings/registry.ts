@@ -71,6 +71,7 @@ import {
   type UsageModelGroups,
 } from './parsers';
 import { BUDDY_FIELDS } from './buddyFields';
+import { CHAT_SCENE_FIELDS } from './chatSceneFields';
 import { CHANGES_VIEW_FIELDS } from './changesViewFields';
 import { REFERENCE_PREVIEW_DISPLAY_FIELDS } from './referencePreviewDisplayFields';
 import { SESSION_COST_FIELDS } from './sessionCostFields';
@@ -379,6 +380,7 @@ export const SETTINGS_REGISTRY = {
   ...REFERENCE_PREVIEW_DISPLAY_FIELDS,
   ...CHANGES_VIEW_FIELDS,
   ...BUDDY_FIELDS,
+  ...CHAT_SCENE_FIELDS,
   gitmojiEnabled: field({ scope: 'profile', parse: parseBoolean }),
   defaultFileViewerPreview: field({ scope: 'profile', parse: parseBoolean }),
   directoryShowHidden: field({

@@ -7,7 +7,7 @@ const FORK_COPY_KEY = 'openchamber.fork.ui-store';
 
 const FORK_UI_FIELDS = [
   'sidebarView', 'contextSurfaceSizesRemembered', 'contextSurfaceSizes', 'lastOpenEditsMode', 'openEditsWhileWorking',
-  'buddySize', 'buddyPosition', 'mainBuddyKind', 'mainBuddyCoat', 'fileEditorProgram',
+  'buddySize', 'buddyPosition', 'mainBuddyKind', 'mainBuddyCoat', 'chatScene', 'chatSceneStrength', 'chatSceneDensity', 'fileEditorProgram',
   'sessionTabsForStartedSessions', 'sessionTabPeekEnabled', 'sessionTabsInSidebar',
 ] as const satisfies readonly (keyof UIStore)[];
 

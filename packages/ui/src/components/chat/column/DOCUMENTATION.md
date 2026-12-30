@@ -230,8 +230,8 @@ Virtualized row remounts can cancel a long smooth scroll before its target. Prom
 
 ### Why the view pill stays mounted while it is hidden
 
-`ChatViewPill` is a round button whose menu holds live edits and the other view
-settings. Its icon takes the theme's main color while live edits are open. It shows in the main chat only: the settings apply to
+`ChatViewPill` is a round button whose menu holds live edits, the other view
+settings and, outside VS Code, the chat scene (`../scenes/DOCUMENTATION.md`). Its icon takes the theme's main color while live edits are open. It shows in the main chat only: the settings apply to
 every chat, and phones and the mini chat have no room for it. Chat search and
 the Work Status overlay cover its corner, so it hides under them, but it also
 owns the `toggle_live_edits` shortcut and measures the chat's width for Auto,

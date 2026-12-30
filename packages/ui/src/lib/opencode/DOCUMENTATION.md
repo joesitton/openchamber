@@ -36,9 +36,11 @@ generic rendering.
   `historyFilesForDraft` combines it with the next saved-copy note only when
   the note matches its name, disk path and exact byte count. Edit and Fork
   then restore one disk attachment. An unpaired reference keeps its unknown size.
-- `getToolContentMessage` is reserved for `completeToolContent`, which checks
-  that the displayed transcript already holds the message and a shelled result.
-  It projects the result into that transcript without changing other readers.
+- `getToolContentMessage` has two callers. `completeToolContent` checks that the
+  displayed transcript already holds the message and a shelled result, and
+  projects the result into that transcript without changing other readers.
+  `useFullSessionMessages` reads messages the chat may not have loaded, for the
+  Context panel, and never writes them to a transcript.
 - Ancestor reads follow only server-provided `parentID` links after a message
   404. At most 32 sessions, including the requested session, are read. An ended
   or cyclic chain, the limit, a missing session or a runtime switch returns the

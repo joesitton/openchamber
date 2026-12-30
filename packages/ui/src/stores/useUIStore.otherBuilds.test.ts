@@ -47,6 +47,20 @@ for (const version of [35, 36, 37]) {
   });
 }
 
+test('the chat scene returns after an official build opened the same storage', async () => {
+  const chosen = { chatScene: 'aurora', chatSceneStrength: 'softer', chatSceneDensity: 'dense' } as const;
+  useUIStore.setState(chosen);
+  flushDeferredStorage();
+  const { state } = JSON.parse(getSafeStorage().getItem('ui-store') ?? '{"state":{}}');
+  delete state.chatScene;
+  delete state.chatSceneStrength;
+  delete state.chatSceneDensity;
+  getSafeStorage().setItem('ui-store', JSON.stringify({ state, version: 36 }));
+  await openInFork();
+  const { chatScene, chatSceneStrength, chatSceneDensity } = useUIStore.getState();
+  expect({ chatScene, chatSceneStrength, chatSceneDensity }).toEqual(chosen);
+});
+
 test('the last choice returns, not an earlier one', async () => {
   useUIStore.setState({ sidebarView: 'files' });
   flushDeferredStorage();

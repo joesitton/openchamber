@@ -69,6 +69,7 @@ interface ToolExpandedContentProps {
     delegateHeaderTooltips?: boolean;
     editLineLimit?: number;
     onShowWholeEdit?: () => void;
+    maxHeightClass?: string;
 }
 
 const OVERSIZED_PATCH_HUNK = /^@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@/m;
@@ -84,6 +85,7 @@ export const ToolExpandedContent: React.FC<ToolExpandedContentProps> = React.mem
     delegateHeaderTooltips,
     editLineLimit,
     onShowWholeEdit,
+    maxHeightClass,
 }) => {
     const { t } = useI18n();
     const isExecute = isExecuteTool(source.tool);
@@ -203,7 +205,7 @@ export const ToolExpandedContent: React.FC<ToolExpandedContentProps> = React.mem
         options?: { maxHeightClass?: string; className?: string; disableHorizontal?: boolean; outerClassName?: string; followKey?: string }
     ) => (
         <ToolScrollableSection
-            maxHeightClass={options?.maxHeightClass}
+            maxHeightClass={maxHeightClass ?? options?.maxHeightClass}
             className={options?.className}
             disableHorizontal={options?.disableHorizontal}
             outerClassName={options?.outerClassName}

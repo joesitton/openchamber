@@ -1,11 +1,13 @@
+import { useWorkStatusEnabled } from '@/components/chat/work-status/useWorkStatusEnabled';
 import { useKeybind } from '@/hooks/useKeybind';
 import { useI18n } from '@/lib/i18n';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo } from '@/lib/shortcuts';
 import { useUIStore } from '@/stores/useUIStore';
+import { useSessionUIStore } from '@/sync/session-ui-store';
 
 export function useWorkStatusToggle(available: boolean) {
   const { t } = useI18n();
-  const enabled = useUIStore((state) => state.workStatusPanelEnabled);
+  const enabled = useWorkStatusEnabled();
   const fits = useUIStore((state) => state.workStatusPanelFits);
   const overlayOpen = useUIStore((state) => state.workStatusOverlayOpen);
   const overrides = useUIStore((state) => state.shortcutOverrides);
@@ -15,14 +17,20 @@ export function useWorkStatusToggle(available: boolean) {
     : t(fits ? 'header.workStatusPanel.show' : 'header.workStatusPanel.showOverlay');
   const shortcut = formatShortcutForDisplay(getEffectiveShortcutCombo('toggle_work_status', overrides), '');
 
-  const toggle = () => {
+  const setEnabled = (next: boolean) => {
     const ui = useUIStore.getState();
+    const draft = useSessionUIStore.getState().newSessionDraft;
+    if (draft?.open) ui.setWorkStatusShownDraftId(next ? draft.draftId : null);
+    if (next || !draft?.open) ui.setWorkStatusPanelEnabled(next);
+  };
+
+  const toggle = () => {
     if (fits) {
-      ui.setWorkStatusPanelEnabled(!enabled);
+      setEnabled(!enabled);
       return;
     }
-    if (!enabled) ui.setWorkStatusPanelEnabled(true);
-    ui.setWorkStatusOverlayOpen(!active);
+    if (!enabled) setEnabled(true);
+    useUIStore.getState().setWorkStatusOverlayOpen(!active);
   };
 
   useKeybind('toggle_work_status', () => {

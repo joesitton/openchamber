@@ -34,7 +34,6 @@ mock.module('@/stores/useUIStore', () => ({
       contextPanelByDirectory: panelByDirectory,
       expandedContextZone,
       contextSurfaceZones: surfaceZones,
-      workStatusPanelEnabled: panelEnabled,
       isSidebarOpen: sidebarOpen,
       contextZoneSizes: zoneSizes,
       contextEditorVisible: true,
@@ -139,7 +138,7 @@ const renderVisibility = (args: Args, rowWidth: number) => {
   const result = { visible: false, fits: false, roomy: false, roomyBesidePanel: false, renders: 0 };
 
   const Probe: React.FC = () => {
-    const { rowRef, visible, fits, roomy, roomyBesidePanel } = useWorkStatusVisibility(args);
+    const { rowRef, visible, fits, roomy, roomyBesidePanel } = useWorkStatusVisibility({ ...args, enabled: panelEnabled });
     result.visible = visible;
     result.fits = fits;
     result.roomy = roomy;
@@ -216,6 +215,7 @@ describe('useWorkStatusVisibility', () => {
 
     const Probe: React.FC = () => {
       const { rowRef, visible } = useWorkStatusVisibility({
+        enabled: true,
         isMobile: false,
         isVSCode: false,
       });
@@ -429,6 +429,7 @@ describe('useWorkStatusVisibility', () => {
     const Probe: React.FC = () => {
       const [attached, setAttached] = React.useState(false);
       const { rowRef, visible } = useWorkStatusVisibility({
+        enabled: true,
         isMobile: false,
         isVSCode: false,
       });

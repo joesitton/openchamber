@@ -2,6 +2,7 @@ import React from 'react';
 import { useUIStore } from '@/stores/useUIStore';
 import { useRightSlotStore } from '@/components/layout/rightSlot';
 import { isChatDirectoryPath } from '@/lib/chatDirectories';
+import { useWorkStatusEnabled } from '../work-status/useWorkStatusEnabled';
 import { useWorkStatusVisibility } from '../work-status/useWorkStatusVisibility';
 import type { useChatSurfaceMode } from '../useChatSurfaceMode';
 
@@ -37,6 +38,7 @@ export const useWorkStatusPlacement = ({
     const workStatusDirectory = draftOpen
         ? (isManagedChatContext ? null : newSessionDraft?.bootstrapPendingDirectory ?? newSessionDraft?.directoryOverride ?? effectiveSessionDirectory)
         : effectiveSessionDirectory;
+    const workStatusPanelEnabled = useWorkStatusEnabled();
     const {
         rowRef: workStatusRowRef,
         visible: workStatusVisible,
@@ -44,6 +46,7 @@ export const useWorkStatusPlacement = ({
         roomy: workStatusRoomy,
         roomyBesidePanel: workStatusRoomyBesidePanel,
     } = useWorkStatusVisibility({
+        enabled: workStatusPanelEnabled,
         isMobile,
         isVSCode,
     });
@@ -57,7 +60,6 @@ export const useWorkStatusPlacement = ({
     const showWorkStatusPanel = workStatusPanelMountable && workStatusVisible;
     const workStatusHost = useRightSlotStore((state) => state.workStatusHost);
 
-    const workStatusPanelEnabled = useUIStore((state) => state.workStatusPanelEnabled);
     const workStatusOverlayOpen = useUIStore((state) => state.workStatusOverlayOpen);
     const setWorkStatusPanelFits = useUIStore((state) => state.setWorkStatusPanelFits);
     const workStatusOverlayMountable = workStatusPanelMountable

@@ -45,6 +45,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'messageQueueExpanded'
   | 'workStatusScrollTop'
   | 'workStatusPanelEnabled'
+  | 'workStatusShownDraftId'
   | 'workStatusPanelVisible'
   | 'workStatusPanelFits'
   | 'workStatusOverlayOpen'
@@ -251,6 +252,9 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'buddyPosition'
   | 'mainBuddyKind'
   | 'mainBuddyCoat'
+  | 'chatScene'
+  | 'chatSceneStrength'
+  | 'chatSceneDensity'
   | 'codeBlockLineWrap'
   | 'tableCellWrap'
   | 'copyMessagesAsPlainText'
@@ -318,6 +322,7 @@ export const createInitialUIState = (): Pick<UIStore,
   messageQueueExpanded: false,
   workStatusScrollTop: 0,
   workStatusPanelEnabled: true,
+  workStatusShownDraftId: null,
   workStatusPanelVisible: false,
   workStatusPanelFits: false,
   workStatusOverlayOpen: false,
@@ -531,6 +536,9 @@ export const createInitialUIState = (): Pick<UIStore,
   buddyPosition: 'automatic',
   mainBuddyKind: 'wisp',
   mainBuddyCoat: 'first',
+  chatScene: 'off',
+  chatSceneStrength: 'normal',
+  chatSceneDensity: 'normal',
   codeBlockLineWrap: true,
   tableCellWrap: true,
   copyMessagesAsPlainText: true,

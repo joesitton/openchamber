@@ -98,8 +98,7 @@ own data fetching and reconciliation; Work status owns its column width.
   edge, because label-column indentation makes them look detached from the bar.
 - Tasks is a step timeline in the agent's own order, joined by a line that fills
   as steps finish. Finished steps stay as a session record; cancelled ones are
-  left out. `taskSteps.ts` derives each step's state and is shared with the
-  header count.
+  left out. `taskSteps.ts` derives each step's state.
 - OpenCode's todos have no blocked state. The step in progress shows as blocked
   while the session waits for the user: a permission or form of the session or
   its subagents, or a page that holds its turn. Any other blocker is not known.
@@ -295,10 +294,6 @@ The card yields whenever a rail panel needs its room. The header shows context
 fill and any positive total cost unless the inline card shows its Context
 section; the overlay form leaves the header's readout in place.
 The header tooltip splits the cost between the session and its subagents.
-While neither form of the card is open, the header's Work Status button
-(`layout/HeaderWorkStatusButton.tsx`) shows the Tasks count, and says when the
-current step waits for the user. It shows none when Tasks is hidden, the session
-has no list, or a page other than the chat is open.
 When the Context section is visible in the card, its heading shows the
 fill and any positive total cost, along with its cache-warming switch
 and the note after compaction. Open In and the project action stay in the
@@ -317,7 +312,8 @@ overlay.
 
 `useWorkStatusVisibility` hides the panel when any of these hold:
 
-- the user switched it off;
+- the user switched it off, or a new-session draft is open and the card was not
+  opened on it;
 - the runtime is mobile. The phone shows the sections in its own tab, see
   below;
 - the row cannot fit `WORK_STATUS_MIN_CHAT_WIDTH` of transcript alongside
@@ -339,9 +335,12 @@ setting, so a resize or a surface switch moves the threshold and the last
 area reading is re-decided before paint.
 
 `ChatContainer` additionally suppresses it in mini-chat and in expanded-input
-mode. It remains available on a new-session draft: when the draft targets a
-project or pending worktree, the panel uses that directory for project, MCP,
-and usage readouts before a session exists.
+mode. A new-session draft starts without the card (`useWorkStatusEnabled`). The
+header button and the shortcut open it for that draft only
+(`workStatusShownDraftId`, not persisted), which also switches the preference on;
+closing it there leaves the preference alone, so the card returns once the draft
+is sent. When the draft targets a project or pending worktree, the opened card
+uses that directory for project, MCP, and usage readouts before a session exists.
 
 Managed Chats never render or warm the Project repository section. A Chat draft
 passes no fallback directory to the panel, so an active project's branch cannot
@@ -468,7 +467,7 @@ its own read when requested.
 | MCP | `useMcpStore` | the switch reuses `useMcpStore.setEnabled`; a failed toggle shows its error in a toast and leaves the switch usable |
 | Pinned messages | `getContextObligatoryMessages` + `state.part`, else one `getSessionMessage` read (`hooks/usePinnedMessageLabels.ts`, shared with the phone's pinned row) | see below |
 | Pinned notes and plans, memory counts | `useSessionKnowledge` over `useSessionKnowledgeStore`, the server's summary for the session | one store with the pin toggles in Project knowledge and the phone's pinned row; read again when the session's pins change, when the owning project's notes or plans change and when the stored memories change (`storedRevision` of `useAgentMemoryStore`, moved only after the server confirmed a delete, because a count read during it is the old one). A failed read keeps the last answer |
-| Tasks | `useSessionTodosStore`: the server's list for the session (`packages/web/server/lib/session-todos`), read once by `useLoadSessionTodos` in `WorkStatusPanel`, in the header button that counts the steps while the card is closed, and in the mobile Status pane (outside the section list, which the pane unmounts while an `off` Tasks leaves every section hidden) while the panel is visible and Tasks is enabled in its section layout, or while the Panel sections dialog is open (so a hidden Tasks section can still be discovered and turned back on), then kept current by `openchamber:session-todos` events | listed only once the server says OpenCode's experimental `todowrite` tool is on in the session's directory; while it is off nothing is read or shown. VS Code has no such route, so the loader never reads there and Tasks stays unlisted |
+| Tasks | `useSessionTodosStore`: the server's list for the session (`packages/web/server/lib/session-todos`), read once by `useLoadSessionTodos` in `WorkStatusPanel` and in the mobile Status pane (outside the section list, which the pane unmounts while an `off` Tasks leaves every section hidden) while the panel is visible and Tasks is enabled in its section layout, or while the Panel sections dialog is open (so a hidden Tasks section can still be discovered and turned back on), then kept current by `openchamber:session-todos` events | listed only once the server says OpenCode's experimental `todowrite` tool is on in the session's directory; while it is off nothing is read or shown. VS Code has no such route, so the loader never reads there and Tasks stays unlisted |
 
 ### Subagent rows
 

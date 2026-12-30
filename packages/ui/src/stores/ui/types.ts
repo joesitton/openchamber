@@ -12,6 +12,7 @@ import type { MobileWorkspaceTab } from '@/lib/mobileWorkspaceTabs';
 import type { ContextSurfaceSizes, ContextZone, ContextZonePlacement, MovedZoneViews, RailDock } from '@/lib/workspace/zones';
 import type { FileTreeSide, SidebarView } from '@/lib/workspace/fileTreePlace';
 import type { BuddyCoat, BuddyKind } from '@/components/chat/buddies/buddyState';
+import type { ChatScene, ChatSceneDensity, ChatSceneStrength } from '@/components/chat/scenes/sceneIds';
 import type { WorkStatusPanelSectionId } from '@/components/chat/work-status/sections';
 import type { CommentLocationRequest } from '@/lib/commentLocation';
 import type { UpstreamKey } from '@/lib/locations/location';
@@ -160,6 +161,7 @@ export interface UIStore {
   messageQueueExpanded: boolean;
   workStatusScrollTop: number;
   workStatusPanelEnabled: boolean;
+  workStatusShownDraftId: number | null;
   workStatusPanelVisible: boolean;
   workStatusPanelFits: boolean;
   workStatusOverlayOpen: boolean;
@@ -381,6 +383,9 @@ export interface UIStore {
   buddyPosition: BuddyPosition;
   mainBuddyKind: BuddyKind;
   mainBuddyCoat: BuddyCoat;
+  chatScene: ChatScene;
+  chatSceneStrength: ChatSceneStrength;
+  chatSceneDensity: ChatSceneDensity;
   codeBlockLineWrap: boolean;
   tableCellWrap: boolean;
   copyMessagesAsPlainText: boolean;
@@ -469,6 +474,7 @@ export interface UIStore {
   setMessageQueueExpanded: (expanded: boolean) => void;
   setWorkStatusScrollTop: (scrollTop: number) => void;
   setWorkStatusPanelEnabled: (enabled: boolean) => void;
+  setWorkStatusShownDraftId: (draftId: number | null) => void;
   setWorkStatusPanelVisible: (visible: boolean) => void;
   setWorkStatusPanelFits: (fits: boolean) => void;
   setWorkStatusOverlayOpen: (open: boolean) => void;
