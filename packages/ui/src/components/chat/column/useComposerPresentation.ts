@@ -1,6 +1,7 @@
 import React from 'react';
 import {
     forgetComposerSlot,
+    measurePersistentRows,
     recordComposerSlotHeight,
     workingTailInset,
 } from '@/components/chat/composer/state/composerTailInset';
@@ -57,10 +58,6 @@ export const useComposerPresentation = ({
         if (!floatingComposer || !slot || !column || !globalThis.ResizeObserver) return;
         let cachedHeight: number | null = null;
         let cachedPersistentHeight = 0;
-        const measurePersistentHeight = () => {
-            const node = slot.querySelector<HTMLElement>('[data-composer-persistent-rows]');
-            return node ? Math.round(node.getBoundingClientRect().height) : 0;
-        };
         const standingBuddies = () => [...slot.querySelectorAll<HTMLElement>('[data-buddies-stand]')];
         const isOverTranscript = (node: HTMLElement) => !node.querySelector('[data-agent-buddies="beside"]');
         const measureBuddiesHeight = () => Math.round(Math.max(0, ...standingBuddies()
@@ -74,7 +71,7 @@ export const useComposerPresentation = ({
             publishComposerInsets(column, { inset: height, tailInset: workingTailInset(column, tailInset, height, workingRef.current) });
         };
         const measureAndApply = () => {
-            applyHeight(Math.round(slot.getBoundingClientRect().height), measurePersistentHeight());
+            applyHeight(Math.round(slot.getBoundingClientRect().height), measurePersistentRows(slot));
         };
         publishSlotRef.current = () => {
             if (cachedHeight !== null) applyHeight(cachedHeight, cachedPersistentHeight);
@@ -83,7 +80,7 @@ export const useComposerPresentation = ({
         const observer = new ResizeObserver((entries) => {
             const entry = entries[entries.length - 1];
             const boxHeight = entry?.borderBoxSize?.[0]?.blockSize;
-            applyHeight(Math.round(boxHeight !== undefined ? boxHeight : slot.getBoundingClientRect().height), measurePersistentHeight());
+            applyHeight(Math.round(boxHeight !== undefined ? boxHeight : slot.getBoundingClientRect().height), measurePersistentRows(slot));
         });
         const buddiesObserver = new ResizeObserver(() => publishSlotRef.current?.());
         const watchBuddies = () => {

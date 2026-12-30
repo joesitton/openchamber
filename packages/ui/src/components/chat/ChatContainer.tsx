@@ -183,7 +183,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     const useCompactDraftLayout = isMobile || isVSCode || chatSurfaceMode === 'mini-chat';
     const {
         attachColumnRoot,
-        isManagedChatContext,
         workStatusDirectory,
         workStatusPanelMountable,
         showWorkStatusPanel,
@@ -536,7 +535,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                             visible={showWorkStatusOverlay}
                             sessionId={currentSessionId ?? null}
                             directory={workStatusDirectory ?? null}
-                            repositoryEnabled={!isManagedChatContext}
                         />
                     ) : null}
 
@@ -559,7 +557,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                     besidePanel={workStatusRoomyBesidePanel}
                     sessionId={currentSessionId ?? null}
                     directory={workStatusDirectory ?? null}
-                    repositoryEnabled={!isManagedChatContext}
                 />,
                 workStatusHost,
             ) : null}

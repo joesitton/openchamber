@@ -83,7 +83,6 @@ export const useWorkStatusPlacement = ({
 
     return {
         attachColumnRoot,
-        isManagedChatContext,
         workStatusDirectory,
         workStatusPanelMountable,
         showWorkStatusPanel,
