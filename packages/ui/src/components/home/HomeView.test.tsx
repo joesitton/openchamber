@@ -306,10 +306,11 @@ test('a card shows the to-do item under way and how far the list is', async () =
 
 const conversation = (id: string) => document.querySelector<HTMLElement>(`[data-test-transcript="${id}"]`);
 
-test('Cards shows the conversation of each busy session, and stays chosen', async () => {
+test('Cards shows the conversation of each busy session, then of those that finished lately, and stays chosen', async () => {
   await showCards();
+  expect([...document.querySelectorAll<HTMLElement>('.home-wide')].map((card) => card.dataset.homeId)).toEqual(['ses_one', 'ses_two']);
   expect(conversation('ses_one')).not.toBeNull();
-  expect(conversation('ses_two')).toBeNull();
+  expect(conversation('ses_two')).not.toBeNull();
   await act(async () => useUIStore.getState().setHomeOpen(false));
   await act(async () => useUIStore.getState().setHomeOpen(true));
   await settle();

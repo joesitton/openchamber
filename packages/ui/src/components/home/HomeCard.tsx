@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Session } from '@/lib/opencode/model';
 import { CardFoot, CardHead, StepLine, TaskLine, TaskSegments } from './HomeCardParts';
+import { homeFlowKey } from './homeFlowKey';
 import { homeMorphStyle } from './homeMorph';
 import { useHomeCardText, useHomeStep, type HomeCardFacts } from './useHomeCardText';
 
@@ -16,6 +17,7 @@ export const HomeCard: React.FC<HomeCardFacts & HomeItemProps> = ({ lit, onOpen,
       type="button"
       data-home-item="card"
       data-home-id={session.id}
+      {...homeFlowKey(session.id)}
       data-home-look={look}
       data-lit={lit || undefined}
       onClick={() => onOpen(session)}

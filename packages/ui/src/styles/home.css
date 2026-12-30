@@ -328,7 +328,7 @@
   z-index: 2;
   inset: 0;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  background: color-mix(in srgb, var(--foreground) 2.5%, transparent);
   content: '';
   pointer-events: none;
 }
@@ -423,28 +423,6 @@
 
 .home-question + .home-card-foot {
   border-top-color: transparent;
-}
-
-.home-jump {
-  position: absolute;
-  z-index: 1;
-  bottom: 0.5rem;
-  left: 50%;
-  display: inline-flex;
-  width: 2.25rem;
-  height: 2.25rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--home-edge);
-  border-radius: 999px;
-  background: var(--surface-elevated);
-  color: var(--muted-foreground);
-  outline: none;
-  translate: -50% 0;
-}
-
-.home-jump:hover {
-  color: var(--foreground);
 }
 
 .home-step {
@@ -544,7 +522,7 @@
   view-transition-group: contain;
 }
 
-:root:has([data-home-morph])::view-transition-group-children(home-views) {
+:root[data-home-morph]::view-transition-group-children(home-views) {
   overflow: clip;
 }
 
@@ -554,31 +532,31 @@
   view-transition-name: home-box;
 }
 
-:root:has([data-home-morph])::view-transition-group(home-box),
-:root:has([data-home-morph])::view-transition-new(home-box) {
+:root[data-home-morph]::view-transition-group(home-box),
+:root[data-home-morph]::view-transition-new(home-box) {
   animation: none;
 }
 
-:root:has([data-home-morph])::view-transition-old(home-box) {
+:root[data-home-morph]::view-transition-old(home-box) {
   display: none;
 }
 
-:root:has([data-home-morph])::view-transition-group(.home) {
+:root[data-home-morph]::view-transition-group(.home) {
   overflow: clip;
   border-radius: 0.875rem;
   animation-duration: 240ms;
   animation-timing-function: var(--oc-ease-out);
 }
 
-:root:has([data-home-morph])::view-transition-old(.home),
-:root:has([data-home-morph])::view-transition-new(.home) {
+:root[data-home-morph]::view-transition-old(.home),
+:root[data-home-morph]::view-transition-new(.home) {
   height: 100%;
   object-fit: none;
   object-position: 0 0;
 }
 
-:root:has([data-home-morph])::view-transition-old(root),
-:root:has([data-home-morph])::view-transition-new(root) {
+:root[data-home-morph]::view-transition-old(root),
+:root[data-home-morph]::view-transition-new(root) {
   animation-duration: 160ms;
 }
 

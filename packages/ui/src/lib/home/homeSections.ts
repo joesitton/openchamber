@@ -51,10 +51,7 @@ export function pickHomeCards({ needsYou, running, waiting, recent }: HomeSectio
   return { needsYou, active: [...running, ...waiting], recent: justFinished };
 }
 
-export const pickRowCards = ({ needsYou, active, recent }: HomeCards): HomeEntry[] => {
-  const busy = [...needsYou, ...active];
-  return busy.length > 0 ? busy : [...recent];
-};
+export const pickRowCards = ({ needsYou, active, recent }: HomeCards): HomeEntry[] => [...needsYou, ...active, ...recent];
 
 export const inHeldOrder = (held: readonly string[], entries: readonly HomeEntry[]): HomeEntry[] => {
   const left = new Map(entries.map((entry) => [entry.session.id, entry]));

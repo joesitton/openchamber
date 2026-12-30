@@ -43,7 +43,10 @@ sidebar hidden only the shortcut and the palette open it. It never opens by itse
 - `stores/useHomeViewStore.ts` keeps the view, the time Recent covers and the chat
   options of each session, on this device.
 - `homeMorph.ts` runs a change of view as a view transition. Between Overview and
-  Cards every card turns into its next form. Opening or closing a chat moves only
+  Cards every card turns into its next form, and the wide cards build their
+  conversations once it has run (`useHomeViewChanging`): building them meanwhile
+  stalls the motion. An opened chat takes the focus once its card has grown
+  (`homeMorphSettled`), for the same reason. Opening or closing a chat moves only
   that session's card (`onlyId`): a card with its own layer is drawn over the whole
   page, so its neighbours in the row would leave the row's clip and lie over the
   panel. The message box has one layer of its own that does not animate, so it
@@ -135,15 +138,24 @@ cleaned up.
 - A card holds its messages while it shows them (`hooks/usePeekedSessionMessages.ts`).
   Without that the cache drops an idle session after five minutes. It loads them the
   way the chat does, which also closes a step OpenCode left open in a stopped turn.
-- `pickRowCards` decides which cards the row has.
+- The row has every card Overview has, in its order: needs you, active, then
+  recent (`pickRowCards`).
+- A card without its conversation yet shows the chat's loading skeleton. The
+  conversation is built at low priority, so the row keeps moving meanwhile.
 - A click on the card opens its chat. A click on a control in the conversation does
   what it does in the chat, and one that ends a text selection does nothing.
-- A plain wheel anywhere on the row moves the row, also over a conversation: that
-  one scrolls once its card is open (`hooks/useSidewaysWheel.ts`). The row glides
+- A plain wheel anywhere on the row moves the row, also over a conversation
+  (`hooks/useSidewaysWheel.ts`). A card's conversation has no scrolling of its
+  own and always shows its newest lines: it scrolls once its card is open. The row glides
   to where the steps add up to. A sideways swipe is the browser's own scrolling
   and keeps the direction it began in.
 - A task sent from the message box leaves it as a spark that becomes its card
-  (`homeSpark.ts`, told by `holdHomeDraft` when the draft becomes a session).
+  (`homeSpark.ts`, told by `holdHomeDraft` when the draft becomes a session). It
+  flies in an arc and the card grows out of where it lands.
+- When the cards or sections of a view change, `HomeFlow.tsx` slides each one from
+  where it was, fades a new one in and fades a copy of a gone one out. It goes by
+  `homeFlowKey`, so a card that moves to another section travels there. Its
+  container is positioned, for the copies.
 - Any number of cards can be in view, so a card counts as the chat a panel belongs
   to only from a click in it (`useHomeChatPanels` with `'onClick'`).
 - The menu in the header sets how much this session shows on Home, in its card and

@@ -9,8 +9,9 @@ import { normalizeContextPanelDirectoryKey } from '@/stores/useUIStore';
 import type { HomeItemProps } from './HomeCard';
 import { CardFoot, CardHead, QuestionMark, StepLine, TaskLine, TaskSegments } from './HomeCardParts';
 import { HomeCardActions } from './HomeCardActions';
-import { homeMorphStyle } from './homeMorph';
-import type { CardTranscript } from './HomeTranscript';
+import { homeFlowKey } from './homeFlowKey';
+import { homeMorphStyle, useHomeViewChanging } from './homeMorph';
+import { TranscriptSkeleton, type CardTranscript } from './HomeTranscript';
 import { useHomeCardText, useHomeStep, type HomeCardFacts } from './useHomeCardText';
 
 const CONTROL = 'a, button, input, textarea, select, summary, iframe, [role="button"], [role^="menuitem"], [contenteditable="true"]';
@@ -22,6 +23,8 @@ export const HomeWideCard: React.FC<HomeCardFacts & HomeItemProps & { onOpenFull
   const { task, question } = useHomeCardText(facts);
   const step = useHomeStep(card);
   const [cardRef, isNear] = useNearView<HTMLElement>();
+  const isChangingView = useHomeViewChanging();
+  const showsConversation = React.useDeferredValue(isNear && !isChangingView);
   const directory = normalizeContextPanelDirectoryKey(resolveGlobalSessionDirectory(session) ?? session.directory);
   const open = React.useCallback(() => onOpen(session), [onOpen, session]);
   const openFull = React.useCallback(() => onOpenFull(session), [onOpenFull, session]);
@@ -40,6 +43,7 @@ export const HomeWideCard: React.FC<HomeCardFacts & HomeItemProps & { onOpenFull
       ref={cardRef}
       aria-label={title}
       data-home-id={session.id}
+      {...homeFlowKey(session.id)}
       data-home-look={look}
       data-lit={lit || undefined}
       onClickCapture={followPanelsOfClick}
@@ -62,7 +66,7 @@ export const HomeWideCard: React.FC<HomeCardFacts & HomeItemProps & { onOpenFull
       {task?.kind === 'step' ? <TaskLine task={task} className="px-4 pt-2" /> : null}
       <div className="relative min-h-0 flex-1 select-text">
         <ChatViewOptionsContext.Provider value={useHomeChatViewSource(session.id)}>
-          {isNear ? <Transcript sessionId={session.id} directory={directory} working={look === 'running'} onOpen={open} /> : null}
+          {showsConversation ? <Transcript sessionId={session.id} directory={directory} working={look === 'running'} onOpen={open} /> : <TranscriptSkeleton />}
         </ChatViewOptionsContext.Provider>
       </div>
       {step ? <StepLine card={card} text={step} className="px-4 pb-2.5 pt-1.5" /> : null}

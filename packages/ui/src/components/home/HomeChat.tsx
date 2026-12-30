@@ -15,7 +15,7 @@ import { useHomeChatViewSource, useHomeViewStore } from '@/stores/useHomeViewSto
 import { normalizeContextPanelDirectoryKey, useUIStore } from '@/stores/useUIStore';
 import { HomeCardActions } from './HomeCardActions';
 import { CardFoot, CardHead, TaskLine, TaskSegments } from './HomeCardParts';
-import { homeMorphStyle } from './homeMorph';
+import { homeMorphSettled, homeMorphStyle } from './homeMorph';
 import { useHomeCardText, type HomeCardFacts } from './useHomeCardText';
 
 export type PinnedChat = React.ComponentType<{ pinnedSession: { sessionId: string; directory: string | null } }>;
@@ -36,7 +36,7 @@ export const HomeChat: React.FC<HomeCardFacts & { onOpenFull: (session: Session)
   const openFull = React.useCallback(() => onOpenFull(session), [onOpenFull, session]);
   const followPanelsOfClick = useHomeChatPanels(session.id, openFull);
   useMarkChatViewed(session.id, directory);
-  useFocusComposerOnMount(sectionRef);
+  useFocusComposerOnMount(sectionRef, homeMorphSettled);
   useComposerSlotHeight(sectionRef, '--home-box-height');
 
   return (

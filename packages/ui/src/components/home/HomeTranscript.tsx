@@ -6,8 +6,6 @@ import { ChatGuestMachine } from '@/components/chat/column/ChatGuestMachine';
 import { HydrationSkeleton } from '@/components/chat/column/HydrationSkeleton';
 import MessageList from '@/components/chat/MessageList';
 import type { TimelineScrollContainerProps } from '@/components/chat/timeline/types';
-import { Icon } from '@/components/icon/Icon';
-import { AttachedOverlayScrollbar } from '@/components/ui/AttachedOverlayScrollbar';
 import { useBtwTranscriptFollow } from '@/hooks/useBtwTranscriptFollow';
 import { usePeekedSessionMessages } from '@/hooks/usePeekedSessionMessages';
 import { useI18n } from '@/lib/i18n';
@@ -15,19 +13,23 @@ import { useStreamingStore } from '@/sync/streaming';
 
 export type CardTranscript = React.ComponentType<{ sessionId: string; directory: string; working: boolean; onOpen: () => void }>;
 
-const SCROLLER: TimelineScrollContainerProps = { className: 'overlay-scrollbar-container absolute inset-0 overflow-y-auto overflow-x-hidden px-4 pb-2 overscroll-contain' };
+const SCROLLER: TimelineScrollContainerProps = { className: 'overlay-scrollbar-container absolute inset-0 overflow-hidden px-4 pb-2' };
+
+export const TranscriptSkeleton: React.FC = () => (
+  <div aria-hidden="true" className="absolute inset-0 overflow-hidden"><HydrationSkeleton waiting={false} /></div>
+);
 
 const Transcript: CardTranscript = ({ sessionId, directory, working, onOpen }) => {
   const { t } = useI18n();
   const { records, isLoaded, hasFailed } = usePeekedSessionMessages(sessionId, directory);
   const streamingId = useStreamingStore((state) => state.streamingMessageIds.get(sessionId) ?? null);
   const phase = useStreamingStore((state) => (streamingId ? state.messageStreamStates.get(streamingId)?.phase ?? null : null));
-  const { scroller, endPinningReleased, registerList, onTimelineDataChange, resume } = useBtwTranscriptFollow();
+  const { endPinningReleased, registerList, onTimelineDataChange } = useBtwTranscriptFollow();
   const column = React.useMemo(() => ({ sessionId, directory }), [directory, sessionId]);
   const actions = React.useMemo<ChatColumnActions>(() => ({ pinned: true, openSession: onOpen, openTimelineDialog: onOpen, focusInput: onOpen }), [onOpen]);
 
   if (hasFailed) return <p role="status" className="p-4 typography-ui-label text-muted-foreground">{t('header.sessionTabs.peek.loadFailed')}</p>;
-  if (!isLoaded) return <HydrationSkeleton waiting={false} />;
+  if (!isLoaded) return <TranscriptSkeleton />;
   return (
     <ChatSurfaceProvider mode="peek">
       <ChatColumnActionsContext.Provider value={actions}>
@@ -49,12 +51,6 @@ const Transcript: CardTranscript = ({ sessionId, directory, working, onOpen }) =
           </ChatGuestMachine>
         </ChatColumnSessionContext.Provider>
       </ChatColumnActionsContext.Provider>
-      <AttachedOverlayScrollbar scroller={scroller} disableHorizontal />
-      {endPinningReleased ? (
-        <button type="button" aria-label={t('chat.scrollToBottom.aria')} onClick={resume} className="home-jump oc-control-focus app-region-no-drag">
-          <Icon name="arrow-down" className="size-5" />
-        </button>
-      ) : null}
     </ChatSurfaceProvider>
   );
 };
