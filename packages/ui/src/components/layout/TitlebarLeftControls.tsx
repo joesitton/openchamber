@@ -12,6 +12,7 @@ import { invokeDesktop } from '@/lib/desktop';
 import { useDesktopWindowControlsLayout } from '@/hooks/useDesktopWindowControlsLayout';
 import { useTrafficLightHeaderHeight } from '@/hooks/useTrafficLightHeaderHeight';
 import { useProjectSwitcher } from '@/components/session/sidebar/switcher/projectSwitcherState';
+import { useSessionTabsPlace, useSidebarTabsHostStore } from '@/lib/sessionTabsPlace';
 import { isSidebarOnFiles, isTreeInSidebar } from '@/lib/workspace/fileTreePlace';
 import { publishTitlebarControlsWidth } from './titlebarControlsWidth';
 import { TooltipLabelWithShortcut } from '@/components/ui/action-toolbar';
@@ -66,7 +67,10 @@ export const TitlebarLeftControls: React.FC = () => {
       useSessionUIStore.getState().openNewSessionDraft();
     });
   }, []);
-  const tabsShown = useUIStore((state) => state.sessionTabsEnabled && !isChatCoveredByPage(state));
+  const isChatShown = useUIStore((state) => !isChatCoveredByPage(state));
+  const sidebarShowsTabs = useSidebarTabsHostStore((state) => state.host !== null);
+  const tabsPlace = useSessionTabsPlace();
+  const tabsShown = tabsPlace === 'sidebar' ? sidebarShowsTabs : tabsPlace === 'top' && isChatShown;
   const { usesFramelessChrome, side: windowControlsSide } = useDesktopWindowControlsLayout();
 
   const handleOpenWindowsAppMenu = React.useCallback((event: React.MouseEvent<HTMLButtonElement>) => {

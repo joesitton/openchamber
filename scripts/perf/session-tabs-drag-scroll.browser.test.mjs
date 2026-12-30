@@ -123,15 +123,28 @@ async function createTabsFixture() {
     };
     const ignoreControls = () => {};
     const sectionScroller = React.createRef();
+    const FixtureTabs = () => {
+      const [inSidebar, setInSidebar] = React.useState(false);
+      const [host, setHost] = React.useState(null);
+      window.__showInSidebar = () => setInSidebar(true);
+      const tabs = (
+        <SessionTabsStrip sidebar={inSidebar ? { host } : undefined} renderMenu={({ session, components: { Item } }) => <Item onClick={() => { window.__picked = session.id; }}>Pick</Item>}>active session</SessionTabsStrip>
+      );
+      return (
+        <>
+          <div className="app-region-drag" style={{ height: 40, width: 560, marginLeft: 220 }}>{inSidebar ? null : tabs}</div>
+          {inSidebar ? <div ref={setHost} className="fixture-sidebar bg-background" style={{ position: 'absolute', zIndex: 20, left: 0, top: 0, width: 200, height: 160, display: 'flex', flexDirection: 'column' }} /> : null}
+          {inSidebar ? tabs : null}
+        </>
+      );
+    };
 
     createRoot(document.getElementById('root')).render(
       <I18nProvider>
         <ThemeSystemProvider>
           <TooltipProvider skipDelayDuration={150}>
             <SyncRuntimeContext.Provider value={syncRuntime}>
-              <div className="app-region-drag" style={{ height: 40, width: 560, marginLeft: 220 }}>
-                <SessionTabsStrip renderMenu={({ session, components: { Item } }) => <Item onClick={() => { window.__picked = session.id; }}>Pick</Item>}>active session</SessionTabsStrip>
-              </div>
+              <FixtureTabs />
               <div className="fixture-panel-tabs" style={{ position: 'absolute', left: 20, top: 250, height: 32, width: 400 }}>
                 <SortableTabsStrip
                   items={['One', 'Two', 'Three'].map((label) => ({ id: label, label }))}
@@ -1171,6 +1184,63 @@ test('a half-typed answer keeps the preview open when the pointer slips off it',
   assert.equal(await evaluate(`document.querySelector('${field}')?.value`), 'half');
   for (const type of ['keyDown', 'keyUp']) await client.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
   await peek.gone();
+}));
+
+const showInSidebar = async ({ evaluate }) => {
+  await evaluate('window.__showInSidebar()');
+  await waitUntil(evaluate, `document.querySelectorAll('.fixture-sidebar ${TAB}').length === 8`, 'the tabs to list in the sidebar');
+};
+
+test('tabs in the sidebar are full rows that open, reorder downwards, close and scroll the open one into view', browserTest, () => withFixtureStrip(async (page) => {
+  const { evaluate } = page;
+  const mouse = pointer(page);
+  const { centerOf } = tooltipHelpers(page);
+  await evaluate('window.__openWithoutServer()');
+  await showInSidebar(page);
+  const layout = await evaluate(`(() => {
+    const boxes = [...document.querySelectorAll('${TAB}')].map((tab) => tab.getBoundingClientRect());
+    return { lefts: new Set(boxes.map((box) => box.left)).size, width: boxes[0].width, below: boxes.every((box, index) => index === 0 || box.top >= boxes[index - 1].bottom) };
+  })()`);
+  assert.deepEqual([layout.lefts, layout.below], [1, true], 'the tabs stand under each other');
+  assert.ok(layout.width > 170 && layout.width < 200, `a tab fills the sidebar: ${layout.width}`);
+
+  const first = await centerOf(TAB, 0);
+  const second = await centerOf(TAB, 1);
+  await mouse.send('mouseMoved', first);
+  await mouse.send('mousePressed', first);
+  for (let step = 1; step <= 6; step += 1) {
+    await mouse.send('mouseMoved', { x: first.x + step * 10, y: Math.round(first.y + ((second.y - first.y + 4) * step) / 6) }, { held: true });
+    await wait(20);
+  }
+  assert.equal((await centerOf(TAB, 0)).x, first.x, 'a drag stays in the column');
+  await mouse.send('mouseReleased', { x: first.x + 60, y: second.y + 4 });
+  await wait(400);
+  assert.equal(await mouse.order(), '21345678');
+
+  await mouse.click(await centerOf(TAB, 2));
+  await waitUntil(evaluate, 'window.__openNumber() === 3', 'the pressed tab to open');
+  await mouse.click(await centerOf(TAB, 2), { button: 'middle' });
+  await waitUntil(evaluate, `document.querySelectorAll('${TAB}').length === 7`, 'the middle-click to close the tab');
+  assert.equal(await mouse.order(), '2145678');
+
+  await evaluate(`document.querySelectorAll('${TAB}')[6].querySelector('[role=tab]').click()`);
+  await waitUntil(evaluate, `(() => {
+    const tab = document.querySelector('[data-active-session-tab][data-session-tab="ses_fixture_7"]')?.getBoundingClientRect();
+    const list = document.querySelector('.fixture-sidebar').getBoundingClientRect();
+    return !!tab && tab.top >= list.top && tab.bottom <= list.bottom;
+  })()`, 'the open tab to scroll into view');
+}));
+
+test('a tab in the sidebar previews its session beside the list', browserTest, () => withFixtureStrip(async (page) => {
+  const peek = peekHelpers(page);
+  await page.evaluate(`window.__history = { 2: [['user', 'Fix the totals'], ['assistant', 'They add up now.']] }`);
+  await page.evaluate('window.__enablePeek()');
+  await showInSidebar(page);
+  await peek.restOn(1);
+  await peek.shows('They add up now.');
+  await wait(300);
+  const left = await page.evaluate(`${peek.card}.getBoundingClientRect().left`);
+  assert.ok(left >= 185, `the card stands beside the list: ${left}`);
 }));
 
 test('a list button tooltip closes when its button scrolls away', browserTest, () => withFixtureStrip(async (page) => {

@@ -314,7 +314,7 @@ export const createSidebarSectionFromTemplate = (template: SidebarSectionTemplat
   }
 };
 
-export type SwitcherFilter = 'active' | 'pinned';
+export type SwitcherFilter = 'active' | 'pinned' | 'tabs';
 
 export const CHATS_PLACE = 'chats';
 

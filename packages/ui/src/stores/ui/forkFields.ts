@@ -8,7 +8,7 @@ const FORK_COPY_KEY = 'openchamber.fork.ui-store';
 const FORK_UI_FIELDS = [
   'sidebarView', 'contextSurfaceSizesRemembered', 'contextSurfaceSizes', 'lastOpenEditsMode', 'openEditsWhileWorking',
   'buddySize', 'buddyPosition', 'mainBuddyKind', 'mainBuddyCoat', 'fileEditorProgram',
-  'sessionTabsForStartedSessions', 'sessionTabPeekEnabled',
+  'sessionTabsForStartedSessions', 'sessionTabPeekEnabled', 'sessionTabsInSidebar',
 ] as const satisfies readonly (keyof UIStore)[];
 
 const fieldsSchema = z.looseObject({}).catch({});

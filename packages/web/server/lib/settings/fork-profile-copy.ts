@@ -3,7 +3,7 @@ import path from 'node:path';
 export const FORK_PROFILE_KEYS: ReadonlySet<string> = new Set([
   'sidebarProjectSwitcher', 'sidebarProjectSessionBatchSize', 'sidebarFlatList', 'openEditsWhileWorking',
   'buddySize', 'buddyPosition', 'mainBuddyKind', 'mainBuddyCoat',
-  'fileEditorProgram', 'sessionTabsForStartedSessions', 'sessionTabPeekEnabled',
+  'fileEditorProgram', 'sessionTabsForStartedSessions', 'sessionTabPeekEnabled', 'sessionTabsInSidebar',
 ]);
 
 export const forkProfilePathFor = (preferencesFilePath: string) => path.join(path.dirname(preferencesFilePath), 'preferences.fork.json');
