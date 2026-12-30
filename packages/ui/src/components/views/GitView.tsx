@@ -278,7 +278,7 @@ const GitViewBody: React.FC<GitViewProps> = ({
   const isGitRepo = useIsGitRepo(gitDirectory ?? null);
   const status = useGitStatus(gitDirectory ?? null);
   const publishChooser = useGitPublishChooser({ directory: gitDirectory, branch: status?.current, chooseContributor: contributorDestination.choose });
-  const operationRecovery = useGitOperationRecovery(gitDirectory, git, sourceControl);
+  const operationRecovery = useGitOperationRecovery(gitDirectory, git, sourceControl, { onTransferEnded: () => void refreshAfterGitAction(undefined, { force: true }) });
 
   const worktreeAttachment = useSessionWorktreeStore((s) =>
     currentSessionId ? s.getAttachment(currentSessionId) : undefined
@@ -1759,7 +1759,7 @@ const GitViewBody: React.FC<GitViewProps> = ({
             remoteBranches={remoteBranches}
             branchInfo={branches?.branches}
             syncAction={operationRecovery.entry?.executing ? syncAction : null}
-            operationBlocked={operationRecovery.blocked}
+            operationBlocked={operationRecovery.blockedReason}
             remotes={headerRemotes}
             remotesRead={remotesRead}
             onRefreshRemotes={refreshRemotes}

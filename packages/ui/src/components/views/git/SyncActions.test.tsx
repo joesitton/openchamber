@@ -136,6 +136,39 @@ test('a branch without upstream reads Publish, a contributor fork worktree reads
   }
 });
 
+test('a blocked Sync button says why on keyboard focus', async () => {
+  const restoreDom = installDom();
+  const { createRoot } = await import('react-dom/client');
+  const { I18nProvider } = await import('@/lib/i18n');
+  const { SyncActions } = await import('./SyncActions');
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  const render = (blockedReason: 'running' | 'unknown') => act(async () => root.render(
+    <I18nProvider>
+      <SyncActions
+        syncAction={null}
+        remotes={[origin]} remotesRead="ready" onRefreshRemotes={async () => {}}
+        onFetch={() => {}} onPull={() => {}} onSync={() => {}} onPublish={() => {}} onChooseSyncTargets={() => {}}
+        currentBranch="main" hasTracking trackingRemoteName="origin" disabled={false} blockedReason={blockedReason}
+      />
+    </I18nProvider>
+  ));
+  try {
+    await render('running');
+    const button = container.querySelector('button');
+    expect(button?.disabled).toBe(true);
+    expect(button?.parentElement?.tabIndex).toBe(0);
+    await act(async () => { button?.parentElement?.focus(); });
+    expect(document.body.textContent).toContain('A Git transfer is still running here');
+    await render('unknown');
+    expect(document.body.textContent).toContain("It's not known whether this went through");
+  } finally {
+    await act(async () => root.unmount());
+    await restoreDom();
+  }
+});
+
 test('a detached HEAD shows no counts', async () => {
   const restoreDom = installDom();
   const { createRoot } = await import('react-dom/client');

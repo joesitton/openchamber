@@ -4,7 +4,7 @@ import { isSidebarOnFiles, isTreeInSidebar } from '@/lib/workspace/fileTreePlace
 import { stopCurrentOperation } from '@/sync/prompt-take-back';
 import { isSharedPagesSurfaceShown } from '@/components/chat/sharePages/sharedPagesShown';
 import { isVimEditorEventTarget } from '@/lib/editorFocus';
-import { isTerminalAltGraphText } from '@/lib/ghostty/keyboardOwnership';
+import { isTerminalAltGraphText, isTerminalMacAppShortcut } from '@/lib/ghostty/keyboardOwnership';
 import { getTerminalFocusOwner, isTerminalEventTarget } from '@/lib/terminalFocus';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { useSessionUIStore } from '@/sync/session-ui-store';
@@ -442,6 +442,14 @@ export const useKeyboardShortcuts = () => {
       const handler = shortcutRegistry.get(actionId);
       return handler ? handler(event) !== false : false;
     };
+    const switchSessionTab = (event: KeyboardEvent): boolean => {
+      const digit = resolveShortcutEventDigit(event);
+      if (digit === null || digit === '0' || event.repeat || isVSCodeRuntime() || !canUseDigitShortcut(event)) return false;
+      const { sessionTabsEnabled, shortcutOverrides: overrides } = useUIStore.getState();
+      return sessionTabsEnabled
+        && eventMatchesShortcutPrefix(event, getEffectiveShortcutPrefix('switch_session_tab', overrides), heldKeysRef.current)
+        && activateSessionTabByIndex(Number(digit) - 1);
+    };
     const terminalZoomKeyCodes = new Set<string>();
     const terminalSelectionKeys = terminalSelectionKeysRef.current;
     const getBinding = (actionId: ShortcutActionId) => getEffectiveShortcutCombo(
@@ -475,6 +483,14 @@ export const useKeyboardShortcuts = () => {
       if (actionId && invokeRegistered(actionId, event)) {
         event.preventDefault();
         event.stopPropagation();
+        return;
+      }
+      if (
+        owner === 'main' && isTerminalMacAppShortcut(event) && !event.defaultPrevented
+        && !shortcutRegistry.isSuspended() && !hasActiveSelectionToolbar()
+        && switchSessionTab(event)
+      ) {
+        event.preventDefault();
         return;
       }
       if (terminalSelectionEligible) {
@@ -628,25 +644,7 @@ export const useKeyboardShortcuts = () => {
         }
       }
 
-      const sessionTabDigit = rawDigit !== null && rawDigit !== '0' ? Number(rawDigit) : null;
-      if (
-        sessionTabDigit !== null
-        && !event.repeat
-        && !isVSCodeRuntime()
-        && canUseDigitShortcut(event)
-        && useUIStore.getState().sessionTabsEnabled
-        && eventMatchesShortcutPrefix(
-          event,
-          getEffectiveShortcutPrefix('switch_session_tab', useUIStore.getState().shortcutOverrides),
-          heldKeysRef.current,
-        )
-        && activateSessionTabByIndex(sessionTabDigit - 1)
-      ) {
-        event.preventDefault();
-        return;
-      }
-
-      if (dispatcher.dispatch(event)) {
+      if (switchSessionTab(event) || dispatcher.dispatch(event)) {
         event.preventDefault();
         return;
       }

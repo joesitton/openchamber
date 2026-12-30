@@ -4,6 +4,7 @@ import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { isChatDirectoryPath } from '@/lib/chatDirectories';
+import { guardGuestPageLeave } from '@/lib/guests/page-dirty';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { sessionTabScopeFor, sessionTabSeedFor } from '@/lib/sessionTabScope';
 import { shownSessionTabIds, tabsFollowSidebar } from '@/lib/sessionTabView';
@@ -25,8 +26,10 @@ export const activateSessionTabByIndex = (index: number): boolean => {
   const id = renderable.at(index);
   const session = id ? sessionsById.get(id) : null;
   if (!session) return false;
-  useUIStore.getState().setHomeOpen(false);
-  useSessionUIStore.getState().setCurrentSession(session.id, resolveGlobalSessionDirectory(session));
+  guardGuestPageLeave(() => {
+    useUIStore.getState().closeMainSurfaces();
+    useSessionUIStore.getState().setCurrentSession(session.id, resolveGlobalSessionDirectory(session));
+  });
   return true;
 };
 

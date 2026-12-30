@@ -4,6 +4,8 @@ import { isGitOperationUnresolved, refreshGitOperation, type GitOperationRead } 
 import { getRuntimeKey, subscribeRuntimeEndpointChanged, subscribeRuntimeEndpointWillChange } from '@/lib/runtime-switch';
 import { gitOperationRecoveryOwner, type PendingGitReference } from '@/lib/source-control/git-operation-recovery';
 import { useIsGitRepo } from '@/stores/useGitStore';
+import { useLatestRef } from '@/hooks/useLatestRef';
+import { useRepeatWhile, type RepeatOptions } from '@/hooks/useRepeatWhile';
 
 export type GitActionRecovery = {
   reads: GitOperationRead[];
@@ -13,13 +15,25 @@ export type GitActionRecovery = {
   problem?: 'storage' | 'capacity' | 'reconciling' | 'repository' | null;
 };
 
+export type GitBlockedReason = 'running' | 'unknown' | NonNullable<GitActionRecovery['problem']>;
+
 const EMPTY_RECOVERY: GitActionRecovery = { reads: [], executing: false, checking: false };
+const FOLLOW_MS = 2_000;
+
+const isInProgress = (read: GitOperationRead): boolean => read.availability === 'available'
+  && (read.operation.state === 'planned' || read.operation.state === 'running');
+const hasEnded = (read: GitOperationRead): boolean => read.availability === 'available' && !isInProgress(read);
 
 export function useGitOperationRecovery(
   directory: string | null | undefined,
   git: Pick<GitAPI, 'getNetworkOperation' | 'cancelNetworkOperation'>,
   sourceControl: Pick<SourceControlAPI, 'repositoryBinding'>,
-  { owner = gitOperationRecoveryOwner, kind = 'repository' }: { owner?: typeof gitOperationRecoveryOwner; kind?: 'repository' | 'clone' } = {},
+  { owner = gitOperationRecoveryOwner, kind = 'repository', scheduleFollow, onTransferEnded }: {
+    owner?: typeof gitOperationRecoveryOwner;
+    kind?: 'repository' | 'clone';
+    scheduleFollow?: RepeatOptions['schedule'];
+    onTransferEnded?: () => void;
+  } = {},
 ) {
   const runtime = React.useSyncExternalStore(subscribeRuntimeEndpointChanged, getRuntimeKey, getRuntimeKey);
   const stored = React.useSyncExternalStore(owner.subscribe, owner.getSnapshot, owner.getSnapshot);
@@ -42,7 +56,16 @@ export function useGitOperationRecovery(
   const problem = stored.problem ?? (scope?.key !== key ? scopeFailed ? 'repository' : 'reconciling' : null);
   const entry: GitActionRecovery | undefined = local || pending.length || problem
     ? { ...(local ?? EMPTY_RECOVERY), pending, problem } : undefined;
-  const blocked = Boolean(!stored.ready || problem || pending.length || local?.executing || local?.checking || local?.reads.some(isGitOperationUnresolved));
+  const unresolved = local?.reads.filter(isGitOperationUnresolved) ?? [];
+  const blocked = Boolean(!stored.ready || problem || pending.length || local?.executing || local?.checking || unresolved.length);
+  const blockedReason = ((): GitBlockedReason | null => {
+    if (!blocked) return null;
+    if (problem && problem !== 'reconciling') return problem;
+    if (unresolved.some((read) => !isInProgress(read))) return 'unknown';
+    if (local?.executing || unresolved.length) return 'running';
+    return !stored.ready || problem || local?.checking ? 'reconciling' : 'unknown';
+  })();
+  const following = !local?.executing && unresolved.some(isInProgress);
 
   React.useEffect(() => subscribeRuntimeEndpointWillChange(() => {
     revision.current += 1;
@@ -75,29 +98,71 @@ export function useGitOperationRecovery(
     if (scopeFailed && isGitRepo === true) void resolveScope();
   }, [isGitRepo, resolveScope, scopeFailed]);
 
-  const reconcile = React.useCallback(async (references: PendingGitReference[]) => {
+  const dropAbandoned = React.useCallback(async (read: GitOperationRead, isCurrent: () => boolean): Promise<GitOperationRead | null> => {
+    if (read.availability !== 'available' || !owner.isAbandoned(read.operation)) return read;
+    const next = await refreshGitOperation(git, read, 'cancel-if-planned', getRuntimeKey, isCurrent);
+    if (next.availability !== 'available') return read;
+    try { await owner.complete(next, isCurrent); } catch { return read; }
+    return next.operation.state === 'cancelled' ? null : next;
+  }, [git, owner]);
+
+  const latestOnTransferEnded = useLatestRef(onTransferEnded);
+  const reportEnded = React.useCallback((ended: boolean) => {
+    if (ended && currentScope.current === key && getRuntimeKey() === runtime) latestOnTransferEnded.current?.();
+  }, [key, latestOnTransferEnded, runtime]);
+
+  const reconcile = React.useCallback(async (references: PendingGitReference[]): Promise<boolean> => {
+    let ended = false;
     const capturedRevision = revision.current;
     const isCurrent = () => getRuntimeKey() === runtime && revision.current === capturedRevision;
     write(key, { ...(currentEntries.current.get(key) ?? EMPTY_RECOVERY), checking: true });
     for (const reference of references) {
-      const read = await owner.reconcile(reference, git, runtime, isCurrent);
-      if (!read || !isCurrent()) continue;
+      const found = await owner.reconcile(reference, git, runtime, isCurrent);
+      if (!found || !isCurrent()) continue;
+      const read = await dropAbandoned(found, isCurrent);
+      if (!isCurrent()) continue;
       const latest = currentEntries.current.get(key) ?? EMPTY_RECOVERY;
-      const previous = latest.reads.find((previous) => previous.operation.operationId === read.operation.operationId);
+      const previous = latest.reads.find((previous) => previous.operation.operationId === reference.operationId);
       if (previous?.availability === 'available' && previous.operation.state !== 'planned' && previous.operation.state !== 'running') continue;
-      const reads = latest.reads.filter((previous) => previous.operation.operationId !== read.operation.operationId);
-      write(key, { ...latest, reads: [...reads, read] });
+      if (read && hasEnded(read)) ended = true;
+      const reads = latest.reads.filter((previous) => previous.operation.operationId !== reference.operationId);
+      write(key, { ...latest, reads: read ? [...reads, read] : reads });
     }
     const latest = currentEntries.current.get(key);
     if (latest) write(key, { ...latest, checking: false });
-  }, [git, key, owner, runtime, write]);
+    return ended;
+  }, [dropAbandoned, git, key, owner, runtime, write]);
+
+  useRepeatWhile({ active: following, key, delayMs: FOLLOW_MS, schedule: scheduleFollow }, async (stillFollowing) => {
+    const capturedRevision = revision.current;
+    const isCurrent = () => stillFollowing() && getRuntimeKey() === runtime && revision.current === capturedRevision;
+    let ended = false;
+    for (const read of (currentEntries.current.get(key)?.reads ?? []).filter(isInProgress)) {
+      const seen = await refreshGitOperation(git, read, 'refresh', getRuntimeKey, isCurrent);
+      if (!isCurrent()) return;
+      if (seen.availability !== 'available') continue;
+      const next = await dropAbandoned(seen, isCurrent);
+      if (!isCurrent()) return;
+      if (next && hasEnded(next)) {
+        try { await owner.complete(next, isCurrent); } catch { continue; }
+        if (!isCurrent()) return;
+        ended = true;
+      }
+      const latest = currentEntries.current.get(key);
+      if (!latest) return;
+      const kept = next && next.operation.state !== 'succeeded' ? next : null;
+      write(key, { ...latest, reads: latest.reads.flatMap((entry) => entry.operation.operationId === read.operation.operationId ? kept ? [kept] : [] : [entry]) });
+    }
+    reportEnded(ended);
+  });
+
   React.useEffect(() => {
     if (scope?.key !== key || !stored.ready) return;
     const reads = currentEntries.current.get(key)?.reads ?? [];
     const restored = stored.references.filter((reference) => reference.runtimeKey === scope.runtimeKey
       && reference.repositoryId === scope.repositoryId && !reads.some((read) => read.operation.operationId === reference.operationId && read.availability === 'available'));
-    if (restored.length) void reconcile(restored);
-  }, [key, scope, stored.references, stored.ready, reconcile]);
+    if (restored.length) void reconcile(restored).then(reportEnded);
+  }, [key, scope, stored.references, stored.ready, reconcile, reportEnded]);
 
   const start = () => {
     const previous = currentEntries.current.get(key);
@@ -138,21 +203,20 @@ export function useGitOperationRecovery(
     };
   };
 
-  const check = async (action: 'refresh' | 'cancel') => {
-    if (currentScope.current !== key || getRuntimeKey() !== runtime) return;
+  const check = async (action: 'refresh' | 'cancel'): Promise<boolean> => {
+    if (currentScope.current !== key || getRuntimeKey() !== runtime) return false;
     if (scope?.key !== key || !stored.ready) {
       await resolveScope();
-      if (scope?.key !== key || !owner.getSnapshot().ready) return;
+      if (scope?.key !== key || !owner.getSnapshot().ready) return false;
       if (action === 'refresh') {
-        await reconcile(owner.getSnapshot().references.filter((reference) => reference.runtimeKey === scope.runtimeKey && reference.repositoryId === scope.repositoryId));
-        return;
+        return reconcile(owner.getSnapshot().references.filter((reference) => reference.runtimeKey === scope.runtimeKey && reference.repositoryId === scope.repositoryId));
       }
     }
     const previous = currentEntries.current.get(key);
-    if (previous?.checking) return;
-    if (action === 'refresh' && pending.length) { await reconcile(pending); return; }
+    if (previous?.checking) return false;
+    if (action === 'refresh' && pending.length) return reconcile(pending);
     const read = previous?.reads.at(-1);
-    if (!directory || !previous || !read) return;
+    if (!directory || !previous || !read) return false;
     write(key, { ...previous, checking: true });
     const targets = action === 'cancel' ? [read] : previous.reads.filter((entry) => entry === read || isGitOperationUnresolved(entry));
     const nexts = new Map<string, GitOperationRead>();
@@ -168,7 +232,7 @@ export function useGitOperationRecovery(
       }
     } catch { /* Failed reads and writes retain the durable blocker. */ }
     const latest = currentEntries.current.get(key);
-    if (!latest) return;
+    if (!latest) return false;
     const reads = latest.reads.map((previous): GitOperationRead => {
       const target = targets.find((entry) => entry.operation.operationId === previous.operation.operationId);
       if (!target) return previous;
@@ -176,17 +240,23 @@ export function useGitOperationRecovery(
       return nexts.get(target.operation.operationId) ?? { ...target, availability: 'unavailable' };
     });
     write(key, { ...latest, reads, checking: false });
+    return targets.some((target) => {
+      const next = nexts.get(target.operation.operationId);
+      return !hasEnded(target) && next !== undefined && hasEnded(next);
+    });
   };
 
   React.useEffect(() => {
-    const online = () => { if (pending.length || currentEntries.current.get(key)?.reads.some(isGitOperationUnresolved)) void check('refresh'); };
+    const online = () => { if (pending.length || currentEntries.current.get(key)?.reads.some(isGitOperationUnresolved)) void check('refresh').then(reportEnded); };
     window.addEventListener('online', online);
     return () => window.removeEventListener('online', online);
   });
   const refresh = async (afterwards?: () => Promise<void>) => {
     const capturedRevision = revision.current;
-    await check('refresh');
-    if (afterwards && getRuntimeKey() === runtime && revision.current === capturedRevision) await afterwards();
+    const ended = await check('refresh');
+    if (!afterwards) { reportEnded(ended); return; }
+    if (getRuntimeKey() === runtime && revision.current === capturedRevision) await afterwards();
   };
-  return { entry, blocked, start, refresh, cancel: () => check('cancel') };
+  const cancel = async () => { reportEnded(await check('cancel')); };
+  return { entry, blocked, blockedReason, start, refresh, cancel };
 }

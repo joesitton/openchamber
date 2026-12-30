@@ -16,6 +16,7 @@ export type RegistryPublicPlan = {
   transport?: JsonValue | undefined;
   target: PublicTarget;
 };
+export type CancelOptions = { onlyIfPlanned?: boolean };
 export type RegistryCompletion = {
   state: string;
   error?: StoredNetworkError;
@@ -511,9 +512,10 @@ export function createNetworkOperationRegistry({
     const entry = getEntry(operationId);
     entry.children.delete(child);
   };
-  const cancelLocal = (operationId: string) => {
+  const cancelLocal = (operationId: string, { onlyIfPlanned = false }: CancelOptions = {}) => {
     const entry = getEntry(operationId);
     if (TERMINAL_STATES.has(entry.state)) return snapshot(entry);
+    if (onlyIfPlanned && (entry.state !== 'planned' || starts.has(operationId))) return snapshot(entry);
     if (entry.cancellationRequested) return snapshot(entry);
     entry.cancellationRequested = true;
     for (const listener of entry.cancellationListeners) {
@@ -703,9 +705,9 @@ export function createNetworkOperationRegistry({
     return operation;
   };
 
-  const cancel = (operationId: string) => store
-    ? Promise.resolve(ensureRecovered()).then(() => cancelLocal(operationId))
-    : cancelLocal(operationId);
+  const cancel = (operationId: string, options?: CancelOptions) => store
+    ? Promise.resolve(ensureRecovered()).then(() => cancelLocal(operationId, options))
+    : cancelLocal(operationId, options);
   const get = (operationId: string) => {
     if (!store) return snapshot(getEntry(operationId));
     return Promise.resolve(ensureRecovered()).then(async () => {

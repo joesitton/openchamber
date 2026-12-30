@@ -66,6 +66,7 @@ export type ProviderAccount = {
   instance: string;
   accountId: string;
 }
+export type BranchRefs = { checkedOut: string | null; commits: ReadonlyMap<string, string> };
 export type PlannerOptions = {
   validateGitTransportContext?: (input: TransportContext) => Promise<TransportAuthority>;
   validateManagedSshCredential?: ReturnType<typeof createManagedSshInventory>['assertAvailable'] | undefined;
@@ -80,7 +81,7 @@ export type PlannerOptions = {
   listConfirmedHttpOrigins?: (() => Promise<readonly string[]>) | undefined;
   contributorProvenance?: { read(directory: string): Promise<ContributorAuthority> } | undefined;
   resolveRef?: (directory: string, ref: string) => Promise<string>;
-  resolveSymbolicRef?: (directory: string) => Promise<string | null>;
+  readBranchRefs?: (directory: string, refs: string[]) => Promise<BranchRefs>;
   resolveRemoteFetchMapping?: (directory: string, remote: string) => Promise<string>;
   checkBranchName?: (directory: string, name: string) => Promise<string | null>;
   inspectCheckoutHydration?: (input: {

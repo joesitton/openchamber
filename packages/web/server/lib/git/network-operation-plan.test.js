@@ -63,7 +63,7 @@ const makePlanner = (overrides = {}) => createNetworkOperationPlanner({
     secret: 'provider-secret',
   })),
   resolveRef: vi.fn(async () => SHA),
-  resolveSymbolicRef: vi.fn(async () => 'refs/heads/feature'),
+  readBranchRefs: vi.fn(async (_directory, refs) => ({ checkedOut: 'refs/heads/feature', commits: new Map(refs.map((ref) => [ref, SHA])) })),
   runtimeIdentity: { id: 'server_one', platform: 'web' },
   idFactory: () => 'git_operation_one',
   fsImpl: { stat: vi.fn(async () => { const error = new Error('missing'); error.code = 'ENOENT'; throw error; }) },
@@ -193,9 +193,9 @@ describe('Git network operation planner', () => {
 
   it.each(['', '+'])('plans configured remote Fetch with force prefix "%s" without reading HEAD', async (prefix) => {
     const resolveRef = vi.fn(async () => { throw new Error('must not resolve a local ref'); });
-    const resolveSymbolicRef = vi.fn(async () => { throw new Error('detached HEAD'); });
+    const readBranchRefs = vi.fn(async () => { throw new Error('detached HEAD'); });
     const resolveRemoteFetchMapping = vi.fn(async () => `${prefix}refs/heads/*:refs/remotes/upstream/*\0`);
-    const plans = await makePlanner({ resolveRef, resolveSymbolicRef, resolveRemoteFetchMapping })
+    const plans = await makePlanner({ resolveRef, readBranchRefs, resolveRemoteFetchMapping })
       .planNetworkOperation(remoteFetchInput());
     expect(plans.publicPlan.target).toEqual({
       operation: 'fetch', fetchScope: 'remote', force: prefix === '+',
@@ -204,7 +204,7 @@ describe('Git network operation planner', () => {
     expect(plans.internalPlan.fetchRefspec).toBe(`${prefix}refs/heads/*:refs/remotes/upstream/*`);
     expect(resolveRemoteFetchMapping).toHaveBeenCalledExactlyOnceWith('/repository', 'upstream');
     expect(resolveRef).not.toHaveBeenCalled();
-    expect(resolveSymbolicRef).not.toHaveBeenCalled();
+    expect(readBranchRefs).not.toHaveBeenCalled();
     expect(JSON.stringify(plans.publicPlan)).not.toContain('refs/');
   });
 
@@ -246,7 +246,8 @@ describe('Git network operation planner', () => {
   ])('pins authority and the resolved SHA for %s', async (type, endpointKind) => {
     const validateGitTransportContext = vi.fn(async () => authority);
     const resolveRef = vi.fn(async () => SHA);
-    const planner = makePlanner({ validateGitTransportContext, resolveRef });
+    const readBranchRefs = vi.fn(async () => ({ checkedOut: 'refs/heads/feature', commits: new Map([['refs/heads/feature', SHA]]) }));
+    const planner = makePlanner({ validateGitTransportContext, resolveRef, readBranchRefs });
 
     const plans = await planner.planNetworkOperation(existingInput(type));
 
@@ -255,8 +256,9 @@ describe('Git network operation planner', () => {
       configRevision: 'config_one', remote: 'upstream', endpointKind,
     });
     if (type === 'push') expect(resolveRef).toHaveBeenCalledWith('/repository', 'refs/heads/feature');
-    else if (type === 'pull') expect(resolveRef).toHaveBeenCalledWith('/repository', 'refs/heads/feature');
     else expect(resolveRef).not.toHaveBeenCalled();
+    if (type === 'pull') expect(readBranchRefs).toHaveBeenCalledExactlyOnceWith('/repository', ['refs/heads/feature']);
+    else expect(readBranchRefs).not.toHaveBeenCalled();
     expect(plans.internalPlan).toMatchObject({ rawEndpoint: authority.endpoint, credentialId: 'credential_one' });
     if (type === 'push') expect(plans.internalPlan.sourceSha).toBe(SHA);
     else expect(plans.internalPlan).not.toHaveProperty('sourceSha');
@@ -478,7 +480,7 @@ describe('Git network operation planner', () => {
     ['missing push target', { push: undefined }],
     ['detached HEAD', {}, null],
   ])('does not infer sync authority for %s', async (_label, override, headRef = 'refs/heads/feature') => {
-    await expect(makePlanner({ resolveSymbolicRef: vi.fn(async () => headRef) })
+    await expect(makePlanner({ readBranchRefs: vi.fn(async (_directory, refs) => ({ checkedOut: headRef, commits: new Map(refs.map((ref) => [ref, SHA])) })) })
       .planNetworkOperation(syncInput(override)))
       .rejects.toMatchObject({ code: expect.any(String) });
   });

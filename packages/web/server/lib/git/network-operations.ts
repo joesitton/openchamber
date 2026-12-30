@@ -12,7 +12,7 @@ import { createGitCredentialBroker, GIT_CREDENTIAL_NONCE_ENV } from './credentia
 import { gitLfsCredentialEndpointAliases, normalizeGitRemoteEndpoint, parseGitCredentialReference } from './credential-resolver.js';
 import { applyManagedSshKey, managedBaseConfigArgs, managedConfigKeysArgs, managedEnvironment, managedHttpsConfigArgs, managedTransferConfig } from './managed-transport.js';
 import { createNetworkOperationPlanner, isChangeReviewRemote } from './network-operation-plan.js';
-import { createNetworkOperationRegistry, expectedHydrationStatus, isSafeDisplayEndpoint } from './network-operation-registry.js';
+import { createNetworkOperationRegistry, expectedHydrationStatus, isSafeDisplayEndpoint, type CancelOptions } from './network-operation-registry.js';
 import { createGitRedactor, redactGitText } from './redaction.js';
 import { createGitlinksStream, SUBMODULE_DISCOVERY_LIMITS } from './submodule-discovery.js';
 import { scanLfsPublication } from './lfs-publication-scan.js';
@@ -293,7 +293,7 @@ export function createNetworkOperations({
   sourceControlProviders, listConfirmedHttpOrigins,
   contributorProvenance,
   resolveRef,
-  resolveSymbolicRef,
+  readBranchRefs,
   resolveRemoteFetchMapping,
   credentialResolver,
   runtimeIdentity,
@@ -488,11 +488,16 @@ export function createNetworkOperations({
     ['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`],
     options,
   ));
-  const resolveSymbolicRefImpl = resolveSymbolicRef ?? ((directory, options) => queryGit(
-    directory,
-    ['symbolic-ref', '-q', 'HEAD'],
-    options,
-  ));
+  const readBranchRefsImpl = readBranchRefs ?? (async (directory, refs, options) => {
+    const commitBehindTag = '%(if)%(*objectname)%(then)%(*objectname)%(else)%(objectname)%(end)';
+    const output = await queryGit(directory, ['for-each-ref', `--format=%(HEAD)%00%(refname)%00${commitBehindTag}`, '--', ...refs], options);
+    const listed = output.split(/\r?\n/).map((line) => line.split('\0'))
+      .filter(([, name]) => name !== undefined && refs.includes(name));
+    return {
+      checkedOut: listed.find(([head]) => head === '*')?.[1] ?? null,
+      commits: new Map(listed.map(([, name = '', sha = '']) => [name, sha])),
+    };
+  });
   const enumerateManagedConfigKeysImpl = enumerateManagedConfigKeys ?? (async (plan: TransportPlan, controls: ExecutionControls, deadline: number, env: NodeJS.ProcessEnv) => {
     const result = await run({
       cwd: plan.directory ?? pathImpl.dirname(occupied(plan.destination)),
@@ -541,7 +546,7 @@ export function createNetworkOperations({
     sourceControlProviders, listConfirmedHttpOrigins,
     contributorProvenance,
     resolveRef: resolveRefImpl,
-    resolveSymbolicRef: resolveSymbolicRefImpl,
+    readBranchRefs: readBranchRefsImpl,
     resolveRemoteFetchMapping: resolveRemoteFetchMappingImpl,
     checkBranchName: checkBranchNameImpl,
     inspectCheckoutHydration: (input) => inspectCheckoutHydration(input),
@@ -635,12 +640,14 @@ export function createNetworkOperations({
     }
   };
 
-  const revalidatePullHead = async (plan: { directory: string; destinationSha?: string; target: { destinationRef?: string } }, controls: ExecutionControls, deadline: number) => {
-    const headRef = await awaitPhase(() => resolveSymbolicRefImpl(plan.directory, { controls, deadline }), controls, deadline);
-    const headSha = await awaitPhase(() => resolveRefImpl(plan.directory, occupied(plan.target.destinationRef), { controls, deadline }), controls, deadline);
-    if (headRef !== plan.target.destinationRef || String(headSha).toLowerCase() !== plan.destinationSha) {
+  const revalidatePullHead = async (plan: { directory: string; destinationSha?: string; target: { destinationRef?: string } }, controls: ExecutionControls, deadline: number, fetchedRef?: string) => {
+    const headRef = occupied(plan.target.destinationRef);
+    const { checkedOut, commits } = await awaitPhase(
+      () => readBranchRefsImpl(plan.directory, fetchedRef ? [headRef, fetchedRef] : [headRef], { controls, deadline }), controls, deadline);
+    if (checkedOut !== headRef || commits.get(headRef)?.toLowerCase() !== plan.destinationSha) {
       throw operationError('STALE_CONFIG', 'Checked out branch changed after pull planning', 409);
     }
+    return fetchedRef ? commits.get(fetchedRef) ?? '' : '';
   };
   const hasMergeState = inspectMergeState ?? (async (directory: string) => {
     const dotGit = pathImpl.join(directory, '.git');
@@ -1596,10 +1603,7 @@ export function createNetworkOperations({
             integrationContext = plan.transportMode !== 'system'
               ? await localIntegrationContext(plan.directory, controls, deadline) : context;
             await revalidate(plan, controls, deadline);
-            await revalidatePullHead(plan, controls, deadline);
-            const fetchedSha = String(await awaitPhase(
-              () => resolveRefImpl(plan.directory, occupied(temporaryRef), { controls, deadline }), controls, deadline,
-            )).trim();
+            const fetchedSha = await revalidatePullHead(plan, controls, deadline, occupied(temporaryRef));
             if (!SHA_PATTERN.test(fetchedSha)) throw operationError('STALE_CONFIG', 'Fetched ref is invalid', 409);
             const trackingRef = await recordRemoteTrackingRef(plan, controls, integrationContext, deadline, fetchedSha, plan.target.sourceRef);
             mergeStarted = true;
@@ -1723,14 +1727,9 @@ export function createNetworkOperations({
       if (blockedPull) throw blockedPull;
       const integrationContext = await localIntegrationContext(plan.directory, controls, deadline);
       await revalidate(fetchPlan, controls, deadline);
-      await revalidatePullHead(headPlan, controls, deadline);
-      const fetchedSha = String(await awaitPhase(
-        () => resolveRefImpl(plan.directory, fetchPlan.target.destinationRef, { controls, deadline }), controls, deadline,
-      )).trim();
+      const fetchedSha = await revalidatePullHead(headPlan, controls, deadline, fetchPlan.target.destinationRef);
       if (!SHA_PATTERN.test(fetchedSha)) throw operationError('STALE_CONFIG', 'Fetched ref is invalid', 409);
-      const headBefore = String(await awaitPhase(
-        () => resolveRefImpl(plan.directory, headPlan.target.destinationRef, { controls, deadline }), controls, deadline,
-      )).trim().toLowerCase();
+      const headBefore = plan.destinationSha;
       mergeStarted = true;
       await controls.markIntegrationStarted();
       const fetchedTrackingRef = fetchPlan.target.destinationRef.startsWith('refs/remotes/') ? fetchPlan.target.destinationRef : null;
@@ -1744,17 +1743,14 @@ export function createNetworkOperations({
         step('pull', hydrated.state === 'cancelled' ? 'cancelled' : 'failed', hydrated.error);
         return completion(hydrated.state === 'cancelled' ? 'cancelled' : 'partial', hydrated.error);
       }
-      const headAfter = String(await awaitPhase(
-        () => resolveRefImpl(plan.directory, headPlan.target.destinationRef, { controls, deadline }), controls, deadline,
+      const pushSha = String(await awaitPhase(
+        () => resolveRefImpl(plan.directory, pushPlan.target.sourceRef, { controls, deadline }), controls, deadline,
       )).trim().toLowerCase();
-      step('pull', headAfter === headBefore ? 'skipped' : 'succeeded');
+      step('pull', pushSha === headBefore ? 'skipped' : 'succeeded');
 
       activeStep = 'push';
       const blockedPush = phaseError(controls, deadline);
       if (blockedPush) throw blockedPush;
-      const pushSha = String(await awaitPhase(
-        () => resolveRefImpl(plan.directory, pushPlan.target.sourceRef, { controls, deadline }), controls, deadline,
-      )).toLowerCase();
       if (!SHA_PATTERN.test(pushSha)) throw operationError('STALE_CONFIG', 'Git push source ref is invalid', 409);
       if (pushSha === fetchedSha.toLowerCase() && !pushPlan.target.forceWithLease
         && pushPlan.rawEndpoint === fetchPlan.rawEndpoint
@@ -2605,12 +2601,12 @@ export function createNetworkOperations({
     },
     inspectCheckoutAuxiliary: async ({ kind, path, ...input }: HydrationInput & Pick<HydrationTransfer, 'kind' | 'path'>) => checkoutAuxiliaryOf(await inspectCheckoutHydration(input), kind, path),
     get: (operationId: string) => operationRegistry.get(operationId),
-    cancel(operationId: string) {
-      if (!auditStore) return operationRegistry.cancel(operationId);
+    cancel(operationId: string, options?: CancelOptions) {
+      if (!auditStore) return operationRegistry.cancel(operationId, options);
       return (async () => {
         const pendingStart = auditedStarts.get(operationId);
         if (pendingStart) await pendingStart;
-        const result = await operationRegistry.cancel(operationId);
+        const result = await operationRegistry.cancel(operationId, options);
         if (!['planned', 'running'].includes(result.state)) {
           await auditStore.finish(auditId(operationId), auditResult(result));
         }

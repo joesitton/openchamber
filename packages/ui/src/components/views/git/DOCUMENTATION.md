@@ -365,7 +365,8 @@ operation contracts belong to the runtime APIs and source-control modules.
   Only the commit box reads the draft as it changes (`useCommitDraft` in `CommitSection`). The panels that call `useCommitBox` read it from the store when a commit, a generation or an insert runs, so a key in the message renders the commit box alone.
 - A sync, publish or push prepared in one repository stays valid when another
   repository is opened (`useGitPublishChooser`): only a change of that
-  repository's branch, a runtime change or the panel closing makes it stale.
+  repository's branch or a runtime change makes it stale. Closing the panel
+  stops only one that still needs an answer.
   A publish with obvious targets reads the repository's binding, status and
   branches once; each read starts about 12 Git processes. Only targets picked
   in the dialog are read again after the choice and after the publish, which
@@ -527,8 +528,25 @@ offers the next request. Closure releases the branch for new work.
 The initiating control already shows a running transfer. The card reserves its
 space for saved operations, failures and unknown outcomes, retaining the
 operation ID so the person can investigate outside the app. A running transfer
-the view did not start, as after a reload, has no such control, so the card
-shows it with Check again. Check again reads every transfer the view still
+the view did not start, as after a reload or a return from another project, has
+no such control, so the card shows it with Check again. The view also follows
+that transfer until it ends, then reads the repository status fresh. It does the
+same when a transfer turns out to be over already or ends with an unknown
+outcome (`onTransferEnded`). A missed read changes nothing on screen, since it
+says nothing about the transfer.
+
+A transfer keeps going when its view closes. Only one that still needs an answer
+stops there, because nobody is left to ask. A plan that never ran would hold the
+repository for nothing, so the view cancels it. If the cancelled record can't be
+saved, it keeps blocking and is tried again. The recovery owner knows which
+plans this page is still running (`plan` claims one, `release` ends the claim
+once it ran or was turned down) and protects those. A duplicated tab knows
+nothing of the first tab's claims, so the server decides: it drops the plan only
+if nobody has asked to run it (`onlyIfPlanned`), and a transfer that started is
+followed instead. While Sync is blocked, its
+tooltip gives the reason (`blockedReason`).
+
+Check again reads every transfer the view still
 holds unresolved, since a view can hold several that other views started. In
 the Git panel and the phone's Changes screen, Check again then reads the
 repository status fresh, past the status cache: after a reload the client no

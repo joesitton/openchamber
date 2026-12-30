@@ -27,6 +27,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'Carry on with this operation',
     'contextTooltips.git.resolveWithAgent': 'Ask an agent to fix the conflicts',
     'contextTooltips.git.checkOperation': 'See if the operation has finished',
+    'contextTooltips.git.transferRunning': 'A Git transfer is still running here. You can sync again once it ends.',
   },
   ar: {
     'contextTooltips.git.stageFile': 'إدراج الملف',
@@ -55,6 +56,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'متابعة هذه العملية',
     'contextTooltips.git.resolveWithAgent': 'اطلب من وكيل إصلاح التعارضات',
     'contextTooltips.git.checkOperation': 'التحقق مما إذا انتهت العملية',
+    'contextTooltips.git.transferRunning': 'لا تزال عملية نقل Git جارية هنا. يمكنك المزامنة مجددًا بعد انتهائها.',
   },
   de: {
     'contextTooltips.git.stageFile': 'Datei bereitstellen',
@@ -83,6 +85,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'Diesen Vorgang fortsetzen',
     'contextTooltips.git.resolveWithAgent': 'Einen Agenten die Konflikte beheben lassen',
     'contextTooltips.git.checkOperation': 'Prüfen, ob der Vorgang abgeschlossen ist',
+    'contextTooltips.git.transferRunning': 'Hier läuft noch eine Git-Übertragung. Sobald sie endet, können Sie wieder synchronisieren.',
   },
   es: {
     'contextTooltips.git.stageFile': 'Preparar archivo',
@@ -111,6 +114,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'Seguir con esta operación',
     'contextTooltips.git.resolveWithAgent': 'Pedir a un agente que arregle los conflictos',
     'contextTooltips.git.checkOperation': 'Comprobar si la operación ha terminado',
+    'contextTooltips.git.transferRunning': 'Aún hay una transferencia de Git en curso aquí. Podrás volver a sincronizar cuando termine.',
   },
   fr: {
     'contextTooltips.git.stageFile': 'Indexer le fichier',
@@ -139,6 +143,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'Poursuivre cette opération',
     'contextTooltips.git.resolveWithAgent': 'Demander à un agent de corriger les conflits',
     'contextTooltips.git.checkOperation': 'Vérifier si l’opération est terminée',
+    'contextTooltips.git.transferRunning': 'Un transfert Git est encore en cours ici. Vous pourrez resynchroniser une fois qu’il sera terminé.',
   },
   he: {
     'contextTooltips.git.stageFile': 'העבר קובץ להכנה',
@@ -167,6 +172,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'המשך בפעולה הזו',
     'contextTooltips.git.resolveWithAgent': 'בקש מסוכן לתקן את הקונפליקטים',
     'contextTooltips.git.checkOperation': 'בדוק אם הפעולה הסתיימה',
+    'contextTooltips.git.transferRunning': 'העברת Git עדיין פועלת כאן. אפשר יהיה לסנכרן שוב כשהיא תסתיים.',
   },
   ja: {
     'contextTooltips.git.stageFile': 'ファイルをステージ',
@@ -195,6 +201,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'この操作を続行',
     'contextTooltips.git.resolveWithAgent': 'エージェントに競合の修正を依頼',
     'contextTooltips.git.checkOperation': '操作が完了したか確認',
+    'contextTooltips.git.transferRunning': 'ここでは Git の転送がまだ実行中です。終わったら再び同期できます。',
   },
   ko: {
     'contextTooltips.git.stageFile': '파일 스테이징',
@@ -223,6 +230,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': '이 작업 계속하기',
     'contextTooltips.git.resolveWithAgent': '에이전트에게 충돌 수정 요청',
     'contextTooltips.git.checkOperation': '작업이 끝났는지 확인',
+    'contextTooltips.git.transferRunning': '여기서 Git 전송이 아직 실행 중입니다. 끝나면 다시 동기화할 수 있습니다.',
   },
   nl: {
     'contextTooltips.git.stageFile': 'Bestand stagen',
@@ -251,6 +259,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'Doorgaan met deze bewerking',
     'contextTooltips.git.resolveWithAgent': 'Een agent de conflicten laten oplossen',
     'contextTooltips.git.checkOperation': 'Controleren of de bewerking klaar is',
+    'contextTooltips.git.transferRunning': 'Hier loopt nog een Git-overdracht. Zodra die klaar is, kun je weer synchroniseren.',
   },
   pl: {
     'contextTooltips.git.stageFile': 'Dodaj plik do indeksu',
@@ -279,6 +288,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'Kontynuuj tę operację',
     'contextTooltips.git.resolveWithAgent': 'Poproś agenta o naprawienie konfliktów',
     'contextTooltips.git.checkOperation': 'Sprawdź, czy operacja się zakończyła',
+    'contextTooltips.git.transferRunning': 'Trwa tu jeszcze transfer Git. Gdy się zakończy, znów będzie można synchronizować.',
   },
   'pt-BR': {
     'contextTooltips.git.stageFile': 'Adicionar arquivo ao stage',
@@ -307,6 +317,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'Continuar esta operação',
     'contextTooltips.git.resolveWithAgent': 'Pedir a um agente que corrija os conflitos',
     'contextTooltips.git.checkOperation': 'Verificar se a operação terminou',
+    'contextTooltips.git.transferRunning': 'Uma transferência do Git ainda está em andamento aqui. Você poderá sincronizar de novo quando ela terminar.',
   },
   tr: {
     'contextTooltips.git.stageFile': 'Dosyayı stage et',
@@ -335,6 +346,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'Bu işleme devam et',
     'contextTooltips.git.resolveWithAgent': 'Çakışmaları düzeltmesi için bir ajana sor',
     'contextTooltips.git.checkOperation': 'İşlemin bitip bitmediğini denetle',
+    'contextTooltips.git.transferRunning': 'Burada bir Git aktarımı hâlâ sürüyor. Bittiğinde yeniden eşitleyebilirsiniz.',
   },
   uk: {
     'contextTooltips.git.stageFile': 'Додати файл до індексу',
@@ -363,6 +375,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'Продовжити цю операцію',
     'contextTooltips.git.resolveWithAgent': 'Попросити агента виправити конфлікти',
     'contextTooltips.git.checkOperation': 'Перевірити, чи завершилася операція',
+    'contextTooltips.git.transferRunning': 'Тут ще триває передавання Git. Коли воно завершиться, можна буде синхронізувати знову.',
   },
   'zh-CN': {
     'contextTooltips.git.stageFile': '暂存文件',
@@ -391,6 +404,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': '继续此操作',
     'contextTooltips.git.resolveWithAgent': '让代理修复冲突',
     'contextTooltips.git.checkOperation': '检查操作是否已完成',
+    'contextTooltips.git.transferRunning': '此处仍有 Git 传输正在进行。结束后即可再次同步。',
   },
   'zh-TW': {
     'contextTooltips.git.stageFile': '暫存檔案',
@@ -419,6 +433,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': '繼續此操作',
     'contextTooltips.git.resolveWithAgent': '請代理修復衝突',
     'contextTooltips.git.checkOperation': '檢查操作是否已完成',
+    'contextTooltips.git.transferRunning': '此處仍有 Git 傳輸正在進行。結束後即可再次同步。',
   },
   it: {
     'contextTooltips.git.stageFile': 'Aggiungi file allo stage',
@@ -447,6 +462,7 @@ export const tooltipsGitI18n = {
     'contextTooltips.git.continueOperation': 'Continua questa operazione',
     'contextTooltips.git.resolveWithAgent': 'Chiedi a un agente di risolvere i conflitti',
     'contextTooltips.git.checkOperation': "Verifica se l'operazione è terminata",
+    'contextTooltips.git.transferRunning': 'Qui è ancora in corso un trasferimento Git. Potrai sincronizzare di nuovo quando sarà terminato.',
   },
   gl: {
     "contextTooltips.git.stageFile": "Preparar o ficheiro",
@@ -475,5 +491,6 @@ export const tooltipsGitI18n = {
     "contextTooltips.git.continueOperation": "Seguir con esta operación",
     "contextTooltips.git.resolveWithAgent": "Pedirlle a un axente que arranxe os conflitos",
     "contextTooltips.git.checkOperation": "Comprobar se a operación rematou",
+    "contextTooltips.git.transferRunning": "Aínda hai unha transferencia de Git en curso aquí. Poderás volver sincronizar cando remate.",
   },
 };

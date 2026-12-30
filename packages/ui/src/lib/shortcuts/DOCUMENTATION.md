@@ -40,7 +40,7 @@ Every tab of the context panel rail has one shortcut, listed under Right panel t
 - Only a saved override can give one of these actions a key, so conflict checks read the override map and need no list of installed extensions. A disabled or removed extension keeps its binding. Such a binding is a hidden conflict, as with Overview below: the recorder names every such binding and Confirm takes all their keys.
 - Settings rows and Settings search come from `hooks/usePanelTabShortcuts.ts`, which lists extensions of every folder.
 - `open_git_panel` is a native menu key on desktop. `withoutMenu` also offers it in the web app, unassigned there because browsers use its default.
-- An extension's page is a sandboxed frame that keeps its key presses, so while it has focus no in-app shortcut works, its own tab's included. In a focused terminal only the terminal's listed shortcuts work.
+- An extension's page is a sandboxed frame that keeps its key presses, so while it has focus no in-app shortcut works, its own tab's included. In a focused terminal only the terminal's listed shortcuts work, plus session tab digits on macOS while their prefix holds Cmd: the terminal never sends Cmd chords to the shell, whereas Ctrl+digit is shell input. An extension's shared surface keeps Cmd+digit for its service.
 
 # Module roles
 
