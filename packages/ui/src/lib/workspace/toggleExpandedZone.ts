@@ -14,9 +14,11 @@ export const toggleExpandedContextZone = (directory: string | null): void => {
   const panel = state.contextPanelByDirectory[key];
   const expandable = (zone: ContextZone): boolean => canZoneExpand(panel, state, zone);
 
+  const fromHome = state.isHomeOpen;
+  state.setHomeOpen(false);
   const expanded = state.expandedContextZone;
   if (expanded && expandable(expanded)) {
-    state.toggleContextPanelExpanded(key, expanded);
+    if (!fromHome) state.toggleContextPanelExpanded(key, expanded);
     return;
   }
 

@@ -33,7 +33,7 @@ The shared `MessageList` already owns the turn projection, the row window, the f
 
 ### Who follows the answer
 
-The panel owns following (`hooks/useBtwTranscriptFollow.ts`); the transcript engine only reports content growth and keeps a released reader's position. Following hooks the engine's total-size listeners, not row changes alone: streamed text grows the live tail without adding a row, and footer cards grow below the rows. Growth never releases following. Only the reader does: scrolling up, or opening a folded row while the panel overflows. Returning to the end resumes it.
+The panel owns following (`hooks/useBtwTranscriptFollow.ts`); the transcript engine only reports content growth and keeps a released reader's position. Following hooks the engine's total-size listeners, not row changes alone: streamed text grows the live tail without adding a row, and footer cards grow below the rows. Growth never releases following, and neither does content that shrinks, which makes the browser move the position up by itself. A wheel, touch or key upward counts as the reader even while content shrinks. Only the reader does: scrolling up, or opening a folded row while the panel overflows. Returning to the end resumes it.
 
 ### Why one scroller with the overlay scrollbar
 

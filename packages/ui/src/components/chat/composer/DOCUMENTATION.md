@@ -1919,6 +1919,10 @@ command can leave the queue untouched and delivery can take only part of it.
   draft. Two orderings are load-bearing: the debounced write is skipped once
   while a draft is being restored, and a deleted draft's empty signature is
   recorded before a queued write could resurrect it.
+  Two mounted composers can hold the same draft, such as the main chat and the
+  chat opened in Home. Each save tells the others (`writeChatDraftForAll`), and
+  one that still shows the text that was replaced takes the new text. One with
+  its own unsaved edits keeps them, and the last save wins.
   When the open new-session draft changes its project or worktree, its
   identity changes while `newSessionDraft.draftId` stays the same
   (`ChatInput` passes the id). A session moved to another directory (the

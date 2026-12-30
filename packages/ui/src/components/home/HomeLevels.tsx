@@ -1,0 +1,93 @@
+import React from 'react';
+import type { OverviewAsk } from '@/components/overview/useSessionSignals';
+import { Button } from '@/components/ui/button';
+import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
+import { useSidewaysWheel } from '@/hooks/useSidewaysWheel';
+import { pickRowCards, type HomeCards, type HomeEntry } from '@/lib/home/homeSections';
+import type { HomeWords } from '@/lib/home/homeTask';
+import { useI18n, type I18nKey } from '@/lib/i18n';
+import type { Session } from '@/lib/opencode/model';
+import { cn } from '@/lib/utils';
+import { useHomeViewStore, type HomeLevel } from '@/stores/useHomeViewStore';
+import { HomeCard } from './HomeCard';
+import { HomeRecentMenu } from './HomeRecentMenu';
+import type { CardTranscript } from './HomeTranscript';
+import { HomeWideCard } from './HomeWideCard';
+
+type HomeLevelProps = {
+  cards: HomeCards;
+  asks: ReadonlyMap<string, OverviewAsk>;
+  words: ReadonlyMap<string, HomeWords>;
+  litId: string | null;
+  placeOf: (session: Session) => string;
+  onOpen: (session: Session) => void;
+};
+
+const useCardProps = ({ asks, words, litId, placeOf, onOpen }: HomeLevelProps) => (card: HomeEntry) => ({
+  card,
+  place: placeOf(card.session),
+  ask: asks.get(card.session.id),
+  words: words.get(card.session.id),
+  lit: litId === card.session.id,
+  onOpen,
+});
+
+export const HomeOverview: React.FC<HomeLevelProps> = (props) => {
+  const { t } = useI18n();
+  const { cards } = props;
+  const cardProps = useCardProps(props);
+  const group = (caption: I18nKey, entries: readonly HomeEntry[], extra?: { asksYou?: boolean; menu?: React.ReactNode; empty?: string }) => (
+    entries.length === 0 && !extra?.empty ? null : (
+      <section>
+        <div className="mb-2 flex h-6 items-center justify-between gap-2">
+          <h2 className={cn('flex gap-1.5 typography-ui-label font-medium', extra?.asksYou ? 'text-status-warning' : 'text-muted-foreground')}>
+            {t(caption)}
+            <span className="font-normal tabular-nums opacity-75">{entries.length}</span>
+          </h2>
+          {extra?.menu}
+        </div>
+        {entries.length === 0 ? <p className="typography-ui-label text-muted-foreground">{extra?.empty}</p> : (
+          <div className="home-cards">{entries.map((card) => <HomeCard key={card.session.id} {...cardProps(card)} />)}</div>
+        )}
+      </section>
+    )
+  );
+  return (
+    <ScrollableOverlay outerClassName="h-full" className="pb-4" disableHorizontal>
+      <div className="home-column flex flex-col gap-6">
+        {group('overview.section.waiting', cards.needsYou, { asksYou: true })}
+        {group('home.section.active', cards.active)}
+        {group('home.section.recent', cards.recent, { menu: <HomeRecentMenu />, empty: t('home.recent.empty') })}
+      </div>
+    </ScrollableOverlay>
+  );
+};
+
+export const HomeCardRow: React.FC<HomeLevelProps & { onOpenFull: (session: Session) => void; Transcript: CardTranscript }> = ({ onOpenFull, Transcript, ...props }) => {
+  const { t } = useI18n();
+  const cardProps = useCardProps(props);
+  const wheelRef = useSidewaysWheel('[data-transcript]');
+  const entries = pickRowCards(props.cards);
+  if (entries.length === 0) return <p className="home-column typography-ui-label text-muted-foreground">{t('home.recent.empty')}</p>;
+  return (
+    <div className="home-row-frame">
+      <div ref={wheelRef} className="home-row scrollbar-hidden" data-count={Math.min(entries.length, 3)}>
+        {entries.map((card) => <HomeWideCard key={card.session.id} {...cardProps(card)} onOpenFull={onOpenFull} Transcript={Transcript} />)}
+      </div>
+    </div>
+  );
+};
+
+const LEVELS = [{ id: 'overview', label: 'home.level.overview' }, { id: 'cards', label: 'home.level.cards' }] as const;
+
+export const HomeLevelSwitch: React.FC<{ onChange: (level: HomeLevel) => void }> = ({ onChange }) => {
+  const { t } = useI18n();
+  const level = useHomeViewStore((state) => state.level);
+  return (
+    <div role="group" aria-label={t('home.level.label')} className="flex gap-1">
+      {LEVELS.map(({ id, label }) => (
+        <Button key={id} size="sm" variant="chip" aria-pressed={level === id} className="app-region-no-drag" onClick={() => onChange(id)}>{t(label)}</Button>
+      ))}
+    </div>
+  );
+};

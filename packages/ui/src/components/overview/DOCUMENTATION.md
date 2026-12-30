@@ -14,6 +14,9 @@ left to build are in `ADR.md` beside this file.
 
 - `lib/overview/overviewModel.ts` decides where a session or worktree goes.
   It is pure and owns every rule below; tests sit beside it.
+- `useSessionSignals.ts` says what each top-level session runs and asks, its
+  subagents included. `useSessionPlace.ts` names its project and machine. Home
+  (`components/home`) uses both.
 - `useOverviewData.ts` gathers the facts from stores the app already keeps
   live and follows what the page needs while it is open. It also holds the
   waiting row's text and the open answer area (they live here because a

@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { useUIStore } from '@/stores/useUIStore';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { selectConfigAgentsForDirectory } from '@/stores/config/selectors';
+import { useChatViewOption } from '../../chatViewOptions';
 import type { IslandHub } from './islandHub';
 import type { NativeContext } from './types';
 import { useNativeToolRowsEnvironment } from './tools/useNativeToolRowsEnvironment';
@@ -24,15 +25,17 @@ export const useNativeContext = (hub: IslandHub, sessionId: string, directory: s
     const notices = useNoticeEnvironment();
     const agents = useConfigStore((state) => selectConfigAgentsForDirectory(state, directory ?? null));
     const conversationOnlyRewind = useServerCapability(CONVERSATION_ONLY_REWIND_CAPABILITY, directory);
+    const showReasoningTraces = useChatViewOption('showReasoningTraces');
+    const stickyUserHeader = useChatViewOption('stickyUserHeader');
     const settings = useUIStore(useShallow((state) => ({
         showToolFileIcons: state.showToolFileIcons,
-        showReasoningTraces: state.showReasoningTraces,
+        showReasoningTraces,
         collapsibleThinkingBlocks: state.collapsibleThinkingBlocks,
         showSplitAssistantMessageActions: state.showSplitAssistantMessageActions,
         collapsibleUserMessages: state.collapsibleUserMessages,
         userMessageRenderingMode: state.userMessageRenderingMode,
         timeFormatPreference: state.timeFormatPreference,
-        stickyUserHeader: state.stickyUserHeader,
+        stickyUserHeader,
     })));
     return React.useMemo<NativeContext>(() => ({
         islands: hub,

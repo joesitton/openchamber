@@ -3718,10 +3718,13 @@ describe("forkAfterMessage", () => {
   test("cuts before the next user message so the fork keeps the answer", async () => {
     const source = createStore({}, { session: [sourceSession], message: { [sourceSession.id]: transcript } })
     const { forkAfterMessage, setActionRefs } = await import("./session-actions")
+    const { useUIStore } = await import("@/stores/useUIStore")
     setActionRefs(createChildStores([[sourceSession.directory, source]]), () => sourceSession.directory)
 
+    useUIStore.setState({ isHomeOpen: true })
     await forkAfterMessage(sourceSession.id, "msg-answer-1")
 
+    expect(useUIStore.getState().isHomeOpen).toBe(false)
     expect(replyCalls).toEqual([{
       method: "session.fork",
       params: { sessionID: sourceSession.id, messageID: "msg-user-2", directory: sourceSession.directory },

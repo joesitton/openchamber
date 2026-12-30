@@ -42,6 +42,7 @@ const { I18nProvider } = await import('@/lib/i18n');
 const { useUIStore } = await import('@/stores/useUIStore');
 const { DedicatedMobileAppProvider } = await import('@/apps/mobileAppContext');
 const { toast } = await import('@/components/ui');
+const { registerHomeChatExit } = await import('@/lib/home/homeChatExit');
 
 const host = document.createElement('div');
 document.body.append(host);
@@ -98,6 +99,35 @@ const openedPath = () => {
   const panel = useUIStore.getState().contextPanelByDirectory['/repo'];
   return panel?.tabs.find((tab) => tab.id === panel.activeTabId)?.targetPath;
 };
+
+test('a file found by its bare name closes Home, unless another chat is open there by then', async () => {
+  const left: string[] = [];
+  const show = (sessionId: string) => registerHomeChatExit({ sessionId, openFull: () => { left.push(sessionId); } });
+  let answer: (response: Response) => void = () => undefined;
+  stat = () => new Promise<Response>((resolve) => { answer = resolve; });
+  names = ['/repo/src/app.ts'];
+  useUIStore.setState({ isHomeOpen: true });
+  const hide = show('ses_one');
+  try {
+    await render('Open `app.ts` first.');
+    await tap(code());
+    expect(left).toEqual([]);
+    answer(Response.json({ path: 'x', exists: false }));
+    await render('Open `app.ts` first.');
+    expect(openedPath()).toBe('/repo/src/app.ts');
+    expect(left).toEqual(['ses_one']);
+
+    await tap(code());
+    const hideOther = show('ses_two');
+    answer(Response.json({ path: 'x', exists: false }));
+    await render('Open `app.ts` first.');
+    hideOther();
+    expect(left).toEqual(['ses_one']);
+  } finally {
+    hide();
+    useUIStore.setState({ isHomeOpen: false });
+  }
+});
 
 test('asks nothing and looks like plain code until the tap', async () => {
   await render('Open `src/app.ts` first.');

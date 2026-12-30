@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { canUseElectronDesktopIPC, invokeDesktop, isDesktopShell } from '@/lib/desktop';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { requestTrackerItemOpen } from '@/lib/trackerItemRequests';
+import { useUIStore } from '@/stores/useUIStore';
 
 const desktopTrackerItemSchema = z.object({
   url: z.string().min(1),
@@ -24,6 +25,7 @@ const openInOwningHostWindow = ({ url, directory, runtimeKey }: DesktopTrackerIt
 
 const openDesktopTrackerItem = (item: DesktopTrackerItem): void => {
   if (openInOwningHostWindow(item)) return;
+  useUIStore.getState().setHomeOpen(false);
   requestTrackerItemOpen({ url: item.url, directory: item.directory ?? null });
 };
 

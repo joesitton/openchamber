@@ -7,7 +7,9 @@ import { useSelectionStore } from '@/sync/selection-store';
 import { ChildStoreManager } from '@/sync/child-store';
 import { setActionRefs, setOptimisticRefs } from '@/sync/session-actions';
 
-import { assertAutoReviewRuntimeStillCurrent, isAutoReviewRuntimeCurrent, sendReviewFeedbackToOriginal } from './reviewFlow';
+import { useUIStore } from '@/stores/useUIStore';
+import { registerHomeChatExit } from './home/homeChatExit';
+import { assertAutoReviewRuntimeStillCurrent, isAutoReviewRuntimeCurrent, sendImplementationResponseToReviewer, sendReviewFeedbackToOriginal } from './reviewFlow';
 
 describe('reviewFlow auto-review helpers', () => {
   beforeEach(() => {
@@ -58,6 +60,25 @@ describe('review feedback model pick settlement', () => {
     expect(useSelectionStore.getState().getSessionModelPick('original')).toEqual({ providerId: 'p', modelId: 'picked' });
     await sendReviewFeedbackToOriginal('review', '/repo', 'Feedback');
     expect(useSelectionStore.getState().getSessionModelPick('original')).toBeNull();
+  });
+
+  test('sending a reply to the reviewer from Home opens its panel and closes Home', async () => {
+    const implemented: Session = { ...original, metadata: { openchamber: { reviewSessionID: 'review' } } };
+    const review: Session = { ...original, id: 'review', metadata: { openchamber: { kind: 'review', originalSessionID: 'original' } } };
+    spies.push(spyOn(opencodeClient, 'getSession').mockImplementation(async (id) => (id === 'original' ? implemented : review)));
+    useSelectionStore.getState().saveSessionModelSelection('review', 'p', 'picked');
+    spies.push(spyOn(opencodeClient, 'sendMessage').mockResolvedValue('msg'));
+    let left = 0;
+    const hide = registerHomeChatExit({ sessionId: 'original', openFull: () => { left += 1; } });
+    useUIStore.setState({ isHomeOpen: true, contextPanelByDirectory: {} });
+    try {
+      await sendImplementationResponseToReviewer('original', '/repo', 'Done');
+      expect(useUIStore.getState().contextPanelByDirectory['/repo']?.tabs.map((tab) => tab.dedupeKey)).toContain('session:review');
+      expect(left).toBe(1);
+    } finally {
+      hide();
+      useUIStore.setState({ isHomeOpen: false, contextPanelByDirectory: {} });
+    }
   });
 
   test('a successful feedback send settles the captured runtime and leaves its replacement alone', async () => {

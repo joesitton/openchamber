@@ -5,6 +5,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { shouldSubmitEnter } from '@/components/chat/composer/keyboardPolicy';
+import { useProjectSwitcherStore } from '@/components/session/sidebar/switcher/projectSwitcherState';
 import { ThemeSystemProvider } from '@/contexts/ThemeSystemContext';
 import { setContextActionForwarder } from '@/lib/contextWindow/routing';
 import { useContextWindowStore } from '@/lib/contextWindow/store';
@@ -709,6 +710,48 @@ test('Terminal and expand act on the panel of a chat draft without a project', a
       expect(expanded).toEqual(['/chats/draft']);
     });
   } finally {
+    useSessionUIStore.setState(previousSession, true);
+    useUIStore.setState(previousUI, true);
+    useDirectoryStore.setState(previousDirectory, true);
+  }
+});
+
+test('from Home the sidebar files and next waiting session shortcuts close Home and show their target', async () => {
+  const previousUI = useUIStore.getState();
+  const previousDirectory = useDirectoryStore.getState();
+  const previousSession = useSessionUIStore.getState();
+  const previousSwitcher = useProjectSwitcherStore.getState();
+  const opened: string[] = [];
+  try {
+    useDirectoryStore.setState({ currentDirectory: directory });
+    useUIStore.setState({ isMobile: false, shortcutOverrides: {}, contextPanelByDirectory: {}, fileTreeSide: 'sidebar' });
+    await withShortcutsMounted(async () => {
+      const invoke = async (id: 'toggle_sidebar_files' | 'next_waiting_session') => {
+        await act(async () => { shortcutRegistry.invoke(id); });
+      };
+      for (const sidebarView of ['sessions', 'files'] as const) {
+        await act(async () => useUIStore.setState({ isHomeOpen: true, isSidebarOpen: true, sidebarView }));
+        await invoke('toggle_sidebar_files');
+        expect(useUIStore.getState().isHomeOpen).toBe(false);
+        expect(useUIStore.getState().sidebarView).toBe('files');
+      }
+      await invoke('toggle_sidebar_files');
+      expect(useUIStore.getState().sidebarView).toBe('sessions');
+
+      await act(async () => {
+        useUIStore.setState({ isHomeOpen: true });
+        useSessionUIStore.setState({ currentSessionId: null, setCurrentSession: async (id) => { if (id) opened.push(id); } });
+        useProjectSwitcherStore.setState({ status: { ...previousSwitcher.status, needs: [] } });
+      });
+      await invoke('next_waiting_session');
+      expect(useUIStore.getState().isHomeOpen).toBe(true);
+      await act(async () => useProjectSwitcherStore.setState({ status: { ...previousSwitcher.status, needs: ['ses_waiting'] } }));
+      await invoke('next_waiting_session');
+      expect(useUIStore.getState().isHomeOpen).toBe(false);
+      expect(opened).toEqual(['ses_waiting']);
+    });
+  } finally {
+    useProjectSwitcherStore.setState(previousSwitcher, true);
     useSessionUIStore.setState(previousSession, true);
     useUIStore.setState(previousUI, true);
     useDirectoryStore.setState(previousDirectory, true);

@@ -8,6 +8,7 @@ type LiveTool = {
   partID: string;
   name: string;
   path: string | null;
+  title?: string;
 };
 
 type SessionCalls = {
@@ -64,8 +65,10 @@ const readStreamedPath = (raw: string): string | null => {
   }
 };
 
-const readInputPath = (input: Readonly<Partial<Record<string, JsonValue>>>): string | null => {
-  for (const key of ['path', 'filePath', 'file_path']) {
+const PATH_KEYS = ['path', 'filePath', 'file_path'];
+
+const readInputText = (input: Readonly<Partial<Record<string, JsonValue>>>, keys: readonly string[]): string | null => {
+  for (const key of keys) {
     const value = input[key];
     if (typeof value === 'string' && value.trim()) return value.trim();
   }
@@ -151,7 +154,12 @@ export const applySessionLiveWorkEvents = (payloads: readonly SyncEvent[]): void
           name(sessionID, partID, readStreamedPath(transition.raw));
         } else if (transition.kind === 'called') {
           rawInputs.delete(partID);
-          name(sessionID, partID, readInputPath(transition.input));
+          name(sessionID, partID, readInputText(transition.input, PATH_KEYS));
+          const title = readInputText(transition.input, ['description']);
+          if (title) {
+            const named = callsOf(sessionID);
+            setCalls(sessionID, { ...named, running: named.running.map((entry) => (entry.partID === partID ? { ...entry, title } : entry)) });
+          }
         } else if (transition.kind === 'success' || transition.kind === 'failed') {
           rawInputs.delete(partID);
           const current = callsOf(sessionID);

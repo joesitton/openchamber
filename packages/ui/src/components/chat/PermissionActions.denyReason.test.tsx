@@ -271,6 +271,28 @@ test('the shortcuts send nothing while Overview is open, and work again once it 
   expect(replies).toEqual([{ reply: 'once', message: undefined }]);
 });
 
+for (const key of ['the chat', 'the page']) test(`while Home is open a shortcut pressed on ${key} answers the chat opened in it and never the one beneath`, async () => {
+  const { useUIStore } = await import('@/stores/useUIStore');
+  const { ChatColumnActionsContext } = await import('./chatColumnSession');
+  const side = { pinned: true, openSession: () => {}, openTimelineDialog: () => {}, focusInput: () => {} };
+  const beneath = { ...permission, id: 'perm-beneath' };
+  await mount(
+    <ChatColumnActionsContext.Provider value={side}>
+      <div data-home-page=""><div data-chat-column="pinned" data-in-home=""><CardActions variant="dock" /></div></div>
+      <div data-chat-column="pinned" data-beneath=""><CardActions variant="dock" request={beneath} /></div>
+    </ChatColumnActionsContext.Provider>,
+  );
+  const inHome = host.querySelector('[data-in-home]')!;
+  // Home also opens over the Overview page.
+  useUIStore.setState({ isHomeOpen: true, isOverviewOpen: true });
+  try {
+    await press(key === 'the page' ? window : inHome, 'Enter', { altKey: true });
+    expect(replySpy.mock.calls.map(([, requestID]: unknown[]) => requestID)).toEqual([permission.id]);
+  } finally {
+    useUIStore.setState({ isHomeOpen: false, isOverviewOpen: false });
+  }
+});
+
 test('a failed denial leaves the note available for retry', async () => {
   replySpy.mockRejectedValueOnce(new Error('reply failed'));
   await mount(<CardActions variant="dock" />);
