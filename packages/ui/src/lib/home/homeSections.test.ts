@@ -31,6 +31,20 @@ test('a session that asks something is listed once, under needs you, even while 
   expect(sections.recent).toEqual([]);
 });
 
+test('a session just sent from Home is running before its first activity arrives', () => {
+  const sections = buildHomeSections([facts(session('sent', 1)), facts(session('old', 2))], NOW, new Map([['sent', NOW - 500]]));
+  expect(looks(sections.running)).toEqual([['sent', 'running']]);
+  expect(ids(sections.recent)).toEqual(['old']);
+});
+
+test('a sent session goes to recent once its turn has ended, or when nothing came of it for a minute', () => {
+  const sentAt = new Map([['done', NOW - 5000], ['lost', NOW - 61_000]]);
+  const done = session('done', 1, { time: { created: 1, updated: NOW - 1, idle: NOW - 1000 } });
+  const sections = buildHomeSections([facts(done), facts(session('lost', 2))], NOW, sentAt);
+  expect(sections.running).toEqual([]);
+  expect(ids(sections.recent)).toEqual(['done', 'lost']);
+});
+
 test('a session that only waits for something else is not running', () => {
   const sections = build([facts(session('timer', 1), { activity: 'extensionWait' }), facts(session('helper', 2), { activity: 'subagent' })]);
   expect(sections.running).toEqual([]);

@@ -25,7 +25,14 @@ const HOUR_MS = 60 * 60 * 1000;
 
 export const isHomeFollowed = (session: Session, now: number): boolean => isOverviewFollowed(session, { workEnabled: false, now });
 
-export function buildHomeSections(facts: readonly OverviewSessionFacts[], now: number): HomeSections {
+const STARTING_MS = 60 * 1000;
+const NONE: ReadonlyMap<string, number> = new Map();
+
+const isStarting = (session: Session, sentAt: number | undefined, now: number): boolean => (
+  sentAt !== undefined && now - sentAt < STARTING_MS && (session.time.idle ?? 0) < sentAt
+);
+
+export function buildHomeSections(facts: readonly OverviewSessionFacts[], now: number, sentAt: ReadonlyMap<string, number> = NONE): HomeSections {
   const sections: HomeSections = { needsYou: [], running: [], waiting: [], recent: [] };
   const newestFirst = facts
     .filter(({ session }) => isListedConversation(session))
@@ -39,6 +46,8 @@ export function buildHomeSections(facts: readonly OverviewSessionFacts[], now: n
     } else if (row?.section === 'running') {
       if (row.activity === 'running') sections.running.push({ ...shared, look: 'running' });
       else sections.waiting.push({ ...shared, look: 'waiting' });
+    } else if (isStarting(session, sentAt.get(session.id), now)) {
+      sections.running.push({ ...shared, look: 'running' });
     } else if (sections.recent.length < MAX_RECENT) {
       sections.recent.push({ ...shared, look: 'stopped' });
     }

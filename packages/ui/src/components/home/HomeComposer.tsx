@@ -30,7 +30,7 @@ export const HomeComposer: React.FC<{
     focusInput: () => boxRef.current?.querySelector<HTMLElement>(CHAT_INPUT_EDITOR_SELECTOR)?.focus({ preventScroll: true }),
   }), [onOpen]);
   useHoldHomeDraft((id) => {
-    const from = boxRef.current?.querySelector('.chat-input-column')?.getBoundingClientRect();
+    const from = boxRef.current?.querySelector('[data-composer-send]')?.getBoundingClientRect();
     if (from) onSent(id, from);
   });
 

@@ -17,33 +17,41 @@ const remember = (owner: string, context: MagicContext) => {
 
 const recall = (owner: string, failed: boolean): Held => ({ owner, context: recent.get(owner) ?? null, failed });
 
-export const useMagicContext = (sessionId: string | null, directory: string | null | undefined, report: SessionContextReport | null): Held => {
+const useHeldMagicContext = (sessionId: string | null, directory: string | null | undefined, isWanted: boolean, report: SessionContextReport | null): Held => {
   const runtime = React.useSyncExternalStore(subscribeRuntimeEndpointChanged, getRuntimeKey, getRuntimeKey);
   const owner = `${runtime}\0${directory}\0${sessionId}`;
   const [held, setHeld] = React.useState(() => recall(owner, false));
 
   React.useEffect(() => {
-    if (!sessionId || !directory || !report) return;
+    if (!sessionId || !directory || !isWanted) return;
     const controller = new AbortController();
     const isCurrentRuntime = captureRuntimeInstance();
-    const isWanted = () => !controller.signal.aborted && isCurrentRuntime();
+    const isCurrent = () => !controller.signal.aborted && isCurrentRuntime();
     readMagicContext(sessionId, directory, controller.signal).then(
       (context) => {
-        if (!isWanted()) return;
+        if (!isCurrent()) return;
         remember(owner, context);
         setHeld({ owner, context, failed: false });
       },
       (error) => {
-        if (!isWanted()) return;
+        if (!isCurrent()) return;
         console.warn('[magic-context] failed to read:', error);
         setHeld(recall(owner, true));
       },
     );
     return () => controller.abort();
-  }, [directory, owner, report, sessionId]);
+  }, [directory, isWanted, owner, report, sessionId]);
 
   return held.owner === owner ? held : recall(owner, false);
 };
+
+export const useMagicContext = (sessionId: string | null, directory: string | null | undefined, report: SessionContextReport | null): Held => (
+  useHeldMagicContext(sessionId, directory, report !== null, report)
+);
+
+export const useMagicContextTrimLimit = (sessionId: string, directory: string | null | undefined): number | null => (
+  useHeldMagicContext(sessionId, directory, true, null).context?.limit ?? null
+);
 
 const STEP = 100;
 type Originals = { status: 'loading' | 'failed' | 'ready'; messages: OriginalMessage[]; next: number };

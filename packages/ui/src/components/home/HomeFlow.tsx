@@ -75,7 +75,9 @@ export class HomeFlow extends React.Component<HomeFlowProps, NoState, Before | n
       const to = element.getBoundingClientRect();
       const x = from.left - to.left;
       const y = from.top - to.top;
-      if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) continue;
+      const isAcross = Math.abs(x) >= 0.5;
+      const isDown = Math.abs(y) >= 0.5;
+      if (isAcross === isDown) continue;
       element.animate({ translate: [`${x}px ${y}px`, '0 0'] }, { duration: MOVE_MS, easing: EASE });
     }
   }

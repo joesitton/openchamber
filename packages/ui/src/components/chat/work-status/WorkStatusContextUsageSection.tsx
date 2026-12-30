@@ -12,7 +12,7 @@ import { selectSessionCostSettings, useSessionCostSettingsStore } from '@/stores
 import { useUIStore } from '@/stores/useUIStore';
 import { isUnechoedOptimistic } from '@/sync/optimistic';
 import { useSessionMessagesSelector } from '@/sync/sync-context';
-import { computeContextUsage, computeLastReplyCacheHit, contextEpoch, contextFillVersion, usageToneColor } from './contextUsage';
+import { computeContextUsage, computeLastReplyCacheHit, contextEpoch, contextFillVersion, fillTowardTrim, usageToneColor } from './contextUsage';
 import { useReportWorkStatusPresence } from './presenceContext';
 import { SESSION_COST_LEVEL_COLOR, sessionCostLevel } from './sessionCostLevel';
 import { formatCost } from './subagentCost';
@@ -25,7 +25,6 @@ import { WorkStatusWarmingToggle } from './WorkStatusWarmingToggle';
 
 const UNKNOWN_PERCENT = '\u2014';
 const LARGEST_SHOWN = 3;
-const OVERDUE_PERCENT = 110;
 
 const formatPercent = (percent: number): string => `${Math.min(percent, 999).toFixed(1)}%`;
 
@@ -127,14 +126,14 @@ export const WorkStatusContextUsageSection: React.FC<{
   useReportWorkStatusPresence('context', usage !== null, usage === null && messagesPending);
   if (usage === null) return null;
 
-  const trimLimit = magicContext?.limit ?? null;
-  const toTrim = usage.state === 'measured' && magicContext && trimLimit !== null && trimLimit < usage.limit
-    ? { limit: trimLimit, used: usage.totalTokens, percent: (usage.totalTokens / trimLimit) * 100, trims: magicContext.trims }
+  const trimFill = usage.state === 'measured' ? fillTowardTrim(usage.totalTokens, usage.limit, magicContext?.limit) : null;
+  const toTrim = usage.state === 'measured' && magicContext && trimFill
+    ? { ...trimFill, used: usage.totalTokens, trims: magicContext.trims }
     : null;
   const windowPercent = usage.state === 'measured' ? usage.percent : null;
   const percent = toTrim?.percent ?? windowPercent;
   const windowTone = windowPercent === null ? undefined : usageToneColor(windowPercent);
-  const trimTone = toTrim && toTrim.percent >= OVERDUE_PERCENT ? 'var(--status-warning)' : undefined;
+  const trimTone = toTrim?.isOverdue ? 'var(--status-warning)' : undefined;
   const toneColor = toTrim ? trimTone : windowTone;
   const cacheHitText = cacheHit !== null ? `${cacheHit.toFixed(1)}%` : null;
   const costBreakdown = cost !== null && subagentCount > 0 && subagentCost > 0

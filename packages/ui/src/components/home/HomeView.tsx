@@ -121,9 +121,12 @@ const HomeContent: React.FC<{
     close(focusChatInput);
   }), [close]);
   const openCard = React.useCallback(({ id }: Pick<Session, 'id'>) => setOpenedId(id), [setOpenedId]);
-  const flySent = React.useCallback((id: string, from: DOMRect) => flyHomeSpark(from, () => (
-    popupRef.current?.querySelector<HTMLElement>(`.home-level :is(.home-card, .home-wide)[data-home-id="${CSS.escape(id)}"]`) ?? null
-  )), [popupRef]);
+  const flySent = React.useCallback((id: string, from: DOMRect) => {
+    useHomeViewStore.getState().markSent(id, Date.now());
+    flyHomeSpark(from, () => (
+      popupRef.current?.querySelector<HTMLElement>(`.home-level :is(.home-card, .home-wide)[data-home-id="${CSS.escape(id)}"]`) ?? null
+    ));
+  }, [popupRef]);
   const pressedBesideRef = React.useRef(false);
   useHomeChatReturnFocus(openedId, popupRef, ITEM_SELECTOR);
 

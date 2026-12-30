@@ -1890,8 +1890,12 @@ diffs-container {
   margin-block-start: 0 !important;
 }
 
+/* The last-child rules here and below name the last island with
+   `:not(:has(+ *))` and the last block child with `:is(:last-child)`. Written
+   as plain `:last-child`, they made Chrome restyle the whole previous sibling
+   subtree on every append to any parent, such as a portal added to the body. */
 .markdown-content [data-oc-streamdown] > :last-child:not([data-oc-markdown-block]),
-.markdown-content [data-oc-streamdown] > :where([data-oc-island]):last-child > :last-child {
+.markdown-content [data-oc-streamdown] > [data-oc-island]:not(:has(+ *)) > :last-child {
   margin-block-end: 0 !important;
 }
 
@@ -1931,8 +1935,8 @@ diffs-container {
   margin-block-start: var(--oc-block-margin-start) !important;
 }
 
-.markdown-content [data-oc-markdown-block] > :last-child,
-.markdown-content [data-oc-markdown-block] > :where([data-oc-island]):last-child > :last-child {
+.markdown-content [data-oc-markdown-block] > :is(:last-child),
+.markdown-content [data-oc-markdown-block] > [data-oc-island]:not(:has(+ *)) > :last-child {
   margin-block-end: var(--oc-block-edge-end, var(--oc-block-margin-end)) !important;
 }
 

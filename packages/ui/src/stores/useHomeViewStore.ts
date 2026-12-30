@@ -18,6 +18,7 @@ export const HOME_CHAT_VIEW: ChatViewOptions = {
 };
 
 const MAX_CHAT_VIEWS = 100;
+const MAX_SENT = 20;
 
 type HomeChoices = {
   level: HomeLevel;
@@ -26,6 +27,8 @@ type HomeChoices = {
 };
 
 type HomeViewStore = HomeChoices & {
+  sentAt: ReadonlyMap<string, number>;
+  markSent: (sessionId: string, at: number) => void;
   setLevel: (level: HomeLevel) => void;
   setRecentHours: (recentHours: RecentHours) => void;
   changeChatView: (sessionId: string, change: Partial<ChatViewOptions>) => void;
@@ -51,6 +54,8 @@ export const useHomeViewStore = create<HomeViewStore>()(
   persist(
     (set) => ({
       ...DEFAULTS,
+      sentAt: new Map(),
+      markSent: (sessionId, at) => set(({ sentAt }) => ({ sentAt: new Map([...sentAt, [sessionId, at] as const].slice(-MAX_SENT)) })),
       setLevel: (level) => set({ level }),
       setRecentHours: (recentHours) => set({ recentHours }),
       changeChatView: (sessionId, change) => set(({ chatViews: { [sessionId]: before = HOME_CHAT_VIEW, ...others } }) => ({

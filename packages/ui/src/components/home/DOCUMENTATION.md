@@ -152,10 +152,20 @@ cleaned up.
   and keeps the direction it began in.
 - A task sent from the message box leaves it as a spark that becomes its card
   (`homeSpark.ts`, told by `holdHomeDraft` when the draft becomes a session). It
-  flies in an arc and the card grows out of where it lands.
+  appears on the send button, waits there until the card exists, then flies in an
+  arc and the card grows out of where it lands.
+- A card's context ring fills toward the Magic Context trim point when the session
+  has one before its window ends, as the Work Status heading does
+  (`fillTowardTrim`). `useMagicContextTrimLimit` reads the point once per card.
 - When the cards or sections of a view change, `HomeFlow.tsx` slides each one from
   where it was, fades a new one in and fades a copy of a gone one out. It goes by
-  `homeFlowKey`, so a card that moves to another section travels there. Its
+  `homeFlowKey`, so a card that moves to another section travels there. A card
+  that would move both across and down, such as one wrapping to the next row,
+  is drawn at its new place without motion. A session sent from the message box
+  counts as running until its first activity arrives (`sentAt` in
+  `useHomeViewStore`; `buildHomeSections` drops it once the session's turn has
+  ended, or after a minute), so its card starts in Active and never passes
+  through Recent. Its
   container is positioned, for the copies.
 - Any number of cards can be in view, so a card counts as the chat a panel belongs
   to only from a click in it (`useHomeChatPanels` with `'onClick'`).

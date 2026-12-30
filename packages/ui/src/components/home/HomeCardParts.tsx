@@ -1,5 +1,5 @@
 import React from 'react';
-import { DEFAULT_CONTEXT_LIMIT } from '@/components/chat/work-status/contextUsage';
+import { DEFAULT_CONTEXT_LIMIT, fillTowardTrim } from '@/components/chat/work-status/contextUsage';
 import { Icon } from '@/components/icon/Icon';
 import { ContextRing } from '@/components/layout/ContextRailUsage';
 import { SessionProjectIcon } from '@/components/layout/SessionProjectIcon';
@@ -7,6 +7,7 @@ import { SessionActivityIndicator } from '@/components/session/SessionActivityIn
 import { DiffCount } from '@/components/ui/diff-count';
 import type { HomeEntry } from '@/lib/home/homeSections';
 import type { homeTaskOf, HomeTotals } from '@/lib/home/homeTask';
+import { useMagicContextTrimLimit } from '@/hooks/useMagicContext';
 import { useI18n, type I18nKey } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
 import { resolveUsageTone } from '@/lib/quota';
@@ -74,12 +75,16 @@ const ContextMeter: React.FC<{ session: Session }> = ({ session }) => {
   const { t } = useI18n();
   const reading = useSessionLiveWorkStore((state) => state.context.get(session.id));
   const providers = useConfigStore((state) => state.providers);
+  const trimLimit = useMagicContextTrimLimit(session.id, resolveGlobalSessionDirectory(session) ?? session.directory);
   if (reading?.state !== 'measured') return null;
   const limit = limitsForAnsweringModel(findSessionModelKey(session), providers).context || DEFAULT_CONTEXT_LIMIT;
-  const percent = Math.min(999, Math.round((reading.tokens / limit) * 100));
+  const toTrim = fillTowardTrim(reading.tokens, limit, trimLimit);
+  const percent = Math.min(999, Math.round(toTrim?.percent ?? (reading.tokens / limit) * 100));
+  const windowTone = TONE_COLOR[resolveUsageTone(percent)];
+  const trimTone = toTrim?.isOverdue ? TONE_COLOR.warn : TONE_COLOR.safe;
   return (
     <span title={t('contextUsage.aria.label')} className="flex shrink-0 items-center gap-1.5 typography-micro tabular-nums text-muted-foreground">
-      <ContextRing percent={percent} arcColor={TONE_COLOR[resolveUsageTone(percent)]} className="size-3.5" />
+      <ContextRing percent={percent} arcColor={toTrim ? trimTone : windowTone} className="size-3.5" />
       {percent}%
     </span>
   );

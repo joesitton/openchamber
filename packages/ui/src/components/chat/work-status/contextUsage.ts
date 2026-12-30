@@ -26,6 +26,14 @@ export const computeContextUsage = (
   return { state: 'measured', totalTokens: fill.totalTokens, limit, percent: (fill.totalTokens / limit) * 100 };
 };
 
+const OVERDUE_PERCENT = 110;
+
+export const fillTowardTrim = (tokens: number, windowLimit: number, trimLimit: number | null | undefined) => {
+  if (trimLimit === null || trimLimit === undefined || trimLimit <= 0 || trimLimit >= windowLimit) return null;
+  const percent = (tokens / trimLimit) * 100;
+  return { limit: trimLimit, percent, isOverdue: percent >= OVERDUE_PERCENT };
+};
+
 export const usageToneColor = (percent: number): string | undefined => {
   const tone = resolveUsageTone(Math.round(percent));
   if (tone === 'critical') return 'var(--status-error)';

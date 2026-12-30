@@ -19,6 +19,7 @@ export function useHomeSections() {
   const now = useMinuteTickerNow(true);
   const recentHours = useHomeViewStore((state) => state.recentHours);
   const { activityByRoot, asks } = useSessionSignals();
+  const sentAt = useHomeViewStore((state) => state.sentAt);
 
   const linked = React.useMemo(() => sessions.filter(isListedConversation).map((session) => ({
     session,
@@ -41,7 +42,7 @@ export function useHomeSections() {
       issues: [],
       worktreeDirty: null,
     };
-  }), now), [activityByRoot, asks, linked, now, records]);
+  }), now, sentAt), [activityByRoot, asks, linked, now, records, sentAt]);
   const [held, setHeld] = React.useState<readonly string[]>([]);
   const cards = React.useMemo(() => {
     const picked = pickHomeCards(sections, now, recentHours);

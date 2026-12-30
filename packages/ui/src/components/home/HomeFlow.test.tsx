@@ -18,6 +18,7 @@ let played: Played[] = [];
 let root: Root;
 let host: HTMLElement;
 const ROW_PX = 50;
+let columns = 1;
 
 const List = ({ order }: { order: string[] }) => {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -33,12 +34,14 @@ const show = (order: string[]) => act(async () => root.render(<List order={order
 
 beforeEach(() => {
   played = [];
+  columns = 1;
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
   Object.assign(HTMLElement.prototype, {
     getBoundingClientRect(this: HTMLElement) {
       const index = this.parentElement ? [...this.parentElement.children].indexOf(this) : 0;
-      return { left: 0, top: this.tagName === 'P' ? index * ROW_PX : 0, width: 100, height: ROW_PX };
+      if (this.tagName !== 'P') return { left: 0, top: 0, width: 100, height: ROW_PX };
+      return { left: (index % columns) * 100, top: Math.floor(index / columns) * ROW_PX, width: 100, height: ROW_PX };
     },
     animate(this: HTMLElement, frames: Frames) {
       let end: () => void = () => {};
@@ -70,6 +73,17 @@ test('a new card fades in while the others make room for it', async () => {
     ['new', ['opacity', 'scale']],
     ['a', ['translate']],
     ['b', ['translate']],
+  ]);
+});
+
+test('a card pushed onto the next row is simply there, it does not fly across', async () => {
+  columns = 2;
+  await show(['a', 'b', 'c']);
+  await show(['new', 'a', 'b', 'c']);
+  expect(played.map(({ key, frames }) => [key, Object.keys(frames)])).toEqual([
+    ['new', ['opacity', 'scale']],
+    ['a', ['translate']],
+    ['c', ['translate']],
   ]);
 });
 

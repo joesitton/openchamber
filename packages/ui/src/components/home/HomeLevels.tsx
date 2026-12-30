@@ -60,7 +60,7 @@ export const HomeOverview: React.FC<HomeLevelProps> = (props) => {
     )
   );
   return (
-    <ScrollableOverlay outerClassName="overlay-scrollbar-wrapper--no-gutter h-full" className="pb-4" disableHorizontal useScrollShadow scrollShadowSize={24}>
+    <ScrollableOverlay outerClassName="overlay-scrollbar-wrapper--no-gutter h-full" className="pb-4" disableHorizontal useScrollShadow scrollShadowSize={72}>
       <div ref={columnRef} className="home-column relative flex flex-col gap-6">
         <HomeFlow order={order} root={getColumn}>
           {group('overview.section.waiting', cards.needsYou, { asksYou: true })}
