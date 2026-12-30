@@ -1816,13 +1816,18 @@ switcher.
 expanded; an order saved before it existed gets it first on read. Its caption
 "Pages" collapses, drags and sits in the order like any other. Its rows
 (`page` rows, `pages/SidebarPageRow.tsx`, from `pages/useSidebarPages.ts`) are
-Home (a full-window layer, `components/home`), Overview (while the feature is on), Issues and PRs, Scheduled tasks, Archive,
+Overview (while the feature is on), Issues and PRs, Scheduled tasks, Archive,
 Stats, Integrations catalog (not in enterprise mode), then each active
 extension page; that is the default order, and the sections manager hides and
 reorders single pages (`sections/DOCUMENTATION.md`). A row is a one-line session row: the icon in the tree's slot,
 so the label starts where session titles do, the label in the row-title
 colour. An open page fills its row (`oc-selected`) and the next press closes
-it. A page with a shortcut (Home, Overview, Issues and PRs, Archive) shows it in a
+it. A page the user places at the top (`sidebarTopPages`, Home by default; Home is a
+full-window layer, `components/home`) leaves Pages and the switcher's footer
+icons and shows as a row above the search (`shell/SidebarTopPages.tsx`, placed by
+`shell/SidebarTop.tsx` wherever the Pages section shows), with a line under the
+rows. Home's row also counts the sessions that need you. With no page at the top
+the rows and the line are gone. A page with a shortcut (Overview, Issues and PRs, Archive) shows it in a
 tooltip above the row once it has a key. Rows are buttons, reached with Tab
 and pressed with Enter or Space, as session rows are; the sidebar has no
 arrow-key row navigation. The section is for the desktop layout (tablets in

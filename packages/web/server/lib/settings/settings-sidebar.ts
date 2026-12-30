@@ -75,7 +75,7 @@ export const sanitizeSidebarSettings = (candidate: SettingsDocument, result: San
       return parsed.success ? [parsed.data] : [];
     }))];
   }
-  for (const key of ['sidebarPageOrder', 'sidebarHiddenPages'] as const) {
+  for (const key of ['sidebarPageOrder', 'sidebarHiddenPages', 'sidebarTopPages'] as const) {
     if (Array.isArray(candidate[key])) result[key] = sidebarPageIds.parse(candidate[key]);
   }
   for (const key of ['sidebarSessionBatchSize', 'sidebarProjectSessionBatchSize'] as const) {

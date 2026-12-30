@@ -186,6 +186,11 @@ with its named pin lists. How the rows are drawn stays with the row model
   a new built-in page or a newly installed extension, shows after the page it
   follows by default (`pages/sidebarPageOrder.ts`), so it appears and never
   goes missing. With every page hidden, Pages draws nothing.
+- Each page row also says where the page sits: at the top of the sidebar, above
+  the search, or with the other pages (the footer icons with the project row,
+  the strip, or the Pages section). The pages at the top are `sidebarTopPages`,
+  a list of page ids saved like the hidden pages; it starts as Home alone. A
+  hidden page shows in neither place, and hiding Pages hides the top rows too.
 - Sections, pin lists and hidden sections belong to the instance they came
   from (`sectionsOwner` in the display store, stamped by every write). The local
   copy is a startup cache: switching to another instance, or starting on one,

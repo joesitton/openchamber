@@ -49,30 +49,6 @@ const FilesButton: React.FC = () => {
   );
 };
 
-const HomeButton: React.FC = () => {
-  const { t } = useI18n();
-  const setHomeOpen = useUIStore((state) => state.setHomeOpen);
-  const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
-  const label = t('home.title');
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          onClick={() => setHomeOpen(true)}
-          aria-label={label}
-          className={cn(ICON_BUTTON_CLASS, '-ms-1 shrink-0')}
-        >
-          <Icon name="home" className="h-4 w-4" />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent>
-        <TooltipLabelWithShortcut label={label} shortcut={formatShortcutForDisplay(getEffectiveShortcutCombo('toggle_home', shortcutOverrides), '')} />
-      </TooltipContent>
-    </Tooltip>
-  );
-};
-
 const hasHeaderPublishedHeight = () => document.documentElement.style.getPropertyValue('--oc-header-height') !== '';
 
 export const TitlebarLeftControls: React.FC = () => {
@@ -185,8 +161,6 @@ export const TitlebarLeftControls: React.FC = () => {
             <p>{t('header.actions.openSessionsWithShortcut', { shortcut: toggleShortcut })}</p>
           </TooltipContent>
         </Tooltip>
-
-        <HomeButton />
 
         <FilesButton />
 

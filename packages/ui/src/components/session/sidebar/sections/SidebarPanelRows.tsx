@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import type { SidebarPage } from '../pages/useSidebarPages';
 import { keepRowInList, ROW_DRAG_AUTO_SCROLL, ROW_SORT_TRANSITION, useRowDragSensors } from '../rowDrag';
-import { deleteSidebarPinList, saveSidebarPageOrder } from './sectionActions';
+import { deleteSidebarPinList, saveSidebarPageOrder, setSidebarPageAtTop } from './sectionActions';
 
 const LIST_MODIFIERS = [keepRowInList];
 
@@ -49,18 +49,43 @@ export const SortableRow: React.FC<{ id: string; className?: string; children: R
   );
 };
 
-export const ShownRow: React.FC<{ icon: React.ReactNode; label: string; shown: boolean; onChange: (shown: boolean) => void }> = ({ icon, label, shown, onChange }) => {
+const PagePlace: React.FC<{ id: string; name: string; restLabel: string }> = ({ id, name, restLabel }) => {
+  const { t } = useI18n();
+  const atTop = useSessionDisplayStore((state) => state.topPages.includes(id));
+  const choice = (top: boolean, label: string) => (
+    <button
+      type="button"
+      aria-pressed={atTop === top}
+      onClick={() => { if (atTop !== top) setSidebarPageAtTop(id, top); }}
+      className={cn(
+        'inline-flex h-5 items-center rounded px-1.5 typography-micro oc-control-focus outline-none',
+        atTop === top ? 'oc-tile-inset text-foreground' : 'text-muted-foreground hover:text-foreground',
+      )}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <span role="group" aria-label={t('sessions.sidebar.pages.placeAria', { name })} className="oc-tile inline-flex shrink-0 rounded">
+      {choice(true, t('sessions.sidebar.pages.top'))}
+      {choice(false, restLabel)}
+    </span>
+  );
+};
+
+export const ShownRow: React.FC<{ icon: React.ReactNode; label: string; shown: boolean; onChange: (shown: boolean) => void; extra?: React.ReactNode }> = ({ icon, label, shown, onChange, extra }) => {
   const { t } = useI18n();
   return (
     <div className="flex min-h-7 items-center gap-1.5 py-0.5 ps-2 pe-1">
       <span className="inline-flex size-3.5 shrink-0 items-center justify-center text-muted-foreground">{icon}</span>
       <span className={cn('min-w-0 flex-1 truncate typography-ui-label', shown ? 'text-foreground' : 'text-muted-foreground')} dir="auto">{label}</span>
+      {extra}
       <Switch size="sm" checked={shown} onCheckedChange={onChange} aria-label={t('sessions.sidebar.sections.show', { name: label })} />
     </div>
   );
 };
 
-export const PageRows: React.FC<{ pages: readonly SidebarPage[]; isShown: (id: string) => boolean; setShown: (id: string, shown: boolean) => void }> = ({ pages, isShown, setShown }) => {
+export const PageRows: React.FC<{ pages: readonly SidebarPage[]; restLabel: string; isShown: (id: string) => boolean; setShown: (id: string, shown: boolean) => void }> = ({ pages, restLabel, isShown, setShown }) => {
   const ids = pages.map((page) => page.id);
   return (
     <SortableList ids={ids} onReorder={(from, to) => saveSidebarPageOrder(arrayMove(ids, from, to))}>
@@ -71,6 +96,7 @@ export const PageRows: React.FC<{ pages: readonly SidebarPage[]; isShown: (id: s
             label={page.label}
             shown={isShown(page.id)}
             onChange={(shown) => setShown(page.id, shown)}
+            extra={<PagePlace id={page.id} name={page.label} restLabel={restLabel} />}
           />
         </SortableRow>
       ))}

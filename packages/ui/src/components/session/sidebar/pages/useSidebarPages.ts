@@ -36,15 +36,18 @@ export type SidebarPage = {
   shortcut: ShortcutActionId | null;
 };
 
-export const useSidebarPages = (enabled: boolean): readonly SidebarPage[] => {
+const usePlacedSidebarPages = (enabled: boolean, atTop: boolean): readonly SidebarPage[] => {
   const pages = useArrangedSidebarPages(enabled);
   const hiddenPages = useSessionDisplayStore((state) => state.hiddenPages);
+  const topPages = useSessionDisplayStore((state) => state.topPages);
   return React.useMemo(() => {
-    if (hiddenPages.length === 0) return pages;
     const hidden = new Set(hiddenPages);
-    return pages.filter((page) => !hidden.has(page.id));
-  }, [hiddenPages, pages]);
+    const top = new Set(topPages);
+    return pages.filter((page) => !hidden.has(page.id) && top.has(page.id) === atTop);
+  }, [atTop, hiddenPages, pages, topPages]);
 };
+
+export const useSidebarPages = (enabled: boolean): readonly SidebarPage[] => usePlacedSidebarPages(enabled, false);
 
 const PROJECT_PAGE_IDS: ReadonlySet<string> = new Set<BuiltinPageId>(['source-board', 'scheduled', 'archive', 'stats']);
 
@@ -61,9 +64,20 @@ const openPageOfProject = (pageId: string, projectId: string): void => {
   }
 };
 
-export const useSwitcherPageButtons = (): readonly SidebarPage[] => {
+export const useSwitcherPageButtons = (): readonly SidebarPage[] => useProjectPages(usePagesWhenShown(true, false));
+
+export const useTopSidebarPages = (enabled: boolean, ofSwitcherProject: boolean): readonly SidebarPage[] => {
+  const pages = usePagesWhenShown(enabled, true);
+  const scoped = useProjectPages(pages);
+  return ofSwitcherProject ? scoped : pages;
+};
+
+const usePagesWhenShown = (enabled: boolean, atTop: boolean): readonly SidebarPage[] => {
   const hidden = useSessionDisplayStore((state) => state.hiddenSections.includes('pages'));
-  const pages = useSidebarPages(!hidden);
+  return usePlacedSidebarPages(enabled && !hidden, atTop);
+};
+
+const useProjectPages = (pages: readonly SidebarPage[]): readonly SidebarPage[] => {
   const boardProjectId = useSourceBoardChoice().projectId;
   const pageProjectId = useUIStore((state) => state.pageProject.id);
   const place = useSessionDisplayStore((state) => state.switcherProjectId);

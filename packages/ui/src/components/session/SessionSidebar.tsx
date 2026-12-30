@@ -31,7 +31,7 @@ import { useSessionProjectViewState } from './sidebar/projects/useSessionProject
 import { useProjectRepoStatus } from './sidebar/projects/useProjectRepoStatus';
 import { ProjectEditDialog } from '@/components/layout/ProjectEditDialog';
 import { UpdateDialog } from '@/components/ui/UpdateDialog';
-import { SidebarHeader } from './sidebar/shell/SidebarHeader';
+import { SidebarTop } from './sidebar/shell/SidebarTop';
 import { SidebarTabsView } from './sidebar/switcher/SidebarTabsView';
 import { SwitcherLayout } from './sidebar/switcher/SwitcherLayout';
 import { ProjectSwitcherRow } from './sidebar/switcher/ProjectSwitcher';
@@ -722,7 +722,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
         footer={{ onOpenSettings: handleOpenSettings, onOpenUpdate: handleOpenUpdateDialog, showRuntimeButtons: !isVSCode, showUpdateButton: showSidebarUpdateButton }}
       >
       <SidebarViews files={filesView} showsFiles={showsFiles}>
-      <SidebarHeader
+      <SidebarTop
         projectSwitcher={switcher !== 'off'}
         hideDirectoryControls={hideDirectoryControls}
         showProjectDisplayControls={!isVSCode}
