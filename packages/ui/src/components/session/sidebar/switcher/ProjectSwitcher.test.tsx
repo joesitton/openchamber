@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import React, { act } from 'react';
 import { Window } from 'happy-dom';
 
@@ -49,6 +49,7 @@ const { clearSidebarFocus, closeSectionsManager, openSectionsManager, setSwitche
 const { EMPTY_SIDEBAR_SECTION_FILTER } = await import('@/lib/sidebarSections');
 const { ensureChatsRootDirectory } = await import('@/lib/chatDirectories');
 const { useProjectSwitcherStore } = await import('./projectSwitcherState');
+const { ProjectSwitcherRow } = await import('./ProjectSwitcher');
 
 const apis = createWebAPIs();
 const sdk = OpenCode.make({ baseUrl: 'http://sidebar.test', fetch: () => new Promise<Response>(() => undefined) });
@@ -93,6 +94,48 @@ test('the project row stays in the Files view, and its icons move the tree to an
   await render(<SessionSidebar filesView={files} showsFiles={false} />);
   expect(icons()).toHaveLength(1);
 });
+
+for (const direction of ['ltr', 'rtl'] as const) {
+  test(`only the projects scroll, and a hidden one that wants attention is marked at its edge (${direction})`, async () => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const at = [-120, -90, 10, 40, 210, 240];
+    useProjectsStore.setState({ projects: ids.map((id) => ({ id, path: `/repos/${id}`, label: id })), manualProjectOrder: ids });
+    const layout = spyOn(browser.HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: { dataset: DOMStringMap }) {
+      const index = ids.indexOf(this.dataset.switcherProject ?? '');
+      if (index < 0) return new browser.DOMRect(0, 0, 100, 28);
+      const start = at[index]!;
+      return new browser.DOMRect(direction === 'rtl' ? 100 - start - 28 : start, 0, 28, 28);
+    });
+    const scrolled: number[] = [];
+    const scroll = spyOn(browser.HTMLElement.prototype, 'scrollBy').mockImplementation((options) => { scrolled.push(Object.assign({ left: 0 }, options).left); });
+    const mark = (marks: [string, 'needs' | 'failed' | 'running' | 'unread'][]) => act(async () => useProjectSwitcherStore.setState((state) => ({ status: { ...state.status, marks: new Map(marks) } })));
+    const cue = (edge: 'start' | 'end') => document.querySelector<HTMLButtonElement>(`[data-switcher-cue="${edge}"]:not([aria-hidden])`);
+    try {
+      await render(<div style={{ direction }}><ProjectSwitcherRow /></div>);
+      const projects = document.querySelector('[role="group"]')!;
+      expect(projects.querySelectorAll('button')).toHaveLength(ids.length);
+
+      await mark([['c', 'needs'], ['a', 'running'], ['f', 'running']]);
+      expect(cue('start')).toBeNull();
+      expect(cue('end')).toBeNull();
+
+      await mark([['a', 'unread'], ['b', 'unread'], ['e', 'unread'], ['f', 'needs']]);
+      expect(cue('start')?.getAttribute('aria-label')).toBe('b · Unread');
+      expect(cue('end')?.getAttribute('aria-label')).toBe('f · Needs you');
+
+      await act(async () => cue('end')!.click());
+      expect(scrolled).toEqual([direction === 'rtl' ? -204 : 204]);
+
+      await mark([]);
+      expect(cue('start')).toBeNull();
+      expect(cue('end')).toBeNull();
+    } finally {
+      layout.mockRestore();
+      scroll.mockRestore();
+      await mark([]);
+    }
+  });
+}
 
 test('the tree puts its "+" in the project row, and in its own menu when the projects are a strip', async () => {
   useProjectsStore.setState({ projects: [{ id: 'one', path: '/repos/one', label: 'one' }] });
