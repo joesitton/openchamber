@@ -11,19 +11,21 @@ Every push to `main` runs the tests. When they pass, [release-please](https://gi
 | Job | What it does | Access |
 |---|---|---|
 | `test` | Type check, the tests this fork adds or changes, packaging tests | Read-only, no secrets |
-| `release-please` | Updates the pull request, or creates the tag and a draft release once it is merged | Writes releases and pull requests |
-| `android`, `mac` | Build the apps, only for a new release | Read-only, no secrets |
-| `publish` | Signs the APK, attests both apps, attaches them and makes the release public | Writes releases, Android key |
+| `release-please` | Updates the pull request, or creates the tag and a draft release once it is merged | Push token |
+| `test-release` | The same tests on the release's own commit, when that isn't the commit `test` just tested | Read-only, no secrets |
+| `android`, `mac` | Build the apps, only for a new release whose commit passed | Read-only, no secrets |
+| `publish` | Signs the APK, attests both apps, attaches them and makes the release public | Push token, Android key |
 | `disable-upstream-workflows` | Turns off every active workflow except the `fork-*` ones | Actions write |
 
 - **Versions** are the fork's own, tagged `fork-v0.1.0`, because upstream uses `v2.12.1`. A `feat` raises the middle number and a `fix` the last one.
 - **Settings and changelog** are in this folder: `release-please-config.json`, `.release-please-manifest.json`, `version.txt` and `CHANGELOG.md`.
-- **Repository setting:** release-please needs "Allow GitHub Actions to create and approve pull requests" under Settings > Actions > General.
 - A push to the test branch `ci/fork-sync-build` tests and builds both apps, and releases nothing.
 
 ### When a release stays a draft
 
-GitHub often has no free Mac and cancels a job that gets none within about 15 minutes. The release then stays a draft. Open the run and choose **Re-run failed jobs**. Don't choose "Re-run all jobs": release-please would find nothing new, and the apps wouldn't be built.
+GitHub often has no free Mac and cancels a job that gets none within about 15 minutes. The release then stays a draft. Open the run and choose **Re-run failed jobs**. Don't choose "Re-run all jobs": release-please would find nothing new, and the apps wouldn't be built. GitHub allows a re-run for 30 days.
+
+A release whose commit fails its tests also stays a draft. Push the fix and release the next version.
 
 The Mac app is built on an Intel Mac, because GitHub is short of Apple silicon ones. An Intel Mac can't run the finished app, so the checks cover its files, processor type and signature, not that it starts.
 
@@ -47,7 +49,7 @@ release-please reads commits by date and stops at the last release, so it misses
 
 ### The push token
 
-GitHub's built-in token can't push changes to workflow files, and its pushes start no other workflow. The sync uses `FORK_PUSH_TOKEN`, a fine-grained token for this repository only, with Contents and Workflows write. It is a secret of the `fork-publish` environment, which only `main` can use. When it expires, the "Update main" step fails.
+GitHub's built-in token can't push changes to workflow files, can't create or publish a release whose workflow files differ from `main`'s, and its pushes start no other workflow. The sync and the releases use `FORK_PUSH_TOKEN` instead, a fine-grained token for this repository only, with read and write access to Contents, Workflows, Issues and Pull requests. It is a secret of the `fork-publish` environment, which only `main` can use. When it expires, the "Update main" step and the `release-please` job fail.
 
 ## The Android app
 

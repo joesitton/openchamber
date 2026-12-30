@@ -31,10 +31,8 @@ jobs:
       group: fork-release-please
       cancel-in-progress: false
       queue: max
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+    environment: fork-publish
+    permissions: {}
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
@@ -44,15 +42,29 @@ jobs:
         id: release
         timeout-minutes: 8
         with:
+          # GitHub refuses the built-in token a release whose workflow files
+          # differ from main's, and upstream changes those often.
+          token: ${{ secrets.FORK_PUSH_TOKEN }}
           config-file: fork/release-please-config.json
           manifest-file: fork/.release-please-manifest.json
 
-  # android and mac run upstream's code: no secrets and a read-only token.
-  android:
-    needs: [test, release-please]
+  # release-please releases the merge of its pull request, which can be older
+  # than the commit tested above and may have failed its own tests.
+  test-release:
+    needs: release-please
     # Release Please can still fail after it created the release, and a rerun
     # would not find that release again.
-    if: &build ${{ !cancelled() && needs.test.result == 'success' && (github.ref != 'refs/heads/main' || needs.release-please.outputs.release_created == 'true') }}
+    if: ${{ !cancelled() && needs.release-please.outputs.release_created == 'true' && needs.release-please.outputs.sha != github.sha }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/fork-test.yml
+    with:
+      ref: ${{ needs.release-please.outputs.sha }}
+
+  # android and mac run upstream's code: no secrets and a read-only token.
+  android:
+    needs: [test, release-please, test-release]
+    if: &build ${{ !cancelled() && needs.test.result == 'success' && (github.ref != 'refs/heads/main' || (needs.release-please.outputs.release_created == 'true' && (needs.release-please.outputs.sha == github.sha || needs.test-release.result == 'success'))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 80
     permissions:
@@ -112,10 +124,10 @@ jobs:
           path: packages/mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           compression-level: 0
-          retention-days: 7
+          retention-days: 30 # As long as GitHub allows a rerun.
 
   mac:
-    needs: [test, release-please]
+    needs: [test, release-please, test-release]
     if: *build
     # An Intel Mac building the Apple silicon app: GitHub is short of Apple
     # silicon Macs. It cannot run what it builds, so the checks only read it.
@@ -166,9 +178,9 @@ jobs:
           path: ${{ runner.temp }}/fork-mac/
           if-no-files-found: error
           compression-level: 0
-          retention-days: 7
+          retention-days: 30 # As long as GitHub allows a rerun.
 
-  # Holds the Android key and can write releases, so it runs only this fork's
+  # Holds the Android key and the push token, so it runs only this fork's
   # signing script and nothing that android and mac made.
   publish:
     needs: [release-please, android, mac]
@@ -177,11 +189,10 @@ jobs:
     timeout-minutes: 50
     environment: fork-publish
     permissions:
-      contents: write
+      contents: read
       id-token: write
       attestations: write
     env:
-      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TAG: ${{ needs.release-please.outputs.tag_name }}
       COMMIT: ${{ needs.release-please.outputs.sha }}
@@ -222,6 +233,8 @@ jobs:
       - name: Publish the release with both apps
         timeout-minutes: 15
         env:
+          # Not the built-in token, for the same reason as in release-please.
+          GH_TOKEN: ${{ secrets.FORK_PUSH_TOKEN }}
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           set -euo pipefail

@@ -7,6 +7,9 @@ name: fork test
 on:
   workflow_call:
     inputs:
+      # The commit to test, when it is not the one the run started for.
+      ref:
+        type: string
       # Only for a sync: the merge that fork-sync.yml planned and has not pushed.
       upstream:
         type: string
@@ -30,6 +33,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 10
         with:
+          ref: ${{ inputs.ref || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Rebuild the planned merge
