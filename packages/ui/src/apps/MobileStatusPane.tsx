@@ -11,7 +11,6 @@ import { useWorkStatusSectionLayout } from '@/components/chat/work-status/useWor
 import { useLoadSessionTodos } from '@/components/chat/work-status/useLoadSessionTodos';
 import { isWorkStatusSectionVisible } from '@/components/chat/work-status/sections';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
-import { isChatDirectoryPath } from '@/lib/chatDirectories';
 import { useI18n } from '@/lib/i18n';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
@@ -50,7 +49,6 @@ export const MobileStatusPane: React.FC<{
                 <WorkStatusSectionList
                   sessionId={sessionId}
                   directory={directory}
-                  repositoryEnabled={!isChatDirectoryPath(directory)}
                   layout={layout}
                 />
               </ScrollableOverlay>

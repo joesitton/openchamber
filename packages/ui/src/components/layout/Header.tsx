@@ -63,7 +63,6 @@ import { useMultiRunTitle } from '@/lib/multirun/useMultiRuns';
 import { titlebarControlsWidthReaderRef } from './titlebarControlsWidth';
 import { useLayoutAnimationMs } from '@/hooks/useLayoutAnimationMs';
 import { SIDEBAR_SPACER_SPRING } from '@/lib/motion/panelSpring';
-import { findWorktreeHoldingDirectory } from '@/lib/worktrees/worktreePaths';
 
 const normalize = (value: string): string => {
   if (!value) return '';
@@ -164,7 +163,6 @@ export const Header: React.FC = () => {
 
   const isVSCode = React.useMemo(() => isVSCodeRuntime(), []);
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
-  const workStatusPanelVisible = useUIStore((state) => state.workStatusPanelVisible);
 
 
 
@@ -243,10 +241,6 @@ export const Header: React.FC = () => {
     if (!currentSessionId) return '';
     return state.worktreeMetadata.get(currentSessionId)?.path ?? '';
   });
-  const currentSessionWorktreeBranch = useSessionUIStore((state) => {
-    if (!currentSessionId) return null;
-    return state.worktreeMetadata.get(currentSessionId)?.branch?.trim() ?? null;
-  });
 
   const worktreeAttachment = useSessionWorktreeStore((state) =>
     currentSessionId ? state.getAttachment(currentSessionId) : undefined
@@ -296,31 +290,13 @@ export const Header: React.FC = () => {
     return worktreeDirectory || sessionDirectory || (panelContentDirectory(draftSpace, draftDirectory) ?? '');
   }, [draftDirectory, draftSpace, sessionDirectory, worktreeDirectory]);
 
-  const catalogWorktreeBranch = useSessionUIStore((state) => {
-    const candidateDirectory = normalize(worktreeDirectory || sessionDirectory || '');
-    if (!candidateDirectory) {
-      return null;
-    }
-
-    for (const worktrees of state.availableWorktreesByProject.values()) {
-      const match = findWorktreeHoldingDirectory(worktrees, candidateDirectory);
-      const branch = match?.branch?.trim();
-      if (branch) {
-        return branch;
-      }
-    }
-
-    return null;
-  });
-
-  const gitBranchForDirectory = useGitBranchLabel(openDirectory || null);
-  const currentBranchLabel = gitBranchForDirectory || currentSessionWorktreeBranch || catalogWorktreeBranch;
+  const draftBranchLabel = useGitBranchLabel(isNewSessionDraftOpen ? openDirectory || null : null);
   const isChatContext = isNewSessionDraftOpen
     ? draftTarget === 'chat'
     : isChatDirectoryForHome(sessionDirectory || selectedSessionDirectory, homeDirectory);
 
-  const showHeaderMetaRow = !isChatContext && !workStatusPanelVisible
-    && Boolean(activeProjectLabel || currentBranchLabel || spaceIdOfLocation(openDirectory) || nodeIdOfLocation(openDirectory) || (!isNewSessionDraftOpen && worktreeBadgeKind));
+  const showHeaderMetaRow = !isChatContext
+    && Boolean(activeProjectLabel || draftBranchLabel || spaceIdOfLocation(openDirectory) || nodeIdOfLocation(openDirectory) || (!isNewSessionDraftOpen && worktreeBadgeKind));
 
 
 
@@ -855,7 +831,7 @@ export const Header: React.FC = () => {
                     : 'typography-micro text-[0.65625rem] text-muted-foreground',
                 )}>
                   {activeProjectLabel ? <span dir="auto" className="truncate">{activeProjectLabel}</span> : null}
-                  <HeaderPlaceMark directory={openDirectory || null} branch={currentBranchLabel} draft={isNewSessionDraftOpen} />
+                  <HeaderPlaceMark directory={openDirectory || null} branch={draftBranchLabel} draft={isNewSessionDraftOpen} />
                   {!isNewSessionDraftOpen && worktreeBadgeKind ? (
                     <span className={cn(
                       "inline-flex min-w-0 items-center gap-0.5",
@@ -981,7 +957,7 @@ export const Header: React.FC = () => {
               </TooltipContent>
             </Tooltip>
           ) : null}
-          {!isVSCode ? <HeaderWorkStatusButton available={!isMobile} showsTasks={!activeSurfaceHeader} /> : null}
+          {!isVSCode ? <HeaderWorkStatusButton available={!isMobile} /> : null}
 
           <WindowsWindowControls visible={endEdgeOwnedByInWindowControls} position={windowControlsSide} />
         </div>

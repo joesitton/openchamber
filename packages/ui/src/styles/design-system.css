@@ -678,6 +678,36 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   background-color: var(--oc-transcript-fill, var(--background));
 }
 
+/* A chat scene (components/chat/scenes) shows through the transcript. It lies
+   on the theme's own chat fill, so that fill moves from the chat to the layer. */
+.oc-chat-frame[data-chat-scene] {
+  --oc-transcript-fill: transparent;
+}
+
+.oc-chat-frame[data-chat-scene] [data-theme-part="chat"] {
+  background-color: transparent !important;
+}
+
+.oc-chat-frame[data-chat-scene] .chat-scroll-fade {
+  display: none !important;
+}
+
+/* Without that fade, rows would scroll at full strength behind the repository
+   line under the composer. The shadows fill the gap up to the box and the
+   0.5rem down to the chat's edge. */
+.oc-chat-frame[data-chat-scene] [data-composer-repository] {
+  --oc-repository-fill: var(--oc-chat-fill, var(--background));
+  border-radius: var(--radius-md);
+  background-color: var(--oc-repository-fill);
+  box-shadow:
+    0 0 0 0.25rem var(--oc-repository-fill),
+    0 0.25rem 0 0.25rem var(--oc-repository-fill);
+}
+
+[data-chat-scene-layer] {
+  background-color: var(--oc-chat-fill, transparent);
+}
+
 .oc-sidebar-resize {
   width: 0.25rem;
   margin-inline-end: -0.25rem;

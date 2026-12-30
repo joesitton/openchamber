@@ -26,6 +26,7 @@ const { SessionDocks } = await import('../../column/SessionDocks');
 const { getInlineCommentDraftKey, useInlineCommentDraftStore } = await import('@/stores/useInlineCommentDraftStore');
 const sessionActions = await import('@/sync/session-actions');
 const { useSelectionStore } = await import('@/sync/selection-store');
+const { useUIStore } = await import('@/stores/useUIStore');
 const { useFolderMissing } = await import('@/components/session/sidebar/projects/useProjectFolderMissing');
 const { ComposerSessionContext, ComposerSessionHints, ComposerSessionRows } = await import('./ComposerSessionRows');
 
@@ -78,6 +79,7 @@ beforeEach(async () => {
   document.body.append(host);
   root = createRoot(host);
   resetBackgroundShells();
+  useUIStore.setState({ isMobile: true });
   useProjectsStore.setState({ projects: [{ id: 'project', path: '/repo' }] });
   useSelectionStore.setState({ sessionPickedAgents: new Map() });
   useGlobalSessionsStore.setState({ entityById: new Map(IDS.map((id) => [id, session(id)])) });

@@ -1,4 +1,5 @@
 import type { ContextCategoryId, ContextItem, ContextRequest, SessionContextReport } from '@/lib/opencode/session-context-report';
+import type { State } from '@/sync/types';
 
 export type ContextRow = {
   id: ContextCategoryId;
@@ -12,6 +13,10 @@ export type ContextComposition = {
   estimated: boolean;
   rows: ContextRow[];
 };
+
+export const compactsAutomatically = ({ config }: Pick<State, 'config'>): boolean => (
+  Object.keys(config).length > 0 && config.compaction?.auto !== false
+);
 
 const TRUSTED_OVERSHOOT = 1.15;
 
@@ -53,7 +58,7 @@ type ContextMapTile = {
 
 const SLIVER = 0.018;
 const MAP_WIDTH = 480;
-const MAP_HEIGHT = 96;
+const MAP_HEIGHT = 144;
 
 export const layoutMap = (rows: readonly ContextRow[]): ContextMapTile[] => {
   const total = rows.reduce((sum, row) => sum + row.tokens, 0);

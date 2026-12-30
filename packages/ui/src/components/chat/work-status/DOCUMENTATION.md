@@ -98,8 +98,7 @@ own data fetching and reconciliation; Work status owns its column width.
   edge, because label-column indentation makes them look detached from the bar.
 - Tasks is a step timeline in the agent's own order, joined by a line that fills
   as steps finish. Finished steps stay as a session record; cancelled ones are
-  left out. `taskSteps.ts` derives each step's state and is shared with the
-  header count.
+  left out. `taskSteps.ts` derives each step's state.
 - OpenCode's todos have no blocked state. The step in progress shows as blocked
   while the session waits for the user: a permission or form of the session or
   its subagents, or a page that holds its turn. Any other blocker is not known.
@@ -186,12 +185,16 @@ conditionally; passing "am I first?" down would mean each one tracking what the
 sections above it decided to render. The phone keeps its captions above toned
 cards (`WorkStatusTouchContext`).
 
-Goal (section id `session`, kept because saved order and visibility use it) and
-Project carry no caption on desktop: their rows name themselves (the project,
-the branch, the goal). When they stand next to each other in the saved order,
-`WorkStatusSectionList` hands `mergedAt` to `WorkStatusPrimaryGroup`, which
-draws them as one card at the first of the two places, Project rows first and
-the goal last.
+Goal (section id `session`, kept because saved order and visibility use it)
+carries no caption on desktop: its row names itself.
+
+Project (section id `repository`) is a section on the phone only
+(`WorkStatusRepositorySection`). Everywhere else the branch, its distance from
+the remote, the changed files, the pull request and an unfinished merge or
+rebase are one line under the message box
+(`composer/ui/ComposerRepositoryLine.tsx`), where they stay in view with the
+card closed. Both read `useRepositoryStatus`. The line leaves the project's
+name out, since the sidebar and the tab already carry it.
 
 Context is a section of its own (`WorkStatusContextUsageSection`), so it can be
 moved, hidden and folded apart from the project. Folded, the default, it keeps
@@ -295,10 +298,6 @@ The card yields whenever a rail panel needs its room. The header shows context
 fill and any positive total cost unless the inline card shows its Context
 section; the overlay form leaves the header's readout in place.
 The header tooltip splits the cost between the session and its subagents.
-While neither form of the card is open, the header's Work Status button
-(`layout/HeaderWorkStatusButton.tsx`) shows the Tasks count, and says when the
-current step waits for the user. It shows none when Tasks is hidden, the session
-has no list, or a page other than the chat is open.
 When the Context section is visible in the card, its heading shows the
 fill and any positive total cost, along with its cache-warming switch
 and the note after compaction. Open In and the project action stay in the
@@ -317,7 +316,8 @@ overlay.
 
 `useWorkStatusVisibility` hides the panel when any of these hold:
 
-- the user switched it off;
+- the user switched it off, or a new-session draft is open and the card was not
+  opened on it;
 - the runtime is mobile. The phone shows the sections in its own tab, see
   below;
 - the row cannot fit `WORK_STATUS_MIN_CHAT_WIDTH` of transcript alongside
@@ -339,11 +339,14 @@ setting, so a resize or a surface switch moves the threshold and the last
 area reading is re-decided before paint.
 
 `ChatContainer` additionally suppresses it in mini-chat and in expanded-input
-mode. It remains available on a new-session draft: when the draft targets a
-project or pending worktree, the panel uses that directory for project, MCP,
-and usage readouts before a session exists.
+mode. A new-session draft starts without the card (`useWorkStatusEnabled`). The
+header button and the shortcut open it for that draft only
+(`workStatusShownDraftId`, not persisted), which also switches the preference on;
+closing it there leaves the preference alone, so the card returns once the draft
+is sent. When the draft targets a project or pending worktree, the opened card
+uses that directory for its MCP and usage readouts before a session exists.
 
-Managed Chats never render or warm the Project repository section. A Chat draft
+Managed Chats never render or warm the repository line or section. A Chat draft
 passes no fallback directory to the panel, so an active project's branch cannot
 leak into it. The MCP section prepares the draft's own directory through
 `prepareChatDraftDirectory`, shared with the first send.
@@ -468,7 +471,7 @@ its own read when requested.
 | MCP | `useMcpStore` | the switch reuses `useMcpStore.setEnabled`; a failed toggle shows its error in a toast and leaves the switch usable |
 | Pinned messages | `getContextObligatoryMessages` + `state.part`, else one `getSessionMessage` read (`hooks/usePinnedMessageLabels.ts`, shared with the phone's pinned row) | see below |
 | Pinned notes and plans, memory counts | `useSessionKnowledge` over `useSessionKnowledgeStore`, the server's summary for the session | one store with the pin toggles in Project knowledge and the phone's pinned row; read again when the session's pins change, when the owning project's notes or plans change and when the stored memories change (`storedRevision` of `useAgentMemoryStore`, moved only after the server confirmed a delete, because a count read during it is the old one). A failed read keeps the last answer |
-| Tasks | `useSessionTodosStore`: the server's list for the session (`packages/web/server/lib/session-todos`), read once by `useLoadSessionTodos` in `WorkStatusPanel`, in the header button that counts the steps while the card is closed, and in the mobile Status pane (outside the section list, which the pane unmounts while an `off` Tasks leaves every section hidden) while the panel is visible and Tasks is enabled in its section layout, or while the Panel sections dialog is open (so a hidden Tasks section can still be discovered and turned back on), then kept current by `openchamber:session-todos` events | listed only once the server says OpenCode's experimental `todowrite` tool is on in the session's directory; while it is off nothing is read or shown. VS Code has no such route, so the loader never reads there and Tasks stays unlisted |
+| Tasks | `useSessionTodosStore`: the server's list for the session (`packages/web/server/lib/session-todos`), read once by `useLoadSessionTodos` in `WorkStatusPanel` and in the mobile Status pane (outside the section list, which the pane unmounts while an `off` Tasks leaves every section hidden) while the panel is visible and Tasks is enabled in its section layout, or while the Panel sections dialog is open (so a hidden Tasks section can still be discovered and turned back on), then kept current by `openchamber:session-todos` events | listed only once the server says OpenCode's experimental `todowrite` tool is on in the session's directory; while it is off nothing is read or shown. VS Code has no such route, so the loader never reads there and Tasks stays unlisted |
 
 ### Subagent rows
 
@@ -806,8 +809,8 @@ from aggregating message summaries, not from `Session.summary`.
 One exception: while the directory is a worktree whose creation has not
 finished (`useWorktreeBootstrapPending`), the working tree transiently holds
 bootstrap files that the initial git reset is about to remove. Those are not
-changes on the branch, so the panel neither fetches status nor renders the
-changed-files row until the bootstrap settles, then forces one status fetch so
+changes on the branch, so `useRepositoryStatus` neither fetches status nor reports
+changed files until the bootstrap settles, then forces one status fetch so
 the row reflects the reset tree rather than a mid-creation snapshot.
 
 ### Workflow rows
@@ -839,7 +842,7 @@ saved order, so it comes back where the user put it.
 
 The default order is by durability:
 
-1. **Goal**, **Project** (attention, branch, changes, PR, checks),
+1. **Goal**, **Project** (phone only: attention, branch, changes, PR, checks),
    **Context** (fill, cost, cache hit, largest parts), **Recap**, **Usage**, **Context sources**, and **Turn stats**
    (session telemetry: throughput, duration, TTFT, cache hit rate) — true for as
    long as the session is open. Usage sits here rather than lower down because a
@@ -867,11 +870,10 @@ order that matches the old default with Context sources last moves that section
 up, on load and on each settings apply; any other order stays. The marker keeps
 a user who drags Context sources back to the bottom from being moved again.
 
-`WorkStatusPrimaryGroup` supplies Goal and Project through a composition
-callback so the panel can place them independently while retaining one set of
-data subscriptions. Keyed fragments preserve mounted sections and DOM order;
-sections that render nothing leave no spacing wrappers. Secondary elements are
-created by the panel, so primary readout updates do not rerender them.
+A section the current device doesn't list (Project on desktop, Usage on the
+phone) keeps its place in the shared saved order when the others are dragged.
+Keyed fragments preserve mounted sections and DOM order; sections that render
+nothing leave no spacing wrappers.
 
 The overlay's outside-click and Escape dismissal pauses while this dialog is
 open, since the dialog is portalled outside the panel. Menus the panel opens
@@ -981,8 +983,8 @@ settings; an empty list enables everything. Complete settings
 snapshots own this preference; unrelated partial save echoes leave it unchanged.
 
 `workStatusPanelVisible` is separate and transient: the switch can be on while
-layout still refuses the panel. The header's project/branch line and the git
-rail read it to drop the readouts the panel already carries, and it is deliberately not persisted — it
+layout still refuses the panel. The header's context readout reads it to step
+aside for the card's, and it is deliberately not persisted — it
 describes the current frame, not a preference.
 
 ## Appearing and disappearing
@@ -1499,9 +1501,9 @@ sockets. Usage additionally provides an explicit refresh action in its section
 header. A panel that reports a subsystem's state cannot depend on an unrelated
 component having been mounted or opened.
 
-The repository section follows the same ownership rule. It subscribes directly
-to `sessionEvents` Git refresh hints and refreshes its directory's shared Git
-cache, rather than relying on the composer's former changed-files row or on the
+The repository line and section follow the same ownership rule through
+`useRepositoryStatus`. It subscribes directly to `sessionEvents` Git refresh
+hints and refreshes its directory's shared Git cache, rather than relying on the
 Git context surface being opened first.
 
 ## Persisted panel state

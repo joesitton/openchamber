@@ -23,7 +23,8 @@ export const ReadOnlySessionRows: React.FC<{
     folderInBanner: boolean;
     archivedSpace?: boolean;
     hideReturnToParent?: boolean;
-}> = ({ sessionId: columnSessionId, directory: columnDirectory, folderInBanner: columnFolderInBanner, archivedSpace = false, hideReturnToParent = false }) => {
+    branchBelow?: boolean;
+}> = ({ sessionId: columnSessionId, directory: columnDirectory, folderInBanner: columnFolderInBanner, archivedSpace = false, hideReturnToParent = false, branchBelow = false }) => {
     const { t } = useI18n();
     const { session, early } = useShownSession();
     const sessionId = early ? session.sessionId : columnSessionId;
@@ -47,6 +48,7 @@ export const ReadOnlySessionRows: React.FC<{
                 folderInBanner={folderInBanner}
                 archivedSpace={archivedSpace}
                 hideReturnToParent={hideReturnToParent}
+                branchBelow={branchBelow}
             />
             {trustPaused && directory ? <SessionTrustPausedRow directory={directory} /> : null}
             {worktreeSetupPending ? <ComposerStatusStrip icon="loader-4" spin text={t('chat.worktreeSetup.running')} /> : null}

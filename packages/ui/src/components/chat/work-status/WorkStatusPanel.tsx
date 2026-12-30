@@ -24,7 +24,6 @@ import { Icon } from '@/components/icon/Icon';
 type Props = {
   sessionId: string | null;
   directory: string | null;
-  repositoryEnabled?: boolean;
   visible: boolean;
   reserved?: boolean;
   besidePanel?: boolean;
@@ -34,7 +33,7 @@ type Props = {
 const PANEL_TRANSITION_EASING = LAYOUT_ANIMATION_EASING;
 const WORK_STATUS_SPRING = springCss({ duration: panelSpringDuration(WORK_STATUS_COLUMN_WIDTH), bounce: 0 });
 
-export const WorkStatusPanel: React.FC<Props> = ({ sessionId, directory, visible, reserved = false, besidePanel = false, repositoryEnabled = true, overlay = false }) => {
+export const WorkStatusPanel: React.FC<Props> = ({ sessionId, directory, visible, reserved = false, besidePanel = false, overlay = false }) => {
   const { t, direction } = useI18n();
   const baseTransitionMs = useLayoutAnimationMs();
   const panelTransitionMs = baseTransitionMs > 0 ? (overlay ? baseTransitionMs : WORK_STATUS_SPRING.durationMs) : 0;
@@ -177,7 +176,6 @@ export const WorkStatusPanel: React.FC<Props> = ({ sessionId, directory, visible
             <WorkStatusSectionList
               sessionId={sessionId}
               directory={directory}
-              repositoryEnabled={repositoryEnabled}
               layout={sectionLayout}
               visible={visible}
             />

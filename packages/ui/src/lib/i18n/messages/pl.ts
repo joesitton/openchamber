@@ -101,6 +101,7 @@ import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
 import { chatViewPillI18n } from './chat-view-pill.i18n';
+import { chatScenesI18n } from './chat-scenes.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -352,6 +353,7 @@ export const dict: Record<I18nKey, string> = {
   ...gitRepositoriesI18n['pl'],
   ...contextWindowI18n['pl'],
   ...chatViewPillI18n['pl'],
+  ...chatScenesI18n['pl'],
   ...usageHistoryI18n['pl'],
   ...markdownOutlineI18n['pl'],
   ...markdownGithubI18n['pl'],

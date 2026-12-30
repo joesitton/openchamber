@@ -51,6 +51,7 @@ import { MobileCommentComposer } from '../../composer/comment/MobileCommentCompo
 import { ComposerDraftTargets } from '../../composer/ui/ComposerDraftTargets';
 import { ComposerAutocompletePopups } from '../../composer/ui/ComposerAutocompletePopups';
 import { ComposerFooter } from '../../composer/ui/ComposerFooter';
+import { ComposerRepositoryLine } from '../../composer/ui/ComposerRepositoryLine';
 import { MobilePillComposer } from '../../composer/ui/MobilePillComposer';
 import { PromptHistorySearchPanel } from '../../composer/ui/PromptHistorySearchPanel';
 import { LargeTextPasteChoice } from '../../composer/ui/LargeTextPasteChoice';
@@ -572,6 +573,9 @@ export function renderComposerForm({
                 ) : null}
                 </div>
                 </ComposerUnderMessageSelectionContext.Provider>
+                {!isMobile && !columnPinned && currentSessionId && !newSessionDraftOpen ? (
+                    <ComposerRepositoryLine sessionId={currentSessionId} directory={currentSessionDirectoryForSync ?? currentDirectory ?? null} />
+                ) : null}
                 {isMobile && !isBtwActive ? (
                     <MemoModelControls
                         className="hidden"

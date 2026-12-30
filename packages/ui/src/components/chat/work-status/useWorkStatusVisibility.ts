@@ -21,6 +21,7 @@ export const WORK_STATUS_COLUMN_WIDTH = WORK_STATUS_PANEL_WIDTH + WORK_STATUS_PA
 export const WORK_STATUS_REQUIRED_ROW_WIDTH = WORK_STATUS_COLUMN_WIDTH + WORK_STATUS_MIN_CHAT_WIDTH;
 
 type Options = {
+  enabled: boolean;
   isMobile: boolean;
   isVSCode: boolean;
 };
@@ -33,7 +34,7 @@ type Result = {
   visible: boolean;
 };
 
-export const useWorkStatusVisibility = ({ isMobile, isVSCode }: Options): Result => {
+export const useWorkStatusVisibility = ({ enabled, isMobile, isVSCode }: Options): Result => {
   const [rowNode, setRowNode] = React.useState<HTMLDivElement | null>(null);
   const [wideEnough, setWideEnough] = React.useState<boolean | null>(null);
   const [wideEnoughBesidePanel, setWideEnoughBesidePanel] = React.useState(false);
@@ -80,8 +81,6 @@ export const useWorkStatusVisibility = ({ isMobile, isVSCode }: Options): Result
     ),
   );
 
-  const panelEnabled = useUIStore((state) => state.workStatusPanelEnabled);
-
   const areaWidthRef = React.useRef<number | null>(null);
   const contextPanelWidthRef = React.useRef(contextPanelWidth);
   contextPanelWidthRef.current = contextPanelWidth;
@@ -106,7 +105,7 @@ export const useWorkStatusVisibility = ({ isMobile, isVSCode }: Options): Result
     return () => observer.disconnect();
   }, [applyAreaWidth, rowNode]);
 
-  const sidebarOpen = useUIStore((state) => panelEnabled && state.isSidebarOpen);
+  const sidebarOpen = useUIStore((state) => enabled && state.isSidebarOpen);
   React.useLayoutEffect(() => {
     if (areaWidthRef.current !== null) applyAreaWidth(areaWidthRef.current);
   }, [applyAreaWidth, contextPanelWidth, sidebarOpen]);
@@ -114,7 +113,7 @@ export const useWorkStatusVisibility = ({ isMobile, isVSCode }: Options): Result
   const roomy = !isMobile && wideEnough === true;
   const roomyBesidePanel = roomy && wideEnoughBesidePanel && !contextPanelExpanded;
   const fits = contextPanelOpen && !isVSCode ? roomyBesidePanel : roomy;
-  const visible = panelEnabled && fits;
+  const visible = enabled && fits;
 
   return { rowRef, visible, fits, roomy, roomyBesidePanel };
 };

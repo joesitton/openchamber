@@ -89,8 +89,9 @@ describe('section arrangement dialog', () => {
     await act(async () => document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 12, clientY: 90 })));
     expect(useUIStore.getState().workStatusSectionOrder).toEqual([...WORK_STATUS_SECTION_IDS]);
     await act(async () => document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true })));
-    expect(order().slice(0, 3)).toEqual(['repository', 'context', 'session']);
-    expect(useUIStore.getState().workStatusSectionOrder.slice(0, 3)).toEqual(['repository', 'context', 'session']);
+    expect(order().slice(0, 3)).toEqual(['context', 'recap', 'session']);
+    // Project is listed on the phone only and keeps its place in the shared order.
+    expect(useUIStore.getState().workStatusSectionOrder.slice(0, 4)).toEqual(['context', 'repository', 'recap', 'session']);
     expect(useUIStore.getState().workStatusHiddenSections).toEqual([]);
     expect(closeCount).toBe(0);
   });
@@ -133,7 +134,7 @@ describe('section arrangement dialog', () => {
     });
     await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'ArrowDown', key: 'ArrowDown' })));
     await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'Space', key: ' ' })));
-    expect(order().slice(0, 2)).toEqual(['repository', 'session']);
+    expect(order().slice(0, 2)).toEqual(['context', 'session']);
     await render();
     handle(0).focus();
     await act(async () => {
@@ -142,7 +143,7 @@ describe('section arrangement dialog', () => {
     });
     await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'ArrowDown', key: 'ArrowDown' })));
     await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, code: 'Escape', key: 'Escape' })));
-    expect(order().slice(0, 2)).toEqual(['repository', 'session']);
+    expect(order().slice(0, 2)).toEqual(['context', 'session']);
     expect(closeCount).toBe(0);
   });
 
@@ -180,14 +181,15 @@ describe('section arrangement dialog', () => {
     await act(async () => dispatch('touchmove', 90));
     await act(async () => dispatch('touchend', 90));
     // Workflows are not in this build, the todo tool is off here and agent
-    // buddies stand in for Subagents, so none of the three is listed.
-    expect(order()).toEqual(WORK_STATUS_SECTION_IDS.filter((id) => id !== 'workflows' && id !== 'tasks' && id !== 'subagents'));
+    // buddies stand in for Subagents, and Project is the line under the message
+    // box, so none of the four is listed.
+    expect(order()).toEqual(WORK_STATUS_SECTION_IDS.filter((id) => id !== 'workflows' && id !== 'tasks' && id !== 'subagents' && id !== 'repository'));
     await act(async () => {
       dispatch('touchstart', 18);
       await new Promise((resolve) => setTimeout(resolve, 220));
     });
     await act(async () => dispatch('touchmove', 90));
     await act(async () => dispatch('touchend', 90));
-    expect(order().slice(0, 3)).toEqual(['repository', 'context', 'session']);
+    expect(order().slice(0, 3)).toEqual(['context', 'recap', 'session']);
   });
 });

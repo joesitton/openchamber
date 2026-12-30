@@ -284,7 +284,9 @@ admitted transcript directory (never bootstrapping an unadmitted or missing
 (such as a pinned side-chat origin session), and hides branch labels for chat
 directories, archived spaces, outside/missing-folder banners, and detached
 `HEAD` so stale worktree metadata cannot contradict live git status or folder
-warnings.
+warnings. In the main chat on desktop and in VS Code the repository line stands
+under the banner as it does under the composer (not for an archived space or a
+missing folder), and the metadata row leaves its branch out (`branchBelow`).
 
 The composer's top rows render inside the box and inside the mobile pill, so
 the surface stays one shape. Top to bottom: the session's folder being gone
@@ -673,7 +675,7 @@ padding the visible band at rest is about 104px. A row appearing inside the
 composer (suggestion, "looks done") or a few lines of
 text grow into the band without moving the transcript; persistent session strips
 (`data-composer-persistent-rows`, such as background commands, waits, PR watch,
-goals, or queued messages) add to the resting height instead, so sending while one
+goals, or queued messages) and the repository line under the box add to the resting height instead, so sending while one
 is open never triggers a 600 ms tail-spacer jump; growth past 88px
 (`FLOATING_COMPOSER_GROWTH_ALLOWANCE_PX`) pushes the transcript and keeps
 about 16px between the last row and the composer. Buddies standing on the
@@ -724,6 +726,9 @@ floating. There the end fade is longer instead (`--scroll-shadow-end-size`):
 it starts just above the box and runs to the scroller's bottom edge, so rows
 under the box and beside a box narrower than the transcript (wide layout)
 thin out gradually instead of running into the window's edge.
+The repository line under the box (`ui/ComposerRepositoryLine.tsx`) relies on
+that fade to stay readable. A chat scene turns the fade off, so there the line
+gets a solid fill of its own (`design-system.css`).
 The variable is written straight to the DOM, so composer growth never
 re-renders the timeline: the list's own footer observer extends the content
 and the scroll hook's pinned-end observer keeps a reader on the end. The

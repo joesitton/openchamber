@@ -14,11 +14,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useKeybind } from '@/hooks/useKeybind';
 import { useWideEnoughForEdits } from '@/hooks/useWideEnoughForEdits';
+import { isVSCodeRuntime } from '@/lib/desktop';
 import { useI18n } from '@/lib/i18n';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo } from '@/lib/shortcuts';
 import { cn } from '@/lib/utils';
 import { useUIStore, type OpenEditsMode } from '@/stores/useUIStore';
 import { areEditsOpen, nextOpenEditsMode } from '../lib/openEdits';
+import { SceneMenu } from '../scenes/SceneMenu';
 import { CHAT_CORNER_BUTTON_CLASS } from './chatCornerButton.styles';
 
 const MODES = [
@@ -107,6 +109,12 @@ export function ChatViewPill({ hidden, belowNavigator }: { hidden: boolean; belo
                             <DropdownMenuCheckboxItem checked={keepStepNotes} onCheckedChange={setKeepStepNotes} closeOnClick={false}>
                                 <Choice label={t('chat.viewPill.notes')} hint={t('chat.viewPill.notesHint')} />
                             </DropdownMenuCheckboxItem>
+                            {isVSCodeRuntime() ? null : (
+                                <>
+                                    <DropdownMenuSeparator />
+                                    <SceneMenu />
+                                </>
+                            )}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>

@@ -395,6 +395,15 @@ describe('settings helpers', () => {
     expect(helpers.sanitizeSettingsUpdate({ openEditsWhileWorking: 'sometimes' })).toEqual({});
   });
 
+  it('accepts a known chat scene and strength', () => {
+    const helpers = createTestHelpers();
+
+    const chosen = { chatScene: 'aurora', chatSceneStrength: 'softer', chatSceneDensity: 'dense' };
+    expect(helpers.sanitizeSettingsUpdate(chosen)).toEqual(chosen);
+    expect(helpers.sanitizeSettingsUpdate({ chatScene: 'off' })).toEqual({ chatScene: 'off' });
+    expect(helpers.sanitizeSettingsUpdate({ chatScene: 'lava', chatSceneStrength: 'strong', chatSceneDensity: 11 })).toEqual({});
+  });
+
   it('accepts only booleans for wide chat layout', () => {
     const helpers = createTestHelpers();
 
@@ -1193,7 +1202,7 @@ describe('settings registry gate', () => {
     workStatusPanelEnabled: true, workStatusHiddenSections: ['mcp'], workStatusHiddenSectionsExplicit: true, workStatusSectionOrder: ['mcp', 'session'], workStatusSectionOrderExplicit: true,
     showReasoningTraces: true, collapsibleThinkingBlocks: true, expandReasoningWhileStreaming: true, showTextJustificationActivity: true,
     chatRenderMode: 'live', activityRenderMode: 'summary', mermaidRenderingMode: 'svg', userMessageRenderingMode: 'markdown', collapsibleUserMessages: true,
-    stickyUserHeader: true, promptNavigatorEnabled: true, chatWidth: 'wider', buddySize: 'large', buddyPosition: 'left', mainBuddyKind: 'cat', mainBuddyCoat: 'second', wideChatLayoutEnabled: true, showSplitAssistantMessageActions: true, showToolFileIcons: true,
+    stickyUserHeader: true, promptNavigatorEnabled: true, chatWidth: 'wider', buddySize: 'large', buddyPosition: 'left', mainBuddyKind: 'cat', mainBuddyCoat: 'second', chatScene: 'snow', chatSceneStrength: 'soft', chatSceneDensity: 'dense', wideChatLayoutEnabled: true, showSplitAssistantMessageActions: true, showToolFileIcons: true,
     selectionApprovalText: 'Agreed.',
     selectionQuickReplies: [{ icon: 'thumb-up', prompt: 'Agreed.' }],
     codeBlockLineWrap: true, tableCellWrap: true, copyMessagesAsPlainText: true, imageExportTarget: 'both', showTurnChangedFiles: true, mcpSwitchRuntimeOnly: true, keepEarlierReplies: true, keepStepNotes: true, expandAllSteps: true, openEditsWhileWorking: 'auto', toolJsonViewMode: 'raw',
