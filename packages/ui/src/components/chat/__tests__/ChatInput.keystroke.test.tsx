@@ -775,6 +775,43 @@ test('Escape closes the history search and returns focus to the composer', async
   }
 });
 
+for (const [holder, attribute, keepsOnSession, keepsOnDraft] of [
+  ['the open All tabs list', 'data-holds-typing', true, true],
+  ['a rename form', 'data-session-rename-form', true, false],
+  ['any other field', 'data-other', false, false],
+] as const) {
+  test(`typing in ${holder} ${keepsOnSession ? 'survives' : 'yields to'} a session switch and ${keepsOnDraft ? 'survives' : 'yields to'} a new draft`, async () => {
+    const { newSessionDraft } = useSessionUIStore.getState();
+    useSessionUIStore.setState({ newSessionDraft: { ...newSessionDraft, open: false } });
+    const composer = await mountComposer('');
+    const holding = document.createElement('div');
+    holding.setAttribute(attribute, 'true');
+    const field = document.createElement('input');
+    holding.append(field);
+    document.body.append(holding);
+    try {
+      field.focus();
+      await act(async () => { useSessionUIStore.setState({ currentSessionId: 'ses_typing' }); });
+      await flushFrames();
+      expect(document.activeElement === field).toBe(keepsOnSession);
+
+      field.focus();
+      await act(async () => {
+        useSessionUIStore.setState({
+          currentSessionId: null, currentSessionDirectory: null,
+          newSessionDraft: { ...newSessionDraft, open: true, target: 'project', directoryOverride: '/workspace' },
+        });
+      });
+      await flushFrames();
+      expect(document.activeElement === field).toBe(keepsOnDraft);
+    } finally {
+      holding.remove();
+      await unmountComposer(composer);
+      useSessionUIStore.setState({ newSessionDraft });
+    }
+  });
+}
+
 test('reopening the history search before the closing focus frame runs keeps the new search focused', async () => {
   const composer = await mountComposer('draft text');
   try {

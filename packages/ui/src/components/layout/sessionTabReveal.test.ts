@@ -1,7 +1,27 @@
 import { describe, expect, test } from 'bun:test';
-import { SESSION_TAB_EDGE_FADE_PX, sessionTabRevealDelta, waitingTabsPerSide } from './sessionTabReveal';
+import { SESSION_TAB_EDGE_FADE_PX, sessionTabRevealDelta, sessionTabsChatInsets, waitingTabsPerSide } from './sessionTabReveal';
 
 const viewport = { left: 0, right: 420 };
+
+describe('tab bar beside panels', () => {
+  const bar = { left: 300, right: 1200 };
+
+  test('ends at the chat on the side a panel is open', () => {
+    expect(sessionTabsChatInsets(bar, { left: 260, right: 1400 }, 16)).toEqual({ left: 0, right: 0 });
+    expect(sessionTabsChatInsets(bar, { left: 260, right: 800 }, 16)).toEqual({ left: 0, right: 400 });
+    expect(sessionTabsChatInsets(bar, { left: 700, right: 1400 }, 16)).toEqual({ left: 400, right: 0 });
+  });
+
+  test('keeps room for one tab beside a chat too narrow for it, at any interface font size', () => {
+    // A tab is 11rem, the list button 3rem, the new-session button 1.75rem, and the feet 16px.
+    for (const remPx of [8, 16, 20, 32]) {
+      const { left, right } = sessionTabsChatInsets(bar, { left: 260, right: 320 }, remPx);
+      expect(left).toBe(0);
+      expect(bar.right - bar.left - right).toBe((11 + 3 + 1.75) * remPx + 16);
+    }
+    expect(sessionTabsChatInsets({ left: 0, right: 200 }, { left: 50, right: 100 }, 16)).toEqual({ left: 0, right: 0 });
+  });
+});
 
 describe('session tab reveal', () => {
   test('a tab that already fits with room at both ends does not move', () => {

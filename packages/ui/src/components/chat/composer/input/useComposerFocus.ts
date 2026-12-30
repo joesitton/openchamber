@@ -5,6 +5,7 @@ import type { useComposerEditorState } from './useComposerEditorState';
 import type { useComposerColumn } from './useComposerColumn';
 import React from 'react';
 import type { ChatInputProps } from './chatInputProps';
+import { isTypingHeldElsewhere } from './isTypingHeldElsewhere';
 
 type Dependencies = {
     props: Pick<ChatInputProps, 'active'>;
@@ -30,6 +31,7 @@ export function useComposerFocus({
         const frame = window.requestAnimationFrame(() => {
             if (columnPinned && !composerFormRef.current?.closest('[data-chat-column]')?.contains(document.activeElement)) return;
             if (document.activeElement?.closest('[data-session-rename-form]')) return;
+            if (isTypingHeldElsewhere()) return;
             composerRef.current?.focus();
         });
         return () => window.cancelAnimationFrame(frame);

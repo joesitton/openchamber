@@ -140,7 +140,7 @@ function lookRules(theme: Theme, look: ThemeStateVariant & { background?: Partia
   const chatFill = look.parts?.chat?.background;
   if (chatFill) rules.push(['', [`--oc-chat-fill: color-mix(in srgb, ${opaqueColor(chatFill)} ${(colorAlpha(chatFill) ?? 1) * 100}%, var(--background));`]]);
   const customCanvas = paintsBackdrop(look.background) || look.parts?.chat?.background;
-  if (customCanvas) rules.push(['.chat-scroll-fade', ['display: none !important;']]);
+  if (customCanvas) rules.push(['.chat-scroll-fade--end', ['display: none !important;']]);
   if (customCanvas || colorAlpha((look.colors ?? theme.colors).surface.background) !== 1) {
     rules.push(['.oc-chat-frame', ['--oc-transcript-fill: transparent;']]);
   }

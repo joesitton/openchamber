@@ -458,6 +458,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
 
   const showArchivedSessions = useSessionDisplayStore((state) => state.showArchivedSessions);
   const switcher = useProjectSwitcher(!isVSCode && !mobileVariant);
+  const columnRef = React.useRef<HTMLDivElement | null>(null);
   const projectSortOrder = useSessionDisplayStore(resolveProjectSortOrder);
   const manualProjectOrder = useProjectsStore((state) => state.manualProjectOrder);
 
@@ -698,6 +699,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
   return (
     <TooltipProvider delay={400} closeDelay={0} timeout={300}>
     <div
+      ref={columnRef}
       className={cn(
         'relative flex h-full flex-col text-foreground overflow-x-hidden',
         mobileVariant ? '' : 'bg-transparent',
@@ -709,6 +711,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
       >
       <SidebarViews files={filesView} showsFiles={showsFiles}>
       <SidebarTop
+        columnRef={columnRef}
         projectSwitcher={switcher !== 'off'}
         hideDirectoryControls={hideDirectoryControls}
         showProjectDisplayControls={!isVSCode}

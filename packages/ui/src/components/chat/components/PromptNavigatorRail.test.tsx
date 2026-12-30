@@ -64,7 +64,7 @@ describe('PromptNavigatorRail search', () => {
   let dom: ReturnType<typeof installDom>;
   const sdk = OpenCode.make({ baseUrl: 'http://prompt-rail.test', fetch: () => new Promise<Response>(() => undefined) });
 
-  const renderRail = async (turns: Turn[], onSelectTurn: (turnId: string) => void) => {
+  const renderRail = async (turns: Turn[], onSelectTurn: (turnId: string) => void, canLoadEarlier = false) => {
     await act(async () => root.render(
       <SyncProvider sdk={sdk} directory={directory}>
         <I18nProvider>
@@ -75,7 +75,7 @@ describe('PromptNavigatorRail search', () => {
               previewsByTurnId={previewsOf(turns)}
               activeTurnId={turns[turns.length - 1]?.turnId ?? null}
               onSelectTurn={onSelectTurn}
-              canLoadEarlier={false}
+              canLoadEarlier={canLoadEarlier}
               isLoadingOlder={false}
               onLoadEarlier={() => undefined}
             />
@@ -238,6 +238,20 @@ describe('PromptNavigatorRail search', () => {
     if (!list) throw new Error('Expected the listbox');
     await press(list, 'ArrowUp');
     expect(activeDescendant()).toBe('prompt-navigator-row-t19');
+  });
+
+  test('pointing at Load more takes the highlight off the prompt pointed at before', async () => {
+    await renderRail(makeTurns(21), () => undefined, true);
+    await openFromKeyboard();
+    const pointAt = (target: Element | undefined) => act(async () => {
+      target?.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true }));
+    });
+
+    await pointAt(options()[0]);
+    expect(options().map((option) => option.getAttribute('aria-selected')).indexOf('true')).toBe(0);
+
+    await pointAt([...dom.container.querySelectorAll('button')].find((button) => button.textContent === 'Load more prompts'));
+    expect(options().some((option) => option.getAttribute('aria-selected') === 'true')).toBe(false);
   });
 
   test('a query with no matches shows the empty row and keys do nothing', async () => {
