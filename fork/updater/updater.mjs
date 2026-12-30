@@ -95,7 +95,9 @@ export const createUpdater = ({ app, dataDir, github, mac, now = Date.now, log =
     if (now() - checkedAt < CHECK_EVERY_MS) return false;
     // Recorded before the attempt: a release that fails is retried hourly, not every run.
     saveState({ checkedAt: now() });
-    const tag = (await github.listTags()).filter((name) => TAG.test(name)).sort().at(-1);
+    // A release gets its Mac app later than its Android app, or never.
+    const withMac = (await github.listReleases()).filter((release) => TAG.test(release.tag) && release.files.includes(ARCHIVE));
+    const tag = withMac.map((release) => release.tag).sort().at(-1);
     if (!tag || tag === refused) return false;
     const isTag = (commit) => commit && tag.endsWith(`-${commit.slice(0, 12)}`);
     if ([readBuild(app)?.commit, readBuild(staged)?.commit, ...skipped].some(isTag)) return false;

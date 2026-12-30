@@ -40,7 +40,11 @@ const stand = (t, { installed = OLD, release = NEW } = {}) => {
     now: () => world.now,
     log: () => {},
     github: {
-      listTags: async () => ['v2.12.1', tagOf(world.release)],
+      listReleases: async () => [
+        { tag: 'v2.12.1', files: ['OpenChamber-mac-arm64.zip'] },
+        { tag: tagOf(world.release), files: ['OpenChamber-android.apk', 'manifest.json', 'attestation.jsonl', 'OpenChamber-mac-arm64.zip'] },
+        ...world.withoutMac ?? [],
+      ],
       download: async (tag, name, target) => {
         if (world.offline) throw new ConnectionError('offline');
         if (name.endsWith('.zip') && !world.archive) throw new ConnectionError('connection lost');
@@ -95,6 +99,14 @@ test('GitHub is asked at most once an hour', async (t) => {
   world.now += 61 * 60 * 1000;
   await updater.run();
   assert.equal(commitOf(app), NEW.commit);
+});
+
+test('a newer release still waiting for its Mac app does not hide the last one that has it', async (t) => {
+  const { app, updater, world } = stand(t);
+  world.withoutMac = [{ tag: tagOf({ commit: 'e'.repeat(40), builtAt: '2026-12-29T10:20:00Z' }), files: ['OpenChamber-android.apk'] }];
+  await updater.run();
+  assert.equal(commitOf(app), NEW.commit);
+  assert.deepEqual(world.notices.filter((notice) => /Refused|Could not/.test(notice)), []);
 });
 
 test('an older build never replaces a newer one', async (t) => {

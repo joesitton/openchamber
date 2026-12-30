@@ -1,17 +1,16 @@
 # Fork sync, builds and updates
 
-Tooling that exists only in joesitton/openchamber. It keeps `main` merged with upstream, builds the Mac and Android apps on GitHub and installs the Mac builds on one Mac. Everything lives in this folder and in `.github/workflows/fork-sync.yml`, so upstream merges don't touch it.
+Tooling that exists only in joesitton/openchamber. It keeps `main` merged with upstream, builds the Mac and Android apps on GitHub and installs the Mac builds on one Mac. Everything lives in this folder and in two workflows, `fork-sync.yml` and `fork-mac.yml`, so upstream merges don't touch it.
 
-## The workflow
+## The sync workflow
 
 | Job | What it does | Access |
 |---|---|---|
 | `prepare` | Merges upstream and picks the commit to build. Stops on a conflict, or when that commit already has a release. | Read-only |
 | `test` | Type check, the tests this fork adds or changes, packaging tests | Read-only, no secrets |
-| `build` | Builds the arm64 app, ad-hoc signed | Read-only, no secrets |
 | `android` | Builds the Android app, unsigned | Read-only, no secrets |
-| `publish` | Signs the APK, updates `main`, attests the builds and publishes the release. `main` only. | Push token, Android key |
-| `disable-upstream-workflows` | Turns off every other active workflow | Actions write |
+| `publish` | Signs the APK, updates `main`, attests the APK and publishes the release. `main` only. | Push token, Android key |
+| `disable-upstream-workflows` | Turns off every active workflow except these two | Actions write |
 
 - A push builds the branch as it is. Every other run merges upstream first.
 - A run on another branch tests and builds, and never publishes.
@@ -19,6 +18,14 @@ Tooling that exists only in joesitton/openchamber. It keeps `main` merged with u
 - `main` is updated with a plain push. If `main` moved during the run, GitHub refuses the push and the run fails. The next run starts from the new `main`.
 - Merge commits carry `[skip ci]`, because the run that pushes them has already built them.
 - The ten newest `fork-*` releases are kept.
+
+### The Mac app
+
+`fork-mac.yml` runs after every sync run on `main`. It takes the newest release, builds the arm64 app for that commit and adds it to the release with its manifest and attestation. It does nothing when the release already has one.
+
+GitHub cancels a job that gets no Mac within about 15 minutes. That run fails, but `main` and the Android app are already out. The next sync run starts another attempt, even when upstream had nothing new. Until then the release has no Mac app, and the updater keeps to the last one that does.
+
+`main` can therefore hold a commit that doesn't build on a Mac. To try again by hand, run `fork mac app` from the Actions page.
 
 ### After a conflict
 
@@ -56,7 +63,7 @@ node fork/updater/cli.mjs remove     # stop the background job
 
 A build is refused unless:
 
-1. GitHub's attestation says `fork-sync.yml` made it on this repository's `main`, on GitHub's own runners.
+1. GitHub's attestation says `fork-mac.yml` made it on this repository's `main`, on GitHub's own runners.
 2. The archive matches the checksum in the attested manifest.
 3. The app is intact, has the right app id, and names the same commit and build time as the manifest.
 4. It is newer than the installed build.
@@ -71,7 +78,7 @@ macOS ties permissions to the signature. An ad-hoc signature changes with every 
 
 ## Build details
 
-The workflow sets `OPENCHAMBER_FORK_COMMIT`, `OPENCHAMBER_FORK_BUILT_AT`, `OPENCHAMBER_FORK_UPSTREAM_VERSION` and `OPENCHAMBER_FORK_SYNCED_AT` for the web build, which writes them to `web-dist/fork-build.json` in the app. The updater refuses a build without that file.
+Both workflows set `OPENCHAMBER_FORK_COMMIT`, `OPENCHAMBER_FORK_BUILT_AT`, `OPENCHAMBER_FORK_UPSTREAM_VERSION` and `OPENCHAMBER_FORK_SYNCED_AT` for the web build, which writes them to `web-dist/fork-build.json` in the app. The updater refuses a build without that file.
 
 ## Tests
 

@@ -106,7 +106,7 @@ export const createMac = ({ dataDir, timeoutMs = 5 * 60_000 }) => {
       'attestation', 'verify', file,
       '--bundle', bundle,
       '--repo', REPO,
-      '--signer-workflow', `${REPO}/.github/workflows/fork-sync.yml`,
+      '--signer-workflow', `${REPO}/.github/workflows/fork-mac.yml`,
       '--source-ref', 'refs/heads/main',
       '--deny-self-hosted-runners',
     ]),

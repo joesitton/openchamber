@@ -33,9 +33,12 @@ const request = async (url, minutes) => {
 };
 
 const github = {
-  listTags: async () => {
+  listReleases: async () => {
     const releases = await (await request(`https://api.github.com/repos/${REPO}/releases?per_page=30`, 1)).json();
-    return releases.filter(({ draft }) => !draft).map(({ tag_name: tag }) => tag);
+    return releases.filter(({ draft }) => !draft).map(({ tag_name: tag, assets }) => ({
+      tag,
+      files: assets.filter(({ state }) => state === 'uploaded').map(({ name }) => name),
+    }));
   },
   download: async (tag, name, target) => {
     const response = await request(`https://github.com/${REPO}/releases/download/${tag}/${name}`, 30);
