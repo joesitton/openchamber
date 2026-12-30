@@ -16,7 +16,7 @@ import { formatTimelineDate, type TimelineDay } from './timelineDates';
 import { HEADING_HOVER_CLASS } from './headingHover.styles';
 import { MachineStatusMark } from './works/MachineStatus';
 
-const HEADING_ADD_CLASS = 'absolute inset-e-0.5 top-1/2 z-10 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none';
+const HEADING_ADD_CLASS = 'absolute inset-e-2 top-1/2 z-10 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none';
 
 const HeadingChevron: React.FC<{ collapsed: boolean; alwaysShown: boolean }> = ({ collapsed, alwaysShown }) => (
   <Icon

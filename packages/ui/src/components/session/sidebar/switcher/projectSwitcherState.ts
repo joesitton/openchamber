@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { I18nKey } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
 import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { isWaitingOnYou } from '@/lib/sessionWorkMetadata';
@@ -67,6 +68,23 @@ export const useProjectSwitcher = (available: boolean): ProjectSwitcher => (
 );
 
 const MARK_ORDER: readonly ProjectMark[] = ['needs', 'failed', 'running', 'unread'];
+const CUE_ORDER = MARK_ORDER.filter((mark) => mark !== 'running');
+
+export const MARK_KEY = {
+  needs: 'sessions.sidebar.switcher.needsYou',
+  failed: 'sessions.sidebar.sections.state.failed',
+  running: 'sessions.sidebar.sections.state.running',
+  unread: 'sessions.sidebar.sections.state.unread',
+} as const satisfies Record<ProjectMark, I18nKey>;
+
+export const hiddenProjectCue = <Entry extends { mark: ProjectMark | undefined }>(nearestFirst: readonly Entry[]): (Entry & { mark: ProjectMark }) | null => {
+  for (const mark of CUE_ORDER) {
+    const entry = nearestFirst.find((candidate) => candidate.mark === mark);
+    if (entry) return { ...entry, mark };
+  }
+  return null;
+};
+
 const QUIET_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 const strongerMark = (current: ProjectMark | undefined, mark: ProjectMark): ProjectMark => (
