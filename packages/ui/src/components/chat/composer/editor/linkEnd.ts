@@ -5,7 +5,6 @@ export const markLinkEnd = StateEffect.define<number>();
 const PUNCTUATION_ONLY = /^[\]}.,;:!?]*$/;
 const JOINS_LINK = /^(?:[^\s\])}.,;:!?]|[\]}.,;:!?]+[^\s<>()"'`\]}.,;:!?])/;
 
-/** Where the link ends after the change and what stands between it and the caret. A change to text before the link moves its end. */
 const textAfterLink = (transaction: Transaction, position: number): { position: number; text: string } | null => {
     const { empty, head } = transaction.newSelection.main;
     const moved = transaction.changes.mapPos(position, -1);
