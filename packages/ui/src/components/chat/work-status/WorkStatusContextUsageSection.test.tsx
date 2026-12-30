@@ -4,6 +4,8 @@ import { Window } from 'happy-dom';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nProvider } from '@/lib/i18n';
+import * as magicContext from '@/lib/magicContext';
+import type { MagicContext } from '@/lib/magicContext';
 import type { Message, Session } from '@/lib/opencode/model';
 import * as contextReport from '@/lib/opencode/session-context-report';
 import type { ContextCategoryId, SessionContextReport } from '@/lib/opencode/session-context-report';
@@ -41,6 +43,7 @@ let container: HTMLElement;
 let system: SyncSystem;
 let restoreGlobals: () => void;
 let read: ReturnType<typeof spyOn<typeof contextReport, 'readSessionContextReport'>>;
+let readTrims: ReturnType<typeof spyOn<typeof magicContext, 'readMagicContext'>>;
 const previousExpanded = useUIStore.getState().workStatusExpandedSections;
 
 beforeEach(() => {
@@ -74,6 +77,7 @@ beforeEach(() => {
     currentDirectory: { get: () => directory, subscribe: () => () => {} },
   };
   read = spyOn(contextReport, 'readSessionContextReport').mockResolvedValue(report);
+  readTrims = spyOn(magicContext, 'readMagicContext').mockResolvedValue(null);
   useUIStore.setState({ workStatusExpandedSections: {} });
   container = document.createElement('div');
   document.body.append(container);
@@ -84,6 +88,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   jest.useRealTimers();
   read.mockRestore();
+  readTrims.mockRestore();
   useUIStore.setState({ workStatusExpandedSections: previousExpanded });
   useSessionWarmingStore.getState().reset();
   system.messageLoader.dispose();
@@ -127,6 +132,55 @@ test('folded it shows the reading, opened it adds the largest parts and sums the
   expect(container.textContent).toContain('Skills5K13%');
   expect(container.textContent).toContain('Other5K13%');
   expect(container.textContent).not.toContain('Messages');
+});
+
+const trimsAt = (limit: number) => readTrims.mockResolvedValue({ limit, trims: [] });
+const fillWidth = () => container.querySelector<HTMLElement>('[aria-hidden] > .flex')?.style.width;
+const amber = () => container.querySelector('[style*="--status-warning"]')?.textContent;
+
+test('with Magic Context the bar fills toward the next trim and the heading names both sizes', async () => {
+  trimsAt(100_000);
+  await render('trims', [measured]);
+  expect(container.textContent).toContain('40K / 100K · $1.5');
+  expect(container.textContent).not.toContain('20.0%');
+  expect(fillWidth()).toBe('40%');
+  expect(amber()).toBeUndefined();
+});
+
+test('a chat a little past its trim size stays calm, and well past it the size turns amber', async () => {
+  trimsAt(39_000);
+  await render('due', [measured]);
+  expect(container.textContent).toContain('40K / 39K');
+  expect(amber()).toBeUndefined();
+  trimsAt(30_000);
+  await render('overdue', [measured]);
+  expect(amber()).toBe('40K');
+  expect(fillWidth()).toBe('100%');
+});
+
+test('a trim size beyond the window keeps the share of the window', async () => {
+  trimsAt(5_000_000);
+  await render('beyond', [measured]);
+  expect(container.textContent).toContain('20.0% · $1.5');
+});
+
+test("another chat never shows this chat's trim size, and coming back shows it at once", async () => {
+  trimsAt(100_000);
+  await render('leaves', [measured]);
+  readTrims.mockReturnValue(new Promise<MagicContext>(() => undefined));
+  await render('arrives', [measured]);
+  expect(container.textContent).toContain('20.0% · $1.5');
+  await render('leaves', [measured]);
+  expect(container.textContent).toContain('40K / 100K');
+});
+
+test('clicking the sizes opens the section, although they carry a tooltip', async () => {
+  trimsAt(100_000);
+  await render('points', [measured]);
+  const sizes = [...container.querySelectorAll<HTMLElement>('[data-work-status-heading] span[id]')].at(-1);
+  if (!sizes) throw new Error('Expected the sizes');
+  await act(async () => sizes.click());
+  expect(heading()?.getAttribute('aria-expanded')).toBe('true');
 });
 
 test('folded it keeps the cache hit and the cost split under the heading', async () => {

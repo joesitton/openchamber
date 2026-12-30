@@ -936,7 +936,7 @@ export const createFeatureRoutesRuntime = (dependencies: FeatureRuntimeDependenc
     registerAgentMemoryRoutes(app, { agentMemoryRuntime, isAgentMemoryEnabled });
     registerSessionKnowledgeRoutes(app, { sessionKnowledgeRuntime });
     registerMessageSearchRoutes(app, { messageSearchRuntime });
-    registerSessionCompanionRoutes(app, { sessionTodosRuntime });
+    registerSessionCompanionRoutes(app, { sessionTodosRuntime, buildOpenCodeUrl, getOpenCodeAuthHeaders });
     registerUsageHistoryRoutes(app, { usageHistoryRuntime });
     registerSessionWarmingRoutes(app, {
       sessionWarmingRuntime,

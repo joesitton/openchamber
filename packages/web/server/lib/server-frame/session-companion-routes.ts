@@ -1,6 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 
+import { createPluginCheck, type OpenCodeConnection } from '../magic-context/plugin.js';
 import { registerMagicContextRoutes } from '../magic-context/routes.js';
 import { createMagicContextRuntime } from '../magic-context/runtime.js';
 import { registerSessionTodosRoutes } from '../session-todos/routes.js';
@@ -18,8 +19,15 @@ const magicContextFiles = () => ({
   configFile: path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'cortexkit', 'magic-context.jsonc'),
 });
 
-export const registerSessionCompanionRoutes = (app: App, { sessionTodosRuntime }: Parameters<typeof registerSessionTodosRoutes>[1]) => {
+type Dependencies = Parameters<typeof registerSessionTodosRoutes>[1] & OpenCodeConnection;
+
+export const registerSessionCompanionRoutes = (app: App, { sessionTodosRuntime, buildOpenCodeUrl, getOpenCodeAuthHeaders }: Dependencies) => {
   registerSessionTodosRoutes(app, { sessionTodosRuntime });
   registerSwarmTeamRoutes(app, { swarmTeamRuntime: createSwarmTeamRuntime({ directory: swarmBoardDirectory() }) });
-  registerMagicContextRoutes(app, { magicContextRuntime: createMagicContextRuntime(magicContextFiles()) });
+  registerMagicContextRoutes(app, {
+    magicContextRuntime: createMagicContextRuntime({
+      ...magicContextFiles(),
+      isPluginActive: createPluginCheck({ buildOpenCodeUrl, getOpenCodeAuthHeaders }),
+    }),
+  });
 };

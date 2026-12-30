@@ -5,6 +5,7 @@ import path from 'path';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadLocalSqlite } from '../opencode/local-sqlite.js';
+import { createPluginCheck } from './plugin.js';
 import { registerMagicContextRoutes } from './routes.js';
 import { createMagicContextRuntime } from './runtime.js';
 
@@ -21,18 +22,38 @@ let dir;
 let app;
 let db;
 let project;
+let openCode;
+let answerPlugins;
 
-beforeEach(() => {
+const magicContextPlugin = (state = { status: 'active' }) => (
+  { id: 'opencode-magic-context', source: { type: 'package', target: '@cortexkit/opencode-magic-context' }, features: { server: true }, state }
+);
+const otherPlugin = { id: 'opencode.agent', source: { type: 'builtin' }, features: { server: true }, state: { status: 'active' } };
+const loadPlugins = (...data) => { answerPlugins = (req, res) => res.json({ location: { directory: project }, data }); };
+
+beforeEach(async () => {
+  const fake = express();
+  fake.get('/api/plugin', (req, res) => answerPlugins(req, res));
+  openCode = await new Promise((resolve) => { const server = fake.listen(0, '127.0.0.1', () => resolve(server)); });
+  loadPlugins(otherPlugin, magicContextPlugin());
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'openchamber-magic-context-'));
   project = path.join(dir, 'project');
   fs.mkdirSync(path.join(project, '.cortexkit'), { recursive: true });
   app = express();
   registerMagicContextRoutes(app, {
-    magicContextRuntime: createMagicContextRuntime({ databaseFile: path.join(dir, 'context.db'), configFile: path.join(dir, 'magic-context.jsonc') }),
+    magicContextRuntime: createMagicContextRuntime({
+      databaseFile: path.join(dir, 'context.db'),
+      configFile: path.join(dir, 'magic-context.jsonc'),
+      isPluginActive: createPluginCheck({
+        buildOpenCodeUrl: (route) => `http://127.0.0.1:${openCode.address().port}${route}`,
+        getOpenCodeAuthHeaders: () => ({}),
+      }),
+    }),
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await new Promise((resolve) => { openCode.close(resolve); openCode.closeAllConnections(); });
   db?.close();
   db = undefined;
   vi.restoreAllMocks();
@@ -73,6 +94,31 @@ describe('magic context route', () => {
     configure('{}');
     db.run('DELETE FROM session_meta');
     expect(await read()).toEqual({ context: null });
+  });
+
+  it('answers null for a chat from before the plugin was removed or stopped loading', async () => {
+    install();
+    expect(await limit()).toBe(566_800);
+    loadPlugins(otherPlugin);
+    expect(await read()).toEqual({ context: null });
+    loadPlugins(otherPlugin, magicContextPlugin({ status: 'failed', error: 'broken' }));
+    expect(await read()).toEqual({ context: null });
+  });
+
+  it('waits for the plugins of a folder OpenCode only just opened', async () => {
+    install();
+    answerPlugins = (req, res) => {
+      loadPlugins(otherPlugin, magicContextPlugin());
+      res.json({ location: { directory: project }, data: [] });
+    };
+    expect(await limit()).toBe(566_800);
+  });
+
+  it('reports a plugin list it cannot read as a failure, not as a removed plugin', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    install();
+    answerPlugins = (req, res) => res.status(500).json({ error: 'down' });
+    expect(await read(500)).toEqual({ error: 'The Magic Context data could not be read' });
   });
 
   it('gives each trim the summaries written since the one before it', async () => {

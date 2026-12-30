@@ -68,7 +68,11 @@ const setsLimit = (config: Config): boolean => (
   config.execute_threshold_tokens !== undefined || config.execute_threshold_percentage !== undefined
 );
 
-export const createMagicContextRuntime = ({ databaseFile, configFile }: { databaseFile: string; configFile: string }) => {
+export const createMagicContextRuntime = ({ databaseFile, configFile, isPluginActive }: {
+  databaseFile: string;
+  configFile: string;
+  isPluginActive: (directory: string) => Promise<boolean>;
+}) => {
   const query = <T>(work: (db: LocalSqlite) => T): T | null => {
     if (!fs.existsSync(databaseFile)) return null;
     const open = loadLocalSqlite();
@@ -107,7 +111,7 @@ export const createMagicContextRuntime = ({ databaseFile, configFile }: { databa
       const config = await readConfig(configFile);
       if (config.enabled === false) return null;
       const projectConfig = await readConfig(path.join(directory, '.cortexkit', 'magic-context.jsonc'));
-      return query((db) => {
+      const context = query((db) => {
         const [meta] = z.array(metaRowSchema).parse(db.all(
           'SELECT last_observed_model_key AS model, last_usage_context_limit AS window FROM session_meta WHERE session_id = ? AND harness = ?',
           [sessionId, HARNESS],
@@ -116,6 +120,7 @@ export const createMagicContextRuntime = ({ databaseFile, configFile }: { databa
         const limit = meta.window && !setsLimit(projectConfig) ? trimLimit(config, meta.model, meta.window) : null;
         return { limit, trims: readTrims(db, sessionId) };
       });
+      return context && await isPluginActive(directory) ? context : null;
     },
     readMessages: (sessionId: string, start: number, end: number): OriginalMessage[] => query((db) => (
       z.array(messageRowSchema).parse(db.all(
