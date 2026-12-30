@@ -1,0 +1,76 @@
+name: fork test
+
+# The tests that fork-sync.yml and fork-release.yml share.
+#
+# This runs upstream's code: no secrets and a read-only token.
+
+on:
+  workflow_call:
+    inputs:
+      # Only for a sync: the merge that fork-sync.yml planned and has not pushed.
+      upstream:
+        type: string
+      date:
+        type: string
+      merge:
+        type: string
+
+permissions: {}
+
+# Every step that can hang has its own limit, adding up to less than the job's:
+# a step that runs out of time fails the run and GitHub emails about it, while a
+# job that does is only marked cancelled.
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 10
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Rebuild the planned merge
+        if: ${{ inputs.merge }}
+        timeout-minutes: 5
+        env:
+          UPSTREAM: ${{ inputs.upstream }}
+          DATE: ${{ inputs.date }}
+          MERGE: ${{ inputs.merge }}
+        run: fork/checkout-build.sh "$GITHUB_SHA" "$UPSTREAM" "$DATE" "$MERGE"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        timeout-minutes: 3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        timeout-minutes: 3
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: bun install --frozen-lockfile
+
+      - name: Type check
+        timeout-minutes: 10
+        run: bun run type-check
+
+      - name: Install Neovim for the editor tests
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/nvim.tar.gz" https://github.com/neovim/neovim/releases/download/v0.12.5/nvim-linux-x86_64.tar.gz
+          echo "bce0f56eda1f1b1db6eee8f4133d7a38813ea07933837dd1777411ca384c6875  $RUNNER_TEMP/nvim.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+
+      - name: Tests this fork adds or changes
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          git fetch --quiet --no-tags https://github.com/openchamber/openchamber.git main
+          node fork/run-fork-tests.mjs "$(git rev-parse FETCH_HEAD)"
+
+      - name: Packaging tests
+        timeout-minutes: 5
+        run: bun run --cwd packages/electron test:architecture
