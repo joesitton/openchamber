@@ -8,6 +8,7 @@ import type { useComposerDraftText } from './useComposerDraftText';
 import type { useComposerDraftHistory } from './useComposerDraftHistory';
 import type { useComposerColumn } from './useComposerColumn';
 import React from 'react';
+import { isTypingHeldElsewhere } from './isTypingHeldElsewhere';
 import { selectAutoReviewRunning, useAutoReviewStore } from '@/stores/useAutoReviewStore';
 import { useSelectionStore } from '@/sync/selection-store';
 import { useInputStore } from '@/sync/input-store';
@@ -93,6 +94,7 @@ export function useComposerSessionLifecycle({
     React.useEffect(() => {
         if (!prevNewSessionDraftOpenRef.current && newSessionDraftOpen && !columnPinned && surfaceMode !== 'home') {
             requestAnimationFrame(() => {
+                if (isTypingHeldElsewhere()) return;
                 if (isMobile) {
                     composerRef.current?.focus({ preventScroll: true });
                 } else {

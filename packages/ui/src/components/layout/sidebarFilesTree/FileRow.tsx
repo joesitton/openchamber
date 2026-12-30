@@ -256,7 +256,7 @@ const FileRow: React.FC<FileRowProps> = ({
       <ContextMenuTrigger render={(
         <div
           className="group relative flex items-center typography-meta"
-          style={{ blockSize: 'calc(max(1lh, 1rem) + 0.5rem)' }}
+          style={{ blockSize: 'calc(max(1lh, 1rem) + 0.5rem + 2px)' }}
           onContextMenu={handleContextMenu}
           onDragEnter={handleRowDragOver}
           onDragOver={handleRowDragOver}

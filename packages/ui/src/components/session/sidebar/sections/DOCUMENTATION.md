@@ -19,8 +19,9 @@ with its named pin lists. How the rows are drawn stays with the row model
 - `workFacts.ts`, `useSidebarLiveFacts.ts`: what a filter is matched against.
 - `sectionActions.ts`: the editor's device-only state (`useSidebarSectionsUiStore`)
   and every write of sections, visibility and pin lists.
-- `SidebarSectionsManager.tsx`: the manager and the editor, a popover beside the
-  sidebar opened from the header's Customize sections button, or with the project
+- `SidebarSectionsManager.tsx`: the manager and the editor, a popover 8px in from
+  the top and side of the content beside the sidebar, whatever rows the sidebar
+  starts with. It is opened from the header's Customize sections button, or with the project
   switcher on from the display menu's Customize sidebar. It loads on its
   first open. Its rows
   drag anywhere but their controls, as the sidebar's do (`../rowDrag.ts`); in

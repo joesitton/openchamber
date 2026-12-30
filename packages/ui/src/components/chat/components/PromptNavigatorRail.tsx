@@ -397,11 +397,12 @@ export function PromptNavigatorRail({
                             type="button"
                             tabIndex={-1}
                             className={cn(
-                                'mx-1 mt-1 flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-start',
+                                'm-1 flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-start',
                                 'typography-meta text-muted-foreground transition-colors hover:bg-interactive-hover hover:text-foreground',
                                 isLoadingOlder && 'cursor-wait',
                             )}
                             disabled={isLoadingOlder}
+                            onMouseMove={() => setHighlightedIndex(null)}
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => {
                                 if (!isLoadingOlder) {

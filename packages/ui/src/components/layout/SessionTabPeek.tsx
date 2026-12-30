@@ -119,9 +119,9 @@ export function SessionTabPeek({ peek, sessions, currentSessionId, side }: {
                 ref={peek.popupRef}
                 aria-label={title}
                 data-session-tab-peek={session.id}
-                className="oc-glass-popover oc-glass-floating oc-popup-motion w-85 max-w-[calc(100vw-1rem)] origin-[var(--transform-origin)] rounded-xl p-3 typography-meta text-foreground outline-none data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0"
+                className="oc-glass-popover oc-glass-floating oc-popup-motion w-85 max-w-[calc(100vw-1rem)] origin-[var(--transform-origin)] rounded-[var(--oc-radius-window)] typography-meta text-foreground outline-none data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0"
               >
-                <React.Suspense fallback={<SessionTabPeekSkeleton />}>
+                <React.Suspense fallback={<div className="p-4"><SessionTabPeekSkeleton /></div>}>
                   <SessionTabPeekBody key={session.id} session={session} title={title} shortcut={payload?.shortcut} isActive={session.id === currentSessionId} />
                 </React.Suspense>
                 <GlassRedrawGuard />

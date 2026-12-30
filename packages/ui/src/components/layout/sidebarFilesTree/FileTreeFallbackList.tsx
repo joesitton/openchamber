@@ -51,7 +51,7 @@ export const FileTreeFallbackList: React.FC<{
 }) => {
   const { t } = useI18n();
   return (
-      <ul className="flex flex-col">
+      <ul className="flex flex-col gap-0.5">
         {contentSearchActive && contentSearch.status !== 'idle' ? (
           <FileContentSearchResults
             state={contentSearch}

@@ -114,6 +114,13 @@ new-session draft decline it.
   tab stays flat over one. In the sidebar the
   open tab is a neutral raised step (`session-tab-raised`), not the theme's
   selection colour.
+- The tabs and the "+" stay above the chat card (`useTabBarWithinChat`), so the
+  open tab never joins a side panel or the gap beside it. The hook watches the
+  chat area, which moves with a panel before the chat, and the chat, which moves
+  with one after it. The bar over a panel stays empty and drags the window. When
+  the strip shrinks, the open tab scrolls back into view unless the user had
+  scrolled away from it. Room for one tab always remains, at any interface font
+  size, so with a very narrow chat the tab can still pass its edge.
 - A click in the session list opens a preview tab that the next click
   replaces. The session menu's "Open in → New tab" opens the session as a kept
   tab, the same as a double-click on the preview tab or a sent message; the
@@ -138,10 +145,12 @@ new-session draft decline it.
   The tab's preview, or its tooltip with previews off, wraps the title to at most
   four lines, because a title can be a whole first message.
 - Resting on a tab for half a second previews its session (`SessionTabPeek.tsx`,
-  `sessionTabPeekEnabled`, on by default): the project's icon, the title with the project's
+  `sessionTabPeekEnabled`, on by default), drawn like a card on Home with the
+  same parts (`styles/home-card-parts.css`): the project's icon, the title with the project's
   name under it and the shortcut at the top right, then the last question on
   one line, the last reply and a pending permission or question to answer there,
-  then a footer with the state and, on the right, the time. One card serves all tabs, so a
+  then a footer with the state and the time after it. A session that needs the user
+  has a warning-coloured edge, and its request stands on a warning-tinted band. One card serves all tabs, so a
   neighbour's opens at once. It reads messages through the shared message loader
   and does not select the session. The request shows only after the messages
   loaded or failed, and the messages hold still while it shows, because a change
@@ -194,9 +203,11 @@ new-session draft decline it.
   full-page surface hides the tabs and brings it back.
 - Before the first tab, a tabs icon with their number opens the tab list (`SessionTabList.tsx`),
   with room for two digits so the tabs do not shift as the count grows:
-  the shown tabs grouped by state, those that need the user first, then the
+  the shown tabs in one list ordered by state, those that need the user first, then the
   recently closed ones. The open session's row is filled. Each row starts with its
-  project's icon and ends with its state and time, as in the sidebar: a live timer
+  project's icon, which gives way to a close button under the pointer, as on a tab;
+  closing leaves the list open, highlights the next open tab and keeps typing in
+  the search field. It ends with its state in words and its time: a live timer
   while it works, else how long ago it last did. The search field matches titles and project names, and
   Enter opens the first match. A closed tab reopens kept, at its old place. The
   command palette and the `reopen_session_tab` shortcut, which has no key by

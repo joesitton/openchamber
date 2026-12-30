@@ -1,4 +1,5 @@
 import React from 'react';
+import { flushSync } from 'react-dom';
 import { Icon } from '@/components/icon/Icon';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -19,30 +20,36 @@ import { useBackgroundWorkSessionIds, useGlobalSessionStatusStore, useSessionTur
 import { useHasSessionActivityDuration } from '@/sync/session-activity-timing';
 import { isSessionMarkedUnread, isSessionUnread } from '@/sync/session-unread';
 import { SessionProjectIcon } from './SessionProjectIcon';
-import { SessionTabMark } from './SessionTabMark';
 import { useWaitingTabIds } from './sessionTabRequests';
 
-const GROUPS = [
-  { id: 'waiting', labelKey: 'header.sessionTabs.group.waiting' },
-  { id: 'failed', labelKey: 'sessions.sidebar.session.status.failed' },
-  { id: 'unread', labelKey: 'header.sessionTabs.group.unread' },
-  { id: 'working', labelKey: 'header.sessionTabs.group.working' },
-  { id: 'quiet', labelKey: 'header.sessionTabs.group.quiet' },
-] as const satisfies ReadonlyArray<{ id: string; labelKey: I18nKey }>;
+type TabState = 'waiting' | 'failed' | 'unread' | 'working' | 'quiet';
+
+const TAB_STATES_IN_LIST_ORDER: readonly TabState[] = ['waiting', 'failed', 'unread', 'working', 'quiet'];
+
+const STATE_LABELS = {
+  waiting: { labelKey: 'header.sessionTabs.group.waiting', className: 'text-status-warning' },
+  failed: { labelKey: 'sessions.sidebar.session.status.failed', className: 'text-status-error' },
+  unread: { labelKey: 'header.sessionTabs.group.unread', className: 'text-status-success' },
+  working: { labelKey: 'header.sessionTabs.group.working', className: 'text-status-info' },
+  quiet: null,
+} as const satisfies Record<TabState, { labelKey: I18nKey; className: string } | null>;
 
 type SessionTabListProps = {
   sessions: readonly Session[];
   currentSessionId: string | null;
   onSelect: (session: Session) => void;
+  onClose: (sessionId: string) => void;
 };
 
-function RowStatus({ session, isActive }: { session: Session; isActive: boolean }) {
+function RowStatus({ session, state }: { session: Session; state: TabState }) {
+  const { t } = useI18n();
   const isWorking = useSessionTurnActivity(session.id) !== null;
   const hasTimer = useHasSessionActivityDuration(session.id, true) && isWorking;
   const { idle, updated } = session.time;
+  const label = STATE_LABELS[state];
   return (
-    <span className="flex min-w-18 shrink-0 items-center justify-end gap-1.5 tabular-nums text-muted-foreground">
-      <SessionTabMark session={session} isActive={isActive} />
+    <span className="flex shrink-0 items-center justify-end gap-1.5 tabular-nums text-muted-foreground">
+      {label ? <><span className={label.className}>{t(label.labelKey)}</span><span aria-hidden>·</span></> : null}
       {hasTimer
         ? <SessionActivityDuration sessionId={session.id} running />
         : <span>{formatSessionCompactDateLabel(isWorking ? updated : idle ?? updated)}</span>}
@@ -50,12 +57,13 @@ function RowStatus({ session, isActive }: { session: Session; isActive: boolean 
   );
 }
 
-function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onReopen }: SessionTabListProps & {
+function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onClose, onReopen }: SessionTabListProps & {
   closed: readonly Session[];
   onReopen: (session: Session) => void;
 }) {
   const { t } = useI18n();
   const [query, setQuery] = React.useState('');
+  const [highlightedId, setHighlightedId] = React.useState(currentSessionId ?? '');
   const projects = useProjectsStore((state) => state.projects);
   const sessionIds = React.useMemo(() => sessions.map((session) => session.id), [sessions]);
   const waitingIds = useWaitingTabIds(sessionIds);
@@ -64,7 +72,7 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onR
 
   useMinuteTickerNow(true);
   const runningIds = new Set(runningKey.split('\n'));
-  const groupOf = (session: Session): (typeof GROUPS)[number]['id'] => {
+  const stateOf = (session: Session): TabState => {
     if (waitingIds.includes(session.id)) return 'waiting';
     if (runningIds.has(session.id) || backgroundIds.has(session.id)) return 'working';
     if (session.outcome === 'failed') return 'failed';
@@ -82,32 +90,62 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onR
     };
   };
   const matches = ({ title, projectLabel }: ReturnType<typeof toRow>) => matchesRankQuery([title, projectLabel], query);
-  const openRows = sessions.map(toRow).filter(matches);
+  const openRows = sessions
+    .map((session) => ({ ...toRow(session), state: stateOf(session) }))
+    .filter(matches)
+    .sort((a, b) => TAB_STATES_IN_LIST_ORDER.indexOf(a.state) - TAB_STATES_IN_LIST_ORDER.indexOf(b.state));
   const closedRows = closed.map(toRow).filter(matches);
 
-  const renderRow = ({ session, title, projectLabel }: ReturnType<typeof toRow>, onPick: (session: Session) => void) => (
+  const closeRow = (sessionId: string) => {
+    const index = openRows.findIndex(({ session }) => session.id === sessionId);
+    const neighbour = openRows[index + 1] ?? openRows[index - 1];
+    // cmdk highlights the first row when the highlighted one unmounts, so the highlight has to leave it first.
+    flushSync(() => setHighlightedId(neighbour?.session.id ?? ''));
+    onClose(sessionId);
+  };
+
+  const renderRow = ({ session, title }: ReturnType<typeof toRow>, onPick: (session: Session) => void, openState?: TabState) => (
     <CommandItem
       key={session.id}
       value={session.id}
       onSelect={() => onPick(session)}
       aria-current={session.id === currentSessionId || undefined}
       className={cn(
-        "[&_svg:not([class*='text-'])]:text-inherit",
+        "group/tab-row [&_svg:not([class*='text-'])]:text-inherit",
         session.id === currentSessionId && 'bg-interactive-selection/60 text-interactive-selection-foreground hover:bg-interactive-selection data-[selected=true]:bg-interactive-selection',
       )}
     >
-      <span className="inline-flex size-3.5 shrink-0 items-center justify-center">
-        <SessionProjectIcon directory={resolveGlobalSessionDirectory(session)} projectID={session.projectID || null} />
+      <span className="relative inline-flex size-3.5 shrink-0 items-center justify-center">
+        <SessionProjectIcon
+          directory={resolveGlobalSessionDirectory(session)}
+          projectID={session.projectID || null}
+          className={cn(openState && 'group-hover/tab-row:opacity-0')}
+        />
+        {openState ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={t('header.sessionTabs.closeTab')}
+            title={t('header.sessionTabs.closeTab')}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => { event.stopPropagation(); closeRow(session.id); }}
+            className="pointer-events-none group-hover/tab-row:pointer-events-auto absolute -inset-1 flex items-center justify-center rounded text-muted-foreground opacity-0 hover:text-foreground group-hover/tab-row:opacity-100"
+          >
+            <Icon name="close" className="size-3.5" />
+          </button>
+        ) : null}
       </span>
       <span dir="auto" className="oc-ui-start-align min-w-0 flex-1 truncate" title={title}>{title}</span>
-      {projectLabel ? <span dir="auto" className="max-w-36 shrink-0 truncate text-muted-foreground">{projectLabel}</span> : null}
-      <RowStatus session={session} isActive={session.id === currentSessionId} />
+      <RowStatus session={session} state={openState ?? 'quiet'} />
     </CommandItem>
   );
 
   return (
     <Command
       shouldFilter={false}
+      value={highlightedId}
+      onValueChange={setHighlightedId}
+      className="[&_[data-slot=command-input-wrapper]]:m-1 [&_[data-slot=command-input-wrapper]]:mb-0 [&_[data-slot=command-input-wrapper]]:rounded-lg [&_[data-slot=command-input-wrapper]]:border [&_[data-slot=command-input-wrapper]]:px-2"
       onKeyDown={(event) => {
         if (event.key !== 'Escape') event.stopPropagation();
       }}
@@ -119,18 +157,13 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onR
         placeholder={t('header.sessionTabs.search')}
         aria-label={t('header.sessionTabs.search')}
       />
-      <CommandList outerClassName="overlay-scrollbar-wrapper--no-gutter" className="max-h-[min(26rem,calc(100vh-8rem))]">
+      <CommandList outerClassName="overlay-scrollbar-wrapper--no-gutter" className="max-h-[min(26rem,calc(100vh-8rem))] [&_[cmdk-group-items]]:flex [&_[cmdk-group-items]]:flex-col [&_[cmdk-group-items]]:gap-0.5">
         <CommandEmpty>{t('header.sessionTabs.noMatch')}</CommandEmpty>
-        {GROUPS.map((group) => {
-          const rows = openRows.filter((row) => groupOf(row.session) === group.id);
-          return rows.length > 0 ? (
-            <CommandGroup key={group.id} heading={<span className="typography-meta">{t(group.labelKey)}</span>}>
-              {rows.map((row) => renderRow(row, onSelect))}
-            </CommandGroup>
-          ) : null;
-        })}
+        {openRows.length > 0 ? (
+          <CommandGroup>{openRows.map((row) => renderRow(row, onSelect, row.state))}</CommandGroup>
+        ) : null}
         {closedRows.length > 0 ? (
-          <CommandGroup heading={<span className="flex items-center gap-2 typography-meta"><Icon name="arrow-go-back" className="size-3.5" />{t('header.sessionTabs.group.closed')}</span>}>
+          <CommandGroup heading={<span className="typography-meta">{t('header.sessionTabs.group.closed')}</span>}>
             {closedRows.map((row) => renderRow(row, onReopen))}
           </CommandGroup>
         ) : null}
@@ -139,7 +172,7 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onR
   );
 }
 
-export function SessionTabList({ sessions, currentSessionId, onSelect }: SessionTabListProps): React.ReactNode {
+export function SessionTabList({ sessions, currentSessionId, onSelect, onClose }: SessionTabListProps): React.ReactNode {
   const { t } = useI18n();
   const [open, setOpen] = React.useState(false);
   const closed = useClosedSessionTabs();
@@ -159,8 +192,9 @@ export function SessionTabList({ sessions, currentSessionId, onSelect }: Session
           </button>
         </DropdownMenuTrigger>
       </HoverTooltip>
-      <DropdownMenuContent align="start" className="w-120 max-w-[calc(100vw-2rem)] p-0">
+      <DropdownMenuContent align="start" data-holds-typing={open || undefined} className="w-104 max-w-[calc(100vw-2rem)] p-0">
         <SessionTabListPanel
+          onClose={onClose}
           sessions={sessions}
           closed={closed}
           currentSessionId={currentSessionId}

@@ -154,7 +154,7 @@ A value OpenChamber cannot use (a misspelled option, a number out of range, some
 | `dimColor` | The color of that layer; `surface.background` when left out |
 | `pattern` | `kind` `grid` (lines) or `dots`, a `color`, and `size` in pixels between them, 8 to 128 (default 32). Drawn over the picture |
 
-Replacing the image file updates open windows. While a background is drawn, the chat drops its top and bottom edge fades, which are painted in the flat background color.
+Replacing the image file updates open windows. While a background is drawn, the chat drops its bottom edge fade, which is painted in the flat background color. The top one stays, in the chat's color, so the open tab runs into the chat.
 
 ### Corners
 

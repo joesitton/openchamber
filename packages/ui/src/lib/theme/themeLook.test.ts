@@ -61,14 +61,23 @@ describe('theme look', () => {
     expect(css).toContain(':root[data-oc-activity="busy"] {\n  --oc-chat-fill: color-mix(in srgb, #445566 100%, var(--background));');
   });
 
-  test('paints the backdrop with pattern, dimming and picture, and drops the chat fades over it', () => {
+  test('a chat color drops the fade above the composer and keeps the one under the tabs', () => {
+    const window = new Window();
+    window.document.body.innerHTML = `<style>${look({ parts: { chat: { background: '#112233' } } })}</style>
+      <div class="chat-scroll-fade chat-scroll-fade--top"></div><div class="chat-scroll-fade chat-scroll-fade--end"></div>`;
+    const display = (name: string) => window.getComputedStyle(window.document.querySelector(`.chat-scroll-fade--${name}`)!).display;
+    expect(display('top')).toBe('block');
+    expect(display('end')).toBe('none');
+  });
+
+  test('paints the backdrop with pattern, dimming and picture, and drops the end fade over it', () => {
     const css = look({ background: { image: 'forest.jpg', dim: 0.75, dimColor: '#090d0b', fit: 'tile', position: 'top-left', pattern: { kind: 'dots', color: '#ffffff10', size: 16 } } });
     expect(css).toContain(':root [data-theme-part="backdrop"] {\n  background: var(--oc-backdrop-pattern, none), linear-gradient(');
     expect(css).toContain('--oc-backdrop-pattern: radial-gradient(#ffffff10 1px, transparent 1.5px) 0 0 / 16px 16px;');
     expect(css).toContain('--oc-backdrop-dim: 75%;');
     expect(css).toContain('--oc-backdrop-dim-color: #090d0b;');
     expect(css).toContain('--oc-backdrop-image: var(--theme-background-image, none) left top / auto repeat;');
-    expect(css).toContain(':root .chat-scroll-fade {\n  display: none !important;\n}');
+    expect(css).toContain(':root .chat-scroll-fade--end {\n  display: none !important;\n}');
   });
 
   test('a state changes only the variables its colors change, under its own attribute', () => {
