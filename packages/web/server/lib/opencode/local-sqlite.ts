@@ -8,7 +8,7 @@ export interface LocalSqlite {
   close: () => void;
 }
 
-let openConnection: ((file: string) => LocalSqlite) | null | undefined;
+let openConnection: ((file: string, options?: { readOnly?: boolean }) => LocalSqlite) | null | undefined;
 
 export function loadLocalSqlite() {
   if (openConnection !== undefined) return openConnection;
@@ -16,8 +16,8 @@ export function loadLocalSqlite() {
   try {
     const { DatabaseSync }: typeof import('node:sqlite') = process.getBuiltinModule?.('node:sqlite') ?? require('node:sqlite');
     new DatabaseSync(':memory:').close();
-    return openConnection = (file) => {
-      const db = new DatabaseSync(file);
+    return openConnection = (file, { readOnly = false } = {}) => {
+      const db = new DatabaseSync(file, { readOnly });
       return {
         all: (sql, params = []) => db.prepare(sql).all(...params),
         run: (sql, params = []) => { db.prepare(sql).run(...params); },
@@ -28,8 +28,8 @@ export function loadLocalSqlite() {
   try {
     const { Database }: BunSqliteModule = require('bun:sqlite');
     new Database(':memory:').close();
-    return openConnection = (file) => {
-      const db = new Database(file);
+    return openConnection = (file, { readOnly = false } = {}) => {
+      const db = readOnly ? new Database(file, { readonly: true }) : new Database(file);
       return {
         all: (sql, params = []) => db.query(sql).all(...params),
         run: (sql, params = []) => { db.query(sql).run(...params); },

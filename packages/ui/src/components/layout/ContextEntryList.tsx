@@ -13,24 +13,25 @@ import { SimpleMarkdownRenderer } from '@/components/chat/MarkdownRenderer';
 import { useCopyConfirmation } from '@/components/chat/useCopyConfirmation';
 import { Icon } from '@/components/icon/Icon';
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon';
-import { toast } from '@/components/ui';
 import { SortableTabsStrip } from '@/components/ui/sortable-tabs-strip';
 import { useFullSessionMessages } from '@/hooks/useFullSessionMessages';
 import { copyTextToClipboard } from '@/lib/clipboard';
-import { openSessionInOwner } from '@/lib/contextWindow/panel';
 import { useI18n } from '@/lib/i18n';
 import { shellTitleFromCallInput } from '@/lib/opencode/background-shell';
 import type { ToolPart } from '@/lib/opencode/model';
 import { isShellTool, isSubagentTool, normalizeToolName } from '@/lib/opencode/tools';
 import type { ContextCategoryId, ContextItem } from '@/lib/opencode/session-context-report';
-import { requestMessageFocus } from '@/lib/router/messageFocus';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
 import { useSessionPartsForMessages } from '@/sync/sync-context';
 import type { ContextRow } from './contextComposition';
-import { contentOf, groupEntries, sortEntries, splitPath, type ContextContent, type ContextEntry, type ContextSort } from './contextEntries';
+import { contentOf, groupEntries, hasMessage, sortEntries, splitPath, type ContextContent, type ContextEntry, type ContextSort } from './contextEntries';
 import { formatNumber, formatShare, formatTokens } from './contextFormat';
+import { entryKey, partOfEntry, shellKind, type ShellKind } from './contextParts';
+import { ContextReveal } from './ContextReveal';
 import { formatMessagePreviewTime } from './rawMessagePreview';
+import { useGoToMessage } from './useGoToMessage';
+import { useShellKindLabel } from './useShellKindLabel';
 
 const FIRST_SHOWN = 5;
 const SHOWN_STEP = 20;
@@ -125,6 +126,7 @@ const EntryContent: React.FC<{ content: ContextContent; directory: string }> = (
 const EntryBody: React.FC<Place & { entry: ContextEntry; mark: string; onToggle: () => void }> = ({ entry, mark, sessionId, directory, onToggle }) => {
   const { t } = useI18n();
   const { copied, confirm } = useCopyConfirmation();
+  const goToMessage = useGoToMessage(sessionId);
   const timeFormatPreference = useUIStore((state) => state.timeFormatPreference);
   const loaded = useFullSessionMessages(sessionId, entry.items.flatMap((item) => item.messageID ?? []), directory);
   if (loaded.status === 'loading') {
@@ -150,11 +152,6 @@ const EntryBody: React.FC<Place & { entry: ContextEntry; mark: string; onToggle:
   const { content } = latest;
   const outputHasCopyButton = content?.kind === 'tool' && isShellTool(content.part.tool) && 'output' in content.part.state && Boolean(content.part.state.output);
   const text = content && !outputHasCopyButton ? textOf(content) : '';
-  const goToMessage = () => {
-    const opening = openSessionInOwner(sessionId, { messageId: latest.messageID });
-    if (opening) void opening.catch(() => toast.error(t('chat.sharedPage.panel.openChatFailed')));
-    else requestMessageFocus(sessionId, latest.messageID, true);
-  };
   return (
     <BlockBody onToggle={onToggle} style={BODY_STYLE}>
       <div className="space-y-2">
@@ -170,7 +167,7 @@ const EntryBody: React.FC<Place & { entry: ContextEntry; mark: string; onToggle:
         ) : null}
         {content ? <EntryContent content={content} directory={directory} /> : null}
         <div className="flex flex-wrap items-center gap-x-4">
-          <QuietAction label={t('chat.workStatus.pinned.reveal')} icon="message-2" onClick={goToMessage} />
+          <QuietAction label={t('chat.workStatus.pinned.reveal')} icon="message-2" onClick={() => goToMessage(latest.messageID)} />
           {content?.kind === 'tool' ? <OpenFileAction part={content.part} directory={directory} onToggle={onToggle} /> : null}
           {text ? (
             <QuietAction
@@ -186,10 +183,20 @@ const EntryBody: React.FC<Place & { entry: ContextEntry; mark: string; onToggle:
   );
 };
 
-const EntryRow: React.FC<Place & { category: ContextCategoryId; entry: ContextEntry; share: number; mark: string }> = ({ category, entry, share, mark, sessionId, directory }) => {
-  const [open, setOpen] = React.useState(false);
+type EntryRowProps = Place & {
+  category: ContextCategoryId;
+  entry: ContextEntry;
+  share: number;
+  mark: string;
+  open: boolean;
+  lit: boolean;
+  onToggle: (key: string) => void;
+  onHot: (ids: readonly string[]) => void;
+};
+
+const EntryRow = React.memo<EntryRowProps>(({ category, entry, share, mark, open, lit, sessionId, directory, onToggle, onHot }) => {
   const bodyId = React.useId();
-  const expandable = entry.items.some((item) => item.messageID);
+  const expandable = hasMessage(entry);
   const content = (
     <>
       {category === 'files' ? <FileTypeIcon filePath={entry.label} className="size-3.5" /> : <span className="size-3.5 shrink-0" />}
@@ -199,28 +206,53 @@ const EntryRow: React.FC<Place & { category: ContextCategoryId; entry: ContextEn
       <ContextNumbers tokens={`${mark}${formatTokens(entry.tokens)}`} share={`${mark}${formatShare(share)}`} quiet expandable={expandable} open={open} />
     </>
   );
-  const className = cn('flex min-h-7 w-full items-center gap-2 rounded-md px-2 py-0.5 text-start', TOOL_ROW_DESCRIPTION_CLASS);
-  if (!expandable) return <li className={className}>{content}</li>;
-  const toggle = () => setOpen((value) => !value);
+  const className = cn('flex min-h-7 w-full items-center gap-2 rounded-md px-2 py-0.5 text-start', TOOL_ROW_DESCRIPTION_CLASS, lit && 'bg-interactive-hover/60');
+  const hover = { onPointerEnter: () => onHot([partOfEntry(category, entry)]), onPointerLeave: () => onHot([]) };
+  if (!expandable) return <li className={className} {...hover}>{content}</li>;
+  const toggle = () => onToggle(entryKey(category, entry));
   return (
     <li>
-      <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={toggle} className={cn(className, 'oc-control-focus hover:bg-interactive-hover')}>
+      <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={toggle} {...hover} className={cn(className, 'oc-control-focus hover:bg-interactive-hover/60')}>
         {content}
       </button>
-      {open ? <div id={bodyId}><EntryBody entry={entry} mark={mark} sessionId={sessionId} directory={directory} onToggle={toggle} /></div> : null}
+      <ContextReveal open={open} id={bodyId}>
+        <EntryBody entry={entry} mark={mark} sessionId={sessionId} directory={directory} onToggle={toggle} />
+      </ContextReveal>
     </li>
   );
+});
+
+type ContextEntryListProps = Place & {
+  row: ContextRow;
+  total: number;
+  mark: string;
+  kind: ShellKind | null;
+  onShowAllKinds: () => void;
+  entriesOpen: ReadonlyMap<string, boolean>;
+  onToggleEntry: (key: string) => void;
+  lit: readonly string[];
+  onHot: (ids: readonly string[]) => void;
 };
 
-export const ContextEntryList: React.FC<Place & { id: string; row: ContextRow; total: number; mark: string }> = ({ id, row, total, mark, sessionId, directory }) => {
+export const ContextEntryList: React.FC<ContextEntryListProps> = ({ row, total, mark, kind, onShowAllKinds, entriesOpen, onToggleEntry, lit, onHot, sessionId, directory }) => {
   const { t } = useI18n();
+  const shellKindLabel = useShellKindLabel();
   const [sort, setSort] = React.useState<ContextSort>('largest');
   const [limit, setLimit] = React.useState(FIRST_SHOWN);
-  const entries = React.useMemo(() => sortEntries(groupEntries(row.id, row.items), sort), [row, sort]);
-  const hidden = Math.max(0, entries.length - limit);
+  const entries = React.useMemo(() => {
+    const all = sortEntries(groupEntries(row.id, row.items), sort);
+    return kind === null ? all : all.filter((entry) => shellKind(entry.label) === kind);
+  }, [kind, row, sort]);
+  const shown = entries.filter((entry, index) => index < limit || entriesOpen.has(entryKey(row.id, entry)));
+  const hidden = entries.length - shown.length;
   return (
-    <div id={id} className="pb-2">
-      {entries.length > 1 ? (
+    <div className="pb-2">
+      {kind !== null ? (
+        <div className="flex items-center justify-between gap-3 py-1 pe-2 ps-[1.875rem] typography-micro text-muted-foreground">
+          <span className="truncate">{shellKindLabel(kind)}</span>
+          <QuietAction label={t('chat.workStatus.sections.showAll')} onClick={onShowAllKinds} />
+        </div>
+      ) : entries.length > 1 ? (
         <div className="flex items-center justify-between gap-3 py-1 pe-2 ps-[1.875rem] typography-micro text-muted-foreground">
           <span className="truncate tabular-nums">
             {row.count > row.items.length
@@ -238,8 +270,20 @@ export const ContextEntryList: React.FC<Place & { id: string; row: ContextRow; t
         </div>
       ) : null}
       <ul className="space-y-0.5">
-        {entries.slice(0, limit).map((entry) => (
-          <EntryRow key={entry.id} category={row.id} entry={entry} share={entry.tokens / total} mark={mark} sessionId={sessionId} directory={directory} />
+        {shown.map((entry) => (
+          <EntryRow
+            key={entry.id}
+            category={row.id}
+            entry={entry}
+            share={entry.tokens / total}
+            mark={mark}
+            open={entriesOpen.get(entryKey(row.id, entry)) === true}
+            lit={lit.includes(partOfEntry(row.id, entry))}
+            onToggle={onToggleEntry}
+            onHot={onHot}
+            sessionId={sessionId}
+            directory={directory}
+          />
         ))}
       </ul>
       {hidden > 0 ? (

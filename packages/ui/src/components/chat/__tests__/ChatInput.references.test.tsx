@@ -116,6 +116,7 @@ const { useSessionUIStore, DraftSendError } = await import('@/sync/session-ui-st
 const { useConfigStore } = await import('@/stores/useConfigStore');
 const { useSourceControlProviderRegistry } = await import('@/lib/source-control/providers/registry');
 const { useSourceControlAuthStore } = await import('@/stores/useSourceControlAuthStore');
+const { StateEffect } = await import('@codemirror/state');
 const { EditorView } = await import('@codemirror/view');
 const { openSessionDraft } = await import('@/components/session/sidebar/works/openSessionDraft');
 const { useInputStore } = await import('@/sync/input-store');
@@ -275,6 +276,11 @@ for (const [name, draft, inserted, typed, input = 'please'] of linkEndCases) {
   });
 }
 
+const untilText = (view: ReturnType<typeof composerView>, wanted: RegExp) => new Promise<void>((resolve) => {
+  view.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of(({ state }) => {
+    if (wanted.test(state.doc.toString())) resolve();
+  })) });
+});
 const FILES_PANEL_DRAG = 'application/x-openchamber-file-path';
 const attachWays = [
   ['a pasted file', '[notes.txt]', (container: HTMLElement) => {
@@ -307,8 +313,9 @@ for (const [way, cited, attach] of attachWays) {
           changes: { from: 0, to: view.state.doc.length, insert: draft.replace('|', '') }, selection: { anchor: draft.indexOf('|') }, userEvent: 'input.type',
         }));
         await act(async () => {
+          const attached = untilText(view, /notes\.txt|README\.md/);
           attach(container);
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          await attached;
         });
         expect(view.state.doc.toString()).toBe(inserted.replace('FILE', cited));
         expect(container.querySelector('.oc-glass-popover')).toBeNull();
@@ -333,13 +340,14 @@ test('Windows line breaks pasted with an image keep the caret at its chip', asyn
         types: ['text/plain', 'Files'], files: [new File(['x'], 'shot.png', { type: 'image/png' })], items: [],
         getData: (type: string) => (type === 'text' || type === 'text/plain' ? 'one\r\ntwo\r\nthree' : ''),
       } });
+      const attached = untilText(view, /\[[^\]]+\]/);
       container.querySelector('.cm-content')?.dispatchEvent(paste);
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await attached;
     });
     for (const letter of 'please') {
       await act(async () => view.dispatch(view.state.replaceSelection(letter), { userEvent: 'input.type' }));
     }
-    expect(view.state.doc.toString()).toMatch(/^see one\ntwo\nthree\s\[[^\]]+\] please next words$/);
+    expect(view.state.doc.toString().replace(/\[[^\]]+\]/, '[image]')).toBe('see one\ntwo\nthree [image] please next words');
   });
 });
 

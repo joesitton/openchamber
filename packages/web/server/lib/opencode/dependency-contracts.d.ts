@@ -5,7 +5,7 @@ declare global {
 }
 
 export interface BunSqliteModule {
-  Database: new (filePath: string) => {
+  Database: new (filePath: string, options?: { readonly: true }) => {
     query(sql: string): {
       all(...params: (string | number)[]): unknown[];
       run(...params: (string | number)[]): void;
