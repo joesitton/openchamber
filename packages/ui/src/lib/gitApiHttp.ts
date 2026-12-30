@@ -1776,18 +1776,18 @@ export async function decideCheckoutTrust(
 
 const requestTrackedNetworkOperation = async (
   operationId: string,
-  action?: 'execute' | 'cancel', directory?: string | null,
+  action?: 'execute' | 'cancel', directory?: string | null, options?: { onlyIfPlanned: true },
 ): Promise<GitNetworkOperation> => {
   const runtimeKey = getRuntimeKey();
   touchNetworkOperationTracking(runtimeKey, operationId);
-  const actionPath = action ? `/${action}` : '';
   const init = {
+    headers: options && { 'Content-Type': 'application/json' }, body: options && JSON.stringify(options),
     method: action ? 'POST' : 'GET',
     directory: findNetworkOperationTracking(runtimeKey, operationId)?.value.directory ?? routeOfOperation(operationId, directory),
     isCurrentVisit: action === 'execute' ? captureRuntimeInstance() : undefined,
   };
   const operation = await requestNetworkOperation(
-    `${API_BASE}/network-operations/${encodeURIComponent(operationId)}${actionPath}`,
+    `${API_BASE}/network-operations/${encodeURIComponent(operationId)}${action ? `/${action}` : ''}`,
     init,
     { runtimeKey, operationId },
   );
@@ -1802,8 +1802,8 @@ export async function getNetworkOperation(operationId: string, directory?: strin
   return requestTrackedNetworkOperation(operationId, undefined, directory);
 }
 
-export async function cancelNetworkOperation(operationId: string, directory?: string | null): Promise<GitNetworkOperation> {
-  return requestTrackedNetworkOperation(operationId, 'cancel', directory);
+export async function cancelNetworkOperation(operationId: string, directory?: string | null, options?: { onlyIfPlanned: true }): Promise<GitNetworkOperation> {
+  return requestTrackedNetworkOperation(operationId, 'cancel', directory, options);
 }
 
 export async function listGitStashes(directory: string): Promise<{ stashes: GitStashEntry[]; hashActions?: GitStashHashActions }> {

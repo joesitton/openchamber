@@ -338,7 +338,7 @@ export function createNetworkOperationPlanner({
   listConfirmedHttpOrigins = async () => [],
   contributorProvenance,
   resolveRef,
-  resolveSymbolicRef = async () => null,
+  readBranchRefs = async () => ({ checkedOut: null, commits: new Map() }),
   resolveRemoteFetchMapping,
   checkBranchName,
   inspectCheckoutHydration,
@@ -349,7 +349,7 @@ export function createNetworkOperationPlanner({
 }: PlannerOptions = {}) {
   if (!(validateGitTransportContext instanceof Function)
     || !(resolveRef instanceof Function)
-    || !(resolveSymbolicRef instanceof Function)
+    || !(readBranchRefs instanceof Function)
     || !(idFactory instanceof Function)) {
     throw new TypeError('Git network operation planner dependencies are invalid');
   }
@@ -455,7 +455,7 @@ export function createNetworkOperationPlanner({
       };
     }
 
-    const authorityInput = (remote: NetworkRemote, endpointKind: 'fetch' | 'push') => ({
+    const readAuthority = (remote: NetworkRemote, endpointKind: 'fetch' | 'push') => validateGitTransportContext({
       directory,
       repositoryId,
       bindingRevision,
@@ -463,8 +463,7 @@ export function createNetworkOperationPlanner({
       remote: remote.name,
       endpointKind,
     });
-    const fetchAuthority = await validateGitTransportContext(authorityInput(fetchRemote, 'fetch'));
-    const pushAuthority = await validateGitTransportContext(authorityInput(pushRemote, 'push'));
+    const [fetchAuthority, pushAuthority] = await Promise.all([readAuthority(fetchRemote, 'fetch'), readAuthority(pushRemote, 'push')]);
     const confirmedHttp = await listConfirmedHttpOrigins();
     const validateAuthority = (authority: TransportAuthority, remote: NetworkRemote, transportMode: TransportMode) => {
       const transportRevision = parseDigest(authority.transportRevision, 'transportRevision');
@@ -483,11 +482,11 @@ export function createNetworkOperationPlanner({
     };
     const fetchTransportRevision = validateAuthority(fetchAuthority, fetchRemote, fetchTransportMode);
     const pushTransportRevision = validateAuthority(pushAuthority, pushRemote, pushTransportMode);
-    const currentHeadRef = await resolveSymbolicRef(directory);
-    if (currentHeadRef !== pullDestinationRef) {
+    const head = await readBranchRefs(directory, [pullDestinationRef]);
+    if (head.checkedOut !== pullDestinationRef) {
       throw planError('Sync destination is not the checked out branch', 409, 'GIT_NETWORK_OPERATION_AUTHORITY_CHANGED');
     }
-    const destinationSha = parseSha(await resolveRef(directory, pullDestinationRef), 'resolved destination ref');
+    const destinationSha = parseSha(head.commits.get(pullDestinationRef), 'resolved destination ref');
     const operationId = createOperationId();
     const publicRemote = (remote: NetworkRemote, authority: TransportAuthority) => ({
       name: remote.name,
@@ -683,11 +682,12 @@ export function createNetworkOperationPlanner({
     }
     let destinationSha;
     if (operation === 'pull') {
-      const currentHeadRef = await resolveSymbolicRef(directory);
-      if (currentHeadRef !== destinationRef) {
+      const pullRef = occupied(destinationRef);
+      const head = await readBranchRefs(directory, [pullRef]);
+      if (head.checkedOut !== pullRef) {
         throw planError('Pull destination is not the checked out branch', 409, 'GIT_NETWORK_OPERATION_AUTHORITY_CHANGED');
       }
-      destinationSha = parseSha(await resolveRef(directory, occupied(destinationRef)), 'resolved destination ref');
+      destinationSha = parseSha(head.commits.get(pullRef), 'resolved destination ref');
     }
     const operationId = createOperationId();
     const target: ExistingTarget = {

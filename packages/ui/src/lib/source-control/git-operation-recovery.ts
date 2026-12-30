@@ -114,6 +114,7 @@ export const createGitOperationRecoveryOwner = (storage: () => RecoveryStorage) 
   let snapshot: RecoverySnapshot = { ready: false, references: [], problem: null };
   const listeners = new Set<() => void>();
   const reservations = new Set<string>();
+  const runByThisPage = new Set<string>();
   const reconciling = new Map<string, Promise<GitOperationRead | null>>();
   const publish = (next: RecoverySnapshot) => {
     if (snapshot.ready === next.ready && snapshot.problem === next.problem
@@ -216,10 +217,18 @@ export const createGitOperationRecoveryOwner = (storage: () => RecoveryStorage) 
       reservations.add(scope);
       try {
         const plan = await git.planNetworkOperation(request);
-        await remember(runtimeKey, plan, request.operation === 'clone' ? request.destinationPath : request.directory);
+        runByThisPage.add(plan.operationId);
+        try {
+          await remember(runtimeKey, plan, request.operation === 'clone' ? request.destinationPath : request.directory);
+        } catch (error) {
+          runByThisPage.delete(plan.operationId);
+          throw error;
+        }
         return plan;
       } finally { reservations.delete(scope); }
     },
+    release: (operationId: string) => { runByThisPage.delete(operationId); },
+    isAbandoned: (operation: GitNetworkOperation): boolean => operation.state === 'planned' && !runByThisPage.has(operation.operationId),
     remember,
     complete,
     reconcile: (reference: PendingGitReference, git: Pick<GitAPI, 'getNetworkOperation'>, runtimeKey: string, isCurrent: () => boolean): Promise<GitOperationRead | null> => {

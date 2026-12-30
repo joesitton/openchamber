@@ -115,9 +115,19 @@ export function createPrivateRepositoryIdentityResolver({
   getRepositoryRemotes = getRepositoryRemoteUrls,
   getTransportRevision = readEffectiveGitTransportRevision,
 }: PrivateRepositoryIdentityResolverOptions = {}) {
-  return (directory: string) => resolveIdentity(directory, {
-    fsImpl, resolveGitPaths, getRepositoryRemotes, getTransportRevision, includeRawEndpoints: true,
-  });
+  const notYetStarted = new Map<string, Promise<RepositoryResolution>>();
+  return (directory: string) => {
+    const joined = notYetStarted.get(directory);
+    if (joined) return joined;
+    const read = Promise.resolve().then(() => {
+      notYetStarted.delete(directory);
+      return resolveIdentity(directory, {
+        fsImpl, resolveGitPaths, getRepositoryRemotes, getTransportRevision, includeRawEndpoints: true,
+      });
+    });
+    notYetStarted.set(directory, read);
+    return read;
+  };
 }
 
 export const resolveRepositoryIdentity = (directory: string, plannedRemote?: PlannedRemote) => resolveIdentity(directory, {

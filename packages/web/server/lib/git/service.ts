@@ -1317,16 +1317,17 @@ export async function resolveRepositoryGitPaths(directory: string): Promise<Repo
   };
 }
 
-export function parseRemoteListing(names: string[], listing: string) {
-  const urls = new Map<string | undefined, Record<string, string | undefined>>();
+export function parseRemoteListing(listing: string) {
+  const urls = new Map<string, Record<string, string | undefined>>();
   for (const line of String(listing || '').split(/\r?\n/)) {
     const match = line.match(/^([^\t]+)\t(.*) \((fetch|push)\)/);
     if (!match) continue;
-    const entry = urls.get(match[1]) ?? {};
+    const name = match[1] ?? '';
+    const entry = urls.get(name) ?? {};
     if (entry[match[3] ?? ''] === undefined) entry[match[3] ?? ''] = match[2];
-    urls.set(match[1], entry);
+    urls.set(name, entry);
   }
-  return names.flatMap((name) => {
+  return [...urls.keys()].sort().flatMap((name) => {
     const fetchUrl = urls.get(name)?.fetch;
     if (fetchUrl === undefined) return [];
     return [{ name, fetchUrl, pushUrl: urls.get(name)?.push ?? fetchUrl }];
@@ -1340,13 +1341,11 @@ export async function getRepositoryRemoteUrls(directory: string, plannedRemote?:
 }
 
 async function readRepositoryRemoteUrls(directory: string, configArgs: string[]) {
-  const [namesResult, listResult] = await Promise.all([
-    runGitCommand(directory, [...configArgs, 'remote']),
-    runGitCommand(directory, [...configArgs, 'remote', '-v']),
-  ]);
+  const listResult = await runGitCommand(directory, [...configArgs, 'remote', '-v']);
+  if (listResult.success) return parseRemoteListing(listResult.stdout);
+  const namesResult = await runGitCommand(directory, [...configArgs, 'remote']);
   if (!namesResult.success) return [];
   const names = String(namesResult.stdout || '').split(/\r?\n/).map((name) => name.trim()).filter(Boolean).sort();
-  if (listResult.success) return parseRemoteListing(names, listResult.stdout);
   const configured = await runGitCommand(directory, [...configArgs, 'config', '--name-only', '--get-regexp', '^remote\\..*\\.url$']);
   const withUrl = configured.success || configured.exitCode === 1
     ? new Set(String(configured.stdout || '').split(/\r?\n/).filter(Boolean).map((key) => key.slice('remote.'.length, -'.url'.length)))
