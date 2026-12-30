@@ -379,7 +379,19 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   does not know counts as Unattributed.
 - The map lays its tiles out for fixed proportions, so resizing the panel never
   reshuffles them. Categories differ by hue alone (`contextCategories.ts`) and
-  none is red, which would read as an error.
+  none is red, which would read as an error. Opening a category, from its block
+  or its row, scales the whole map until that block fills it, so the others move
+  out past the edges and nothing overlaps. The open block then shows its parts
+  (`contextParts.ts`): items, kinds of command for Shell, and one block for what
+  OpenCode left out. Shell kinds are read from the start of each command, past
+  `cd` and variables. OpenCode cuts that text to 48 characters, so a command
+  behind a long folder or variable counts as Other. Hovering lights the matching
+  row or block. A block whose item has no message is no button, like its row.
+  Focus moves to the map after a click, so Escape goes back and no ring stays on
+  a block that is gone.
+- The parts picked in the map and the items opened in the list are one state in
+  `ContextContents`. A list keeps it while it closes, so it does not change
+  during the motion, and drops it when its category opens again.
 - An opened category lists its items (`ContextEntryList.tsx`). The route returns
   at most 50 per category, the largest ones, so "Newest" orders those and the
   heading says how many were left out. Reads, edits and writes of the same file
@@ -421,6 +433,16 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   for keyboard and touch, so its values do not need a mouse. It is a time axis
   and stays left to right in every language, which also keeps the arrow keys
   moving with the bars in WebKit.
+- `ContextTrims.tsx` shows what the Magic Context plugin cleared, from
+  `GET /api/magic-context/:sessionId` (`packages/web/server/lib/magic-context/DOCUMENTATION.md`).
+  Nothing shows without the plugin, and a failed read says so. It is read again
+  with each new report. A trim is matched to OpenCode's request by message ID and
+  its sizes are the measured prompts of that request and the one before
+  (`trimDay.ts`). A trim whose request still grew is no visible drop, so its
+  summaries go to the next one. The chart shows the last day with a trim, one
+  step per request, so its time labels are not evenly spaced in time. It says
+  "Recent trims" when that day is not today or its start is missing. Original
+  messages load 100 numbers at a time.
 - Session Totals counts only the messages before a rewind point, like Raw
   Messages. Its token figures are the server's totals for the whole session.
 - Session cost prefers the live session total because loaded messages may be
