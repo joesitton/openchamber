@@ -34,7 +34,7 @@ export function useWorkStatusToggle(available: boolean) {
   };
 
   useKeybind('toggle_work_status', () => {
-    if (!available) return false;
+    if (!available || useUIStore.getState().isHomeOpen) return false;
     toggle();
   });
 

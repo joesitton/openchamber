@@ -23,6 +23,7 @@ type PromptEntry = {
 };
 
 type PromptNavigatorRailProps = {
+    belowWorkStatusButton?: boolean;
     sessionId: string;
     directory?: string;
     turnIds: string[];
@@ -64,6 +65,7 @@ const resolveIndicatorTick = (index: number, total: number, ticks: number): numb
 const rowId = (turnId: string) => `prompt-navigator-row-${turnId}`;
 
 export function PromptNavigatorRail({
+    belowWorkStatusButton = false,
     sessionId,
     directory,
     turnIds,
@@ -356,7 +358,10 @@ export function PromptNavigatorRail({
     return (
         <nav
             aria-label={t('chat.promptNavigator.aria')}
-            className="oc-chat-corner-end pointer-events-none absolute inset-y-3 inset-s-3 z-20 flex flex-col items-end"
+            className={cn(
+                'oc-chat-corner-end pointer-events-none absolute bottom-3 inset-s-3 z-20 flex flex-col items-end',
+                belowWorkStatusButton ? 'top-11.5' : 'top-3',
+            )}
             onMouseEnter={handleNavEnter}
             onMouseLeave={handleNavLeave}
         >

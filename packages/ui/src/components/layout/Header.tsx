@@ -32,7 +32,6 @@ import { WindowsWindowControls } from '@/components/desktop/WindowsWindowControl
 import { useDeviceInfo, useTabletStandalonePwaRuntime } from '@/lib/device';
 import { cn } from '@/lib/utils';
 import { useKeybinds } from '@/hooks/useKeybind';
-import { HeaderWorkStatusButton } from './HeaderWorkStatusButton';
 
 import { nodeIdOfLocation, spaceIdOfLocation } from '@/lib/locations/location';
 import { useDraftRemoteTarget } from '@/lib/locations/useDraftRemoteTarget';
@@ -952,8 +951,6 @@ export const Header: React.FC = () => {
               </TooltipContent>
             </Tooltip>
           ) : null}
-          {!isVSCode ? <HeaderWorkStatusButton available={!isMobile} /> : null}
-
           <WindowsWindowControls visible={endEdgeOwnedByInWindowControls} position={windowControlsSide} />
         </div>
       </div>
