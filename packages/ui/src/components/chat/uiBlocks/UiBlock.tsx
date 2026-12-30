@@ -32,6 +32,7 @@ import { NoteField, NoteOnlyButton, NoteToggle, ShortTextarea } from './NoteFiel
 import { ProseInput } from '@/components/ui/prose-field';
 import { buttonControl, FormContext, noteControl, useBlockProps, type Chosen, type FormState, type NodeProps, type Notes } from './blockForm';
 import { Choice } from './ChoiceField';
+import { AnswerButton, SendingLine } from './AnswerButton';
 import { SendButton } from './SendButton';
 import { Slider } from './SliderField';
 import { dispatchTabStep } from '../lib/scroll/timelineScrollIntent';
@@ -1026,26 +1027,14 @@ function Button({ props }: NodeProps) {
   const cardTitle = React.useContext(CardTitleContext);
   if (!value) return null;
   const decision = form.folds ? decisionOf(form.titles, cardTitle, value.value) : value.value ?? '';
-  const chosen = form.chosen.get(decision) === value.label;
-  const sending = chosen && form.feedback(buttonControl(decision)) === 'pending';
-  const recommended = value.variant === 'primary' && !form.chosen.has(decision);
   return (
-    <UiButton
-      type="button"
-      variant={chosen || recommended ? 'default' : 'outline'}
-      className={cn('h-auto min-h-8 w-fit max-w-full px-5 py-1 whitespace-normal [overflow-wrap:anywhere]', chosen && 'disabled:opacity-100')}
-      aria-pressed={chosen}
-      aria-busy={sending}
+    <AnswerButton
+      label={value.label}
+      primary={value.variant === 'primary'}
+      decision={decision}
       disabled={form.disabled || (offline && !form.folds)}
-      onClick={() => form.press(value.label, form.folds ? decision : value.value)}
-    >
-      {chosen && (
-        <span aria-hidden="true" className="absolute inset-y-0 start-0 flex w-5 items-center justify-center">
-          {sending ? <Spinner className="size-3" /> : <Icon name="check" className="size-3" />}
-        </span>
-      )}
-      <span className="min-w-0">{value.label}</span>
-    </UiButton>
+      onPress={() => form.press(value.label, form.folds ? decision : value.value)}
+    />
   );
 }
 
@@ -1205,7 +1194,8 @@ export function UiBlock({ source, complete, host = noHost, onNotDrawn, onDrawn, 
     const data = pageData(button, value);
     if (button !== undefined) setChosen(new Map([[value ?? '', button]]));
     const namesButton = button !== undefined && pageAnswerNamesButton(decisions.length, fields.length);
-    void deliver(from, () => submit({ summary: describeUiBlockAnswer(fields, data, t('chat.uiBlock.note.label'), namesButton), data }));
+    void deliver(from, () => submit({ summary: describeUiBlockAnswer(fields, data, t('chat.uiBlock.note.label'), namesButton), data }))
+      .then((delivered) => { if (!delivered) setChosen(new Map()); });
   }, [decisions.length, deliver, disabled, fields, host, pageData, t]);
   const extensionContext = React.useMemo(() => ({
     blocks: extensionBlocks,
@@ -1293,6 +1283,7 @@ export function UiBlock({ source, complete, host = noHost, onNotDrawn, onDrawn, 
   const replySend = host.kind === 'reply' && opened && (replyForm || (frameName !== null && noteShown));
   const replySendable = trimmedNote !== '' && frameName !== null ? true : replyForm && hasValue;
   const statusLine = replyForm || ((decisions.length > 0 || frameName !== null) && host.kind === 'reply' && Boolean(host.submit || sent));
+  const sendingLine = decisions.some((decision) => feedback(buttonControl(decision)) === 'pending') ? <SendingLine /> : null;
   const reconnect = offline && !disabled ? t('connection.unavailable.reconnectToSubmit') : null;
   const fallback = <NotDrawn source={source} errors={notDrawnErrors ?? []} unread={parsed.kind === 'invalid' ? unread : null} />;
   const rootChildren = blockProps.Stack.safeParse(blockNode.safeParse(root).data?.props).data?.children ?? [];
@@ -1325,6 +1316,7 @@ export function UiBlock({ source, complete, host = noHost, onNotDrawn, onDrawn, 
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {sendBelow ? <SendButton {...sendBelow} onSend={pressSend} /> : null}
           {actions ? <fieldset disabled={disabled || offline} className="contents">{actions(trimmedNote !== '' || answerNotes !== undefined)}</fieldset> : null}
+          {statusLine ? null : sendingLine}
         </div>
       ) : null}
       {replySend ? (
@@ -1335,7 +1327,7 @@ export function UiBlock({ source, complete, host = noHost, onNotDrawn, onDrawn, 
       {reconnect && !statusLine && host.kind === 'page' ? <p className="mt-2 typography-meta text-muted-foreground">{reconnect}</p> : null}
       {statusLine ? (
         <div className="mt-1 flex min-h-6 items-center gap-2 typography-meta text-muted-foreground" aria-live="polite" data-export-ignore>
-          {reconnect ? <span>{reconnect}</span> : failed && (!replyForm || hasValue || frameName) ? <span className="text-[var(--status-error)]">{t('chat.uiBlock.sendFailed')}</span>
+          {reconnect ? <span>{reconnect}</span> : sendingLine ? sendingLine : failed && (!replyForm || hasValue || frameName) ? <span className="text-[var(--status-error)]">{t('chat.uiBlock.sendFailed')}</span>
             : sent ? <span>{t('chat.uiBlock.sent')}</span>
               : chosen.size > 0 && decisions.length > 1
                 ? <span>{t('chat.uiBlock.chosenCount', { count: chosen.size, total: decisions.length })}</span>

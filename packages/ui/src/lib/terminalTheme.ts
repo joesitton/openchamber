@@ -31,7 +31,7 @@ export function convertThemeToXterm(theme: Theme, background = theme.colors.surf
   return {
 
     background,
-    foreground: syntax.foreground,
+    foreground: colors.surface.foreground,
     cursor: colors.interactive.cursor,
 
     selectionBackground: colors.interactive.selection,

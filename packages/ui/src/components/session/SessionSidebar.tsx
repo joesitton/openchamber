@@ -32,6 +32,7 @@ import { useProjectRepoStatus } from './sidebar/projects/useProjectRepoStatus';
 import { ProjectEditDialog } from '@/components/layout/ProjectEditDialog';
 import { UpdateDialog } from '@/components/ui/UpdateDialog';
 import { SidebarHeader } from './sidebar/shell/SidebarHeader';
+import { SidebarTabsView } from './sidebar/switcher/SidebarTabsView';
 import { SwitcherLayout } from './sidebar/switcher/SwitcherLayout';
 import { ProjectSwitcherRow } from './sidebar/switcher/ProjectSwitcher';
 import { useProjectSwitcher } from './sidebar/switcher/projectSwitcherState';
@@ -743,7 +744,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
       />
       {switcher === 'row' && !(filesView && showsFiles) ? <ProjectSwitcherRow /> : null}
 
-      {collection}
+      <SidebarTabsView isSearching={hasSessionSearchQuery}>{collection}</SidebarTabsView>
       </SidebarViews>
       </SwitcherLayout>
 

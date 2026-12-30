@@ -206,6 +206,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'sessionTabsPerWorkspace'
   | 'sessionTabsForStartedSessions'
   | 'sessionTabPeekEnabled'
+  | 'sessionTabsInSidebar'
   | 'showOpenCodeUpdateNotifications'
   | 'agentControlToolEnabled'
   | 'agentScheduleToolEnabled'
@@ -485,6 +486,7 @@ export const createInitialUIState = (): Pick<UIStore,
   sessionTabsPerWorkspace: false,
   sessionTabsForStartedSessions: false,
   sessionTabPeekEnabled: true,
+  sessionTabsInSidebar: false,
   showOpenCodeUpdateNotifications: true,
   agentControlToolEnabled: true,
   agentScheduleToolEnabled: true,

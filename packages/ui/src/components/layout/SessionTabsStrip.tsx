@@ -1,5 +1,8 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
+import { keepRowInList, ROW_DRAG_AUTO_SCROLL } from '@/components/session/sidebar/rowDrag';
 import { TooltipLabelWithShortcut } from '@/components/ui/action-toolbar';
+import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { scrollTabsWithWheel } from '@/components/ui/tab-strip-wheel';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo, getEffectiveShortcutPrefix, UNASSIGNED_SHORTCUT } from '@/lib/shortcuts';
@@ -17,6 +20,7 @@ import {
   horizontalListSortingStrategy,
   rectSortingStrategy,
   useSortable,
+  verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS as DndCSS } from '@dnd-kit/utilities';
 import { ContextMenu } from '@base-ui/react/context-menu';
@@ -30,7 +34,8 @@ import { WindowMouseSensor } from '@/lib/windowMouseSensor';
 import { isRightToLeft, useI18n } from '@/lib/i18n';
 import { GLOBAL_SESSION_TAB_SCOPE, useSessionTabsStore } from '@/stores/useSessionTabsStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
-import { useUIStore } from '@/stores/useUIStore';
+import { isChatCoveredByPage, useUIStore } from '@/stores/useUIStore';
+import { guardGuestPageLeave } from '@/lib/guests/page-dirty';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { sessionTabChatsScope, sessionTabScopeFor, sessionTabSeedFor } from '@/lib/sessionTabScope';
 import { activateSessionTabByIndex, closeSessionTabAndActivateNeighbour } from '@/lib/sessionTabs';
@@ -50,23 +55,40 @@ import { useSessionUnread } from '@/sync/session-unread';
 import { getLeadAvatar } from '@/lib/sessionLead';
 import { LeadAvatarIcon } from '@/components/session/LeadAvatarIcon';
 import { useHiddenWaitingTabs } from '@/hooks/useHiddenWaitingTabs';
+import { useNewRequestShake } from '@/hooks/useNewRequestShake';
 import { useSessionTabPeek, type SessionTabPeekControl } from '@/hooks/useSessionTabPeek';
 import { useMultiRunMemberIds } from '@/lib/multirun/useMultiRuns';
 import { SessionProjectIcon } from './SessionProjectIcon';
 import { SessionTabEdgeAlert } from './SessionTabEdgeAlert';
 import { SessionTabList } from './SessionTabList';
 import { SessionTabMark } from './SessionTabMark';
-import { SessionTabHover, SessionTabPeek } from './SessionTabPeek';
+import { SessionTabHover, SessionTabPeek, type SessionTabHoverSide } from './SessionTabPeek';
+import { pendingTabRequest } from './sessionTabRequests';
 import { SESSION_TAB_EDGE_ALERT_PX, SESSION_TAB_EDGE_FADE_PX, sessionTabRevealDelta } from './sessionTabReveal';
 
 const restrictToXAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
+const STRIP_MODIFIERS = [restrictToXAxis];
+const SIDEBAR_MODIFIERS = [keepRowInList];
+
+const SIDEBAR_SLOT_CLASS = 'h-7 w-full touch-manipulation';
+const HEADER_SLOT_CLASS = 'mt-1.5 w-44 self-stretch';
+const HEADER_TAB_CLASS = 'rounded-t-lg pb-1.5';
+
+const onActivationKey = (activate: () => void) => (event: React.KeyboardEvent): void => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  activate();
+};
+
+const returnToChat = (): void => {
+  if (isChatCoveredByPage(useUIStore.getState())) guardGuestPageLeave(() => useUIStore.getState().closeMainSurfaces());
+};
 
 type SessionTab = { id: string; session: Session };
 
 export type SessionTabMenuArgs = {
   session: Session;
   open: boolean;
-  isActive: boolean;
   select: () => void;
   closeOtherTabs: () => void;
   components: SessionMenuSlots;
@@ -86,8 +108,10 @@ const SessionTabItem: React.FC<{
   closeOtherTabs: (id: string) => void;
   onMenuOpenChangeComplete?: (open: boolean) => void;
   menuReturnsFocus?: () => boolean;
+  isInSidebar: boolean;
+  hoverSide: SessionTabHoverSide;
   children?: React.ReactNode;
-}> = ({ tab, peek, tabNumber, isActive, isPreview, suppressControls, onSelect, onPin, onClose, renderMenu, closeOtherTabs, onMenuOpenChangeComplete, menuReturnsFocus, children }) => {
+}> = ({ isInSidebar, hoverSide, tab, peek, tabNumber, isActive, isPreview, suppressControls, onSelect, onPin, onClose, renderMenu, closeOtherTabs, onMenuOpenChangeComplete, menuReturnsFocus, children }) => {
   const { t } = useI18n();
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
   const tabPrefix = getEffectiveShortcutPrefix('switch_session_tab', shortcutOverrides);
@@ -100,13 +124,19 @@ const SessionTabItem: React.FC<{
   const title = tab.session.title?.trim() || t('sessions.sidebar.session.untitled');
 
   const isUnread = useSessionUnread(tab.id);
+  const isWaiting = useGlobalBlockingRequestsStore((state) => pendingTabRequest(state.bySession, tab.id) !== null);
   const leadAvatar = getLeadAvatar(tab.session);
+
+  const openTab = () => {
+    if (!isActive) onSelect(tab);
+    else if (isInSidebar) returnToChat();
+  };
+  const isFocusable = !isActive || isInSidebar;
 
   const menuArgs: SessionTabMenuArgs = {
     session: tab.session,
     open: contextMenuOpen,
-    isActive,
-    select: () => onSelect(tab),
+    select: openTab,
     closeOtherTabs: () => closeOtherTabs(tab.id),
     components: contextSessionMenuSlots,
   };
@@ -115,9 +145,10 @@ const SessionTabItem: React.FC<{
     <div
       ref={setNodeRef}
       style={{ transform: DndCSS.Translate.toString(transform), transition }}
-      className={cn('app-region-no-drag session-tab-slot flex h-7 w-44 shrink-0 touch-none', isDragging && 'z-10 opacity-60')}
+      className={cn('app-region-no-drag session-tab-slot flex shrink-0', isInSidebar ? SIDEBAR_SLOT_CLASS : cn(HEADER_SLOT_CLASS, 'touch-none'), isDragging && 'z-10 opacity-60')}
       data-active={isActive ? 'true' : 'false'}
       data-session-tab={tab.id}
+      data-waiting={isWaiting ? 'true' : undefined}
       {...(isActive ? { 'data-active-session-tab': true } : {})}
       {...attributes}
       {...listeners}
@@ -127,14 +158,14 @@ const SessionTabItem: React.FC<{
         onOpenChange={setContextMenuOpen}
         onOpenChangeComplete={(open) => onMenuOpenChangeComplete?.(open)}
       >
-        <SessionTabHover peek={peek} sessionId={tab.id} title={title} shortcut={tabShortcut}>
+        <SessionTabHover peek={peek} sessionId={tab.id} title={title} shortcut={tabShortcut} side={hoverSide}>
         <ContextMenu.Trigger
               render={(triggerProps) => (
                 <div
                   {...triggerProps}
                   role="tab"
                   aria-selected={isActive}
-                  tabIndex={isActive ? undefined : 0}
+                  tabIndex={isFocusable ? 0 : undefined}
                   onClick={(event) => {
                     if (event.altKey) {
                       toggleSessionRead(tab.id, isUnread, t);
@@ -145,15 +176,10 @@ const SessionTabItem: React.FC<{
                       openSessionInSidePanel(tab.id, directory, title);
                       return;
                     }
-                    if (!isActive) onSelect(tab);
+                    openTab();
                   }}
                   onDoubleClick={isPreview ? () => onPin(tab.id) : undefined}
-                  onKeyDown={isActive ? undefined : (event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      onSelect(tab);
-                    }
-                  }}
+                  onKeyDown={isFocusable ? onActivationKey(openTab) : undefined}
                   onAuxClick={(event) => {
                     if (event.button === 1) {
                       event.preventDefault();
@@ -161,7 +187,8 @@ const SessionTabItem: React.FC<{
                     }
                   }}
                   className={cn(
-                    'session-tab oc-control-focus group/session-tab relative flex h-7 w-full min-w-0 select-none items-center rounded-md px-2',
+                    'session-tab oc-control-focus group/session-tab relative flex w-full min-w-0 select-none items-center px-2',
+                    isInSidebar ? 'rounded-md' : HEADER_TAB_CLASS,
                     isActive
                       ? 'session-tab-raised'
                       : 'cursor-pointer text-muted-foreground hover:bg-interactive-hover hover:text-foreground',
@@ -175,7 +202,7 @@ const SessionTabItem: React.FC<{
                         className={cn(!suppressControls && 'group-hover/session-tab:opacity-0 group-has-[:focus-visible]/session-tab:opacity-0')}
                       />
                       {!suppressControls ? (
-                        <Tooltip>
+                        <Tooltip onOpenChange={(open, event) => { if (open && peek?.handle.isOpen) event.cancel(); }}>
                         <TooltipTrigger asChild>
                         <button
                           type="button"
@@ -226,8 +253,11 @@ export const SessionTabsStrip: React.FC<{
   onMenuOpenChangeComplete?: (open: boolean) => void;
   suppressActiveTabControls?: boolean;
   menuReturnsFocus?: () => boolean;
+  sidebar?: { host: HTMLElement | null };
   children: React.ReactNode;
-}> = ({ renderMenu, onMenuOpenChangeComplete, suppressActiveTabControls = false, menuReturnsFocus, children }) => {
+}> = ({ renderMenu, onMenuOpenChangeComplete, suppressActiveTabControls = false, menuReturnsFocus, sidebar, children }) => {
+  const isInSidebar = sidebar !== undefined;
+  const sidebarHost = sidebar?.host ?? null;
   const { t, direction } = useI18n();
   // external: https://docs.dndkit.com/presets/sortable/sortable-strategies RTL uses rectangle sorting because horizontal-list sorting assumes later items are farther right.
   const isRtl = direction === 'rtl';
@@ -293,11 +323,12 @@ export const SessionTabsStrip: React.FC<{
   }, [shownTabIds, sessionsById]);
 
   const handleSelect = React.useCallback((tab: SessionTab) => {
-    selectSession(tab.id, resolveGlobalSessionDirectory(tab.session));
+    guardGuestPageLeave(() => selectSession(tab.id, resolveGlobalSessionDirectory(tab.session)));
   }, []);
 
   const handleClose = React.useCallback((id: string) => {
-    closeSessionTabAndActivateNeighbour(id);
+    if (id === useSessionUIStore.getState().currentSessionId) guardGuestPageLeave(() => closeSessionTabAndActivateNeighbour(id));
+    else closeSessionTabAndActivateNeighbour(id);
   }, []);
 
   const showDraftTab = !currentSessionId && draftOpen;
@@ -311,7 +342,7 @@ export const SessionTabsStrip: React.FC<{
   const openNewSessionHere = React.useCallback(() => {
     const { currentSessionId: openId, newSessionDraft, openNewSessionDraft } = useSessionUIStore.getState();
     const directory = openId ? useDirectoryStore.getState().currentDirectory : newSessionDraft.directoryOverride;
-    openNewSessionDraft(directory ? { directoryOverride: directory } : undefined);
+    guardGuestPageLeave(() => openNewSessionDraft(directory ? { directoryOverride: directory } : undefined));
   }, []);
 
   const hasClosableTab = tabs.some((tab) => tab.id === currentSessionId) || (showDraftTab && tabs.length > 0);
@@ -344,7 +375,11 @@ export const SessionTabsStrip: React.FC<{
     }
   }, [reorderTabs]);
 
+  const peek = useSessionTabPeek();
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  const setSidebarScroller = React.useCallback((node: HTMLElement | null) => {
+    scrollRef.current = node instanceof HTMLDivElement ? node : null;
+  }, []);
   const [edges, setEdges] = React.useState({ left: false, right: false });
   const updateEdges = React.useCallback(() => {
     const node = scrollRef.current;
@@ -368,16 +403,23 @@ export const SessionTabsStrip: React.FC<{
     const node = scrollRef.current;
     const tab = node?.querySelector<HTMLElement>('[data-active-session-tab]');
     if (!node || !tab) return;
+    if (sidebarHost) {
+      tab.scrollIntoView({ block: 'nearest' });
+      peek?.noteReveal(node);
+      return;
+    }
     const alertRoom = useGlobalBlockingRequestsStore.getState().bySession.size > 0 ? SESSION_TAB_EDGE_ALERT_PX : 0;
     const delta = sessionTabRevealDelta(node.getBoundingClientRect(), tab.getBoundingClientRect(), SESSION_TAB_EDGE_FADE_PX + alertRoom);
     if (delta === 0) return;
     node.scrollLeft += delta;
+    peek?.noteReveal(node);
     updateEdges();
-  }, [currentSessionId, updateEdges]);
+  }, [currentSessionId, peek, sidebarHost, updateEdges]);
 
   const tabIdsInOrder = React.useMemo(() => tabs.map((tab) => tab.id), [tabs]);
   const tabSessions = React.useMemo(() => tabs.map((tab) => tab.session), [tabs]);
 
+  useNewRequestShake(scrollRef, currentSessionId);
   const hiddenWaiting = useHiddenWaitingTabs({ stripRef: scrollRef, tabIds: tabIdsInOrder, currentSessionId });
   const [leftWaiting, rightWaiting] = isRtl ? [hiddenWaiting.end, hiddenWaiting.start] : [hiddenWaiting.start, hiddenWaiting.end];
   const clearLeft = leftWaiting.length > 0 ? SESSION_TAB_EDGE_ALERT_PX : 0;
@@ -391,13 +433,92 @@ export const SessionTabsStrip: React.FC<{
   const hiddenSessions = (ids: readonly string[]) => tabSessions.filter((session) => ids.includes(session.id));
   const selectListed = (session: Session) => handleSelect({ id: session.id, session });
 
-  const peek = useSessionTabPeek();
   const showPendingTab = Boolean(currentSessionId) && !tabs.some((tab) => tab.id === currentSessionId);
+  const fixedTabClassName = cn('app-region-no-drag session-tab-slot flex shrink-0 items-center session-tab-raised px-2', isInSidebar ? cn(SIDEBAR_SLOT_CLASS, 'rounded-md') : cn(HEADER_SLOT_CLASS, HEADER_TAB_CLASS));
+  const fixedTabProps = isInSidebar ? { tabIndex: 0, onClick: returnToChat, onKeyDown: onActivationKey(returnToChat) } : undefined;
+  const stripStrategy = isRtl ? rectSortingStrategy : horizontalListSortingStrategy;
+  const sidebarHoverSide = isRtl ? 'left' : 'right';
+  const hoverSide = isInSidebar ? sidebarHoverSide : 'bottom';
+
+  const tabItems = (
+    <>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        modifiers={isInSidebar ? SIDEBAR_MODIFIERS : STRIP_MODIFIERS}
+        autoScroll={isInSidebar ? ROW_DRAG_AUTO_SCROLL : true}
+        onDragEnd={handleDragEnd}
+      >
+        <SortableContext items={tabIdsInOrder} strategy={isInSidebar ? verticalListSortingStrategy : stripStrategy}>
+          {tabs.map((tab, index) => (
+            <SessionTabItem
+              tabNumber={index + 1}
+              key={tab.id}
+              tab={tab}
+              peek={peek}
+              isInSidebar={isInSidebar}
+              hoverSide={hoverSide}
+              isActive={tab.id === currentSessionId}
+              isPreview={tab.id === previewTabId}
+              suppressControls={tab.id === currentSessionId && suppressActiveTabControls}
+              onSelect={handleSelect}
+              onPin={pinTab}
+              onClose={handleClose}
+              renderMenu={renderMenu}
+              closeOtherTabs={handleCloseOthers}
+              onMenuOpenChangeComplete={onMenuOpenChangeComplete}
+              menuReturnsFocus={menuReturnsFocus}
+            >
+              {tab.id === currentSessionId ? children : null}
+            </SessionTabItem>
+          ))}
+        </SortableContext>
+      </DndContext>
+      {showDraftTab ? (
+        <div role="tab" aria-selected {...fixedTabProps} className={fixedTabClassName} data-active="true" data-active-session-tab>
+          <Icon name="edit" className="me-1.5 size-3.5 shrink-0" />
+          <div className="session-tab-title min-w-0 flex-1 overflow-hidden whitespace-nowrap italic">
+            <span dir="auto" className="block max-w-full oc-ui-start-align text-[0.8125rem] font-medium leading-4">
+              {draftFirstLine || t('sessions.switcher.draftTitle')}
+            </span>
+          </div>
+        </div>
+      ) : null}
+      {showPendingTab ? (
+        <div role="tab" aria-selected {...fixedTabProps} className={fixedTabClassName} data-active="true">
+          <div className="min-w-0 flex-1 overflow-hidden whitespace-nowrap">{children}</div>
+        </div>
+      ) : null}
+    </>
+  );
+  const peekCard = peek ? <SessionTabPeek peek={peek} sessions={tabSessions} currentSessionId={currentSessionId} side={hoverSide} /> : null;
+
+  if (isInSidebar) {
+    return sidebarHost ? createPortal(
+      <>
+        <ScrollableOverlay ref={setSidebarScroller} disableHorizontal outerClassName="min-h-0 flex-1" className="session-tabs-scroll px-2.5 pb-3">
+          <div role="tablist" aria-orientation="vertical" aria-label={t('header.sessionTabs.stripAria')} className="flex flex-col gap-0.5 overflow-clip" {...peek?.stripProps}>
+            {tabItems}
+          </div>
+          <button
+            type="button"
+            onClick={openNewSessionHere}
+            className="oc-control-focus mt-0.5 flex h-7 w-full items-center rounded-md px-2 text-[0.8125rem] font-medium leading-4 text-muted-foreground hover:bg-interactive-hover hover:text-foreground"
+          >
+            <Icon name="add" className="me-1.5 size-3.5 shrink-0" />
+            <span className="min-w-0 truncate">{t('sessions.sidebar.header.actions.newSession')}</span>
+          </button>
+        </ScrollableOverlay>
+        {peekCard}
+      </>,
+      sidebarHost,
+    ) : null;
+  }
 
   return (
     <div className="flex h-full min-w-0 flex-1 items-center" role="tablist" aria-label={t('header.sessionTabs.stripAria')}>
       <SessionTabList sessions={tabSessions} currentSessionId={currentSessionId} onSelect={selectListed} />
-      <div role="presentation" className="relative flex min-w-0 flex-initial items-center">
+      <div role="presentation" className="relative flex min-w-0 flex-initial self-stretch">
       {/* external: https://github.com/clauderic/dnd-kit/blob/master/packages/core/src/hooks/utilities/useRect.ts dnd-kit re-measures a dragged tab when a child is added to one of its ancestors, so each alert appears inside a holder of its own. */}
       <span className="contents"><SessionTabEdgeAlert side="start" sessions={hiddenSessions(hiddenWaiting.start)} onOpen={selectListed} /></span>
       <div
@@ -407,66 +528,13 @@ export const SessionTabsStrip: React.FC<{
           hiddenWaiting.update();
         }}
         onWheel={scrollTabsWithWheel}
-        className="session-tabs-scroll flex min-w-0 flex-initial items-center gap-1.5 overflow-x-auto overscroll-x-contain"
+        {...peek?.stripProps}
+        className="session-tabs-scroll session-tabs-joined -mb-px flex min-w-0 flex-initial overflow-x-auto overscroll-x-contain"
         style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
         data-tabs-overflow={edges.left || edges.right ? '' : undefined}
       >
-        <div role="presentation" className="flex h-full w-max flex-none items-center gap-1.5 overflow-clip">
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            modifiers={[restrictToXAxis]}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext items={tabIdsInOrder} strategy={isRtl ? rectSortingStrategy : horizontalListSortingStrategy}>
-              {tabs.map((tab, index) => (
-                <SessionTabItem
-                  tabNumber={index + 1}
-                  key={tab.id}
-                  tab={tab}
-                  peek={peek}
-                  isActive={tab.id === currentSessionId}
-                  isPreview={tab.id === previewTabId}
-                  suppressControls={tab.id === currentSessionId && suppressActiveTabControls}
-                  onSelect={handleSelect}
-                  onPin={pinTab}
-                  onClose={handleClose}
-                  renderMenu={renderMenu}
-                  closeOtherTabs={handleCloseOthers}
-                  onMenuOpenChangeComplete={onMenuOpenChangeComplete}
-                  menuReturnsFocus={menuReturnsFocus}
-                >
-                  {tab.id === currentSessionId ? children : null}
-                </SessionTabItem>
-              ))}
-            </SortableContext>
-          </DndContext>
-          {showDraftTab ? (
-            <div
-              role="tab"
-              aria-selected
-              className="app-region-no-drag session-tab-slot flex h-7 w-44 shrink-0 items-center rounded-md session-tab-raised px-2"
-              data-active="true"
-              data-active-session-tab
-            >
-              <Icon name="edit" className="me-1.5 size-3.5 shrink-0" />
-              <div className="session-tab-title min-w-0 flex-1 overflow-hidden whitespace-nowrap italic">
-                <span dir="auto" className="block max-w-full oc-ui-start-align text-[0.8125rem] font-medium leading-4">
-                  {draftFirstLine || t('sessions.switcher.draftTitle')}
-                </span>
-              </div>
-            </div>
-          ) : null}
-          {showPendingTab ? (
-            <div
-              role="tab"
-              aria-selected
-              className="app-region-no-drag session-tab-slot flex h-7 w-44 shrink-0 items-center rounded-md session-tab-raised px-2"
-              data-active="true"
-            >
-              <div className="min-w-0 flex-1 overflow-hidden whitespace-nowrap">{children}</div>
-            </div>
-          ) : null}
+        <div role="presentation" className="flex w-max flex-none gap-0.5 overflow-clip px-[var(--oc-tab-foot)]">
+          {tabItems}
         </div>
       </div>
       <span className="contents"><SessionTabEdgeAlert side="end" sessions={hiddenSessions(hiddenWaiting.end)} onOpen={selectListed} /></span>
@@ -486,7 +554,7 @@ export const SessionTabsStrip: React.FC<{
           <TooltipLabelWithShortcut label={t('sessions.sidebar.header.actions.newSession')} shortcut={formatShortcutForDisplay(getEffectiveShortcutCombo('new_chat', shortcutOverrides), '')} />
         </TooltipContent>
       </Tooltip>
-      {peek ? <SessionTabPeek peek={peek} sessions={tabSessions} currentSessionId={currentSessionId} /> : null}
+      {peekCard}
     </div>
   );
 };

@@ -286,7 +286,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
       iconBackground: project.iconBackground,
     }]))
     : EMPTY_SEARCH_PROJECTS, [searchActive, topology.projects, view.homeDirectory]);
-  const { switcherOn, place, onProject, filter: switcherFilter, panel } = useSwitcherPanel(!topology.isVSCode && !view.mobileVariant, topology.projects);
+  const { switcherOn, namesPlace, place, onProject, filter: switcherFilter, panel } = useSwitcherPanel(!topology.isVSCode && !view.mobileVariant, topology.projects);
   const [visibleSessionCountByGroup, setVisibleSessionCountByGroup] = useShownCounts(onProject);
   const [visibleActivityCountByKey, setVisibleActivityCountByKey] = useShownCounts(onProject);
   const showMoreGroupSessions = React.useCallback((groupId: string, currentVisibleCount: number, increment = 7) => {
@@ -366,7 +366,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
     runKeyBySessionId,
   });
   const { getSessionsForProject, getArchivedSessionsForProject } = useProjectSessionLists({ ownership: latestOwnership });
-  const separateMachines = focusSection ? NO_MACHINE_SIDEBARS : machineSidebars;
+  const separateMachines = focusSection || (switcherOn && singleProjectMode) ? NO_MACHINE_SIDEBARS : machineSidebars;
   const latestChats = useSidebarChatGroups({
     collection: latest, separateMachines, showSubagentSessions: listsSubagentRoots, isVSCode: topology.isVSCode, showInlineArchived: view.showInlineArchived, worktreeMetadata: topology.worktreeMetadata, allWorktreeByPath, sessionOwners: latestOwnership.bySessionId,
   });
@@ -709,7 +709,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
   const remoteSessions = React.useMemo(() => remoteSessionsInPlace(everyRemoteSession, remotePlace, projectSections), [everyRemoteSession, projectSections, remotePlace]);
   const sidebarBlocks = useSidebarBlocks({
     sections: visibleSections, computers, membership, chatGroups: shownMachineChats, entriesById: customEntries, pages: sidebarPages, focusPending, hubName: machineSidebars[0]?.hubName,
-    panel, oneProject: singleProjectMode, quietProjectIds: shownQuietProjectIds,
+    panel, namesPlace, oneProject: singleProjectMode, quietProjectIds: shownQuietProjectIds,
   });
   useRevealMachineCheckoutInTree(projectSections, membership.projectGroups, projectView, projectViewActions);
   const urlMatcher = useRepositoryUrlMatcher();
@@ -1152,7 +1152,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
     projectSortOrder: view.projectSortOrder,
     switcherOn,
     shownInPanel: switcherOn ? `${switcherFilter ?? 'list'}:${place ?? 'all'}` : null,
-    marksProjects: switcherOn && place === null,
+    marksProjects: switcherOn && (place === null || switcherFilter === null),
   }), [
     switcherOn,
     switcherFilter,

@@ -12,11 +12,10 @@ import { useSessionMarkedUnread, useSessionUnread } from '@/sync/session-unread'
 import { useIsSessionAiRenamePending } from '@/sync/use-session-ai-rename';
 import { pendingTabRequest } from './sessionTabRequests';
 
-export function SessionTabMark({ session, isActive, className, fallback = null }: {
+export function SessionTabMark({ session, isActive, className }: {
   session: Session;
   isActive: boolean;
   className?: string;
-  fallback?: React.ReactNode;
 }): React.ReactNode {
   const { t } = useI18n();
   const isAiRenaming = useIsSessionAiRenamePending(session.id, resolveGlobalSessionDirectory(session));
@@ -42,6 +41,6 @@ export function SessionTabMark({ session, isActive, className, fallback = null }
   }
   const isFailed = session.outcome === 'failed';
   const showUnread = isUnread && (!isActive || markedUnread);
-  if (!turnActivity && !isFailed && !showUnread) return fallback;
+  if (!turnActivity && !isFailed && !showUnread) return null;
   return <SessionActivityIndicator state={turnActivity ?? (isFailed ? 'failed' : 'unread')} className={cn('shrink-0', className)} />;
 }

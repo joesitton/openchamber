@@ -5,10 +5,11 @@ import { readRememberedRowHeight, rememberRowHeight } from './rowHeightMemory';
 import { RowWindow } from './transcriptWindow';
 import { IdleBuilds } from './transcriptIdleBuild';
 import { anchorAtEdge, nearestKeptAnchor, slotOfNode, type RowAnchor } from './transcriptAnchor';
+import { ExactScroll, MIN_SHIFT_PX } from './exactScroll';
 import { afterDelay } from '@/lib/timing/afterDelay';
 import { onEachFrame } from '@/lib/timing/onEachFrame';
 import { placeChildren, setStyleHeight } from './placeChildren';
-import { promptPartsChanged, RowMotions, type RowsMotionIntent } from './rowMotion';
+import { promptPartsChanged, RowMotions, turnOf as turnIdOf, type RowsMotionIntent } from './rowMotion';
 
 const DEFAULT_ROW_ESTIMATE_PX = 320;
 const BUILD_VIEWPORTS = 1.5;
@@ -80,8 +81,6 @@ export type TranscriptListState = {
 
 type Anchor = RowAnchor<Slot>;
 
-const turnIdOf = (row: TimelineRow): string | null => (row.kind === 'ungrouped' ? null : row.entry.turn.turnId);
-
 export class TranscriptList {
     private readonly options: TranscriptListOptions;
     private slots: Slot[] = [];
@@ -113,6 +112,7 @@ export class TranscriptList {
     private disposed = false;
     private lastScrollAt = 0;
     private deferredShift = 0;
+    private readonly exactScroll = new ExactScroll(() => this.options.scroller, () => this.contentNode());
     private readerMovesUp = false;
     private cancelRest: (() => void) | null = null;
     private knownListWidth = 0;
@@ -162,6 +162,7 @@ export class TranscriptList {
 
     dispose(): void {
         this.disconnect();
+        this.exactScroll.clear();
         this.disposed = true;
         for (const slot of this.slots) if (slot.built) this.options.renderer.release(slot);
         this.options.renderer.commit();
@@ -324,9 +325,10 @@ export class TranscriptList {
         if (this.connected) this.captureAnchor();
     }
 
-    anchorNode(node: Node): void {
+    anchorNode(node: Node, leftover = 0): void {
         const slot = slotOfNode(node, this.options.list, this.slotByCarrier);
         if (!slot || !this.connected || !this.options.sizeAnchoring()) return;
+        if (Math.abs(leftover) >= MIN_SHIFT_PX && Math.abs(leftover) < 1) this.moveViewport(this.options.scroller.scrollTop + leftover);
         const { scrollTop } = this.options.scroller;
         if (this.ownScrollTop !== null) this.ownScrollTop = scrollTop;
         this.lastScrollTop = scrollTop;
@@ -377,9 +379,13 @@ export class TranscriptList {
     private flushDeferredShift(): void {
         const pending = this.takeDeferredShift();
         if (pending === 0) return;
-        this.options.scroller.scrollTop += pending;
-        this.ownScrollTop = this.options.scroller.scrollTop;
+        this.moveViewport(this.options.scroller.scrollTop + pending);
+    }
+
+    private moveViewport(top: number): void {
+        const scrolled = this.exactScroll.moveTo(top);
         this.lastScrollTop = this.options.scroller.scrollTop;
+        if (scrolled) this.ownScrollTop = this.lastScrollTop;
     }
 
     private readonly retryRelease = (): void => {
@@ -395,13 +401,7 @@ export class TranscriptList {
     private applyShift(viewportTop: number, shift: number): void {
         const { scroller } = this.options;
         const scrolling = this.options.touchLayout() && performance.now() - this.lastScrollAt < TOUCH_SCROLL_REST_MS;
-        if (!scrolling || Math.min(viewportTop, viewportTop + this.deferredShift) + shift < scroller.clientHeight * TOUCH_IMMEDIATE_VIEWPORTS) {
-            const pending = this.takeDeferredShift();
-            scroller.scrollTop = viewportTop + shift + pending;
-            this.ownScrollTop = scroller.scrollTop;
-            this.lastScrollTop = scroller.scrollTop;
-            return;
-        }
+        if (!scrolling || Math.min(viewportTop, viewportTop + this.deferredShift) + shift < scroller.clientHeight * TOUCH_IMMEDIATE_VIEWPORTS) return this.moveViewport(viewportTop + shift + this.takeDeferredShift());
         this.deferredShift += shift;
         this.contentNode().style.transform = `translateY(${-this.deferredShift}px)`;
         this.scheduleRest();
@@ -644,6 +644,7 @@ export class TranscriptList {
     private keepAnchor(scrolled = false): void {
         if (!this.options.sizeAnchoring()) {
             this.anchor = null;
+            this.exactScroll.clear();
             return;
         }
         const anchor = this.anchor;
@@ -657,7 +658,7 @@ export class TranscriptList {
         const viewportTop = scrollTop + this.deferredShift;
         const top = this.carrierTop(anchor.slot);
         const shift = top - anchor.offset - viewportTop;
-        if (Math.abs(shift) >= 0.5) this.applyShift(scrollTop, shift);
+        if (Math.abs(shift) >= MIN_SHIFT_PX) this.applyShift(scrollTop, shift);
         if (anchor.offset + anchor.slot.carrier.offsetHeight <= 0 || anchor.offset >= scroller.clientHeight) this.captureAnchor();
         else if (scrolled && !this.motions.moving()) this.anchor = this.stepAnchor(anchor);
     }

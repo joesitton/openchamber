@@ -1,6 +1,7 @@
 import { createFolderChangeWatch } from '../fs/folder-change-watch.js';
 import { isDeepStrictEqual } from 'node:util';
-import { isBlankSettingsText, isNotifiableSettingsKey, parsePreferencesDocument } from './settings-files.js';
+import { forkProfileOf, forkProfilePathFor, reseededWithForkProfile, withForkProfile } from './fork-profile-copy.js';
+import { isBlankSettingsText, isNotifiableSettingsKey, parsePreferencesDocument, serializePreferencesDocument } from './settings-files.js';
 import { withSettingsRecoveryLock } from './settings-lock.js';
 import { isStoredFractionalGoalBudget } from './settings-session-limits.js';
 import type { PreferenceFields } from './settings-files.js';
@@ -63,33 +64,68 @@ export const createSettingsFileState = ({
       throw new Error('Invalid setting value');
     }
   };
+  const parsePreferences = (text: string) => {
+    const parsed = parsePreferencesDocument(text);
+    if (!parsed.ok) throw new Error('Invalid preferences document');
+    for (const [key, entry] of Object.entries(parsed.fields)) {
+      if (!isNotifiableSettingsKey(key)) continue;
+      if ('value' in entry) validateValue(key, entry.value);
+      for (const own of Object.values(entry.surfaces ?? {})) {
+        validateValue(key, own.value);
+      }
+    }
+    return parsed.fields;
+  };
   const parse = (source: SettingsFileSource, text: string) => {
     const document: unknown = parseJsonFileText(text);
     if (!isSettingsDocument(document)) {
       throw new Error('Invalid settings document');
     }
-    if (source === 'preferences') {
-      const parsed = parsePreferencesDocument(text);
-      if (!parsed.ok) throw new Error('Invalid preferences document');
-      for (const [key, entry] of Object.entries(parsed.fields)) {
-        if (!isNotifiableSettingsKey(key)) continue;
-        if ('value' in entry) validateValue(key, entry.value);
-        for (const own of Object.values(entry.surfaces ?? {})) {
-          validateValue(key, own.value);
-        }
-      }
-      return parsed.fields;
-    }
+    if (source === 'preferences') return parsePreferences(text);
     for (const [key, value] of Object.entries(document)) {
       if (isNotifiableSettingsKey(key)) validateValue(key, value);
     }
     return document;
   };
 
+  const forkProfilePath = forkProfilePathFor(preferencesFilePath);
+  const readForkProfileText = async () => {
+    try {
+      return await fsPromises.readFile(forkProfilePath, 'utf8');
+    } catch (error) {
+      if (hasErrorCode(error) && error.code === 'ENOENT') return null;
+      throw error;
+    }
+  };
+  let mergedCopyText: string | null = null;
+  let ownCopyText: string | null = null;
+  let preferencesWereBlank = false;
+  const parseForkProfile = (text: string | null): PreferenceFields => {
+    if (text === null) return {};
+    try {
+      return parsePreferences(text);
+    } catch {
+      logger.warn(`${path.basename(forkProfilePath)} is not valid; the next save replaces it.`);
+      return {};
+    }
+  };
+  const saveForkProfile = async (fields: PreferenceFields, publish: (filePath: string, text: string) => Promise<void>) => {
+    const own = forkProfileOf(fields);
+    const text = serializePreferencesDocument(own);
+    const current = await readForkProfileText();
+    if (current === text || (current === null && Object.keys(own).length === 0)) return;
+    ownCopyText = text;
+    await publish(forkProfilePath, text);
+  };
+  const reseedPreferences = async (seeded: PreferenceFields) => (
+    preferencesWereBlank ? reseededWithForkProfile(seeded, parseForkProfile(await readForkProfileText())) : seeded
+  );
+
   const setAsideBlankFile = async (source: SettingsFileSource): Promise<never> => {
     const backupPath = `${paths[source]}.damaged-${new Date().toISOString().replace(/[:.]/g, '-')}`;
     try {
       await fsPromises.rename(paths[source], backupPath);
+      if (source === 'preferences') preferencesWereBlank = true;
       setAside.push(path.basename(backupPath));
       logger.warn(`${path.basename(paths[source])} held no settings; moved it to ${path.basename(backupPath)} and starting it fresh.`);
     } catch (error) {
@@ -100,9 +136,9 @@ export const createSettingsFileState = ({
   const takeSetAsideFiles = () => setAside.splice(0);
 
   function read(source: 'settings'): Promise<FileReadResult<SettingsDocument>>;
-  function read(source: 'preferences'): Promise<FileReadResult<PreferenceFields>>;
+  function read(source: 'preferences', options?: { idle: boolean }): Promise<FileReadResult<PreferenceFields>>;
   function read(source: SettingsFileSource): Promise<FileReadResult<SettingsDocument | PreferenceFields>>;
-  async function read(source: SettingsFileSource): Promise<FileReadResult<SettingsDocument | PreferenceFields>> {
+  async function read(source: SettingsFileSource, { idle } = { idle: false }): Promise<FileReadResult<SettingsDocument | PreferenceFields>> {
     const revision = revisions.get(source) ?? 0;
     try {
       const observed = await fsPromises.readFile(paths[source], 'utf8');
@@ -113,13 +149,22 @@ export const createSettingsFileState = ({
           return latest;
         })
         : observed;
-      const unchanged = contents.get(source) === text ? accepted.get(source) : undefined;
-      const document = unchanged ?? parse(source, text);
+      const sameText = contents.get(source) === text;
+      const copyText = source === 'preferences' && (!idle || !sameText) ? await readForkProfileText() : mergedCopyText;
+      const sameCopy = copyText === mergedCopyText || copyText === ownCopyText;
+      const unchanged = sameText && sameCopy ? accepted.get(source) : undefined;
+      const document = unchanged ?? (source === 'preferences'
+        ? withForkProfile(parsePreferences(text), parseForkProfile(copyText))
+        : parse(source, text));
       if (revision !== (revisions.get(source) ?? 0)) {
         const latest = accepted.get(source);
         return latest === undefined ? { status: 'missing' } : { status: 'ok', document: structuredClone(latest), revision: revisions.get(source) ?? 0 };
       }
-      if (contents.get(source) !== text) revisions.set(source, revision + 1);
+      if (contents.get(source) !== text || (!unchanged && !isDeepStrictEqual(document, accepted.get(source)))) revisions.set(source, revision + 1);
+      if (source === 'preferences' && !unchanged) {
+        mergedCopyText = copyText;
+        if (copyText !== ownCopyText) ownCopyText = null;
+      }
       contents.set(source, text);
       accepted.set(source, document);
       failures.delete(source);
@@ -157,6 +202,7 @@ export const createSettingsFileState = ({
     if (!source) return;
     if (expectedRevision !== null && (revisions.get(source) ?? 0) !== expectedRevision && contents.get(source) !== text) return;
     const document = parse(source, text);
+    if (source === 'preferences') preferencesWereBlank = false;
     revisions.set(source, (revisions.get(source) ?? 0) + 1);
     contents.set(source, text);
     accepted.set(source, document);
@@ -203,7 +249,7 @@ export const createSettingsFileState = ({
         pollMs,
         logger,
         fingerprint: async () => {
-          const [settings, preferences] = await Promise.all([read('settings'), read('preferences')]);
+          const [settings, preferences] = await Promise.all([read('settings'), read('preferences', { idle: true })]);
           observed = { settings, preferences };
           if (!baseline) {
             baseline = true;
@@ -273,5 +319,5 @@ export const createSettingsFileState = ({
   };
   const readAuthoritativeSkillCatalogs = async () => (await readAuthoritativeSettings()).skillCatalogs;
 
-  return { read, readForWrite, validate, acknowledge, watch, readReported, readAccepted, hasUnreportedChanges, getRevision, getPendingChangedKeys, markReported, isUnreadable, takeSetAsideFiles, readAuthoritativeSettings, readAuthoritativeSkillCatalogs };
+  return { read, readForWrite, saveForkProfile, reseedPreferences, validate, acknowledge, watch, readReported, readAccepted, hasUnreportedChanges, getRevision, getPendingChangedKeys, markReported, isUnreadable, takeSetAsideFiles, readAuthoritativeSettings, readAuthoritativeSkillCatalogs };
 };

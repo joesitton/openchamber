@@ -92,9 +92,28 @@ shortcut opens the same field there; only the chat header on screen takes it,
 so the compact layout's chat header, mounted behind the sessions list, and a
 new-session draft decline it.
 
-- The open tab is a neutral raised step (`session-tab-raised` in `index.css`),
-  not the theme's selection colour. The scroller clips anything outside a tab,
-  so its highlight and edge are inset.
+- With `sessionTabsInSidebar` on (off by default) and the project switcher
+  shown, the tabs are a vertical list in the session sidebar and the header
+  shows the plain title. `useSessionTabsPlace` (`lib/sessionTabsPlace.ts`)
+  decides: a closed sidebar, one peeking from the edge or one on files puts
+  them back in the header. The header renders the same `SessionTabsStrip` into
+  the host element of `SidebarTabsView`, so rows, menu, preview, amber tint and
+  shake are shared, and the tab set stays current while the sidebar lists
+  sessions. The list has no edge counts and no tab list button: the switcher's
+  Active button counts waiting sessions, and the command palette reopens a
+  closed tab. Rename opens the title field in the header. A click on the open
+  tab or the draft closes a page that covers the chat. New session is a row
+  that scrolls with the tabs, and the titlebar's button stays hidden under a
+  page too, because the tabs do not leave.
+- The open tab in the header takes the chat's fill and runs into the chat card
+  below it, with feet that curve out on both sides (`session-tabs-joined` in
+  `index.css`). The scroller clips what is outside it, so the strip keeps a
+  foot's width (`--oc-tab-foot`, 8px at default corners) at both ends and overlaps
+  the card by one pixel. A theme's own chat color reaches the tab as
+  `--oc-chat-fill`; a picture or pattern behind the chat cannot be matched, so the
+  tab stays flat over one. In the sidebar the
+  open tab is a neutral raised step (`session-tab-raised`), not the theme's
+  selection colour.
 - A click in the session list opens a preview tab that the next click
   replaces. The session menu's "Open in → New tab" opens the session as a kept
   tab, the same as a double-click on the preview tab or a sent message; the
@@ -117,16 +136,25 @@ new-session draft decline it.
   mark. Only the wrapper clips the title. Its mask has vertical room for the
   letter tails, offset by a negative margin so the title stays centered.
   The tab's preview, or its tooltip with previews off, wraps the title to at most
-  four lines beside the shortcut, because a title can be a whole first message.
+  four lines, because a title can be a whole first message.
 - Resting on a tab for half a second previews its session (`SessionTabPeek.tsx`,
-  `sessionTabPeekEnabled`, on by default): state, last question and reply, and a
-  pending permission or question to answer there. One card serves all tabs, so a
+  `sessionTabPeekEnabled`, on by default): the project's icon, the title with the project's
+  name under it and the shortcut at the top right, then the last question on
+  one line, the last reply and a pending permission or question to answer there,
+  then a footer with the state and, on the right, the time. One card serves all tabs, so a
   neighbour's opens at once. It reads messages through the shared message loader
   and does not select the session. The request shows only after the messages
   loaded or failed, and the messages hold still while it shows, because a change
   would move its buttons under the pointer. The card needs a real pointer move on
-  the tab, so one that slides under a still pointer opens nothing, and the close
-  button shows only its own tooltip. A press, a key on the tab or a scroll closes the card; leaving it does
+  the tab, so one that slides under a still pointer opens nothing, and
+  neither does a close button, which has its own tooltip. An open card wins: it
+  stays while the pointer is anywhere in the strip, gaps included, and a close
+  button previews its own tab without a tooltip. While it is open the strip is no
+  window-drag region, since macOS hides the pointer over one. Leaving the strip
+  repeats the tab's `mouseleave`, which was held until then, so that Base UI
+  closes the card itself: after a `handle.close()` it ignores a pointer that
+  comes right back. The strip scrolling the newly opened tab into view does not
+  close the card while its own tab stays in view (`noteReveal`). A press, a key on the tab or a scroll closes the card; leaving it does
   not while its text field has focus. Project, branch and PR cards were removed
   upstream as noise, so keep the preview to what is inside the session.
 - The tabs sit in one content element inside the scroller that clips to their
@@ -136,9 +164,12 @@ new-session draft decline it.
   shown. The project icon sits at the start; on hover or keyboard focus the
   close button takes its slot, so the tab reserves no room for a control.
 - While the session or one of its subagents waits for an answer or a
-  permission, only the yellow request icon moves, on the active tab too.
-  The title and rename field stay still. Reduced motion or turning off
-  animated indicators keeps the request icon static, as in the sidebar.
+  permission, the tab is tinted amber and carries the yellow request icon, on
+  the active tab too. A request that arrives shakes its tab once
+  (`useNewRequestShake.ts`), but not the active tab, not for requests already
+  there on load, and not with reduced motion. After that only the icon moves.
+  Reduced motion or turning off animated indicators keeps the icon static, as
+  in the sidebar.
 - A lead session's tab carries the lead's face, the sidebar's lead mark in
   the lead's color (`LeadAvatarIcon`, see the sidebar's *Leads*), between the
   project icon and the title, so the working set shows which of its sessions
@@ -158,10 +189,12 @@ new-session draft decline it.
   titlebar's New session button is hidden (`TitlebarLeftControls.tsx`), since
   it would be a second button starting the session in the project root; a
   full-page surface hides the tabs and brings it back.
-- Before the first tab, the number of tabs opens the tab list (`SessionTabList.tsx`),
+- Before the first tab, a tabs icon with their number opens the tab list (`SessionTabList.tsx`),
   with room for two digits so the tabs do not shift as the count grows:
   the shown tabs grouped by state, those that need the user first, then the
-  recently closed ones. The search field matches titles and project names, and
+  recently closed ones. The open session's row is filled. Each row starts with its
+  project's icon and ends with its state and time, as in the sidebar: a live timer
+  while it works, else how long ago it last did. The search field matches titles and project names, and
   Enter opens the first match. A closed tab reopens kept, at its old place. The
   command palette and the `reopen_session_tab` shortcut, which has no key by
   default, reopen the last one.

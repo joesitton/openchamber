@@ -9,8 +9,9 @@ import {
 } from '@/lib/sidebarSections';
 import { resolveVisibleSidebarSections } from '../sections/sectionMembership';
 import { EMPTY_SIDEBAR_LIVE_FACTS } from '../sections/workFacts';
-import { foldQuietProjects, type SessionSidebarBlock } from '../sessionSidebarBlocks';
-import { nextWaitingSession, projectLetters, projectTileColors, resolveSwitcherStatus, splitSwitcherRow } from './projectSwitcherState';
+import { activityIcon, captionIcon } from '../sessionSidebarActivityLabels';
+import { arrangeForSwitcher, foldQuietProjects, type SessionSidebarBlock } from '../sessionSidebarBlocks';
+import { iconSlots, nextWaitingSession, projectLetters, projectTileColors, resolveSwitcherStatus } from './projectSwitcherState';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 100 * DAY;
@@ -36,15 +37,14 @@ describe('what each switcher view lists', () => {
     { kind: 'builtin', id: 'work' } as const,
     { kind: 'builtin', id: 'projects' } as const,
   ];
-  const visible = (panel?: 'projects' | 'pinned' | 'chats', focus: readonly CustomSidebarSection[] | null = null) => resolveVisibleSidebarSections({
+  const visible = (panel?: 'projects' | 'chats', focus: readonly CustomSidebarSection[] | null = null) => resolveVisibleSidebarSections({
     focus, sections, hiddenSections: [], draft: null, draftIsNew: false, show: { chats: true, pinned: true, work: true },
     keepWorkInPlace: true, keepPinnedInPlace: false, customSections: true, pages: false, panel,
   }).map((entry) => (entry.kind === 'custom' ? `${entry.section.id}:${entry.section.claims}` : 'claims' in entry ? `${entry.kind}:${entry.claims}` : entry.kind));
 
-  test('projects, pins and chats list apart, and no pin leaves its project', () => {
-    expect(visible('projects')).toEqual(['clients:true', 'projects']);
-    expect(visible('pinned')).toEqual(['pinned:false', 'release:false']);
-    expect(visible('chats')).toEqual(['chats']);
+  test('pins lead every place and are listed only there', () => {
+    expect(visible('projects')).toEqual(['pinned:true', 'release:true', 'clients:true', 'projects']);
+    expect(visible('chats')).toEqual(['pinned:true', 'release:true', 'chats']);
     expect(visible()).toEqual(['chats', 'pinned:true', 'recent:false', 'release:false', 'clients:true', 'work:false', 'projects']);
   });
 
@@ -81,7 +81,6 @@ describe('resolveSwitcherStatus', () => {
     live: { ...EMPTY_SIDEBAR_LIVE_FACTS, ...live },
     projectOf: (id) => new Map([['a', 'one'], ['b', 'one'], ['c', 'two'], ['old', 'three']]).get(id) ?? null,
     isChat: ({ id }) => id === 'chat',
-    isPinned: ({ id }) => id === 'b' || id === 'c',
     projects: [{ id: 'one' }, { id: 'two' }, { id: 'three' }, { id: 'new', addedAt: NOW - DAY }, { id: 'never' }],
     sessionsByProject: new Map([
       ['one', [session('a')]], ['two', [session('c')]], ['three', [session('old', { time: { created: 1, updated: NOW - 8 * DAY } })]],
@@ -102,12 +101,7 @@ describe('resolveSwitcherStatus', () => {
     const status = resolve({ blockingIds: new Set(['chat']) });
     expect(status.needs).toEqual(['chat']);
     expect([...status.marks]).toEqual([[CHATS_PLACE, 'needs']]);
-    expect(status.places.get(CHATS_PLACE)).toEqual({ needs: 1, running: 0, pinned: null });
-  });
-
-  test('Pinned shows the strongest state among the pins of the place', () => {
-    const status = resolve({ blockingIds: new Set(['a']), activeIds: new Set(['b']), unreadIds: new Set(['c']) });
-    expect([null, 'one', 'two'].map((place) => status.places.get(place)?.pinned)).toEqual(['running', 'running', 'unread']);
+    expect(status.places.get(CHATS_PLACE)).toEqual({ needs: 1, running: 0 });
   });
 
   test('a project is quiet after a week, unless it is new or something in it is live', () => {
@@ -177,31 +171,8 @@ test('tile colors differ while there are enough, and a new or moved project reco
   expect(later.get('a-new-one')).toBeDefined();
 });
 
-describe('splitSwitcherRow', () => {
-  const entries = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ project: { id } }));
-  const ids = (list: readonly { project: { id: string } }[]) => list.map((entry) => entry.project.id).join('');
-
-  test('shows every project when they fit, and keeps quiet ones and the overflow under More', () => {
-    expect(ids(splitSwitcherRow(entries, new Set(), { width: 148, height: 28 }, null).shown)).toBe('abcde');
-    const narrow = splitSwitcherRow(entries, new Set(), { width: 147, height: 28 }, null);
-    expect([ids(narrow.shown), ids(narrow.rest)]).toEqual(['abc', 'de']);
-    const quiet = splitSwitcherRow(entries, new Set(['b']), { width: 400, height: 28 }, null);
-    expect([ids(quiet.shown), ids(quiet.rest)]).toEqual(['acde', 'b']);
-  });
-
-  test('the picked project always shows, and picking one takes no room from the others', () => {
-    const strip = { width: 118, height: 28 };
-    expect(ids(splitSwitcherRow(entries, new Set(), strip, null).shown)).toBe('abc');
-    expect(ids(splitSwitcherRow(entries, new Set(), strip, 'b').shown)).toBe('abc');
-    const quiet = splitSwitcherRow(entries, new Set(['e']), strip, 'e');
-    expect([ids(quiet.shown), ids(quiet.rest)]).toEqual(['abe', 'cd']);
-  });
-
-  test('a larger interface size fits fewer icons in the same width', () => {
-    const scaled = splitSwitcherRow(entries, new Set(), { width: 148, height: 30.8 }, null);
-    expect([ids(scaled.shown), ids(scaled.rest)]).toEqual(['abc', 'de']);
-    expect(ids(splitSwitcherRow(entries, new Set(), { width: 148 * 1.1, height: 30.8 }, null).shown)).toBe('abcde');
-  });
+test('the footer fits fewer icons in the same width at a larger interface size', () => {
+  expect([{ width: 148, height: 28 }, { width: 147, height: 28 }, { width: 148, height: 30.8 }, { width: 148 * 1.1, height: 30.8 }].map(iconSlots)).toEqual([5, 4, 4, 5]);
 });
 
 describe('project order', () => {
@@ -216,5 +187,24 @@ describe('project order', () => {
     const arranged = foldQuietProjects(blocks, { name: 'Quiet', projectIds: new Set(['q']) });
     expect(arranged.map((block) => block.kind)).toEqual(['pinned', 'project-group', 'projects', 'quiet-projects', 'chats']);
     expect(arranged[1]).toMatchObject({ projectIds: ['a', 'b'] });
+  });
+
+  test('Chats loses its heading only where the switcher names the place', () => {
+    const chats = (namesPlace: boolean) => arrangeForSwitcher([{ kind: 'chats' }], {
+      panel: 'chats', namesPlace, oneProject: false, quiet: { name: 'Quiet', projectIds: new Set() },
+    })[0];
+    expect(chats(true)).toMatchObject({ unheaded: true });
+    expect(chats(false)).toMatchObject({ unheaded: false });
+  });
+
+  test('one project keeps the pins above it and drops the other groups and Quiet', () => {
+    const arranged = arrangeForSwitcher(blocks, { panel: 'projects', namesPlace: true, oneProject: true, quiet: { name: 'Quiet', projectIds: new Set(['q']) } });
+    expect(arranged).toEqual([{ kind: 'pinned' }, { kind: 'projects' }]);
+  });
+
+  test('a section has the same icon on this computer and on another one', () => {
+    expect([captionIcon('projects'), captionIcon('section:node-1/projects')]).toEqual(['apps', 'apps']);
+    expect([activityIcon('chats'), activityIcon('section:node-1/chats')]).toEqual(['chat-1', 'chat-1']);
+    expect(captionIcon('section:g1')).toBe('folders');
   });
 });

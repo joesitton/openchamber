@@ -10,6 +10,7 @@ import { shortcutRegistry } from "@/lib/shortcuts";
 import { redispatchDropdownNavigationKey } from "./dropdown-navigation";
 import { useMenuWindowDismiss } from "./menu-window-dismiss";
 import { MenuPositioner } from "./menu-positioner";
+import { holdPressedLook } from "./press-hold";
 import { dropdownMenuChoiceClass, dropdownMenuItemClass, dropdownMenuPopupClass, dropdownMenuScrollClass, dropdownMenuSeparatorClass, dropdownMenuSubTriggerClass } from "./dropdown-menu.styles";
 import { GlassRedrawGuard } from "./glass-redraw-guard"
 import { PopupOverlayScrollbar } from "./AttachedOverlayScrollbar"
@@ -176,6 +177,7 @@ function DropdownMenuTrigger({
       data-slot="dropdown-menu-trigger"
       onPointerDownCapture={(event) => {
         syncPortalContainer(event.currentTarget);
+        holdPressedLook(event.currentTarget, event.button);
         if (deferred && !deferred.mounted) flushSync(deferred.arm);
         onPointerDownCapture?.(event);
       }}

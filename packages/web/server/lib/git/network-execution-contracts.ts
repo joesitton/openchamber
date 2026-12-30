@@ -81,6 +81,7 @@ export type HydrationPlan = HydrationInput & {
   expectedHeadSha?: string;
   preparedHydrationFailure?: CheckoutHydrationFailure;
   hydrateSubmodules?: boolean;
+  integratedFromSha?: string;
 };
 export type AuxiliaryAuthority = {
   kind?: 'submodule' | 'lfs';

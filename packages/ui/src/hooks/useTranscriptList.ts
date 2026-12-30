@@ -153,7 +153,7 @@ export const useTranscriptList = ({
                     releasedAheadRef.current = true;
                     built.takeAnchor();
                 },
-                anchorNode: (node) => built.anchorNode(node),
+                anchorNode: (node, leftover) => built.anchorNode(node, leftover),
                 buildInView: () => buildInView({
                     getState: () => built.getState(),
                     ensureBuilt: (index) => built.ensureBuilt(index),

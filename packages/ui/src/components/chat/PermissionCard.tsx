@@ -437,7 +437,7 @@ export const PermissionActions: React.FC<{
   const rowClass = dock ? undefined : 'h-8 w-full sm:h-7 sm:w-auto';
   const state = (response: PermissionReply) => (responding === response ? 'pending' : null);
   const denyButton = (
-    <Button variant="destructive" size={size} className={cn(rowClass, !dock && 'min-w-0 flex-1 sm:flex-none')} disabled={disabled} aria-busy={responding === 'reject'} onClick={() => onRespond('reject')}>
+    <Button variant="destructive" size={size} className={cn(rowClass, !dock && 'min-w-0 flex-1 sm:flex-none', bubble && 'bg-[var(--status-error-background)]')} disabled={disabled} aria-busy={responding === 'reject'} onClick={() => onRespond('reject')}>
       <ButtonFeedback state={state('reject')}>
         <Icon name="close" className="size-3.5" />
         {t('chat.permissionCard.deny')}
@@ -464,9 +464,20 @@ export const PermissionActions: React.FC<{
     </Button>
   );
 
+  if (bubble) {
+    return (
+      <div ref={actionsRef} className="flex flex-wrap items-center gap-1.5">
+        {onceButton}
+        {alwaysButton}
+        {denyButton}
+        {reason}
+      </div>
+    );
+  }
+
   if (dock) {
     return (
-      <div ref={actionsRef} className={cn('flex flex-wrap items-center gap-1.5', !bubble && 'px-3 pb-2 pt-1')}>
+      <div ref={actionsRef} className="flex flex-wrap items-center gap-1.5 px-3 pb-2 pt-1">
         {noteInput ? <div className="basis-full">{noteInput}</div> : null}
         {denyButton}
         {noteButton}

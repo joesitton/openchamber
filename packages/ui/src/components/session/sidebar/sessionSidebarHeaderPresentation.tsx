@@ -5,14 +5,29 @@ import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { getIntlLocale, useI18n } from '@/lib/i18n';
 import type { SessionSidebarActivityKey } from './sessionSidebarRowModel';
-import { ACTIVITY_TITLE_KEY, isBuiltinActivityKey } from './sessionSidebarActivityLabels';
+import type { IconName } from '@/components/icon/icons';
+import { ACTIVITY_TITLE_KEY, activityIcon, isBuiltinActivityKey } from './sessionSidebarActivityLabels';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { TooltipLabelWithShortcut } from '@/components/ui/action-toolbar';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo } from '@/lib/shortcuts';
 import { sessionEvents } from '@/lib/sessionEvents';
 import { useUIStore } from '@/stores/useUIStore';
 import { formatTimelineDate, type TimelineDay } from './timelineDates';
+import { HEADING_HOVER_CLASS } from './headingHover.styles';
 import { MachineStatusMark } from './works/MachineStatus';
+
+const HEADING_ADD_CLASS = 'absolute inset-e-0.5 top-1/2 z-10 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none';
+
+const HeadingChevron: React.FC<{ collapsed: boolean; alwaysShown: boolean }> = ({ collapsed, alwaysShown }) => (
+  <Icon
+    name="arrow-right-s"
+    className={cn(
+      'h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-foreground oc-chevron-turn',
+      !collapsed && 'rotate-90 rtl:-rotate-90',
+      collapsed || alwaysShown ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
+    )}
+  />
+);
 
 const AddProjectButton: React.FC = () => {
   const { t } = useI18n();
@@ -23,7 +38,7 @@ const AddProjectButton: React.FC = () => {
       <button
         type="button"
         onClick={(event) => { event.stopPropagation(); sessionEvents.requestDirectoryDialog(); }}
-        className="absolute inset-e-0.5 top-1/2 z-10 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none"
+        className={HEADING_ADD_CLASS}
         aria-label={label}
       >
         <Icon name="add" className="h-4 w-4" />
@@ -34,6 +49,10 @@ const AddProjectButton: React.FC = () => {
     </TooltipContent>
   </Tooltip>;
 };
+
+const HeadingIcon: React.FC<{ name: IconName }> = ({ name }) => (
+  <Icon name={name} className="me-0.5 size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />
+);
 
 const PreviewMark: React.FC = () => {
   const { t } = useI18n();
@@ -69,22 +88,17 @@ export const SessionSidebarActivityHeader: React.FC<{
       aria-expanded={!collapsed}
       aria-label={pagesAction}
     >
+      <HeadingIcon name={activityIcon(activityKey)} />
       <span className="min-w-0 truncate typography-ui-label font-medium text-muted-foreground group-hover:text-foreground" dir="auto">
         {label ?? (isBuiltinActivityKey(activityKey) ? t(ACTIVITY_TITLE_KEY[activityKey]) : '')}
       </span>
       {preview ? <PreviewMark /> : null}
-      <Icon
-        name={collapsed ? 'arrow-right-s' : 'arrow-down-s'}
-        className={cn(
-          'h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground',
-          collapsed || alwaysShowActions ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
-        )}
-      />
+      <HeadingChevron collapsed={collapsed} alwaysShown={alwaysShowActions} />
       {statusIndicator ? <span className="ms-0.5 inline-flex shrink-0 items-center">{statusIndicator}</span> : null}
       {loading ? <Spinner className="size-3 text-muted-foreground" aria-label={t('sessions.sidebar.group.empty.loadingSessions')} /> : null}
     </button>
   );
-  return <div className="relative group/chats -ms-2.5 -me-2">
+  return <div className={cn('relative group/chats -ms-2.5 -me-2', HEADING_HOVER_CLASS)}>
     {pagesAction ? <Tooltip>
       <TooltipTrigger asChild>{toggle}</TooltipTrigger>
       <TooltipContent side="top">{pagesAction}</TooltipContent>
@@ -92,7 +106,7 @@ export const SessionSidebarActivityHeader: React.FC<{
     {chats ? <button
       type="button"
       onClick={(event) => { event.stopPropagation(); onNewChat(); }}
-      className={cn('absolute inset-e-0.5 top-1/2 z-10 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none', alwaysShowActions ? 'opacity-100' : 'opacity-0 pointer-events-none group-hover/chats:opacity-100 group-hover/chats:pointer-events-auto group-has-[:focus-visible]/chats:opacity-100 group-has-[:focus-visible]/chats:pointer-events-auto')}
+      className={cn(HEADING_ADD_CLASS, alwaysShowActions ? 'opacity-100' : 'opacity-0 pointer-events-none group-hover/chats:opacity-100 group-hover/chats:pointer-events-auto group-has-[:focus-visible]/chats:opacity-100 group-has-[:focus-visible]/chats:pointer-events-auto')}
       aria-label={t('sessions.sidebar.header.actions.newSession')}
     >
       <Icon name="add" className="h-4 w-4" />
@@ -102,6 +116,7 @@ export const SessionSidebarActivityHeader: React.FC<{
 };
 
 export const SessionSidebarCaption: React.FC<{
+  icon: IconName;
   label?: string;
   preview?: boolean;
   collapsed: boolean;
@@ -109,9 +124,9 @@ export const SessionSidebarCaption: React.FC<{
   addsProjects: boolean;
   statusIndicator?: React.ReactNode;
   onToggle: () => void;
-}> = ({ label, preview = false, collapsed, alwaysShowActions, addsProjects, statusIndicator = null, onToggle }) => {
+}> = ({ icon, label, preview = false, collapsed, alwaysShowActions, addsProjects, statusIndicator = null, onToggle }) => {
   const { t } = useI18n();
-  return <div className="relative -ms-2.5 -me-2">
+  return <div className={cn('relative -ms-2.5 -me-2', HEADING_HOVER_CLASS)}>
     <button
       type="button"
       onClick={onToggle}
@@ -119,17 +134,12 @@ export const SessionSidebarCaption: React.FC<{
       className={cn('group flex w-full items-center gap-1 py-1 ps-4 text-start oc-control-focus outline-none', addsProjects ? 'pe-10' : 'pe-3.5')}
       aria-expanded={!collapsed}
     >
+      <HeadingIcon name={icon} />
       <span className="min-w-0 truncate typography-ui-label font-medium text-muted-foreground group-hover:text-foreground" dir="auto">
         {label ?? t('sessions.sidebar.activity.projectsTitle')}
       </span>
       {preview ? <PreviewMark /> : null}
-      <Icon
-        name={collapsed ? 'arrow-right-s' : 'arrow-down-s'}
-        className={cn(
-          'h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground',
-          collapsed || alwaysShowActions ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
-        )}
-      />
+      <HeadingChevron collapsed={collapsed} alwaysShown={alwaysShowActions} />
       {statusIndicator ? <span className="ms-0.5 inline-flex shrink-0 items-center">{statusIndicator}</span> : null}
     </button>
     {addsProjects ? <AddProjectButton /> : null}
@@ -147,38 +157,43 @@ export const SessionSidebarComputerHeading: React.FC<{
   <button
     type="button"
     onClick={onToggle}
-    className="group -ms-2.5 -me-2 flex w-[calc(100%+1.125rem)] items-center gap-1.5 py-1 ps-4 pe-3.5 text-start oc-control-focus outline-none"
+    className={cn('group relative -ms-2.5 -me-2 flex w-[calc(100%+1.125rem)] items-center gap-1.5 py-1 ps-4 pe-3.5 text-start oc-control-focus outline-none', HEADING_HOVER_CLASS)}
     aria-expanded={!collapsed}
   >
     <MachineIcon nodeId={nodeId} className="size-4 shrink-0 text-muted-foreground" />
     <span className="min-w-0 truncate typography-ui-label font-medium text-foreground" dir="auto">{label}</span>
     {nodeId ? <MachineStatusMark nodeId={nodeId} /> : null}
-    <Icon
-      name={collapsed ? 'arrow-right-s' : 'arrow-down-s'}
-      className={cn(
-        'h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-foreground',
-        collapsed || alwaysShowActions ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100',
-      )}
-    />
+    <HeadingChevron collapsed={collapsed} alwaysShown={alwaysShowActions} />
     {statusIndicator ? <span className="inline-flex shrink-0 items-center">{statusIndicator}</span> : null}
   </button>
 );
 
-export const SessionSidebarSessionsHeading: React.FC = () => {
+export const SessionSidebarSessionsHeading: React.FC<{ onNewSession: () => void }> = ({ onNewSession }) => {
   const { t } = useI18n();
-  return <div className="-ms-2.5 -me-2 truncate py-1 ps-4 pe-3.5 typography-ui-label font-medium text-muted-foreground">
-    {t('sessions.sidebar.sections.template.recent')}
+  const label = t('sessions.sidebar.header.actions.newSession');
+  return <div className="relative -ms-2.5 -me-2 flex items-center gap-1 py-1 ps-4 pe-10 typography-ui-label font-medium text-muted-foreground">
+    <HeadingIcon name="time" />
+    <span className="min-w-0 truncate">{t('sessions.sidebar.sections.template.recent')}</span>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" onClick={onNewSession} aria-label={label} className={HEADING_ADD_CLASS}>
+          <Icon name="add" className="h-4 w-4" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top">{label}</TooltipContent>
+    </Tooltip>
   </div>;
 };
 
 export const SessionSidebarFoldersHeading: React.FC<{ onNewFolder: () => void }> = ({ onNewFolder }) => {
   const { t } = useI18n();
   const label = t('sessions.sidebar.folders.newFolderTitle');
-  return <div className="relative -ms-2.5 -me-2 truncate py-1 ps-4 pe-10 typography-ui-label font-medium text-muted-foreground">
-    {t('sessions.sidebar.folders.heading')}
+  return <div className="relative -ms-2.5 -me-2 flex items-center gap-1 py-1 ps-4 pe-10 typography-ui-label font-medium text-muted-foreground">
+    <HeadingIcon name="folder" />
+    <span className="min-w-0 truncate">{t('sessions.sidebar.folders.heading')}</span>
     <Tooltip>
       <TooltipTrigger asChild>
-        <button type="button" onClick={onNewFolder} aria-label={label} className="absolute inset-e-0.5 top-1/2 z-10 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground oc-control-focus outline-none">
+        <button type="button" onClick={onNewFolder} aria-label={label} className={HEADING_ADD_CLASS}>
           <Icon name="add" className="h-4 w-4" />
         </button>
       </TooltipTrigger>

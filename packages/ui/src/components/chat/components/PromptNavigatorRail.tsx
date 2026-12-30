@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { getMessagePreview } from '../lib/messagePreview';
 import { PROMPT_NAVIGATOR_SEARCH_THRESHOLD, filterPromptEntries } from '../lib/promptNavigatorSearch';
 import { useChatColumnActions } from '../chatColumnSession';
+import { CHAT_CORNER_BUTTON_CLASS } from './chatCornerButton.styles';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 
 type PromptEntry = {
@@ -355,7 +356,7 @@ export function PromptNavigatorRail({
     return (
         <nav
             aria-label={t('chat.promptNavigator.aria')}
-            className="oc-prompt-navigator pointer-events-none absolute inset-y-3 inset-s-3 z-20 flex flex-col items-end"
+            className="oc-chat-corner-end pointer-events-none absolute inset-y-3 inset-s-3 z-20 flex flex-col items-end"
             onMouseEnter={handleNavEnter}
             onMouseLeave={handleNavLeave}
         >
@@ -482,7 +483,7 @@ export function PromptNavigatorRail({
                     aria-label={t('chat.promptNavigator.aria')}
                     aria-haspopup="listbox"
                     aria-expanded={false}
-                    className="pointer-events-auto flex flex-col items-end gap-[3px] rounded-md bg-background/85 p-1"
+                    className={cn(CHAT_CORNER_BUTTON_CLASS, 'flex-col gap-[2.5px]')}
                     onMouseEnter={handleIndicatorEnter}
                     onClick={() => {
                         clearTimers();
@@ -494,10 +495,8 @@ export function PromptNavigatorRail({
                             key={tick}
                             aria-hidden="true"
                             className={cn(
-                                'block h-[1.5px] w-3 rounded-full',
-                                tick === currentTick
-                                    ? 'bg-muted-foreground'
-                                    : 'bg-muted-foreground/40',
+                                'block h-[1.5px] w-3 rounded-full bg-current',
+                                tick !== currentTick && 'opacity-45',
                             )}
                         />
                     ))}

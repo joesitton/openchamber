@@ -17,7 +17,8 @@ for (const [key, value] of Object.entries({
   descriptors.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
   Object.defineProperty(globalThis, key, { value, configurable: true });
 }
-// happy-dom lays nothing out; the row needs a width to show icons.
+// happy-dom lays nothing out; the row needs a width to show icons, and the list a height to draw rows.
+Object.defineProperty(browser.HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 600 });
 Object.defineProperty(browser.HTMLElement.prototype, 'getBoundingClientRect', { configurable: true, value: () => new browser.DOMRect(0, 0, 300, 28) });
 const originalFetch = globalThis.fetch;
 const fakeFetch = async (input: RequestInfo | URL): Promise<Response> => {
@@ -41,8 +42,12 @@ const { useSessionDisplayStore } = await import('@/stores/useSessionDisplayStore
 const { SessionSidebar } = await import('@/components/session/SessionSidebar');
 const { SidebarFilesPane } = await import('@/components/layout/SidebarFilesPane');
 const { SidebarSectionsManager } = await import('../sections/SidebarSectionsManager');
-const { closeSectionsManager, openSectionsManager, setSwitcherPageShown } = await import('../sections/sectionActions');
+const { useUIStore } = await import('@/stores/useUIStore');
+const { useSessionMultiSelectStore } = await import('@/stores/useSessionMultiSelectStore');
+const { useSidebarTabsHostStore } = await import('@/lib/sessionTabsPlace');
+const { clearSidebarFocus, closeSectionsManager, openSectionsManager, setSwitcherPageShown } = await import('../sections/sectionActions');
 const { EMPTY_SIDEBAR_SECTION_FILTER } = await import('@/lib/sidebarSections');
+const { ensureChatsRootDirectory } = await import('@/lib/chatDirectories');
 const { useProjectSwitcherStore } = await import('./projectSwitcherState');
 
 const apis = createWebAPIs();
@@ -87,6 +92,81 @@ test('the project row stays in the Files view, and its icons move the tree to an
 
   await render(<SessionSidebar filesView={files} showsFiles={false} />);
   expect(icons()).toHaveLength(1);
+});
+
+test('the tree puts its "+" in the project row, and in its own menu when the projects are a strip', async () => {
+  useProjectsStore.setState({ projects: [{ id: 'one', path: '/repos/one', label: 'one' }] });
+  useProjectSwitcherStore.setState({ filesProjectId: 'one' });
+  const add = () => document.querySelectorAll('[data-sidebar-files] button[aria-label="New file, folder, or upload"]').length;
+  await render(<SessionSidebar isVisible={false} filesView={<SidebarFilesPane visible />} showsFiles />);
+  expect(add()).toBe(1);
+  await act(async () => useSessionDisplayStore.getState().setProjectSwitcher('strip'));
+  expect(add()).toBe(0);
+});
+
+test('the sidebar starts on the tabs when they live there, and any place or filter leads back to sessions', async () => {
+  useProjectsStore.setState({ projects: [{ id: 'one', path: '/repos/one', label: 'one' }] });
+  const before = useUIStore.getState();
+  const button = (name: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+  const isPressed = (name: string) => button(name)?.getAttribute('aria-pressed');
+  const showsTabs = () => useSidebarTabsHostStore.getState().host !== null;
+  try {
+    useUIStore.setState({ sessionTabsEnabled: true, sessionTabsInSidebar: false, sessionTabsPerWorkspace: false, isSidebarOpen: true, isMobile: false });
+    await render(<SessionSidebar />);
+    expect(button('Open tabs')).toBeNull();
+
+    await act(async () => useUIStore.getState().setSessionTabsInSidebar(true));
+    expect([showsTabs(), isPressed('Open tabs'), isPressed('All projects')]).toEqual([true, 'true', 'false']);
+
+    await act(async () => button('one')!.click());
+    expect([showsTabs(), isPressed('Open tabs'), isPressed('one')]).toEqual([false, 'false', 'true']);
+    await act(async () => button('Open tabs')!.click());
+    expect(showsTabs()).toBe(true);
+    await act(async () => button('Open tabs')!.click());
+    expect(showsTabs()).toBe(false);
+
+    for (const listCommand of [
+      () => useSessionMultiSelectStore.getState().toggleMode(),
+      () => button('Chats')!.click(),
+    ]) {
+      await act(async () => button('Open tabs')!.click());
+      expect(showsTabs()).toBe(true);
+      await act(async () => listCommand());
+      expect(showsTabs()).toBe(false);
+    }
+
+    await act(async () => useUIStore.setState({ isSidebarOpen: false }));
+    expect(button('Open tabs')).toBeNull();
+    await act(async () => useUIStore.setState({ isSidebarOpen: true }));
+    expect(showsTabs()).toBe(false);
+
+    await act(async () => useUIStore.setState({ sessionTabsPerWorkspace: true }));
+    await act(async () => button('Open tabs')!.click());
+    await act(async () => button('All projects')!.click());
+    expect([showsTabs(), isPressed('All projects')]).toEqual([true, 'true']);
+  } finally {
+    clearSidebarFocus();
+    useSessionMultiSelectStore.setState(useSessionMultiSelectStore.getInitialState());
+    useUIStore.setState(before);
+  }
+});
+
+test('"+" on the Chats heading in VS Code opens the chat, not only a draft', async () => {
+  await ensureChatsRootDirectory();
+  Object.assign(browser, { __VSCODE_CONFIG__: { workspaceFolders: [] } });
+  const views: unknown[] = [];
+  const onNavigate = (event: Event) => { if (event instanceof CustomEvent) views.push(event.detail); };
+  window.addEventListener('openchamber:navigate', onNavigate);
+  try {
+    await render(<SessionSidebar />);
+    const add = document.querySelector<HTMLButtonElement>('.group\\/chats button[aria-label="New session"]');
+    expect(add).not.toBeNull();
+    await act(async () => add!.click());
+    expect(views).toEqual([{ view: 'chat' }]);
+  } finally {
+    window.removeEventListener('openchamber:navigate', onNavigate);
+    Reflect.deleteProperty(browser, '__VSCODE_CONFIG__');
+  }
 });
 
 test('the panel lists each page and only project groups with the switcher on, and every section with it off', async () => {

@@ -98,7 +98,10 @@ export const parsePreferencesDocument = (raw: string): ParsedPreferencesDocument
 export const serializePreferencesDocument = (fields: PreferenceFields): string =>
   JSON.stringify({ version: PREFERENCES_DOCUMENT_VERSION, fields }, null, 2);
 
-const RETIRED_SETTINGS_KEYS = ['streamingSmoothFollowEnabled'];
+const RETIRED_SETTINGS_KEYS = ['streamingSmoothFollowEnabled', 'streamingAutoFollowEnabled', 'showLiveActivityPreview'];
+
+const isForeignPreferenceKey = (key: string): boolean =>
+  getSettingsScope(key) === null && key !== 'savePastedImagesAsFiles' && !RETIRED_SETTINGS_KEYS.includes(key);
 
 export const withoutRetiredSettings = (source: Record<string, unknown>): Record<string, unknown> => {
   const next = { ...source };
@@ -164,6 +167,7 @@ export const buildPreferencesFields = (
     }
   }
   for (const [key, previous] of Object.entries(previousFields)) {
+    if (isForeignPreferenceKey(key)) fields[key] = previous;
     if (key in fields || !isPerSurfaceSettingsKey(key)) continue;
     const visibleToWriter = 'value' in previous || Boolean(surface && previous.surfaces?.[surface]);
     if (!visibleToWriter) fields[key] = previous;

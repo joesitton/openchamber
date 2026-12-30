@@ -314,11 +314,11 @@ export const createSidebarSectionFromTemplate = (template: SidebarSectionTemplat
   }
 };
 
-export type SwitcherFilter = 'active' | 'pinned';
+export type SwitcherFilter = 'active' | 'tabs';
 
 export const CHATS_PLACE = 'chats';
 
-export type SwitcherPanel = 'projects' | 'pinned' | 'chats';
+export type SwitcherPanel = 'projects' | 'chats';
 
 export const ATTENTION_FOCUS_SECTION_ID = 'focus-attention';
 

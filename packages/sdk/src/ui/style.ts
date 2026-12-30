@@ -62,12 +62,12 @@ const field = (edge: string, width = '0.5px'): string => `box-shadow: inset 0 0 
 const focusLine = `outline: 1.5px solid ${mix(fg, 60)}; outline-offset: -1.5px;`;
 const flat = 'border-color: transparent; box-shadow: none;';
 
-const dangerInk = (when: string): string => (
-  `color(from ${danger} xyz-d65 calc(clamp(0, (${when}) * 99999, 1) * 0.9505) clamp(0, (${when}) * 99999, 1) calc(clamp(0, (${when}) * 99999, 1) * 1.089))`
+const contrastInk = (fill: string, when: string): string => (
+  `color(from ${fill} xyz-d65 calc(clamp(0, (${when}) * 99999, 1) * 0.9505) clamp(0, (${when}) * 99999, 1) calc(clamp(0, (${when}) * 99999, 1) * 1.089))`
 );
 
 const THEME_VARS = `
-:where(:root) { accent-color: ${fg}; caret-color: ${primary}; }
+:where(:root) { accent-color: ${primary}; caret-color: ${primary}; }
 :root {
   --oc-sdk-ink: ${bg};
   --oc-sdk-danger-ink: ${bg};
@@ -108,7 +108,7 @@ const THEME_VARS = `
   :root[data-oc-theme="dark"] { --oc-sdk-float-surface: rgb(from ${elevated} r g b / 1); }
 }
 @supports (color: color(from red xyz-d65 calc(x * 1) y z)) {
-  :root { --oc-sdk-danger-ink: ${dangerInk('0.179 - y')}; --oc-sdk-danger-away: ${dangerInk('y - 0.179')}; }
+  :root { --oc-sdk-ink: ${contrastInk(primary, '0.179 - y')}; --oc-sdk-danger-ink: ${contrastInk(danger, '0.179 - y')}; --oc-sdk-danger-away: ${contrastInk(danger, 'y - 0.179')}; }
 }`;
 
 const tone = (name: 'success' | 'warning' | 'error' | 'info'): string => {
@@ -260,9 +260,9 @@ ${tone('success')}${tone('warning')}${tone('error')}${tone('info')}
   .oc-sdk-btn:active { scale: var(--oc-sdk-press, none); }
 }
 .oc-sdk-btn[data-size="xs"] { border-radius: ${smallRadius}; }
-.oc-sdk-btn[data-variant="default"] { color: ${ink}; background: ${fg}; ${flat} }
-.oc-sdk-btn[data-variant="default"]:hover { background: ${mix(fg, 90, ink)}; }
-.oc-sdk-btn[data-variant="default"]:active { background: ${mix(fg, 83, ink)}; }
+.oc-sdk-btn[data-variant="default"] { color: ${ink}; background: ${primary}; ${flat} }
+.oc-sdk-btn[data-variant="default"]:hover { background: ${mix(primary, 90, ink)}; }
+.oc-sdk-btn[data-variant="default"]:active { background: ${mix(primary, 83, ink)}; }
 .oc-sdk-btn[data-variant="secondary"], .oc-sdk-btn[data-variant="outline"] { background: ${mix(fg, 7)}; color: ${fg}; ${flat} }
 .oc-sdk-btn[data-variant="outline"] { border-top-color: ${mix(fg, 4)}; }
 .oc-sdk-btn[data-variant="secondary"]:hover, .oc-sdk-btn[data-variant="outline"]:hover { background: ${mix(fg, 11)}; }
@@ -308,11 +308,11 @@ ${tone('success')}${tone('warning')}${tone('error')}${tone('info')}
 
 .oc-sdk-check-box { border-color: ${mix(fg, 40, border)}; border-radius: ${scaledRadius(4)}; color: ${ink}; transition: background 150ms ease-out, border-color 150ms ease-out; }
 .oc-sdk-check:hover .oc-sdk-check-box { border-color: ${mix(fg, 65, border)}; }
-.oc-sdk-check[aria-checked="true"] .oc-sdk-check-box { background: ${fg}; border-color: transparent; }
+.oc-sdk-check[aria-checked="true"] .oc-sdk-check-box { background: ${primary}; border-color: transparent; }
 .oc-sdk-check-thumb { border-radius: 9999px; background: ${mix(fg, 16)}; transition: background 150ms ease-out; }
 .oc-sdk-check:hover .oc-sdk-check-thumb { background: ${mix(fg, 22)}; }
 .oc-sdk-check-thumb::after { border-radius: 9999px; background: ${muted}; transition: transform 160ms ease-out, background 150ms ease-out; }
-.oc-sdk-check[aria-checked="true"] .oc-sdk-check-thumb { background: ${fg}; }
+.oc-sdk-check[aria-checked="true"] .oc-sdk-check-thumb { background: ${primary}; }
 .oc-sdk-check[aria-checked="true"] .oc-sdk-check-thumb::after { background: ${ink}; transform: translateX(var(--oc-sdk-thumb-travel, 16px)); }
 button.oc-sdk-check:focus-visible { box-shadow: none; outline: none; }
 .oc-sdk-check:focus-visible .oc-sdk-check-box, .oc-sdk-check:focus-visible .oc-sdk-check-thumb { background-image: none; outline: 1.5px solid ${mix(fg, 60)}; outline-offset: 1.5px; }

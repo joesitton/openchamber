@@ -203,6 +203,31 @@ test.skipIf(!settingsHome)('a VS Code read resets the old Changes view default o
   }
 });
 
+test.skipIf(!settingsHome)('a VS Code save keeps entries of other builds and restores fork settings an official build dropped', async () => {
+  const file = path.join(settingsHome, '.config', 'openchamber', 'settings.json');
+  const preferences = path.join(path.dirname(file), 'preferences.json');
+  const laterSetting = { value: 1, updatedAt: 5, surfaces: { mobile: { value: 2, updatedAt: 6 } } };
+  try {
+    await publishSettingsFile(file, '{}');
+    await publishSettingsFile(preferences, JSON.stringify({ version: 1, fields: { laterSetting } }));
+    expect(await persistSettings({ sidebarFlatList: true, mainBuddyKind: 'cat' })).not.toHaveProperty('laterSetting');
+    const { fields } = JSON.parse(fs.readFileSync(preferences, 'utf8'));
+    expect(fields.laterSetting).toEqual(laterSetting);
+
+    const { sidebarFlatList: _flat, mainBuddyKind: _kind, ...official } = fields;
+    await publishSettingsFile(preferences, JSON.stringify({ version: 1, fields: official }));
+    expect(readSettings()).toMatchObject({ sidebarFlatList: true, mainBuddyKind: 'cat' });
+    await persistSettings({ fontSize: 123 });
+    expect(JSON.parse(fs.readFileSync(preferences, 'utf8')).fields.sidebarFlatList).toEqual(fields.sidebarFlatList);
+
+    fs.writeFileSync(preferences, '');
+    await persistSettings({ fontSize: 124 });
+    expect(JSON.parse(fs.readFileSync(preferences, 'utf8')).fields.sidebarFlatList).toEqual(fields.sidebarFlatList);
+  } finally {
+    await rm(path.join(settingsHome, '.config'), { recursive: true, force: true });
+  }
+});
+
 test.skipIf(!settingsHome)('a VS Code save ignores a goal budget below 1 and stores a budget of 1', async () => {
   try {
     await persistSettings({ sessionGoalDefaultBudget: 50_000 });

@@ -4,11 +4,21 @@
    goes in a cascade layer: this file can load before index.css, and naming a
    layer first would put it below Tailwind's reset. */
 
-/* Transparent themes blank --surface-background inside the app, so ink on a
-   solid control takes the opaque canvas they publish instead. */
+/* The fill of every solid control is the theme's primary colour. The ink is
+   black or white by the same luminance split as on red below, because many
+   themes pair a light primary with a white foreground. */
 .oc-control-ink {
-  --oc-control-solid: var(--surface-foreground);
-  --oc-control-ink: var(--oc-text-backdrop, var(--surface-background));
+  --oc-control-solid: var(--primary-base);
+  --oc-control-ink: var(--primary-foreground);
+}
+
+@supports (color: color(from red xyz-d65 calc(x * 1) y z)) {
+  .oc-control-ink {
+    --oc-control-ink: color(from var(--primary-base) xyz-d65
+      calc(clamp(0, (0.179 - y) * 99999, 1) * 0.9505)
+      clamp(0, (0.179 - y) * 99999, 1)
+      calc(clamp(0, (0.179 - y) * 99999, 1) * 1.089));
+  }
 }
 
 /* Black or white ink, whichever contrasts more with the theme's red. The
@@ -58,7 +68,9 @@
    unseen layer behind its content grows by as much as the button shrinks
    (1 / 0.97) and keeps the resting box clickable. Its duration and curve are
    the button's own, so the two cancel out in every frame and nothing
-   overflows. oc-control-still turns both off, for text links, list rows and
+   overflows. A menu opens on the press and takes focus, which ends :active
+   while the button is still held, so data-press-held (press-hold.ts) stands in
+   for it. oc-control-still turns both off, for text links, list rows and
    pictures. */
 @media (prefers-reduced-motion: no-preference) {
   .oc-control-press:not(.oc-control-still)::before {
@@ -70,11 +82,11 @@
     transition: scale 160ms var(--oc-ease-out), visibility 0s 160ms;
   }
 
-  .oc-control-press:not(.oc-control-still, :disabled):active {
+  .oc-control-press:not(.oc-control-still, :disabled):is(:active, [data-press-held]) {
     scale: 0.97;
   }
 
-  .oc-control-press:not(.oc-control-still, :disabled):active::before {
+  .oc-control-press:not(.oc-control-still, :disabled):is(:active, [data-press-held])::before {
     scale: 1.0309;
     visibility: visible;
     transition-delay: 0s;

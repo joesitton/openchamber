@@ -20,39 +20,53 @@ import { useSessionActivityStartedAt } from '@/sync/session-activity-timing';
 import { sessionReadDirectory } from '@/sync/session-read-directory';
 import { useSessionUnread } from '@/sync/session-unread';
 import { useScopedBlockingForms, useScopedBlockingPermissions } from '@/sync/sync-context';
+import { SessionProjectIcon } from './SessionProjectIcon';
 import { SessionTabMark } from './SessionTabMark';
 import { SessionTabPeekSkeleton } from './SessionTabPeekSkeleton';
 import { pendingTabRequest, waitingPageTitle } from './sessionTabRequests';
 
 type PeekRecords = Parameters<typeof lastExchange>[0];
 
-function PeekStatus({ session, isActive }: { session: Session; isActive: boolean }) {
+function PeekHeader({ session, title, shortcut }: { session: Session; title: string; shortcut: string | undefined }) {
+  const projects = useProjectsStore((state) => state.projects);
+  const projectId = projectIdOf(session);
+  const project = projects.find((entry) => entry.id === projectId);
+  return (
+    <div className="flex items-start gap-2">
+      <span className="flex h-lh shrink-0 items-center typography-ui-label empty:hidden">
+        <SessionProjectIcon directory={resolveGlobalSessionDirectory(session)} projectID={session.projectID || null} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p dir="auto" data-peek="title" className="line-clamp-4 typography-ui-label font-semibold [overflow-wrap:anywhere]">{title}</p>
+        {project ? <p data-peek="project" className="truncate text-muted-foreground"><bdi>{getProjectDisplayLabel(project)}</bdi></p> : null}
+      </div>
+      {shortcut ? <span data-peek="shortcut" className="shrink-0 whitespace-nowrap text-muted-foreground">{shortcut}</span> : null}
+    </div>
+  );
+}
+
+function PeekFooter({ session, isActive }: { session: Session; isActive: boolean }) {
   const { t } = useI18n();
   const isWaiting = useGlobalBlockingRequestsStore((state) => pendingTabRequest(state.bySession, session.id) !== null);
   const isWorking = useSessionTurnActivity(session.id) !== null;
   const startedAt = useSessionActivityStartedAt(session.id);
   const now = useDurationTickerNow(isWorking && startedAt !== undefined);
   const isUnread = useSessionUnread(session.id);
-  const projects = useProjectsStore((state) => state.projects);
-  const projectId = projectIdOf(session);
-  const project = projects.find((entry) => entry.id === projectId);
 
   const state = () => {
     if (isWaiting) return t('header.sessionTabs.group.waiting');
-    if (isWorking) {
-      return startedAt === undefined
-        ? t('header.sessionTabs.group.working')
-        : t('sessions.sidebar.session.status.activeFor', { duration: formatSessionActivityDuration(now - startedAt, t) });
-    }
+    if (isWorking) return t('header.sessionTabs.group.working');
     if (session.outcome === 'failed') return t('sessions.sidebar.session.status.failed');
-    return isUnread && !isActive ? t('header.sessionTabs.group.unread') : null;
+    return t(isUnread && !isActive ? 'header.sessionTabs.group.unread' : 'header.sessionTabs.group.quiet');
   };
-  const when = isWaiting || isWorking ? null : formatSessionCompactDateLabel(session.time.idle ?? session.time.updated);
+  const workedFor = isWorking && startedAt !== undefined ? formatSessionActivityDuration(now - startedAt, t) : null;
+  const time = isWorking ? workedFor : formatSessionCompactDateLabel(session.time.idle ?? session.time.updated);
 
   return (
-    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted-foreground">
+    <p className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
       <SessionTabMark session={session} isActive={isActive} />
-      <span dir="auto" className="min-w-0 truncate">{[state(), when, project ? getProjectDisplayLabel(project) : null].filter(Boolean).join(' · ')}</span>
+      <span className="min-w-0 flex-1 truncate">{state()}</span>
+      {time ? <span data-peek="time" className="shrink-0 whitespace-nowrap tabular-nums">{time}</span> : null}
     </p>
   );
 }
@@ -72,7 +86,7 @@ function PeekConversation({ sessionId, directory, records }: { sessionId: string
   if (held.requestId !== requestId || (requestId === null && held.records !== records)) setHeld({ requestId, records });
   return (
     <>
-      {held.records ? <PeekMessages records={held.records} /> : <p role="status" className="mt-2.5 text-muted-foreground">{t('header.sessionTabs.peek.loadFailed')}</p>}
+      {held.records ? <PeekMessages records={held.records} /> : <p role="status" className="text-muted-foreground">{t('header.sessionTabs.peek.loadFailed')}</p>}
       <PeekRequest sessionId={sessionId} directory={directory} permission={permission} form={form} />
     </>
   );
@@ -82,11 +96,11 @@ function PeekMessages({ records }: { records: PeekRecords }) {
   const { t } = useI18n();
   const { asked, replied, failed } = React.useMemo(() => lastExchange(records), [records]);
 
-  if (!asked && !replied) return <p className="mt-2.5 text-muted-foreground">{t('chat.timeline.empty.session')}</p>;
+  if (!asked && !replied) return <p className="text-muted-foreground">{t('chat.timeline.empty.session')}</p>;
   return (
     <>
-      {asked ? <p dir="auto" className="mt-2.5 rounded-lg bg-foreground/[0.06] px-2.5 py-1.5"><span className="line-clamp-2 [overflow-wrap:anywhere]">{asked}</span></p> : null}
-      {replied ? <p dir="auto" className={cn('mt-2 line-clamp-4 [overflow-wrap:anywhere]', failed && 'text-[var(--status-error)]')}>{replied}</p> : null}
+      {asked ? <p className="truncate text-muted-foreground"><span className="font-medium">{t('review.card.you')}:</span> <bdi>{asked}</bdi></p> : null}
+      {replied ? <p dir="auto" className={cn('mt-1.5 line-clamp-4 first:mt-0 [overflow-wrap:anywhere]', failed && 'text-[var(--status-error)]')}>{replied}</p> : null}
     </>
   );
 }
@@ -119,12 +133,11 @@ export default function SessionTabPeekBody({ session, title, shortcut, isActive 
   const directory = sessionReadDirectory(session.id, resolveGlobalSessionDirectory(session));
   return (
     <>
-      <p className="flex items-start gap-2 typography-ui-label font-semibold">
-        <span dir="auto" className="line-clamp-4 min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</span>
-        {shortcut ? <span className="shrink-0 whitespace-nowrap font-normal text-muted-foreground">{shortcut}</span> : null}
-      </p>
-      <PeekStatus session={session} isActive={isActive} />
-      {directory ? <PeekContent sessionId={session.id} directory={directory} /> : null}
+      <PeekHeader session={session} title={title} shortcut={shortcut} />
+      <div className="-mx-3 my-2 border-y border-border px-3 py-2.5 empty:border-b-0 empty:py-0">
+        {directory ? <PeekContent sessionId={session.id} directory={directory} /> : null}
+      </div>
+      <PeekFooter session={session} isActive={isActive} />
     </>
   );
 }

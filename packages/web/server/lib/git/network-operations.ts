@@ -28,7 +28,8 @@ import { directoryReachability } from '../directory-reachability/index.js';
 import { spawnGit, type GitProcess, type StartGit } from '../git-process/index.js';
 import type { Stats } from 'node:fs';
 import type { BinaryLike } from 'node:crypto';
-import type { LfsEndpoint, LfsObjectEntry } from './lfs-discovery.js';
+import { createIndexFilesStream, createTreeChangesStream } from './lfs-file-listing.js';
+import type { LfsEndpoint } from './lfs-discovery.js';
 import type { JsonValue } from '../shared/json-values.js';
 import type { AuditPlan, AuditResultInput } from '../source-control/audit-storage.js';
 import type { EndpointDisplay, HydrationRequirement, HydrationTransfer } from './network-plan-contracts.js';
@@ -141,71 +142,10 @@ const SUBMODULE_REFERENCE_WORKTREE_LIMIT = 16;
 const CLEANUP_TIMEOUT_MS = 5_000;
 const DEFAULT_OUTPUT_BYTES = 64 * 1024;
 const SHA_PATTERN = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/i;
-const INDEX_FILE_MODES = new Set(['100644', '100755', '120000', '160000']);
 const LINE_ENDING_CONFIG_PATTERN = 'core\\.(autocrlf|eol|safecrlf|attributesfile)';
 
 const publicError = <Code, Message>(code: Code, message: Message) => ({ code, message });
 const terminal = <Code, Message>(state: string, code: Code, message: Message): Completion => ({ state, error: publicError(code, message) });
-const INDEX_ENTRY_PATTERN = /^([0-7]{6}) ([0-9a-f]{40}(?:[0-9a-f]{24})?) ([0-3])\t([^]+)$/;
-const createIndexFilesStream = (scanner: ReturnType<typeof createLfsFileScanner>) => {
-  let remainder: Buffer = Buffer.alloc(0);
-  let batch: string[] = [];
-  let objectEntries = new Map<string, LfsObjectEntry>();
-  let batchBytes = 0;
-  let previousStageZeroPath: string | null = null;
-  const flush = async () => {
-    if (!batch.length) return;
-    const pending = batch;
-    const pendingObjectEntries = objectEntries;
-    batch = [];
-    objectEntries = new Map();
-    batchBytes = 0;
-    await scanner.scanBatch(pending, pendingObjectEntries);
-  };
-  const add = async (record: Buffer) => {
-    const text = record.toString('utf8');
-    if (text.includes('\ufffd')) throw operationError('INVALID_REQUEST', 'Tracked-file listing is not valid UTF-8', 409);
-    const match = text.match(INDEX_ENTRY_PATTERN);
-    if (!match) throw operationError('INVALID_REQUEST', 'Tracked-file listing is invalid', 409);
-    if (match[3] !== '0') return;
-    const file = occupied(match[4]);
-    if (!INDEX_FILE_MODES.has(occupied(match[1])) || previousStageZeroPath === file) {
-      throw operationError('INVALID_REQUEST', 'Tracked-file listing is invalid', 409);
-    }
-    previousStageZeroPath = file;
-    if (match[1] === '160000') return;
-    const bytes = Buffer.byteLength(file) + 32;
-    if (bytes > LFS_DISCOVERY_LIMITS.maxBatchBytes) {
-      throw operationError('LFS_DISCOVERY_LIMIT_EXCEEDED', 'Tracked path exceeds its byte limit', 409);
-    }
-    if (batch.length >= LFS_DISCOVERY_LIMITS.fileBatchSize || batchBytes + bytes > LFS_DISCOVERY_LIMITS.maxBatchBytes) {
-      await flush();
-    }
-    batch.push(file);
-    batchBytes += bytes;
-    objectEntries.set(file, { oid: occupied(match[2]), type: 'blob' });
-  };
-  return Object.freeze({
-    async write(chunk: Buffer) {
-      const input = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-      remainder = remainder.length ? Buffer.concat([remainder, input]) : input;
-      for (let separator; (separator = remainder.indexOf(0)) >= 0;) {
-        const record = remainder.subarray(0, separator);
-        remainder = remainder.subarray(separator + 1);
-        if (!record.length) throw operationError('INVALID_REQUEST', 'Tracked-file listing is invalid', 409);
-        await add(record);
-      }
-      if (remainder.length > LFS_DISCOVERY_LIMITS.maxBatchBytes) {
-        throw operationError('LFS_DISCOVERY_LIMIT_EXCEEDED', 'Tracked-file listing record exceeds its byte limit', 409);
-      }
-    },
-    async complete() {
-      if (remainder.length) throw operationError('INVALID_REQUEST', 'Tracked-file listing is incomplete', 409);
-      await flush();
-      return scanner.result();
-    },
-  });
-};
 const singleRefFetchRefspec = (sourceRef: string, destinationRef: string) => (
   `${destinationRef.startsWith('refs/remotes/') ? '+' : ''}${sourceRef}:${destinationRef}`
 );
@@ -627,10 +567,8 @@ export function createNetworkOperations({
       throw operationError(authorityCode(error), 'Git network operation authority changed', error?.status ?? 409);
     }
   };
-  const mergedTransportRevision = async (plan: ExistingPlan, controls: ExecutionControls, deadline: number) =>
-    (await currentAuthority(plan, controls, deadline)).transportRevision;
 
-  const revalidate = async (plan: ExistingPlan, controls: ExecutionControls, deadline: number) => {
+  const revalidate = async (plan: ExistingPlan, controls: ExecutionControls, deadline: number, knownAuthority?: Awaited<ReturnType<typeof currentAuthority>>) => {
     if (plan.contributorAuthority) {
       const record = await awaitPhase(() => occupied(contributorProvenance).read(plan.directory), controls, deadline);
       if (record.worktreeId !== plan.contributorAuthority.worktreeId
@@ -639,7 +577,7 @@ export function createNetworkOperations({
         throw operationError('STALE_CONFIG', 'Contributor worktree provenance changed', 409);
       }
     }
-    const authority = await currentAuthority(plan, controls, deadline);
+    const authority = knownAuthority ?? await currentAuthority(plan, controls, deadline);
     if (authority.endpoint !== plan.rawEndpoint
       || authority.endpointFingerprint !== plan.target.remote.endpoint.fingerprint
       || authority.transportMode !== plan.transportMode
@@ -1109,12 +1047,22 @@ export function createNetworkOperations({
   };
 
   type SubmoduleManifest = Awaited<ReturnType<typeof readSubmoduleManifest>>;
-  const scanLfsFiles = async (directory: string, manifest: SubmoduleManifest, controls: ExecutionControls | undefined, deadline: number) => {
+  const scanLfsFiles = async (directory: string, manifest: SubmoduleManifest, controls: ExecutionControls | undefined, deadline: number, integratedFromSha?: string) => {
     const scanner = createLfsFileScanner((args, input) => localGit(directory, args, controls, deadline,
       { input, maxOutputBytes: LFS_DISCOVERY_LIMITS.maxBatchBytes, rawOutput: true }), manifest.modules.map((module) => module.path));
-    const files = createIndexFilesStream(scanner);
-    await localGit(directory, ['ls-files', '-z', '--stage'], controls, deadline, { onStdout: (chunk) => files.write(chunk) });
-    return files.complete();
+    const scanned = integratedFromSha ? new Set<string>() : undefined;
+    const files = createIndexFilesStream(scanner, scanned);
+    await localGit(directory, integratedFromSha
+      ? ['--no-literal-pathspecs', 'ls-files', '-z', '--stage', '--', ':(attr:filter=lfs)'] : ['ls-files', '-z', '--stage'],
+    controls, deadline, { onStdout: (chunk) => files.write(chunk) });
+    if (!integratedFromSha) return files.complete();
+    await files.complete();
+    const changed = createIndexFilesStream(scanner, scanned);
+    const changes = createTreeChangesStream((entry) => changed.write(entry));
+    await localGit(directory, ['diff-tree', '-r', '-z', '--no-renames', '--relative', '--diff-filter=d', integratedFromSha, 'HEAD'],
+      controls, deadline, { onStdout: (chunk) => changes.write(chunk) });
+    changes.complete();
+    return changed.complete();
   };
 
   const readLfsDiscovery = async (directory: string, scan: Awaited<ReturnType<typeof scanLfsFiles>>, gitRemoteName: string, gitRemoteUrl: string, controls: ExecutionControls | undefined, deadline: number) => {
@@ -1357,7 +1305,7 @@ export function createNetworkOperations({
       }
 
       deadline = transferDeadline(deadline, timeoutMs);
-      const scan = await scanLfsFiles(directory, manifest, controls, deadline);
+      const scan = await scanLfsFiles(directory, manifest, controls, deadline, hydrationPlan.integratedFromSha);
       const lfsPath = prefix || '.';
       if (!scan.attributesOutput && !scan.pointerSamples.length && scan.pointerScanComplete) {
         lfs.push({ path: lfsPath, status: 'not-needed' });
@@ -1661,7 +1609,7 @@ export function createNetworkOperations({
             await controls.markStepCompleted('updated-local-repository');
             result = { state: 'succeeded' };
             if (plan.transportMode !== 'system') {
-              const { completion: hydrated } = await hydrateIntegration(plan, controls, deadline);
+              const { completion: hydrated } = await hydrateIntegration(plan, occupied(plan.destinationSha), controls, deadline);
               result = hydrated.state === 'succeeded' ? hydrated : { ...hydrated, state: hydrated.state === 'cancelled' ? 'cancelled' : 'partial' };
             }
           }
@@ -1755,8 +1703,10 @@ export function createNetworkOperations({
       await controls.markStepCompleted('validated');
       context = await transport(fetchPlan, controls, deadline);
       if (fetchPlan.transportMode === 'managed') await controls.markStepCompleted('authenticated');
-      await revalidate(fetchPlan, controls, deadline);
-      await revalidatePullHead(headPlan, controls, deadline);
+      if (fetchPlan.transportMode !== 'system') {
+        await revalidate(fetchPlan, controls, deadline);
+        await revalidatePullHead(headPlan, controls, deadline);
+      }
       await commandResult(fetchPlan, controls, [
         'fetch', '--no-tags', '--no-recurse-submodules', '--', fetchPlan.rawEndpoint,
         singleRefFetchRefspec(fetchPlan.target.sourceRef, fetchPlan.target.destinationRef),
@@ -1787,7 +1737,7 @@ export function createNetworkOperations({
       await commandResult(fetchPlan, controls, pullRebaseArgs(fetchedSha, fetchedTrackingRef), integrationContext, deadline);
       mergeStarted = false;
       await controls.markStepCompleted('updated-local-repository');
-      const { completion: hydrated, deadline: hydrationDeadline } = await hydrateIntegration(fetchPlan, controls, deadline);
+      const { completion: hydrated, deadline: hydrationDeadline } = await hydrateIntegration(fetchPlan, headBefore, controls, deadline);
       hydration = hydrated.hydration;
       if (hydration?.lfs.some((part) => part.status === 'succeeded')) deadline = hydrationDeadline;
       if (hydrated.state !== 'succeeded') {
@@ -1812,14 +1762,19 @@ export function createNetworkOperations({
         step('push', 'skipped');
         return completion('succeeded');
       }
-      pushPlan = { ...pushPlan, sourceSha: pushSha };
-      pushPlan = { ...pushPlan, transportRevision: await mergedTransportRevision(pushPlan, controls, deadline) };
-      await revalidate(pushPlan, controls, deadline);
-      lfsUploaded = await prepareLfsPublication(pushPlan, controls, deadline);
-      await revalidate(pushPlan, controls, deadline);
-      context = await transport(pushPlan, controls, deadline);
-      if (pushPlan.transportMode === 'managed') await controls.markStepCompleted('authenticated');
-      await revalidate(pushPlan, controls, deadline);
+      const mergedAuthority = await currentAuthority(pushPlan, controls, deadline);
+      pushPlan = { ...pushPlan, sourceSha: pushSha, transportRevision: mergedAuthority.transportRevision };
+      if (pushPlan.transportMode === 'system') {
+        await revalidate(pushPlan, controls, deadline, mergedAuthority);
+        context = await transport(pushPlan, controls, deadline);
+      } else {
+        await revalidate(pushPlan, controls, deadline);
+        lfsUploaded = await prepareLfsPublication(pushPlan, controls, deadline);
+        await revalidate(pushPlan, controls, deadline);
+        context = await transport(pushPlan, controls, deadline);
+        if (pushPlan.transportMode === 'managed') await controls.markStepCompleted('authenticated');
+        await revalidate(pushPlan, controls, deadline);
+      }
       const lease = pushPlan.target.forceWithLease
         ? [`--force-with-lease=${pushPlan.target.destinationRef}:${pushPlan.target.forceWithLease.expectedRemoteSha}`]
         : [];
@@ -2200,13 +2155,13 @@ export function createNetworkOperations({
     return { state: 'failed', error: unsupported?.error ?? publicError('TRANSPORT_FAILED', 'Checkout hydration failed'), hydration };
   };
 
-  const hydrateIntegration = async (plan: ExistingPlan, controls: ExecutionControls, deadline: number) => { const phase = { deadline }; const completion = await executeHydration({
+  const hydrateIntegration = async (plan: ExistingPlan, integratedFromSha: string, controls: ExecutionControls, deadline: number) => { const phase = { deadline }; const completion = await executeHydration({
     operationId: plan.operationId,
     directory: plan.directory,
     target: plan.target,
     parentEndpoint: plan.rawEndpoint,
     parentRemoteName: plan.target.remote.name,
-    hydrateSubmodules: false,
+    hydrateSubmodules: false, integratedFromSha,
     repositoryAuthority: {
       directory: plan.directory,
       repositoryId: plan.target.repositoryId,
