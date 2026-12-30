@@ -1277,8 +1277,10 @@ test('a preview opens only on a tab the pointer moved on, and not on its close b
   const close = await tooltipHelpers(page).centerOf(`${TAB} button`, 2);
   await move(close.x + 2, close.y);
   await move(close.x, close.y);
+  const under = await evaluate(`document.elementFromPoint(${close.x}, ${close.y})?.closest('button')?.getAttribute('aria-label') ?? null`);
+  assert.equal(under, 'Close tab', 'the pointer is on the close button');
   await wait(POINTER_REST_MS);
-  assert.equal(await peek.isOpen(), false);
+  assert.equal(await evaluate(`${peek.card}?.dataset.sessionTabPeek ?? null`), null, 'the close button opens no preview');
   assert.match((await tooltips()).join(), /^Close tab/, 'only the button says what it does');
 
   await mouse.click(close);
