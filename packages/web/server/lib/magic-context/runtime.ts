@@ -54,7 +54,7 @@ const modelNames = (modelKey: string): string[] => {
 const settingFor = (settings: z.infer<typeof byModelSchema> | undefined, modelKey: string | null): number | null => {
   if (!settings) return null;
   const name = [...(modelKey ? modelNames(modelKey) : []), 'default'].find((candidate) => Object.hasOwn(settings, candidate));
-  return name === undefined ? null : settings[name];
+  return name === undefined ? null : settings[name] ?? null;
 };
 
 const trimLimit = (config: Config, modelKey: string | null, window: number): number => {
@@ -93,7 +93,7 @@ export const createMagicContextRuntime = ({ databaseFile, configFile }: { databa
       [sessionId, HARNESS],
     ));
     return trims.map(({ messageId, at }, index) => {
-      const before = index > 0 ? trims[index - 1].at : Number.NEGATIVE_INFINITY;
+      const before = trims[index - 1]?.at ?? Number.NEGATIVE_INFINITY;
       return {
         messageId,
         summaries: summaries.filter((summary) => summary.at > before && summary.at <= at).map(({ title, start, end }) => ({ title, start, end })),
