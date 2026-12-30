@@ -77,7 +77,9 @@ jobs:
   build:
     needs: prepare
     if: ${{ needs.prepare.outputs.build == 'true' }}
-    runs-on: macos-26
+    # An Intel Mac building the Apple silicon app: GitHub is short of Apple
+    # silicon Macs. It cannot run what it builds, so the checks only read it.
+    runs-on: macos-26-intel
     timeout-minutes: 105
     permissions:
       contents: read

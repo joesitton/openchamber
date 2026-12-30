@@ -23,6 +23,8 @@ Tooling that exists only in joesitton/openchamber. It keeps `main` merged with u
 
 `fork-mac.yml` runs after every sync run on `main`. It takes the newest release, builds the arm64 app for that commit and adds it to the release with its manifest and attestation. It does nothing when the release already has one.
 
+It builds on an Intel Mac, because GitHub is short of Apple silicon ones. An Intel Mac can't run the finished app, so the checks cover its files, processor type and signature, not that it starts.
+
 GitHub cancels a job that gets no Mac within about 15 minutes. That run fails, but `main` and the Android app are already out. The next sync run starts another attempt, even when upstream had nothing new. Until then the release has no Mac app, and the updater keeps to the last one that does.
 
 `main` can therefore hold a commit that doesn't build on a Mac. To try again by hand, run `fork mac app` from the Actions page.
