@@ -388,7 +388,7 @@ test('arrow keys on a control inside a card stay with that control', async () =>
 test('the live edits shortcut in Home changes the opened session and never the main chat beneath', async () => {
   useUIStore.setState({ openEditsWhileWorking: 'off', lastOpenEditsMode: 'always' });
   const beneath = createRoot(document.body.appendChild(document.createElement('div')));
-  await act(async () => beneath.render(<I18nProvider><ThemeSystemProvider><ChatViewPill hidden={false} belowNavigator={false} /></ThemeSystemProvider></I18nProvider>));
+  await act(async () => beneath.render(<I18nProvider><ThemeSystemProvider><ChatViewPill hidden={false} belowWorkStatusButton={false} belowNavigator={false} /></ThemeSystemProvider></I18nProvider>));
   const pressShortcut = () => act(async () => {
     shortcutRegistry.getAll('toggle_live_edits').some((handler) => handler(new KeyboardEvent('keydown')) !== false);
   });

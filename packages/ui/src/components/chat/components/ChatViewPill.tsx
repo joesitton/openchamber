@@ -16,7 +16,11 @@ import { SceneMenu } from '../scenes/SceneMenu';
 import { CHAT_CORNER_BUTTON_CLASS } from './chatCornerButton.styles';
 import { ChatViewChoices } from './ChatViewChoices';
 
-export function ChatViewPill({ hidden, belowNavigator }: { hidden: boolean; belowNavigator: boolean }) {
+export function ChatViewPill({ hidden, belowWorkStatusButton, belowNavigator }: {
+    hidden: boolean;
+    belowWorkStatusButton: boolean;
+    belowNavigator: boolean;
+}) {
     const { t } = useI18n();
     const [measure, wide] = useWideEnoughForEdits();
     const options = useUIStore(useShallow((state) => ({
@@ -48,7 +52,7 @@ export function ChatViewPill({ hidden, belowNavigator }: { hidden: boolean; belo
         : t(open ? 'chat.viewPill.state.on' : 'chat.viewPill.mode.off');
 
     return (
-        <div ref={measure} className="pointer-events-none absolute inset-x-0 top-3 z-10">
+        <div ref={measure} className={cn('pointer-events-none absolute inset-x-0 z-10', belowWorkStatusButton ? 'top-11.5' : 'top-3')}>
             {hidden ? null : (
                 <div
                     data-chat-view-pill

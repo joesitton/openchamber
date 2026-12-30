@@ -72,6 +72,7 @@ type ChatViewportProps = {
     onSelectTurn: (turnId: string) => void;
     showPromptNavigator: boolean;
     viewPill: 'shown' | 'hidden' | null;
+    belowWorkStatusButton: boolean;
     canLoadEarlierPrompts: boolean;
     isLoadingOlderPrompts: boolean;
     onLoadEarlierPrompts: () => void;
@@ -117,6 +118,7 @@ export const ChatViewport = React.memo(({
     onSelectTurn,
     showPromptNavigator,
     viewPill,
+    belowWorkStatusButton,
     canLoadEarlierPrompts,
     isLoadingOlderPrompts,
     onLoadEarlierPrompts,
@@ -274,9 +276,10 @@ export const ChatViewport = React.memo(({
                         observeMutations={false}
                         onThumbDragStart={onScrollbarDrag}
                     />
-                    {viewPill ? <ChatViewPill hidden={viewPill === 'hidden'} belowNavigator={hasNavigator} /> : null}
+                    {viewPill ? <ChatViewPill hidden={viewPill === 'hidden'} belowWorkStatusButton={belowWorkStatusButton} belowNavigator={hasNavigator} /> : null}
                     {hasNavigator ? (
                         <PromptNavigatorRail
+                            belowWorkStatusButton={belowWorkStatusButton}
                             sessionId={currentSessionId}
                             directory={directory}
                             turnIds={promptTurnIds}
@@ -326,6 +329,7 @@ export const ChatViewport = React.memo(({
         && prev.onSelectTurn === next.onSelectTurn
         && prev.showPromptNavigator === next.showPromptNavigator
         && prev.viewPill === next.viewPill
+        && prev.belowWorkStatusButton === next.belowWorkStatusButton
         && prev.canLoadEarlierPrompts === next.canLoadEarlierPrompts
         && prev.isLoadingOlderPrompts === next.isLoadingOlderPrompts
         && prev.onLoadEarlierPrompts === next.onLoadEarlierPrompts;

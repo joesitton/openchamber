@@ -624,13 +624,14 @@ div[data-chat-input-footer="true"] {
   pointer-events: none;
 }
 
+/* In the open tab's fill, so the tab runs on into the chat on every theme. */
 .chat-scroll-fade--top {
   display: none;
   top: 0;
   height: var(--scroll-shadow-top-size, var(--scroll-shadow-size));
   background-image: linear-gradient(
     to bottom,
-    var(--background) var(--scroll-shadow-top-clear-size, 0px),
+    var(--oc-chat-fill, var(--background)) var(--scroll-shadow-top-clear-size, 0px),
     transparent 100%
   );
 }
@@ -3069,22 +3070,85 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
 .session-tabs-joined .session-tab-slot[data-active='true']::after {
   content: '';
   position: absolute;
-  bottom: 0;
+  inset-block: 0;
   width: var(--oc-tab-foot);
-  height: calc(var(--oc-tab-foot) + 1px);
+  background-color: var(--oc-tab-fill);
+  mask: radial-gradient(circle at var(--oc-tab-foot-side) 0, transparent calc(var(--oc-tab-foot) - 0.5px), black var(--oc-tab-foot)) bottom / 100% calc(var(--oc-tab-foot) + 1px) no-repeat;
   pointer-events: none;
 }
 .session-tabs-joined .session-tab-slot[data-active='true']::before {
+  --oc-tab-foot-side: 0;
   right: 100%;
-  background: radial-gradient(circle at 0 0, transparent calc(var(--oc-tab-foot) - 0.5px), var(--oc-tab-fill) var(--oc-tab-foot));
 }
 .session-tabs-joined .session-tab-slot[data-active='true']::after {
+  --oc-tab-foot-side: 100%;
   left: 100%;
-  background: radial-gradient(circle at 100% 0, transparent calc(var(--oc-tab-foot) - 0.5px), var(--oc-tab-fill) var(--oc-tab-foot));
 }
-:root .session-tabs-joined .session-tab-slot[data-waiting='true'] .session-tab-raised {
-  background-color: color-mix(in srgb, var(--status-warning) 32%, var(--oc-tab-fill));
-  background-image: linear-gradient(to bottom, transparent 40%, var(--oc-tab-fill));
+/* The amber of the open tab runs out through its feet and fades inside the chat.
+   The feet are as tall as the tab, so one gradient crosses all three. */
+:root .session-tabs-joined .session-tab-slot[data-waiting='true'] .session-tab-raised,
+.session-tabs-joined .session-tab-slot[data-waiting='true'][data-active='true']::before,
+.session-tabs-joined .session-tab-slot[data-waiting='true'][data-active='true']::after {
+  background-color: var(--oc-tab-fill);
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--status-warning) 32%, transparent) 40%,
+    color-mix(in srgb, var(--status-warning) 20%, transparent)
+  );
+}
+/* The part inside the chat. The tab scroller clips its content, so this lies
+   beside it and follows the tab by anchor. It is over the transcript because the
+   transcript's own top fade would hide it. */
+.session-tab-bleed {
+  display: none;
+}
+@supports (anchor-name: --oc-waiting-tab) {
+  .session-tabs-joined .session-tab-slot[data-waiting='true'][data-active='true'] {
+    anchor-name: --oc-waiting-tab;
+  }
+  /* The tab can be scrolled partly out of the strip; its bleed ends there too. */
+  [role='presentation']:has(> .session-tab-bleed) {
+    clip-path: inset(-0.5rem -6rem -1.75rem);
+  }
+  .session-tab-bleed {
+    display: block;
+    position: absolute;
+    position-anchor: --oc-waiting-tab;
+    position-visibility: anchors-visible;
+    top: calc(anchor(bottom) - 1px);
+    left: calc(anchor(left) - 96px);
+    width: calc(anchor-size(width) + 192px);
+    height: 28px;
+    z-index: 1;
+    pointer-events: none;
+  }
+  /* The chat card's top line fades out before it reaches the amber. */
+  .session-tab-bleed::before,
+  .session-tab-bleed::after {
+    content: '';
+    position: absolute;
+    mask: linear-gradient(to right, transparent, black var(--oc-bleed-side), black calc(100% - var(--oc-bleed-side)), transparent);
+  }
+  .session-tab-bleed::before {
+    --oc-bleed-side: 56px;
+    inset: 0 0 auto;
+    height: 1px;
+    background-color: var(--oc-chat-fill, var(--background));
+  }
+  .session-tab-bleed::after {
+    --oc-bleed-side: 32px;
+    inset: 0 56px;
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--status-warning) 20%, transparent),
+      color-mix(in srgb, var(--status-warning) 9%, transparent) 40%,
+      transparent
+    );
+  }
+  /* Tabs move by transform during a drag, which an anchor does not follow. */
+  .session-tabs-joined:has([data-dragging]) ~ .session-tab-bleed {
+    display: none;
+  }
 }
 .session-row-beside {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface-foreground) 28%, transparent);
@@ -3098,6 +3162,9 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
   .session-row-beside {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
+  }
+  .session-tab-bleed {
+    display: none;
   }
 }
 

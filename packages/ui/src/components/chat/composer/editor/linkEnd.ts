@@ -5,14 +5,15 @@ export const markLinkEnd = StateEffect.define<number>();
 const PUNCTUATION_ONLY = /^[\]}.,;:!?]*$/;
 const JOINS_LINK = /^(?:[^\s\])}.,;:!?]|[\]}.,;:!?]+[^\s<>()"'`\]}.,;:!?])/;
 
-const textAfterLink = (transaction: Transaction, position: number): string | null => {
+const textAfterLink = (transaction: Transaction, position: number): { position: number; text: string } | null => {
     const { empty, head } = transaction.newSelection.main;
-    if (!empty || head < position) return null;
+    const moved = transaction.changes.mapPos(position, -1);
+    if (!empty || head < moved) return null;
     let linkChanged = false;
-    transaction.changes.iterChangedRanges((from) => {
-        if (from < position) linkChanged = true;
+    transaction.changes.iterChangedRanges((from, to) => {
+        if (from < position && to >= position) linkChanged = true;
     });
-    return linkChanged ? null : transaction.newDoc.sliceString(position, head);
+    return linkChanged ? null : { position: moved, text: transaction.newDoc.sliceString(moved, head) };
 };
 
 const linkEndField = StateField.define<number | null>({
@@ -23,7 +24,7 @@ const linkEndField = StateField.define<number | null>({
         }
         if (position === null) return null;
         const typed = textAfterLink(transaction, position);
-        return typed !== null && PUNCTUATION_ONLY.test(typed) ? position : null;
+        return typed !== null && PUNCTUATION_ONLY.test(typed.text) ? typed.position : null;
     },
 });
 
@@ -33,8 +34,8 @@ export const linkEndSeparator: Extension = [
         const position = transaction.startState.field(linkEndField);
         if (position === null || !transaction.docChanged || !transaction.isUserEvent('input')) return transaction;
         const typed = textAfterLink(transaction, position);
-        return typed !== null && JOINS_LINK.test(typed)
-            ? [transaction, { changes: { from: position, insert: ' ' }, sequential: true }]
+        return typed !== null && JOINS_LINK.test(typed.text)
+            ? [transaction, { changes: { from: typed.position, insert: ' ' }, sequential: true }]
             : transaction;
     }),
 ];

@@ -79,6 +79,8 @@ preferences are inputs to these owners.
 - Draft restoration precedes pending-input consumption. Deferred focus is
   replaceable and cancelled when history search opens, so an old frame cannot
   steal search focus; pinned chats focus only when already being worked in.
+  Opening a session or a new draft leaves focus in the open All tabs list
+  (`isTypingHeldElsewhere.ts`). A rename form keeps it only when a session opens.
 - Input handlers read the live document even before React renders the previous
   key. IME composition bypasses autocomplete interception, including WebKit's
   keyCode 229 fallback.

@@ -32,7 +32,6 @@ import { WindowsWindowControls } from '@/components/desktop/WindowsWindowControl
 import { useDeviceInfo, useTabletStandalonePwaRuntime } from '@/lib/device';
 import { cn } from '@/lib/utils';
 import { useKeybinds } from '@/hooks/useKeybind';
-import { HeaderWorkStatusButton } from './HeaderWorkStatusButton';
 
 import { nodeIdOfLocation, spaceIdOfLocation } from '@/lib/locations/location';
 import { useDraftRemoteTarget } from '@/lib/locations/useDraftRemoteTarget';
@@ -41,8 +40,8 @@ import { HeaderPlaceMark } from '@/components/session/spaces/HeaderPlaceMark';
 import { SessionSwitcherDropdown } from '@/components/session/SessionSwitcherDropdown';
 import { useSessionTabsPlace } from '@/lib/sessionTabsPlace';
 import { SidebarSessionTabs } from './SidebarSessionTabs';
+import { SessionTabCloseItems } from './SessionTabCloseItems';
 import { SessionTabsStrip, type SessionTabMenuArgs } from './SessionTabsStrip';
-import { SessionMenuItemHint } from '@/components/session/SessionMenuItemHint';
 import { MoveSessionDialog } from '@/components/session/MoveSessionDialog';
 import { HeaderSessionActionsMenuItems } from './HeaderSessionActionsMenuItems';
 import { dropdownSessionMenuSlots } from '@/components/session/sidebar/sessions/sessionMenuSlots';
@@ -686,16 +685,11 @@ export const Header: React.FC = () => {
   }, []);
   const exportSession = sessionExport.requestExport;
 
-  const renderSessionTabMenu = React.useCallback(({ session, open, select, closeOtherTabs, components }: SessionTabMenuArgs) => {
-    const { Item, Separator } = components;
+  const renderSessionTabMenu = React.useCallback(({ session, open, select, closeTab, closeOtherTabs, components }: SessionTabMenuArgs) => {
     return (
       <>
-        <SessionMenuItemHint hint={t('sessions.sidebar.session.menuHint.closeOtherTabs')}>
-          <Item onClick={closeOtherTabs} className="[&>svg]:me-1">
-            <Icon name="close-circle" className="me-1 h-4 w-4" />{t('header.sessionTabs.closeOtherTabs')}
-          </Item>
-        </SessionMenuItemHint>
-        <Separator />
+        <SessionTabCloseItems closeTab={closeTab} closeOtherTabs={closeOtherTabs} components={components} />
+        <components.Separator />
         <HeaderSessionActionsMenuItems
           sessionId={session.id}
           open={open}
@@ -708,7 +702,7 @@ export const Header: React.FC = () => {
         />
       </>
     );
-  }, [exportSession, requestSessionMove, runHeaderRetentionAction, t]);
+  }, [exportSession, requestSessionMove, runHeaderRetentionAction]);
 
   const renderDesktop = () => (
     <div
@@ -957,8 +951,6 @@ export const Header: React.FC = () => {
               </TooltipContent>
             </Tooltip>
           ) : null}
-          {!isVSCode ? <HeaderWorkStatusButton available={!isMobile} /> : null}
-
           <WindowsWindowControls visible={endEdgeOwnedByInWindowControls} position={windowControlsSide} />
         </div>
       </div>

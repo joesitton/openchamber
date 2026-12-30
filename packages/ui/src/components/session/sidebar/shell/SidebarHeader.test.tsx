@@ -42,6 +42,7 @@ const { useUIStore } = await import('@/stores/useUIStore');
 type HeaderProps = React.ComponentProps<typeof SidebarHeader>;
 
 const baseProps: HeaderProps = {
+  columnRef: { current: null },
   hideDirectoryControls: false,
   showProjectDisplayControls: true,
   showSectionControls: true,

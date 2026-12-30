@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'bun:test';
 import { startBackgroundDesktopUpdateDownload, tryInstallUpdateOnQuit } from './auto-update.mjs';
 import { autoUpdater, showsUpdateMenuItem } from './fork.mjs';
 import { installDownloadedDesktopUpdate } from './update-install.mjs';

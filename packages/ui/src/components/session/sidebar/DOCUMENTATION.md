@@ -1092,9 +1092,13 @@ With it on:
   (`useSwitcherFilter`). It narrows the place, and picking another place keeps
   it. In the row layout one line holds both, the filter at its end. The picked
   place opens its name beside its icon (`ButtonName`), and the list does not
-  name it again. The places scroll sideways, a wheel included, and fade at an
-  edge that hides more (`useSwitcherRowScroll`), which also keeps the picked
-  one in view. Dragging a project in a right-to-left row uses
+  name it again. All and Chats stay put, and drop their name on a narrow
+  sidebar to leave the projects room. Only the projects scroll sideways, a
+  wheel included, and fade at an edge that hides more (`useSwitcherRowScroll`),
+  which also keeps the picked one in view. A dot at an edge
+  (`HiddenProjectCue`) says a project hidden past it wants attention: needs
+  you, then failed, then unread, and never running (`hiddenProjectCue`). Its
+  tooltip names the nearest such project and a click scrolls to it. Dragging a project in a right-to-left row uses
   `rtlRowSortingStrategy`: dnd-kit's own row strategies assume left to right
   and misplace buttons around the wider, named one. That is why a name can stand in the line: when the line did not
   scroll, a name on a narrow sidebar pushed the other projects out
@@ -2183,6 +2187,7 @@ rest it is as quiet as the button was.
 - CLI/server-created sessions use the low-frequency OpenChamber control event stream to refresh only the created session directory. The same event re-lists the worktrees of the session's project, or of every project when the session's directory is not a project root or a known worktree, so a newly created external worktree gains ownership without a view reload; it does not re-enable broad session or streaming subscriptions.
 - A successful restore on the current runtime promotes only the session's ephemeral list-order rank. It does not change timestamps or live status, and it resets on a runtime switch.
 - `useProjectRepoStatus` reads Git status once per project path while the sidebar is visible. A change to the project list that adds no path (collapse, rename, color, last opened) reads nothing; an added project reads only its own status; a failed read is retried on the next list change. New paths are prefetched through `GitAPI.prefetchProjectStatuses` while the store joins each directory's own promise. The HTTP adapter streams each completed directory into its cache and store without waiting for the batch; VS Code keeps its native bridge reads. Hiding the sidebar preserves its known paths; showing it re-ensures them, and switching runtime starts over.
+- Folding a project redraws only that project's header and the rows that come or go. The fold lives in the project list (`projects[].sidebarCollapsed`), so that list is new on every fold: whatever sections, rows, row handlers or the project switcher are built from reads `createSidebarProjectsReader` (`projects/sidebarProjects.ts`), which leaves the fold out and returns the same array until a project really changes. `RowContent` keeps the motion's own renders away from the rows, and `ProjectHeaderRow` is memoized because each header carries two menus. The rows' `DndContext` measures drop targets only during a drag; measuring at rest forced a layout on every fold.
 - Structural updates rebuild grouped nodes only for projects whose local sessions, worktrees, repository state, branch, or worktree-ordering ranks changed; unchanged project sections preserve references so memoized group/session descendants skip the update wave. The grouping builder therefore keeps its identity across inputs the section cache compares per project: it reads git branches and lifecycle ranks at call time, and keeps the session ownership map while every session's scope directory is unchanged (the ownership index itself is rebuilt on any session-list change). Without a search query every group shares one empty search-data map, so a rebuilt section does not invalidate the others' group headers.
 - Empty successful lists, unresolved loads, and failed loads are separate UI states. Failed groups expose Retry and retain prior data.
 - List loading and workspace initialization have separate states. The spinner follows only the list queue; config, MCP, LSP, and live-state recovery cannot keep a successful empty list spinning. A core initialization failure has a separate localized notice and reuses the retry/native-access actions without clearing loaded sessions.

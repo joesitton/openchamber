@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { Window } from 'happy-dom';
 import { useWorkStatusEnabled } from '@/components/chat/work-status/useWorkStatusEnabled';
 import { I18nProvider } from '@/lib/i18n';
+import { shortcutRegistry } from '@/lib/shortcuts';
 import { useUIStore } from '@/stores/useUIStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 
@@ -23,7 +24,7 @@ beforeEach(async () => {
   const values = {
     window: win, document: win.document, navigator: win.navigator,
     Node: win.Node, Element: win.Element, HTMLElement: win.HTMLElement,
-    HTMLIFrameElement: win.HTMLIFrameElement, localStorage: win.localStorage,
+    HTMLIFrameElement: win.HTMLIFrameElement, KeyboardEvent: win.KeyboardEvent, localStorage: win.localStorage,
     getComputedStyle: win.getComputedStyle.bind(win), ResizeObserver: win.ResizeObserver,
     requestAnimationFrame: win.requestAnimationFrame.bind(win),
     cancelAnimationFrame: win.cancelAnimationFrame.bind(win), IS_REACT_ACT_ENVIRONMENT: true,
@@ -41,11 +42,11 @@ beforeEach(async () => {
     }
   };
   useUIStore.setState({ workStatusPanelEnabled: true, workStatusPanelFits: true, workStatusOverlayOpen: false });
-  const { HeaderWorkStatusButton } = await import('./HeaderWorkStatusButton');
+  const { ChatWorkStatusButton } = await import('./ChatWorkStatusButton');
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  await act(async () => root.render(<I18nProvider><HeaderWorkStatusButton available /><CardProbe /></I18nProvider>));
+  await act(async () => root.render(<I18nProvider><ChatWorkStatusButton hidden={false} /><CardProbe /></I18nProvider>));
 });
 
 afterEach(async () => {
@@ -93,6 +94,20 @@ test('a card switched off stays off after sending, unless it was opened on the d
   await click();
   await sendDraft();
   expect(cardEnabled).toBe(true);
+});
+
+test('the shortcut works while the button is hidden, but not under Home', async () => {
+  const { ChatWorkStatusButton } = await import('./ChatWorkStatusButton');
+  await act(async () => root.render(<I18nProvider><ChatWorkStatusButton hidden /><CardProbe /></I18nProvider>));
+  const press = () => act(async () => {
+    for (const handler of shortcutRegistry.getAll('toggle_work_status')) handler(new KeyboardEvent('keydown'));
+  });
+  expect(button()).toBeNull();
+  await press();
+  expect(cardEnabled).toBe(false);
+  useUIStore.setState({ isHomeOpen: true });
+  await press();
+  expect(cardEnabled).toBe(false);
 });
 
 test('in a narrow window the button opens and closes the overlay on a draft', async () => {

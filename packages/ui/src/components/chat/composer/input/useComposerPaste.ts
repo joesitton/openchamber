@@ -22,7 +22,7 @@ import { buildAttachmentCitationText, nextPastedContextFilename } from '../../at
 import { createPastedContextFile, isLargePlainTextPaste, type LargeTextPasteCandidate } from '../../composer/largeTextPaste';
 import { beginLargeTextPasteOffer, resolveLargeTextPasteOffer } from '../../composer/largeTextPasteOffer';
 import type { LargeTextPasteBehavior } from '@/stores/useUIStore';
-import { shouldWrapSelectionAsLink, withInlineInsertionBoundaries } from '../../composer/text';
+import { buildSeparatedInsertion, shouldWrapSelectionAsLink, withInlineInsertionBoundaries } from '../../composer/text';
 import { type LargeTextPasteChoiceAction } from '../../composer/ui/LargeTextPasteChoice';
 import { findShareLink, findShareLinks, withoutShareLinkKeys } from '@/lib/received-pages/link';
 import { getFileMentionInputSourceForInsertedText } from './composerMentionTokens';
@@ -207,7 +207,7 @@ export function useComposerPaste({
                 const currentMessage = editor?.getValue() ?? composerText.get();
                 const selectionStart = editor?.getSelection().start ?? currentMessage.length;
                 const selectionEnd = editor?.getSelection().end ?? currentMessage.length;
-                const insertionText = withInlineInsertionBoundaries(
+                const { text: insertionText, linkEnd } = buildSeparatedInsertion(
                     citationText,
                     currentMessage.slice(0, candidate?.from ?? selectionStart),
                     currentMessage.slice(candidate?.to ?? selectionEnd),
@@ -220,6 +220,7 @@ export function useComposerPaste({
                         insertTextAtSelection(
                             insertionText,
                             getFileMentionInputSourceForInsertedText(insertionText),
+                            linkEnd,
                         );
                     }
 
@@ -232,7 +233,10 @@ export function useComposerPaste({
                                 }
                                 return accepted;
                             }, readLargeTextPasteSnapshot,
-                            (from, to, citation) => composerRef.current?.replaceRange(from, to, citation),
+                            (from, to, citation) => {
+                                composerRef.current?.setSelection(from, to);
+                                composerRef.current?.insertText(citation, { linkEnd });
+                            },
                             insertionText,
                         );
                     } else {

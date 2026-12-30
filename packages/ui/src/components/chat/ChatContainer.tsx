@@ -19,6 +19,7 @@ import { useI18n } from '@/lib/i18n';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { SEMANTIC_TYPOGRAPHY, VSCODE_TYPOGRAPHY, getChatLineHeightStyle, getScaledTypographyStyle } from '@/lib/typography';
 import { ChatSearchBar } from './search/ChatSearchBar';
+import { ChatWorkStatusButton } from './components/ChatWorkStatusButton';
 import { WorkStatusPanel } from './work-status/WorkStatusPanel';
 import { TimelineDialog } from './TimelineDialog';
 import { FormDockModeContext, resolveFormDockMode, resolveFormsInChat } from './formsInChat';
@@ -391,6 +392,8 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
         transcriptShown: sessionPlaceholder === undefined && !isDesktopExpandedInput,
     });
 
+    const hasWorkStatusButton = workStatusPanelMountable && !isVSCode;
+    const cornerCovered = chatSearch.open || showWorkStatusOverlay;
     const sessionSurface = (
         <ChatViewport
             placeholder={sessionPlaceholder}
@@ -429,7 +432,8 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
             railActiveTurnId={railActiveTurnId}
             onSelectTurn={handlePromptNavigatorSelect}
             showPromptNavigator={showPromptNavigator}
-            viewPill={pinned || isMobile || chatSurfaceMode === 'mini-chat' ? null : chatSearch.open || showWorkStatusOverlay ? 'hidden' : 'shown'}
+            viewPill={pinned || isMobile || chatSurfaceMode === 'mini-chat' ? null : cornerCovered ? 'hidden' : 'shown'}
+            belowWorkStatusButton={hasWorkStatusButton}
             canLoadEarlierPrompts={canLoadEarlierPrompts}
             isLoadingOlderPrompts={timelineController.isLoadingOlder}
             onLoadEarlierPrompts={handleLoadOlderClick}
@@ -483,6 +487,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                             onReveal={revealPinnedMessage}
                         />
                     ) : null}
+                    {hasWorkStatusButton ? <ChatWorkStatusButton hidden={cornerCovered || isDesktopExpandedInput} /> : null}
                     <LivePartsVisible.Provider value={visible}>
                         <PauseClock paused={!onScreen}>{sessionSurface}</PauseClock>
                     </LivePartsVisible.Provider>

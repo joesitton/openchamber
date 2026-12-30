@@ -244,6 +244,13 @@ they do not cover the text; a chat with no margin keeps them inside the column.
 The open prompt list lies over both. `.oc-chat-corner-end` in
 `styles/typography.css` places them.
 
+The Work Status button (`ChatWorkStatusButton`) stands above both, and they move
+down one place for it. It sits outside `ChatViewport`, whose content is not drawn
+on a new-session draft, where the button still has to open the card. It hides
+under chat search, the Work Status overlay and the expanded composer, but stays
+mounted there because it owns the `toggle_work_status` shortcut. VS Code keeps
+its own button in the header; side chats and the mini chat have no Work Status.
+
 ### Why a view setting remembers the row being read
 
 The list keeps the reader's row in place through a change that keeps the row.

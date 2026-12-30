@@ -114,6 +114,13 @@ new-session draft decline it.
   tab stays flat over one. In the sidebar the
   open tab is a neutral raised step (`session-tab-raised`), not the theme's
   selection colour.
+- The tabs and the "+" stay above the chat card (`useTabBarWithinChat`), so the
+  open tab never joins a side panel or the gap beside it. The hook watches the
+  chat area, which moves with a panel before the chat, and the chat, which moves
+  with one after it. The bar over a panel stays empty and drags the window. When
+  the strip shrinks, the open tab scrolls back into view unless the user had
+  scrolled away from it. Room for one tab always remains, at any interface font
+  size, so with a very narrow chat the tab can still pass its edge.
 - A click in the session list opens a preview tab that the next click
   replaces. The session menu's "Open in → New tab" opens the session as a kept
   tab, the same as a double-click on the preview tab or a sent message; the
@@ -138,10 +145,12 @@ new-session draft decline it.
   The tab's preview, or its tooltip with previews off, wraps the title to at most
   four lines, because a title can be a whole first message.
 - Resting on a tab for half a second previews its session (`SessionTabPeek.tsx`,
-  `sessionTabPeekEnabled`, on by default): the project's icon, the title with the project's
+  `sessionTabPeekEnabled`, on by default), drawn like a card on Home with the
+  same parts (`styles/home-card-parts.css`): the project's icon, the title with the project's
   name under it and the shortcut at the top right, then the last question on
   one line, the last reply and a pending permission or question to answer there,
-  then a footer with the state and, on the right, the time. One card serves all tabs, so a
+  then a footer with the state and the time after it. A session that needs the user
+  has a warning-coloured edge, and its request stands on a warning-tinted band. One card serves all tabs, so a
   neighbour's opens at once. It reads messages through the shared message loader
   and does not select the session. The request shows only after the messages
   loaded or failed, and the messages hold still while it shows, because a change
@@ -165,7 +174,10 @@ new-session draft decline it.
   close button takes its slot, so the tab reserves no room for a control.
 - While the session or one of its subagents waits for an answer or a
   permission, the tab is tinted amber and carries the yellow request icon, on
-  the active tab too. A request that arrives shakes its tab once
+  the active tab too. In the header the active tab's amber runs on through its
+  feet and fades out 28px inside the chat (`session-tab-bleed`), and the chat
+  card's top line fades out before it. Browsers without CSS anchor positioning
+  show the tab without that part. A request that arrives shakes its tab once
   (`useNewRequestShake.ts`), but not the active tab, not for requests already
   there on load, and not with reduced motion. After that only the icon moves.
   Reduced motion or turning off animated indicators keeps the icon static, as
@@ -178,8 +190,8 @@ new-session draft decline it.
 - The session menu opens on right-click only, without changing the active
   tab. It is the sidebar row's session menu (`SessionActionsMenuItems` in
   `components/session/sidebar/sessions/`, through
-  `HeaderSessionActionsMenuItems.tsx`), with Close other tabs first, and acts
-  on the clicked tab's session whether it is active or not. The title's "⋯"
+  `HeaderSessionActionsMenuItems.tsx`), with Close tab (the way to close one by
+  touch) and Close other tabs first (`SessionTabCloseItems.tsx`), and acts on the clicked tab's session whether it is active or not. The title's "⋯"
   menu, with tabs off, is the same menu for the current session. A per-tab
   "⋯" button and controls visible at rest were removed and stay out. A new tab affordance follows the sidebar row patterns
   (`components/session/sidebar/DOCUMENTATION.md`): revealed on hover, menu on
@@ -191,9 +203,12 @@ new-session draft decline it.
   full-page surface hides the tabs and brings it back.
 - Before the first tab, a tabs icon with their number opens the tab list (`SessionTabList.tsx`),
   with room for two digits so the tabs do not shift as the count grows:
-  the shown tabs grouped by state, those that need the user first, then the
+  the shown tabs in one list ordered by state, those that need the user first, then the
   recently closed ones. The open session's row is filled. Each row starts with its
-  project's icon and ends with its state and time, as in the sidebar: a live timer
+  project's icon, which gives way to a close button under the pointer, as on a tab;
+  closing leaves the list open, highlights the next open tab and keeps typing in
+  the search field. The highlight moves before the row goes (`flushSync`), because
+  cmdk highlights the first row when the highlighted one unmounts. It ends with its state in words and its time: a live timer
   while it works, else how long ago it last did. The search field matches titles and project names, and
   Enter opens the first match. A closed tab reopens kept, at its old place. The
   command palette and the `reopen_session_tab` shortcut, which has no key by
@@ -376,7 +391,19 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   does not know counts as Unattributed.
 - The map lays its tiles out for fixed proportions, so resizing the panel never
   reshuffles them. Categories differ by hue alone (`contextCategories.ts`) and
-  none is red, which would read as an error.
+  none is red, which would read as an error. Opening a category, from its block
+  or its row, scales the whole map until that block fills it, so the others move
+  out past the edges and nothing overlaps. The open block then shows its parts
+  (`contextParts.ts`): items, kinds of command for Shell, and one block for what
+  OpenCode left out. Shell kinds are read from the start of each command, past
+  `cd` and variables. OpenCode cuts that text to 48 characters, so a command
+  behind a long folder or variable counts as Other. Hovering lights the matching
+  row or block. A block whose item has no message is no button, like its row.
+  Focus moves to the map after a click, so Escape goes back and no ring stays on
+  a block that is gone.
+- The parts picked in the map and the items opened in the list are one state in
+  `ContextContents`. A list keeps it while it closes, so it does not change
+  during the motion, and drops it when its category opens again.
 - An opened category lists its items (`ContextEntryList.tsx`). The route returns
   at most 50 per category, the largest ones, so "Newest" orders those and the
   heading says how many were left out. Reads, edits and writes of the same file
@@ -418,6 +445,16 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   for keyboard and touch, so its values do not need a mouse. It is a time axis
   and stays left to right in every language, which also keeps the arrow keys
   moving with the bars in WebKit.
+- `ContextTrims.tsx` shows what the Magic Context plugin cleared, from
+  `GET /api/magic-context/:sessionId` (`packages/web/server/lib/magic-context/DOCUMENTATION.md`).
+  Nothing shows without the plugin, and a failed read says so. It is read again
+  with each new report. A trim is matched to OpenCode's request by message ID and
+  its sizes are the measured prompts of that request and the one before
+  (`trimDay.ts`). A trim whose request still grew is no visible drop, so its
+  summaries go to the next one. The chart shows the last day with a trim, one
+  step per request, so its time labels are not evenly spaced in time. It says
+  "Recent trims" when that day is not today or its start is missing. Original
+  messages load 100 numbers at a time.
 - Session Totals counts only the messages before a rewind point, like Raw
   Messages. Its token figures are the server's totals for the whole session.
 - Session cost prefers the live session total because loaded messages may be

@@ -6,26 +6,24 @@ import { formatCompactNumber } from '@/lib/numberFormat';
 import type { ContextCategoryId, ContextRequest } from '@/lib/opencode/session-context-report';
 import { cn } from '@/lib/utils';
 import { CONTEXT_CATEGORIES } from './contextCategories';
-import { groupRequests, layoutMap, type ContextComposition, type ContextRequestBar, type ContextRow } from './contextComposition';
+import { groupRequests, type ContextComposition, type ContextRequestBar, type ContextRow } from './contextComposition';
 import { ContextEntryList, ContextNumbers } from './ContextEntryList';
 import { formatShare, formatTokens } from './contextFormat';
+import { ContextMap } from './ContextMap';
+import type { ContextPart, ShellKind } from './contextParts';
+import { ContextReveal } from './ContextReveal';
+import { ContextSectionTitle } from './ContextSectionTitle';
 
-const SectionTitle: React.FC<{ children: React.ReactNode; end?: React.ReactNode }> = ({ children, end }) => (
-  <div className="mb-1.5 mt-5 flex items-center justify-between gap-3 typography-micro text-muted-foreground">
-    <span>{children}</span>
-    {end}
-  </div>
-);
+type RailTick = { percent: number; label: string; color: string };
 
 export const ContextRail: React.FC<{
   rows: readonly ContextRow[];
   total: number;
   usedPercent: number;
-  tickPercent: number | null;
-  tickLabel: string;
+  ticks: readonly RailTick[];
   label: string;
-}> = ({ rows, total, usedPercent, tickPercent, tickLabel, label }) => (
-  <div className="relative mt-3" role="img" aria-label={tickPercent === null ? label : `${label}. ${tickLabel}`}>
+}> = ({ rows, total, usedPercent, ticks, label }) => (
+  <div className="relative mt-3" role="img" aria-label={[label, ...ticks.map((tick) => tick.label)].join('. ')}>
     <div className="flex h-1 w-full overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--foreground)_10%,transparent)]">
       <div className="flex h-full gap-px" style={{ width: `${Math.min(100, usedPercent)}%` }}>
         {rows.length === 0 ? <span className="h-full w-full bg-muted-foreground" /> : rows.map((row) => (
@@ -33,78 +31,26 @@ export const ContextRail: React.FC<{
         ))}
       </div>
     </div>
-    {tickPercent !== null ? (
-      <HoverTooltip label={tickLabel}>
-        <span className="absolute -top-1.5 flex h-4 w-3 -translate-x-1/2 justify-center rtl:translate-x-1/2" style={{ insetInlineStart: `${tickPercent}%` }}>
-          <span className="my-auto h-2.5 w-[1.5px] rounded-full bg-muted-foreground" />
+    {ticks.map((tick) => (
+      <HoverTooltip key={tick.label} label={tick.label}>
+        <span className="absolute -top-1.5 flex h-4 w-3 -translate-x-1/2 justify-center rtl:translate-x-1/2" style={{ insetInlineStart: `${tick.percent}%` }}>
+          <span className="my-auto h-2.5 w-[1.5px] rounded-full" style={{ backgroundColor: tick.color }} />
         </span>
       </HoverTooltip>
-    ) : null}
+    ))}
   </div>
 );
 
-type TileStyle = React.CSSProperties & Record<`--${string}`, string>;
 type Selection = readonly ContextCategoryId[];
-const NOTHING: Selection = [];
+type Hot = { ids: readonly string[]; from: 'map' | 'rows' };
+const NOTHING: readonly never[] = [];
+const NOTHING_HOT: Hot = { ids: NOTHING, from: 'rows' };
+const NO_ENTRIES: ReadonlyMap<string, boolean> = new Map();
 
-const ContextMap: React.FC<{ composition: ContextComposition; selected: Selection; onSelect: (ids: Selection) => void }> = ({ composition, selected, onSelect }) => {
-  const { t } = useI18n();
-  const tiles = React.useMemo(() => layoutMap(composition.rows), [composition.rows]);
-  const mark = composition.estimated ? '~' : '';
-  return (
-    <div className="relative h-36">
-      {tiles.map((tile) => {
-        const folded = tile.ids.length > 1;
-        const look = CONTEXT_CATEGORIES[tile.ids[0]];
-        const label = folded ? t('contextComposition.category.other') : t(look.labelKey);
-        const share = `${mark}${formatShare(tile.tokens / composition.total)}`;
-        const tokens = `${mark}${formatTokens(tile.tokens)}`;
-        const color = folded ? 'var(--muted-foreground)' : look.color;
-        const active = tile.ids.some((id) => selected.includes(id));
-        const fill: TileStyle = { '--tile': color };
-        return (
-          <HoverTooltip key={tile.ids.join()} label={`${label} · ${tokens} (${share})`}>
-            <button
-              type="button"
-              aria-label={`${label}, ${tokens}, ${share}`}
-              aria-pressed={active}
-              onClick={() => onSelect(tile.ids)}
-              className="oc-control-focus absolute rounded-md p-px text-start"
-              style={{ insetInlineStart: `${tile.left}%`, top: `${tile.top}%`, width: `${tile.width}%`, height: `${tile.height}%` }}
-            >
-              <span
-                className={cn(
-                  '[container-type:size] flex size-full flex-col justify-between overflow-hidden rounded-[5px]',
-                  active ? 'bg-[color-mix(in_srgb,var(--tile)_36%,transparent)]' : 'bg-[color-mix(in_srgb,var(--tile)_16%,transparent)] hover:bg-[color-mix(in_srgb,var(--tile)_24%,transparent)]',
-                )}
-                style={fill}
-              >
-                <span className="flex size-full items-center justify-center text-muted-foreground @min-[4rem]:hidden">
-                  <Icon name={folded ? 'more' : look.icon} className="size-3.5 [@container(max-height:1rem)]:hidden" />
-                </span>
-                <span className="hidden min-w-0 truncate px-2 pt-1.5 text-[0.6875rem] leading-4 text-foreground @min-[4rem]:block">{label}</span>
-                <span className="hidden min-w-0 items-baseline gap-1.5 truncate px-2 pb-1.5 tabular-nums @min-[4rem]:flex [@container(max-height:2.5rem)]:!hidden">
-                  <span className="typography-ui-label font-medium text-foreground"><bdi>{share}</bdi></span>
-                  <span className="hidden text-[0.6875rem] text-muted-foreground @min-[6rem]:inline"><bdi>{tokens}</bdi></span>
-                </span>
-              </span>
-            </button>
-          </HoverTooltip>
-        );
-      })}
-    </div>
-  );
-};
-
-const ContextRowItem: React.FC<{
-  row: ContextRow;
-  total: number;
-  mark: string;
-  open: boolean;
-  sessionId: string;
-  directory: string;
-  onToggle: () => void;
-}> = ({ row, total, mark, open, sessionId, directory, onToggle }) => {
+const ContextRowItem: React.FC<
+  { open: boolean; lit: boolean; onToggle: () => void; list: Omit<React.ComponentProps<typeof ContextEntryList>, 'row' | 'total' | 'mark'> }
+  & Pick<React.ComponentProps<typeof ContextEntryList>, 'row' | 'total' | 'mark'>
+> = ({ row, total, mark, open, lit, onToggle, list }) => {
   const { t } = useI18n();
   const itemsId = React.useId();
   const share = row.tokens / total;
@@ -119,40 +65,60 @@ const ContextRowItem: React.FC<{
       <ContextNumbers tokens={`${mark}${formatTokens(row.tokens)}`} share={`${mark}${formatShare(share)}`} expandable={row.items.length > 0} open={open} />
     </>
   );
-  const className = 'flex h-7 w-full items-center gap-2 rounded-md px-2 typography-ui-label tabular-nums';
-  if (row.items.length === 0) return <div className={className}>{content}</div>;
+  const className = cn('flex h-7 w-full items-center gap-2 rounded-md px-2 typography-ui-label tabular-nums', lit && 'bg-interactive-hover/60');
+  const hover = { onPointerEnter: () => list.onHot([row.id]), onPointerLeave: () => list.onHot(NOTHING) };
+  if (row.items.length === 0) return <div className={className} {...hover}>{content}</div>;
   return (
-    <>
-      <button type="button" aria-expanded={open} aria-controls={itemsId} onClick={onToggle} className={cn(className, 'oc-control-focus oc-row-reach-0.5 hover:bg-interactive-hover')}>
+    <div>
+      <button type="button" aria-expanded={open} aria-controls={itemsId} onClick={onToggle} {...hover} className={cn(className, 'oc-control-focus oc-row-reach-0.5 hover:bg-interactive-hover/60')}>
         {content}
       </button>
-      {open ? <ContextEntryList id={itemsId} row={row} total={total} mark={mark} sessionId={sessionId} directory={directory} /> : null}
-    </>
+      <ContextReveal open={open} id={itemsId}>
+        <ContextEntryList row={row} total={total} mark={mark} {...list} />
+      </ContextReveal>
+    </div>
   );
 };
 
 export const ContextContents: React.FC<{ composition: ContextComposition; sessionId: string; directory: string }> = ({ composition, sessionId, directory }) => {
   const { t } = useI18n();
   const [chosen, setChosen] = React.useState<Selection>(NOTHING);
+  const [kind, setKind] = React.useState<ShellKind | null>(null);
+  const [entriesOpen, setEntriesOpen] = React.useState(NO_ENTRIES);
+  const [hot, setHot] = React.useState(NOTHING_HOT);
   const selected = chosen.filter((id) => composition.rows.some((row) => row.id === id));
-  const select = (ids: Selection) => setChosen(selected.join() === ids.join() ? NOTHING : ids);
-  const toggle = (id: ContextCategoryId) => setChosen(selected.includes(id) ? selected.filter((open) => open !== id) : [id]);
+  const choose = (ids: Selection) => {
+    const opening = ids.filter((id) => !selected.includes(id));
+    if (opening.includes('shell')) setKind(null);
+    if (opening.length > 0) setEntriesOpen((held) => new Map([...held].filter(([key]) => !opening.some((id) => key.startsWith(`${id}/`)))));
+    setChosen(ids);
+  };
+  const select = (ids: Selection) => choose(selected.join() === ids.join() ? NOTHING : ids);
+  const toggle = (id: ContextCategoryId) => choose(selected.includes(id) ? selected.filter((open) => open !== id) : [id]);
+  const toggleEntry = React.useCallback((key: string) => setEntriesOpen((held) => new Map(held).set(key, held.get(key) !== true)), []);
+  const heatFromMap = React.useCallback((ids: readonly string[]) => setHot({ ids, from: 'map' }), []);
+  const heatFromRows = React.useCallback((ids: readonly string[]) => setHot({ ids, from: 'rows' }), []);
+  const showAllKinds = React.useCallback(() => setKind(null), []);
+  const pickPart = (part: ContextPart) => {
+    if (part.type === 'kind') setKind(kind === part.kind ? null : part.kind);
+    if (part.type === 'entry') toggleEntry(part.id);
+  };
+  const pickedParts = new Set([...entriesOpen].filter(([, open]) => open).map(([key]) => key));
+  if (kind !== null) pickedParts.add(`kind/${kind}`);
+  const lit = hot.from === 'map' ? hot.ids : NOTHING;
   const mark = composition.estimated ? '~' : '';
   return (
     <>
-      <SectionTitle>{t(composition.estimated ? 'contextComposition.section.estimated' : 'contextComposition.section.contents')}</SectionTitle>
-      <div className="oc-tile rounded-xl p-1.5">
-        <ContextMap composition={composition} selected={selected} onSelect={select} />
-      </div>
+      <ContextMap composition={composition} selected={selected} onSelect={select} pickedParts={pickedParts} onPickPart={pickPart} hot={hot.ids} onHot={heatFromMap} />
       {(['session', 'setup'] as const).map((group) => {
         const rows = composition.rows.filter((row) => CONTEXT_CATEGORIES[row.id].group === group);
         if (rows.length === 0) return null;
         const tokens = rows.reduce((sum, row) => sum + row.tokens, 0);
         return (
           <section key={group}>
-            <SectionTitle end={<bdi className="tabular-nums">{mark}{formatTokens(tokens)}</bdi>}>
+            <ContextSectionTitle end={<bdi className="tabular-nums">{mark}{formatTokens(tokens)}</bdi>}>
               {t(group === 'session' ? 'chat.workStatus.section.session' : 'contextComposition.section.setup')}
-            </SectionTitle>
+            </ContextSectionTitle>
             <div className="@container oc-tile space-y-0.5 rounded-xl p-1">
               {rows.map((row) => (
                 <ContextRowItem
@@ -160,10 +126,14 @@ export const ContextContents: React.FC<{ composition: ContextComposition; sessio
                   row={row}
                   total={composition.total}
                   mark={mark}
-                  sessionId={sessionId}
-                  directory={directory}
                   open={selected.includes(row.id)}
+                  lit={lit.includes(row.id)}
                   onToggle={() => toggle(row.id)}
+                  list={{
+                    sessionId, directory, entriesOpen, lit,
+                    kind: row.id === 'shell' ? kind : null,
+                    onShowAllKinds: showAllKinds, onToggleEntry: toggleEntry, onHot: heatFromRows,
+                  }}
                 />
               ))}
             </div>
@@ -218,7 +188,7 @@ export const ContextRequests: React.FC<{ requests: readonly ContextRequest[]; nu
   const numberOf = (number: number) => (numbered ? `#${number} · ` : '');
   return (
     <section>
-      <SectionTitle
+      <ContextSectionTitle
         end={(
           <span className="flex gap-0.5">
             {MODES.map((entry) => (
@@ -236,7 +206,7 @@ export const ContextRequests: React.FC<{ requests: readonly ContextRequest[]; nu
         )}
       >
         {t(TITLE_KEYS[mode])}
-      </SectionTitle>
+      </ContextSectionTitle>
       <div dir="ltr" className="oc-tile rounded-xl px-3 pb-2 pt-3">
         <div className="relative flex h-11 items-end gap-0.5" style={{ maxWidth: `${bars.length * 1.875}rem` }}>
           <input

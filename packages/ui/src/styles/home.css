@@ -1,7 +1,6 @@
 [data-home-page] {
   --home-page-surface: var(--surface-background);
   --home-surface: color-mix(in srgb, var(--foreground) 4%, var(--background));
-  --home-line: color-mix(in srgb, var(--foreground) 9%, transparent);
   --home-edge: color-mix(in srgb, var(--foreground) 10%, transparent);
 }
 
@@ -337,92 +336,8 @@
   scale: 0.985;
 }
 
-.home-card-head {
-  display: flex;
-  height: 3.25rem;
-  flex: none;
-  align-items: center;
-  gap: 0.625rem;
-  padding-inline: 1rem;
-}
-
-.home-card-body {
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.25rem;
-  padding: 0.5rem 1rem;
-  color: color-mix(in srgb, var(--foreground) 78%, transparent);
-}
-
 .home-card[data-home-look='asks'] .home-card-body {
   color: var(--foreground);
-}
-
-.home-steps {
-  display: flex;
-  height: 3px;
-  flex: none;
-  gap: 3px;
-}
-
-.home-steps:empty {
-  height: 1px;
-  margin-bottom: 2px;
-  background: var(--home-line);
-}
-
-.home-steps > span {
-  height: 100%;
-  min-width: 1px;
-  flex: 1;
-  background: color-mix(in srgb, var(--foreground) 13%, transparent);
-  transition: background-color 300ms ease;
-}
-
-.home-steps > [data-step='done'] {
-  background: var(--status-success);
-}
-
-.home-steps > [data-step='current'] {
-  background: var(--status-info);
-}
-
-.home-card-foot {
-  display: flex;
-  height: 2.25rem;
-  flex: none;
-  align-items: center;
-  gap: 0.75rem;
-  border-top: 1px solid var(--home-line);
-  padding-inline: 1rem;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.home-card-foot[data-home-look='asks'] .home-card-state {
-  color: var(--status-warning);
-  font-weight: 500;
-}
-
-.home-card-foot[data-home-look='failed'] .home-card-state {
-  color: var(--status-error);
-}
-
-.home-question {
-  display: flex;
-  flex: none;
-  gap: 0.5rem;
-  border-top: 1px solid color-mix(in srgb, var(--status-warning) 45%, transparent);
-  background: color-mix(in srgb, var(--status-warning) 11%, transparent);
-  padding: 0.625rem 1rem;
-}
-
-.home-question + .home-card-foot {
-  border-top-color: transparent;
 }
 
 .home-step {

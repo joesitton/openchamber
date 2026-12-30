@@ -11,7 +11,8 @@ import React from 'react';
 import { toast } from '@/components/ui';
 import { isVSCodeRuntime, pathForDroppedFile } from '@/lib/desktop';
 import { confirmMention } from '../../composer/language/mentions';
-import { appendInlineText } from '../../composer/text';
+import { appendInlineText, buildSeparatedInsertion } from '../../composer/text';
+import { getFileMentionInputSourceForInsertedText } from './composerMentionTokens';
 import { collectDroppedFileUris, hasDraggedFiles, separateDroppedFolders } from '../../composer/attachments/dataTransfer';
 import { normalizeDroppedPath } from '../../composer/attachments/filePaths';
 
@@ -23,7 +24,7 @@ type Dependencies = {
     editorState: Pick<ReturnType<typeof useComposerEditorState>, 'composerRef' | 'cursorPosRef'>;
     sessionScope: Pick<ReturnType<typeof useComposerSessionScope>, 'setPendingInputText' | 'currentSessionId' | 'newSessionDraftOpen'>;
     selection: Pick<ReturnType<typeof useComposerSelection>, 'mailboxTarget'>;
-    editorActions: Pick<ReturnType<typeof useComposerEditorActions>, 'clearDropTextSuppression' | 'scheduleDropTextSuppressionExpiry'>;
+    editorActions: Pick<ReturnType<typeof useComposerEditorActions>, 'clearDropTextSuppression' | 'scheduleDropTextSuppressionExpiry' | 'insertTextAtSelection'>;
     fileIntake: Pick<ReturnType<typeof useComposerFileIntake>, 'attachFilesWithCitation'>;
 };
 
@@ -40,7 +41,7 @@ export function useComposerFileDrop({
     const { composerRef, cursorPosRef } = editorState;
     const { setPendingInputText, currentSessionId, newSessionDraftOpen } = sessionScope;
     const { mailboxTarget } = selection;
-    const { clearDropTextSuppression, scheduleDropTextSuppressionExpiry } = editorActions;
+    const { clearDropTextSuppression, scheduleDropTextSuppressionExpiry, insertTextAtSelection } = editorActions;
     const { attachFilesWithCitation } = fileIntake;
 
     const canAcceptDropRef = React.useRef(false);
@@ -126,13 +127,10 @@ export function useComposerFileDrop({
         const currentMessage = composerText.get();
         if (textarea) {
             const { end: pos } = textarea.getSelection();
-            const before = currentMessage.slice(0, pos);
-            const after = currentMessage.slice(pos);
-            const needSpaceBefore = before.length > 0 && !/\s$/.test(before);
-            const needSpaceAfter = after.length > 0 && !/^\s/.test(after);
-            const insert = `${needSpaceBefore ? ' ' : ''}${mentions}${needSpaceAfter ? ' ' : ''}`;
-            textarea.replaceRange(pos, pos, insert);
-            cursorPosRef.current = pos + insert.length;
+            const { text, linkEnd } = buildSeparatedInsertion(mentions, currentMessage.slice(0, pos), currentMessage.slice(pos));
+            textarea.setSelection(pos);
+            insertTextAtSelection(text, getFileMentionInputSourceForInsertedText(text), linkEnd);
+            cursorPosRef.current = pos + (linkEnd ?? text.length);
             textarea.focus();
         } else {
             setMessage(appendInlineText(composerText.get(), mentions));
