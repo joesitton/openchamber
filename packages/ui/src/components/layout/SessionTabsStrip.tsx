@@ -72,7 +72,8 @@ const STRIP_MODIFIERS = [restrictToXAxis];
 const SIDEBAR_MODIFIERS = [keepRowInList];
 
 const SIDEBAR_SLOT_CLASS = 'h-7 w-full touch-manipulation';
-const HEADER_SLOT_CLASS = 'mt-1.5 w-44 self-stretch';
+const HEADER_SLOT_CLASS = 'mt-1.5 self-stretch contain-inline-size';
+const HEADER_OPEN_SLOT_CLASS = 'min-w-44';
 const HEADER_TAB_CLASS = 'rounded-t-lg pb-1.5';
 
 const onActivationKey = (activate: () => void) => (event: React.KeyboardEvent): void => {
@@ -148,7 +149,7 @@ const SessionTabItem: React.FC<{
     <div
       ref={setNodeRef}
       style={{ transform: DndCSS.Translate.toString(transform), transition }}
-      className={cn('app-region-no-drag session-tab-slot flex shrink-0', isInSidebar ? SIDEBAR_SLOT_CLASS : cn(HEADER_SLOT_CLASS, 'touch-none'), isDragging && 'z-10 opacity-60')}
+      className={cn('app-region-no-drag session-tab-slot flex shrink-0', isInSidebar ? SIDEBAR_SLOT_CLASS : cn(HEADER_SLOT_CLASS, isActive ? HEADER_OPEN_SLOT_CLASS : 'min-w-24', 'touch-none'), isDragging && 'z-10 opacity-60')}
       data-active={isActive ? 'true' : 'false'}
       data-session-tab={tab.id}
       data-waiting={isWaiting ? 'true' : undefined}
@@ -457,7 +458,7 @@ export const SessionTabsStrip: React.FC<{
   const selectListed = (session: Session) => handleSelect({ id: session.id, session });
 
   const showPendingTab = Boolean(currentSessionId) && !tabs.some((tab) => tab.id === currentSessionId);
-  const fixedTabClassName = cn('app-region-no-drag session-tab-slot flex shrink-0 items-center session-tab-raised px-2', isInSidebar ? cn(SIDEBAR_SLOT_CLASS, 'rounded-md') : cn(HEADER_SLOT_CLASS, HEADER_TAB_CLASS));
+  const fixedTabClassName = cn('app-region-no-drag session-tab-slot flex shrink-0 items-center session-tab-raised px-2', isInSidebar ? cn(SIDEBAR_SLOT_CLASS, 'rounded-md') : cn(HEADER_SLOT_CLASS, HEADER_OPEN_SLOT_CLASS, HEADER_TAB_CLASS));
   const fixedTabProps = isInSidebar ? { tabIndex: 0, onClick: returnToChat, onKeyDown: onActivationKey(returnToChat) } : undefined;
   const stripStrategy = isRtl ? rectSortingStrategy : horizontalListSortingStrategy;
   const sidebarHoverSide = isRtl ? 'left' : 'right';
@@ -556,7 +557,7 @@ export const SessionTabsStrip: React.FC<{
         style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
         data-tabs-overflow={edges.left || edges.right ? '' : undefined}
       >
-        <div role="presentation" className="flex w-max flex-none gap-1.5 overflow-clip px-[var(--oc-tab-foot)]">
+        <div role="presentation" className="grid flex-initial auto-cols-[minmax(auto,--spacing(44))] grid-flow-col gap-1.5 overflow-clip px-[var(--oc-tab-foot)]">
           {tabItems}
         </div>
       </div>

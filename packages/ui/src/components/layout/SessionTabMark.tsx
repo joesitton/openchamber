@@ -28,12 +28,14 @@ export function SessionTabMark({ session, isActive, className }: {
     return <Icon name="loader-4" className={cn('size-3 shrink-0 animate-spin text-primary', className)} aria-label={t('sessions.aiRename.generating')} />;
   }
   if (pendingRequest) {
+    const label = t(pendingRequest === 'permission'
+      ? 'sessions.sidebar.session.status.permissionRequired'
+      : 'sessions.sidebar.session.status.questionPending');
     return (
       <span
         className={cn('inline-flex shrink-0 items-center text-status-warning', className)}
-        aria-label={t(pendingRequest === 'permission'
-          ? 'sessions.sidebar.session.status.permissionRequired'
-          : 'sessions.sidebar.session.status.questionPending')}
+        aria-label={label}
+        title={label}
       >
         <PendingRequestIcon kind={pendingRequest} />
       </span>

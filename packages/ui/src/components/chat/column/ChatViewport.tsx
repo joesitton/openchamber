@@ -40,6 +40,7 @@ type ChatViewportProps = {
     currentSessionKey: string;
     isDesktopExpandedInput: boolean;
     isMobile: boolean;
+    topFade: boolean;
     formsInChat: boolean;
     tableExpansion: boolean;
     floatingComposer: boolean;
@@ -86,6 +87,7 @@ export const ChatViewport = React.memo(({
     currentSessionKey,
     isDesktopExpandedInput,
     isMobile,
+    topFade,
     formsInChat,
     tableExpansion,
     floatingComposer,
@@ -149,7 +151,7 @@ export const ChatViewport = React.memo(({
     }, [scrollRef]);
 
     const listHeader = React.useMemo(() => (
-        <div className="flex h-12 justify-center pt-3 pb-1">
+        <div className="flex h-20 justify-center pt-11 pb-1">
             {showLoadOlderButton ? (
                 <Button
                     variant="secondary"
@@ -261,7 +263,7 @@ export const ChatViewport = React.memo(({
                             </ChatColumnSessionContext.Provider>
                         </ChatTranscriptContext.Provider>
                     </KeepAlive>
-                    <div aria-hidden="true" className="chat-scroll-fade chat-scroll-fade--top" />
+                    {topFade ? <div aria-hidden="true" className="chat-scroll-fade chat-scroll-fade--top" /> : null}
                     <div
                         aria-hidden="true"
                         className="chat-scroll-fade chat-scroll-fade--end"
@@ -301,6 +303,7 @@ export const ChatViewport = React.memo(({
         && prev.currentSessionKey === next.currentSessionKey
         && prev.isDesktopExpandedInput === next.isDesktopExpandedInput
         && prev.isMobile === next.isMobile
+        && prev.topFade === next.topFade
         && prev.formsInChat === next.formsInChat
         && prev.tableExpansion === next.tableExpansion
         && prev.floatingComposer === next.floatingComposer

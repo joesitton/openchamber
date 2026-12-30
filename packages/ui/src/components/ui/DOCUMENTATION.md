@@ -72,7 +72,7 @@ This folder owns runtime-independent controls and their Base UI integration, inc
 - `AttachedOverlayScrollbar` needs a positioned ancestor sharing the library-owned scroller's top and right edges. Its track inset stays identical in rendering and drag calculations, and thumb drags notify the owner because the sibling thumb bypasses the scroller's gesture listeners.
 - Scrollbar bindings follow the current container node on every commit because virtualized timelines replace that node on session switches. Prop changes update the existing binding; mounting and unmounting own browser resources.
 - Scrollbar visibility remains separate from positioning. Suppressed programmatic motion does no DOM work, and revealing a thumb refreshes overflow and position; hover visibility spans both the scroller and its sibling thumb so the hide timer cannot fire between their pointer events.
-- `useScrollShadow` tolerates fractional end offsets, avoids observing the attributes it writes, and clears those attributes when a retained scroller stops owning the shared fade. Opaque scrollers use sibling fade bands inside a positioned frame, with the same surface colour.
+- `useScrollShadow` tolerates fractional end offsets, avoids observing the attributes it writes, and clears those attributes when it lets go of a scroller. Opaque scrollers use sibling fade bands inside a positioned frame, with the same surface colour.
 - `ActionToolbar` callers keep the status slot's width stable and report menu openings to focus owners. Button recognition attributes also reach folded menu items; `onMenuSelect` handles actions whose transient completion check would disappear with the menu.
 - Checkbox, radio and switch fill follows React props from the first paint. Selected, they fill with the theme's text colour and carry a mark in canvas ink, so a choice stays neutral; an unselected box keeps a real outline during hover.
 - `destructive` is red text that opens or offers a dangerous action; `destructive-confirm` is the solid red step that cannot be undone. `ghost`, `destructive` and `link` never take a hover fill, so a list row built from a ghost button adds its own.
@@ -296,7 +296,7 @@ The script writes the thumb's position only when it lands on another device pixe
 
 ### Why scroll shadows have a hook outside their wrapper
 
-The virtualized chat list owns its scroll element, so it cannot hand that element to a `ScrollShadow` wrapper. The shared hook keeps that path and the wrapper's fades consistent.
+The Btw panel owns its scroll element, so it cannot hand that element to a `ScrollShadow` wrapper. The shared hook keeps that path and the wrapper's fades consistent.
 
 ### Why provider masks use decoded bytes
 
