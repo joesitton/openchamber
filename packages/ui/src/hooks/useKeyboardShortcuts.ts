@@ -14,6 +14,7 @@ import { useSelectionStore } from '@/sync/selection-store';
 import { normalizeContextPanelDirectoryKey, useUIStore } from '@/stores/useUIStore';
 import { guardGuestPageLeave } from '@/lib/guests/page-dirty';
 import { toggleExpandedContextZone } from '@/lib/workspace/toggleExpandedZone';
+import { togglePanel, toggleSessionSidebar } from '@/lib/workspace/togglePanel';
 import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { useCurrentSessionActivity } from '@/hooks/useSessionActivity';
 import { useKeybinds } from '@/hooks/useKeybind';
@@ -85,7 +86,8 @@ const dropdownTargetSelector = [
 
 function hasOverlayOpen(): boolean {
   const state = useUIStore.getState();
-  return state.isCommandPaletteOpen
+  return state.isHomeOpen
+    || state.isCommandPaletteOpen
     || state.isFileContentSearchOpen
     || state.isHelpDialogOpen
     || state.isProjectActionsDialogOpen
@@ -185,7 +187,7 @@ export const useKeyboardShortcuts = () => {
 
   const toggleTerminalSurface = () => {
     if (!effectiveDirectory) return;
-    useUIStore.getState().openContextSurface(normalizeContextPanelDirectoryKey(effectiveDirectory), 'terminal');
+    togglePanel(effectiveDirectory, 'terminal');
   };
 
   const togglePanelTab = (surfaceId: ContextSurfaceId): boolean => {
@@ -195,7 +197,7 @@ export const useKeyboardShortcuts = () => {
     const surface = shownContextSurfaces({ directory: effectiveDirectory, childStores, hiddenSurfaces: [], tabs })
       .find((candidate) => candidate.id === surfaceId);
     if (!surface) return false;
-    state.openContextSurface(normalizeContextPanelDirectoryKey(effectiveDirectory), surface.mode);
+    togglePanel(effectiveDirectory, surface.mode);
     return true;
   };
 
@@ -221,7 +223,7 @@ export const useKeyboardShortcuts = () => {
     toggle_source_board: () => {
       const state = useUIStore.getState();
       if (state.isMobile || isVSCodeRuntime()) return false;
-      state.setSourceBoardOpen(!state.isSourceBoardOpen);
+      state.setSourceBoardOpen(state.isHomeOpen || !state.isSourceBoardOpen);
     },
     open_session_list: () => {
       const state = useUIStore.getState();
@@ -229,6 +231,7 @@ export const useKeyboardShortcuts = () => {
         state.setSessionSwitcherOpen(true);
         return;
       }
+      state.setHomeOpen(false);
       if (state.isSidebarOpen) {
         if (isSidebarOnFiles(state)) flushSync(() => state.setSidebarView('sessions'));
         window.dispatchEvent(new CustomEvent('openchamber:sidebar-session-search'));
@@ -321,17 +324,20 @@ export const useKeyboardShortcuts = () => {
     toggle_sidebar: () => {
       const state = useUIStore.getState();
       if (state.isMobile) state.setSessionSwitcherOpen(!state.isSessionSwitcherOpen);
-      else state.toggleSidebar();
+      else toggleSessionSidebar();
     },
     toggle_sidebar_files: () => {
       const state = useUIStore.getState();
       if (isVSCodeRuntime() || !isTreeInSidebar(state)) return false;
-      state.toggleSidebarFiles();
+      const showsBeneathHome = state.isHomeOpen && state.isSidebarOpen && isSidebarOnFiles(state);
+      state.setHomeOpen(false);
+      if (!showsBeneathHome) state.toggleSidebarFiles();
     },
     next_waiting_session: () => {
       const sessions = useSessionUIStore.getState();
       const next = nextWaitingSession(useProjectSwitcherStore.getState().status.needs, sessions.currentSessionId);
       if (!next) return false;
+      useUIStore.getState().setHomeOpen(false);
       const session = useGlobalSessionsStore.getState().entityById.get(next);
       void sessions.setCurrentSession(next, session ? resolveGlobalSessionDirectory(session) : null);
     },
@@ -612,7 +618,7 @@ export const useKeyboardShortcuts = () => {
           const target = visibleSurfaces[switchSurfaceDigit - 1];
           if (target) {
             event.preventDefault();
-            state.openContextSurface(directory, target.mode);
+            togglePanel(directory, target.mode);
             return;
           }
         }

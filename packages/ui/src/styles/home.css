@@ -1,0 +1,189 @@
+/* Columns follow from the window alone, so nobody moves sideways when an agent joins. */
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.75rem), 1fr));
+  gap: 0.75rem;
+}
+
+.home-card,
+.home-chat {
+  --home-surface: color-mix(in srgb, var(--foreground) 5%, var(--background));
+  --home-line: color-mix(in srgb, var(--foreground) 9%, transparent);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--home-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.home-card {
+  height: 9.625rem;
+  transition: background-color 120ms ease, scale 160ms var(--oc-ease-out);
+}
+
+.home-card[data-lit] {
+  background: color-mix(in srgb, var(--foreground) 9%, var(--background));
+}
+
+.home-card:active {
+  scale: 0.985;
+}
+
+.home-card-head {
+  display: flex;
+  height: 2.625rem;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--home-line);
+  padding-inline: 0.875rem;
+}
+
+.home-card-text {
+  display: -webkit-box;
+  flex: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0.625rem 0.875rem 0;
+  color: color-mix(in srgb, var(--foreground) 78%, transparent);
+  overflow-wrap: anywhere;
+}
+
+/* The footer line. With a to-do list it is cut into one segment per item: green is done, blue is under way. */
+.home-card-steps {
+  display: flex;
+  height: 3px;
+  flex: none;
+  align-items: flex-end;
+  gap: 3px;
+  margin-top: auto;
+}
+
+.home-card-steps:empty {
+  height: 1px;
+  background: var(--home-line);
+}
+
+.home-card-steps > span {
+  height: 100%;
+  min-width: 1px;
+  flex: 1;
+  background: color-mix(in srgb, var(--foreground) 13%, transparent);
+  transition: background-color 300ms ease;
+}
+
+.home-card-steps > [data-step='done'] {
+  background: var(--status-success);
+}
+
+.home-card-steps > [data-step='current'] {
+  background: var(--status-info);
+}
+
+.home-card-foot {
+  display: flex;
+  height: 2.25rem;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.home-card[data-home-look='asks'] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--status-warning) 60%, transparent);
+}
+
+.home-card[data-home-look='asks'] .home-card-text {
+  color: var(--foreground);
+}
+
+.home-card[data-home-look='asks'] .home-card-foot {
+  color: var(--status-warning);
+}
+
+.home-card[data-home-look='failed'] .home-card-foot {
+  color: var(--status-error);
+}
+
+.home-card[data-home-look='stopped']:not([data-lit]) {
+  background: transparent;
+}
+
+.home-step {
+  position: relative;
+  display: block;
+  height: 1.25rem;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  line-height: 1.25rem;
+}
+
+.home-step > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-step > .home-step-out {
+  position: absolute;
+  inset: 0;
+  animation: home-step-out 240ms var(--oc-ease-out) forwards;
+}
+
+.home-step > .home-step-in {
+  animation: home-step-in 240ms var(--oc-ease-out);
+}
+
+@keyframes home-step-out {
+  to {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes home-step-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+.home-chat {
+  width: 100%;
+  max-width: 60rem;
+  height: 100%;
+  margin-inline: auto;
+  border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+  background: var(--background);
+  box-shadow: none;
+  animation: home-chat-in 200ms var(--oc-ease-out);
+}
+
+@keyframes home-chat-in {
+  from {
+    transform: scale(0.98);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-card,
+  .home-card-steps > span {
+    transition: none;
+  }
+
+  .home-chat,
+  .home-step > .home-step-in {
+    animation: none;
+  }
+
+  .home-step > .home-step-out {
+    display: none;
+  }
+}

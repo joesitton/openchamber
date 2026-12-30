@@ -12,10 +12,11 @@ import { useSourceBoardChoice, useSourceBoardStore } from '@/stores/useSourceBoa
 import { useUIStore } from '@/stores/useUIStore';
 import { orderSidebarPages } from './sidebarPageOrder';
 
-type BuiltinPageId = 'overview' | 'source-board' | 'scheduled' | 'archive' | 'stats' | 'integrations';
+type BuiltinPageId = 'home' | 'overview' | 'source-board' | 'scheduled' | 'archive' | 'stats' | 'integrations';
 
 function builtinPageIcon(id: BuiltinPageId): IconName {
   switch (id) {
+    case 'home': return 'home';
     case 'overview': return 'compass-3';
     case 'source-board': return 'git-pull-request';
     case 'scheduled': return 'calendar-schedule';
@@ -103,6 +104,7 @@ export const useArrangedSidebarPages = (enabled: boolean): readonly SidebarPage[
 
 const useAvailableSidebarPages = (enabled: boolean): readonly SidebarPage[] => {
   const { t } = useI18n();
+  const isHomeOpen = useUIStore((state) => state.isHomeOpen);
   const overviewAvailable = useUIStore((state) => state.overviewFeatureAvailable);
   const isOverviewOpen = useUIStore((state) => state.isOverviewOpen);
   const isSourceBoardOpen = useUIStore((state) => state.isSourceBoardOpen);
@@ -120,7 +122,7 @@ const useAvailableSidebarPages = (enabled: boolean): readonly SidebarPage[] => {
     const builtin = (id: BuiltinPageId, label: string, open: boolean, set: (open: boolean) => void, shortcut: ShortcutActionId | null = null): SidebarPage => (
       { id, label, icon: builtinPageIcon(id), iconSrc: null, open, toggle: () => set(!open), shortcut }
     );
-    const pages: SidebarPage[] = [];
+    const pages = [builtin('home', t('home.title'), isHomeOpen, (open) => ui().setHomeOpen(open), 'toggle_home')];
     if (overviewAvailable) {
       pages.push(builtin('overview', t('overview.title'), isOverviewOpen, (open) => ui().setOverviewOpen(open), 'open_overview'));
     }
@@ -146,5 +148,5 @@ const useAvailableSidebarPages = (enabled: boolean): readonly SidebarPage[] => {
       });
     }
     return pages;
-  }, [enabled, enterpriseMode, guestPages, isArchiveOpen, isIntegrationsCatalogOpen, isOverviewOpen, isScheduledOpen, isSourceBoardOpen, isUsageOpen, openGuestPageId, overviewAvailable, t]);
+  }, [enabled, enterpriseMode, guestPages, isArchiveOpen, isHomeOpen, isIntegrationsCatalogOpen, isOverviewOpen, isScheduledOpen, isSourceBoardOpen, isUsageOpen, openGuestPageId, overviewAvailable, t]);
 };

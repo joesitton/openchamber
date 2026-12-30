@@ -25,6 +25,7 @@ export const activateSessionTabByIndex = (index: number): boolean => {
   const id = renderable.at(index);
   const session = id ? sessionsById.get(id) : null;
   if (!session) return false;
+  useUIStore.getState().setHomeOpen(false);
   useSessionUIStore.getState().setCurrentSession(session.id, resolveGlobalSessionDirectory(session));
   return true;
 };

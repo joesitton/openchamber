@@ -193,6 +193,7 @@ export interface UIStore {
   isUsageStatsPageOpen: boolean;
   isSourceBoardOpen: boolean;
   isOverviewOpen: boolean;
+  isHomeOpen: boolean;
   openGuestPageId: string | null;
   worktreesPageProjectId: string | null;
   spacesPageProjectId: string | null;
@@ -505,6 +506,7 @@ export interface UIStore {
   setUsageStatsPageOpen: (open: boolean, projectId?: string) => void;
   setSourceBoardOpen: (open: boolean) => void;
   setOverviewOpen: (open: boolean) => void;
+  setHomeOpen: (open: boolean) => void;
   setOpenGuestPage: (id: string | null) => void;
   forceCloseGuestPage: (expectedId?: string) => void;
   setWorktreesPageProjectId: (projectId: string | null) => void;

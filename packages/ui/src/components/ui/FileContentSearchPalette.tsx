@@ -105,6 +105,7 @@ export const FileContentSearchPalette: React.FC = () => {
       isStillInScope,
     });
     if (!opened) return;
+    useUIStore.getState().setHomeOpen(false);
     close();
   }, [close, directoryRef, files, openContextFileAtLine]);
 

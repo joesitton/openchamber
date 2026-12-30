@@ -295,6 +295,10 @@ export const HelpDialog: React.FC = () => {
           icon: 'archive',
         },
         {
+          id: 'toggle_home',
+          icon: 'home',
+        },
+        {
           id: 'open_overview',
           icon: 'compass-3',
         },

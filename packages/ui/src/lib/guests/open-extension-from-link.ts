@@ -223,6 +223,7 @@ export const openExtensionFromLink = async (
     && !openGuestSurface({ mode: pluginModeFromId(guestId), directory: target.directory, supported: true }).ok) return false;
 
   const ui = useUIStore.getState();
+  ui.setHomeOpen(false);
   if (ui.isSettingsDialogOpen) ui.setSettingsDialogOpen(false);
   if (mobile) uncoverMobileTarget(target.kind === 'page' ? 'page' : 'workspace');
   return true;

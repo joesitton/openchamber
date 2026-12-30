@@ -71,6 +71,7 @@ const loadIntegrationsCatalogView = () => import('@/components/views/Integration
 const loadUsageStatsView = () => import('@/components/views/usage/UsageStatsView').then((m) => m.UsageStatsView);
 const loadSourceBoardView = () => import('@/components/sourceBoard/SourceBoardView').then((m) => m.SourceBoardView);
 const loadOverviewView = () => import('@/components/overview/OverviewView').then((m) => m.OverviewView);
+const loadHomeView = () => import('@/components/home/HomeView').then((m) => m.HomeView);
 const loadWorktreesView = () => import('@/components/views/WorktreesView').then((m) => m.WorktreesView);
 const loadSpacesView = () => import('@/components/views/SpacesView').then((m) => m.SpacesView);
 const loadSpaceAccessDialog = () => import('@/components/session/spaces/SpaceAccessDialog').then((m) => m.SpaceAccessDialog);
@@ -133,6 +134,7 @@ export const MainLayout: React.FC = () => {
     const pageOpened = useUIStore((state) => state.pageProject.opened);
     const isSourceBoardOpen = useUIStore((state) => state.isSourceBoardOpen);
     const isOverviewOpen = useUIStore((state) => state.isOverviewOpen);
+    const isHomeOpen = useUIStore((state) => state.isHomeOpen);
     const worktreesPageProjectId = useUIStore((state) => state.worktreesPageProjectId);
     const isSpacesPageOpen = useUIStore((state) => state.isolatedSpacesEnabled && state.spacesPageProjectId !== null);
     const isCommandPaletteOpen = useUIStore((state) => state.isCommandPaletteOpen);
@@ -197,6 +199,7 @@ export const MainLayout: React.FC = () => {
         <DiagnosticDialogAvailableContext.Provider value><DiffWorkerProvider>
             <ProjectActionsProvider>
             <WorkspaceFrame>
+                <ErrorBoundary><OnDemand needed={isHomeOpen} load={loadHomeView} onFailure={() => useUIStore.getState().setHomeOpen(false)} /></ErrorBoundary>
                 <OnDemand needed={isCommandPaletteOpen} load={loadCommandPalette} onFailure={() => useUIStore.getState().setCommandPaletteOpen(false)} />
                 <OnDemand needed={isFileContentSearchOpen} load={loadFileContentSearchPalette} onFailure={() => useUIStore.getState().setFileContentSearchOpen(false)} />
                 <OnDemand needed={isHelpDialogOpen} load={loadHelpDialog} onFailure={() => useUIStore.getState().setHelpDialogOpen(false)} />

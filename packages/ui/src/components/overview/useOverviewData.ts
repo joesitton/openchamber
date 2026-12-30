@@ -16,7 +16,6 @@ import {
   classifyOverviewWorktree,
   isOverviewFollowed,
   overviewLeftOutOfDone,
-  type OverviewActivity,
   type OverviewCleanupRow,
   type OverviewSessionFacts,
   type OverviewSessionSections,
@@ -28,11 +27,8 @@ import { useWorktreeChangeRequests } from './useWorktreeChangeRequests';
 import { sessionsInWorktree } from '@/lib/worktrees/worktreeUse';
 import { readOverviewWorktreeGit, type OverviewWorktreeGit, type OverviewWorktreeTarget } from './overviewActions';
 import { normalizePath } from '@/lib/pathNormalization';
-import { nodeIdOfLocation } from '@/lib/locations/location';
-import { useNodesStore, type NodeMark } from '@/lib/locations/nodes-store';
-import { resolveProjectForSessionDirectory } from '@/lib/projectResolution';
-import { spaceProjectDirectoryIn, useSpacesStore } from '@/lib/spaces/spaces-store';
-import { resolveProjectColor } from '@/lib/projectMeta';
+import { useSessionPlace } from './useSessionPlace';
+import { rootOf, useSessionSignals, type OverviewAsk } from './useSessionSignals';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { linkedWorkItem, repositoryThread } from '@/lib/trackedItems/fromLinks';
 import { trackerIssueLook } from '@/lib/trackers/stateLook';
@@ -53,29 +49,13 @@ import { readTrackedIssueState, readTrackedPullVisualSummary, readTrackedWorkIte
 import { useUIStore } from '@/stores/useUIStore';
 import type { IssueLiveSummary, ProjectEntry, RepositoryReferenceFilter, TrackerLiveSummary } from '@/lib/api/types';
 import { useRepositoryAcrossReferenceList } from '@/components/references/referenceSources';
-import { useBackgroundShellsStore } from '@/sync/background-shells';
-import { useBackgroundImagesStore } from '@/sync/background-images';
-import { usePrWatchStore } from '@/sync/pr-watch';
-import { useExtensionWaitsStore } from '@/sync/extension-waits';
-import {
-  useGlobalBlockingRequestsStore,
-  type BlockingFormRequest,
-  type BlockingPermissionRequest,
-  type PendingBlockingRequests,
-} from '@/sync/global-blocking-requests';
-import { useGlobalSessionStatusStore } from '@/sync/global-session-status';
+import { useGlobalBlockingRequestsStore, type BlockingFormRequest } from '@/sync/global-blocking-requests';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useWithoutPendingRemovals } from '@/sync/session-optimistic-edits';
 
-const MAX_SUBAGENT_DEPTH = 8;
 const GIT_READ_CONCURRENCY = 3;
 
 export type OverviewWorktree = OverviewWorktreeTarget & { pr: OverviewWorktreeFacts['pr'] };
-
-export type OverviewAsk =
-  | { kind: 'permission'; request: BlockingPermissionRequest }
-  | { kind: 'form'; request: BlockingFormRequest }
-  | { kind: 'page'; request: PendingBlockingRequests['pages'][number] };
 
 export type OverviewData = {
   asks: ReadonlyMap<string, OverviewAsk>;
@@ -91,26 +71,6 @@ export type OverviewData = {
   projectOf: (session: Session) => { label: string; color: string | null };
   machineOf: (session: Session) => string | null;
   refreshGit: () => void;
-};
-
-const basename = (path: string): string => {
-  const trimmed = path.replace(/\/+$/, '');
-  return trimmed.slice(trimmed.lastIndexOf('/') + 1) || trimmed;
-};
-
-const projectLabel = (project: ProjectEntry | null, directory: string): string => (
-  project ? project.label?.trim() || basename(project.path) : basename(directory)
-);
-
-const hubDirectoryOf = (nodes: ReadonlyMap<string, NodeMark>, directory: string): string => {
-  const nodeId = nodeIdOfLocation(directory);
-  if (!nodeId) return directory;
-  const normalized = normalizePath(directory) ?? directory;
-  const checkout = nodes.get(nodeId)?.projects.find((project) => {
-    const root = normalizePath(project.directory);
-    return root !== null && (normalized === root || normalized.startsWith(`${root}/`));
-  });
-  return checkout?.hubProjectDirectory ?? directory;
 };
 
 function useWorktreeGit(targets: readonly OverviewWorktree[]) {
@@ -210,16 +170,6 @@ function useProjectWorktrees(projects: readonly ProjectEntry[]): ReadonlyMap<str
   return byProject;
 }
 
-const rootOf = (sessionId: string, entityById: ReadonlyMap<string, Session>): string => {
-  let current = sessionId;
-  for (let depth = 0; depth < MAX_SUBAGENT_DEPTH; depth += 1) {
-    const parent = entityById.get(current)?.parentID;
-    if (!parent) return current;
-    current = parent;
-  }
-  return current;
-};
-
 const issueStateOf = (state: IssueLiveSummary | null): OverviewIssueState => {
   if (!state) return null;
   switch (state.state) {
@@ -241,13 +191,6 @@ export function useOverviewData(): OverviewData {
   const sessions = useGlobalSessionsStore((state) => state.activeSessions);
   const entityById = useGlobalSessionsStore((state) => state.entityById);
   const hasLoaded = useGlobalSessionsStore((state) => state.hasLoaded);
-  const activeSessionIds = useGlobalSessionStatusStore((state) => state.activeSessionIds);
-  const shellSessionIds = useBackgroundShellsStore((state) => state.sessionIds);
-  const imageSessionIds = useBackgroundImagesStore((state) => state.sessionIds);
-  const videoSessionIds = useBackgroundImagesStore((state) => state.videoSessionIds);
-  const prWatches = usePrWatchStore((state) => state.bySession);
-  const extensionWaits = useExtensionWaitsStore((state) => state.bySession);
-  const blockingBySession = useGlobalBlockingRequestsStore((state) => state.bySession);
   const worktreesByProject = useSessionUIStore((state) => state.availableWorktreesByProject);
   const currentSessionId = useSessionUIStore((state) => state.currentSessionId);
   const currentDirectory = useDirectoryStore((state) => state.currentDirectory);
@@ -301,48 +244,7 @@ export function useOverviewData(): OverviewData {
   const { byPath: gitByPath, refresh: refreshGit } = useWorktreeGit(worktrees);
   const gitOf = React.useCallback((path: string) => gitByPath.get(normalizePath(path) ?? path) ?? null, [gitByPath]);
 
-  const activityByRoot = React.useMemo(() => {
-    const map = new Map<string, OverviewActivity>();
-    for (const id of activeSessionIds) {
-      const root = rootOf(id, entityById);
-      map.set(root, root === id ? 'running' : map.get(root) === 'running' ? 'running' : 'subagent');
-    }
-    for (const id of shellSessionIds) {
-      const root = rootOf(id, entityById);
-      if (!map.has(root)) map.set(root, 'shell');
-    }
-    for (const id of videoSessionIds) {
-      const root = rootOf(id, entityById);
-      if (!map.has(root)) map.set(root, 'video');
-    }
-    for (const id of imageSessionIds) {
-      const root = rootOf(id, entityById);
-      if (!map.has(root)) map.set(root, 'image');
-    }
-    for (const id of prWatches.keys()) {
-      const root = rootOf(id, entityById);
-      if (!map.has(root)) map.set(root, 'pullRequest');
-    }
-    for (const id of extensionWaits.keys()) {
-      const root = rootOf(id, entityById);
-      if (!map.has(root)) map.set(root, 'extensionWait');
-    }
-    return map;
-  }, [activeSessionIds, entityById, extensionWaits, imageSessionIds, videoSessionIds, prWatches, shellSessionIds]);
-
-  const asks = React.useMemo(() => {
-    const map = new Map<string, OverviewAsk>();
-    for (const [sessionId, { permissions, forms, pages }] of blockingBySession) {
-      const root = rootOf(sessionId, entityById);
-      const held = map.get(root)?.kind;
-      if (held === 'permission') continue;
-      if (permissions[0]) map.set(root, { kind: 'permission', request: permissions[0] });
-      else if (held === 'form') continue;
-      else if (forms[0]) map.set(root, { kind: 'form', request: forms[0] });
-      else if (pages[0] && !held) map.set(root, { kind: 'page', request: pages[0] });
-    }
-    return map;
-  }, [blockingBySession, entityById]);
+  const { activityByRoot, asks } = useSessionSignals();
 
   const isFollowed = React.useCallback(
     (session: Session) => isOverviewFollowed(session, { workEnabled, now }),
@@ -443,19 +345,7 @@ export function useOverviewData(): OverviewData {
     return rows;
   }, [gitOf, isWorktreeInUse, now, sessionsIn, workEnabled, worktrees]);
 
-  const spaceMarks = useSpacesStore((state) => state.spaces);
-  const spacesJourney = useSpacesStore((state) => state.journey);
-  const machineNodes = useNodesStore((state) => state.nodes);
-  const machineOf = React.useCallback((session: Session): string | null => {
-    const nodeId = nodeIdOfLocation(resolveGlobalSessionDirectory(session) ?? session.directory);
-    return nodeId ? machineNodes.get(nodeId)?.name || null : null;
-  }, [machineNodes]);
-  const projectOf = React.useCallback((session: Session) => {
-    const directory = resolveGlobalSessionDirectory(session) ?? session.directory;
-    const spaceProject = spaceProjectDirectoryIn({ spaces: spaceMarks, journey: spacesJourney }, directory);
-    const project = resolveProjectForSessionDirectory(projects, worktreesByProject, hubDirectoryOf(machineNodes, directory), spaceProject);
-    return { label: projectLabel(project, directory), color: resolveProjectColor(project?.color) };
-  }, [machineNodes, projects, spaceMarks, spacesJourney, worktreesByProject]);
+  const { machineOf, projectOf } = useSessionPlace();
 
   return {
     asks,

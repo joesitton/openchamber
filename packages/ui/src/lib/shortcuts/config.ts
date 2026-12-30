@@ -519,6 +519,12 @@ const SHORTCUT_GROUPS = {
       settingsLabelKey: 'settings.openchamber.keyboardShortcuts.action.open_archive.label',
     },
     {
+      id: 'toggle_home',
+      defaultBinding: 'mod+shift+h',
+      customizable: true,
+      settingsLabelKey: 'settings.openchamber.keyboardShortcuts.action.toggle_home.label',
+    },
+    {
       id: 'open_overview',
       defaultBinding: UNASSIGNED_SHORTCUT,
       customizable: true,

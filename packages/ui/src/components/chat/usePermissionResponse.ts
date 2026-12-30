@@ -69,7 +69,7 @@ export const usePermissionResponse = (
     const card = { id: permission.id, sessionId: permission.sessionID, column, actionsRef };
     activePermissionCards.push(card);
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (useUIStore.getState().isOverviewOpen) return;
+      if (useUIStore.getState().isOverviewOpen || useUIStore.getState().isHomeOpen) return;
       if (event.target instanceof Element && event.target.matches('[data-permission-deny-reason]')) return;
       const target = columnOfEvent(event);
       let owner: typeof card | undefined;
