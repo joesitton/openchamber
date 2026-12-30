@@ -620,6 +620,27 @@
     "mainBuddyCoat": {
       "scope": "profile"
     },
+    "chatScene": {
+      "scope": "profile",
+      "surfaces": [
+        "web",
+        "desktop"
+      ]
+    },
+    "chatSceneStrength": {
+      "scope": "profile",
+      "surfaces": [
+        "web",
+        "desktop"
+      ]
+    },
+    "chatSceneDensity": {
+      "scope": "profile",
+      "surfaces": [
+        "web",
+        "desktop"
+      ]
+    },
     "gitmojiEnabled": {
       "scope": "profile"
     },

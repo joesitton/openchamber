@@ -12,6 +12,7 @@ import type { MobileWorkspaceTab } from '@/lib/mobileWorkspaceTabs';
 import type { ContextSurfaceSizes, ContextZone, ContextZonePlacement, MovedZoneViews, RailDock } from '@/lib/workspace/zones';
 import type { FileTreeSide, SidebarView } from '@/lib/workspace/fileTreePlace';
 import type { BuddyCoat, BuddyKind } from '@/components/chat/buddies/buddyState';
+import type { ChatScene, ChatSceneDensity, ChatSceneStrength } from '@/components/chat/scenes/sceneIds';
 import type { WorkStatusPanelSectionId } from '@/components/chat/work-status/sections';
 import type { CommentLocationRequest } from '@/lib/commentLocation';
 import type { UpstreamKey } from '@/lib/locations/location';
@@ -381,6 +382,9 @@ export interface UIStore {
   buddyPosition: BuddyPosition;
   mainBuddyKind: BuddyKind;
   mainBuddyCoat: BuddyCoat;
+  chatScene: ChatScene;
+  chatSceneStrength: ChatSceneStrength;
+  chatSceneDensity: ChatSceneDensity;
   codeBlockLineWrap: boolean;
   tableCellWrap: boolean;
   copyMessagesAsPlainText: boolean;
