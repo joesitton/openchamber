@@ -615,7 +615,6 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     </div>;
   }, [actions, deleteFolder, model, pageById, projectActionsOf, projectPickerOptions, projectSortGroupById, renameFolder, renderStatus, showDeletionDialog, sortableSection, startNewChat, startNewFolder, t, toggleFolderCollapse, view]);
 
-  // Compared by content: every header and folder reads the list, and folding leaves it as it was.
   const sortableIdsKey = React.useMemo(() => {
     const projects: string[] = [];
     const sections: string[] = [];

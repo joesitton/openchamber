@@ -160,7 +160,6 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
   const homeDirectory = useDirectoryStore((state) => state.homeDirectory);
 
   const projects = useProjectsStore((state) => state.projects);
-  // Whatever the rows are built from reads this list: `projects` is new on every fold and would rebuild them all.
   const [readSidebarProjects] = React.useState(createSidebarProjectsReader);
   const normalizedProjects = React.useMemo(() => readSidebarProjects(projects), [projects, readSidebarProjects]);
   const activeProjectId = useProjectsStore((state) => state.activeProjectId);

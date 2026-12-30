@@ -18,7 +18,6 @@ type Props = {
   sortGroup: string;
   disabled: boolean;
   isRepo: boolean;
-  /** Set while the list shows one project: the header then picks a project instead of folding. */
   pickerOptions?: React.ComponentProps<typeof SortableProjectItem>['projectPickerOptions'];
   view: SessionProjectScrollerView;
   actions: SessionProjectScrollerActions;
@@ -33,14 +32,12 @@ const sameHeader = (previous: Props, next: Props): boolean => (
   // SAFETY: the keys are read from a Props value.
   (Object.keys({ ...previous, ...next }) as Array<keyof Props>).every((key) => {
     if (key !== 'collapsedNodes') return Object.is(previous[key], next[key]);
-    // Every row model lists a folded project's nodes anew.
     const before = previous.collapsedNodes ?? NO_NODES;
     const after = next.collapsedNodes ?? NO_NODES;
     return before.length === after.length && before.every((node, index) => node === after[index]);
   })
 );
 
-/** Memoized: a header carries its menus, so folding one project must not redraw the others. */
 export const ProjectHeaderRow = React.memo(function ProjectHeaderRow({
   section, collapsed, collapsedNodes = NO_NODES, sortGroup, disabled, isRepo, pickerOptions, view, actions, headerActionsOf, openSidebarMenuKey, setOpenSidebarMenuKey,
 }: Props) {

@@ -49,7 +49,6 @@ const prefersReducedMotion = (): boolean =>
 
 type RenderRow = (row: SessionSidebarRow) => React.ReactNode;
 
-/** Memoized, so starting and settling a motion, or scrolling, only moves the rows. */
 const RowContent = React.memo(function RowContent({ row, renderRow, guideSlotStartPx }: {
   row: SessionSidebarRow;
   renderRow: RenderRow;

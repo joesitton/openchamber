@@ -21,10 +21,6 @@ const sameProject = (left: SidebarProject, right: SidebarProject): boolean => (
   (Object.keys(right) as Array<keyof SidebarProject>).every((key) => Object.is(left[key], right[key]))
 );
 
-/**
- * The sidebar's projects, without their fold. Every section is built from this
- * list, so it stays the same array until a project it lists changes.
- */
 export const createSidebarProjectsReader = () => {
   let current: SidebarProject[] = [];
   return (projects: readonly ProjectEntry[]): SidebarProject[] => {
