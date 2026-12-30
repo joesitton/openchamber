@@ -171,6 +171,27 @@ describe('SessionSidebarRows header motion', () => {
     expect(moving && running.has(moving)).toBe(true);
   });
 
+  test('starting and settling the motion draws no resting row again', async () => {
+    const drawn = new Map<string, number>();
+    function CountedRow({ label }: { label: string }) {
+      drawn.set(label, (drawn.get(label) ?? 0) + 1);
+      return <span>{label}</span>;
+    }
+    const renderRow = (row: (typeof OPEN)['rows'][number]) => <CountedRow label={row.key} />;
+    const draw = (next: typeof OPEN) => act(async () => root.render(
+      <SessionSidebarRows model={next} scrollElement={scroller} pinnedRowIndexes={noPins} renderRow={renderRow} onFirstVisibleIndexChange={ignoreFirstVisible} />,
+    ));
+    await draw(OPEN);
+    drawn.clear();
+    await draw(CLOSED);
+    expect(running.size).toBeGreaterThan(0);
+    await scrollTo(ROW);
+    expect(running.size).toBe(0);
+    const resting = [...scroller.querySelectorAll<HTMLElement>('[data-sidebar-row-key]')].flatMap((element) => element.dataset.sidebarRowKey ?? []);
+    expect(resting.length).toBeGreaterThan(0);
+    expect(resting.filter((key) => (drawn.get(key) ?? 0) > 1)).toEqual([]);
+  });
+
   test('a scroll event that moves nothing keeps the motion', async () => {
     await toggle(OPEN, CLOSED);
     await scrollTo(0);

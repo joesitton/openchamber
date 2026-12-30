@@ -6,7 +6,6 @@ import { Icon } from '@/components/icon/Icon';
 import { scrollTabsWithWheel } from '@/components/ui/tab-strip-wheel';
 import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { useSwitcherRowScroll } from '@/hooks/useSwitcherRowScroll';
-import type { ProjectEntry } from '@/lib/api/types';
 import { useI18n } from '@/lib/i18n';
 import { PROJECT_ICON_MAP, ProjectIconImage, resolveProjectColor } from '@/lib/projectMeta';
 import { useSidebarListsTabs } from '@/lib/sessionTabsPlace';
@@ -19,6 +18,7 @@ import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { sortProjectsByOrder } from '../list/projectSort';
+import { createSidebarProjectsReader, type SidebarProject } from '../projects/sidebarProjects';
 import { keepRowInList, ROW_SORT_TRANSITION, useRowDragSensors } from '../rowDrag';
 import { clearSidebarFocus, useSwitcherFilter } from '../sections/sectionActions';
 import { formatProjectLabel } from '../utils';
@@ -29,12 +29,13 @@ import { rtlRowSortingStrategy } from './rtlRowSorting';
 import { SWITCHER_CORNER_CLASS } from './switcherButton.styles';
 import { SwitcherStripPages } from './SwitcherPages';
 
-type SwitcherProject = { project: ProjectEntry; label: string; letters: string; tileColor: string | undefined; mark: ProjectMark | undefined };
+type SwitcherProject = { project: SidebarProject; label: string; letters: string; tileColor: string | undefined; mark: ProjectMark | undefined };
 
 type ProjectFace = Omit<SwitcherProject, 'mark'>;
 
 const useProjectFaces = (): ProjectFace[] => {
-  const projects = useProjectsStore((state) => state.projects);
+  const [readSidebarProjects] = React.useState(createSidebarProjectsReader);
+  const projects = useProjectsStore((state) => readSidebarProjects(state.projects));
   const manualOrder = useProjectsStore((state) => state.manualProjectOrder);
   const homeDirectory = useDirectoryStore((state) => state.homeDirectory);
   return React.useMemo(() => {
