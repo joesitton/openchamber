@@ -69,7 +69,7 @@ export class TurnItemView {
                 this.stickyInner = el('div', 'relative z-10');
                 this.sticky.appendChild(this.stickyInner);
             }
-            const fade = isMobile ? STICKY_FADE_MOBILE : STICKY_FADE_DESKTOP;
+            const fade = isMobile || context.user?.surface === 'peek' ? STICKY_FADE_MOBILE : STICKY_FADE_DESKTOP;
             this.sticky.style.backgroundImage = `linear-gradient(to bottom, var(--surface-background) calc(100% - ${fade}), transparent)`;
             const prompt = this.renderPrompt(turn.userMessage, input);
             syncChildren(this.stickyInner, prompt ? [prompt] : []);

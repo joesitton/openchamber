@@ -84,9 +84,9 @@ const dropdownTargetSelector = [
   '[data-radix-popper-content-wrapper]',
 ].join(',');
 
-function hasOverlayOpen(): boolean {
+function hasOverlayOpen({ besidesHome = false } = {}): boolean {
   const state = useUIStore.getState();
-  return state.isHomeOpen
+  return (state.isHomeOpen && !besidesHome)
     || state.isCommandPaletteOpen
     || state.isFileContentSearchOpen
     || state.isHelpDialogOpen
@@ -648,11 +648,11 @@ export const useKeyboardShortcuts = () => {
         event.preventDefault();
         return;
       }
-      if (!useUIStore.getState().isMobile && !hasOverlayOpen()) inputRedirect.redirectKey(event);
+      if (!useUIStore.getState().isMobile && !hasOverlayOpen({ besidesHome: true })) inputRedirect.redirectKey(event);
     };
     const handlePaste = (event: ClipboardEvent) => {
       const allowComposerFallback = !useUIStore.getState().isMobile
-        && !hasOverlayOpen()
+        && !hasOverlayOpen({ besidesHome: true })
         && !hasActiveSelectionToolbar();
       inputRedirect.redirectPaste(event, allowComposerFallback);
     };

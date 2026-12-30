@@ -21,6 +21,8 @@ export const groupEntries = (category: ContextCategoryId, items: readonly Contex
   return [...entries.values()];
 };
 
+export const hasMessage = (entry: ContextEntry): boolean => entry.items.some((item) => item.messageID);
+
 const newestMessage = (entry: ContextEntry): string => (
   entry.items.reduce((newest, { messageID = '' }) => (messageID > newest ? messageID : newest), '')
 );

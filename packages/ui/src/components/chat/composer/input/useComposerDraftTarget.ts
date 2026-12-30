@@ -129,14 +129,14 @@ export function useComposerDraftTarget({
 
     const chatSurfaceMode = useChatSurfaceMode();
 
-    const isMiniChatSurface = chatSurfaceMode === 'mini-chat';
+    const sitsUnderContent = chatSurfaceMode === 'mini-chat' || chatSurfaceMode === 'home';
 
 
     const showDesktopDraftPresentation = (newSessionDraftOpen || draftPresentationExiting)
         && !isDesktopExpanded
         && !isMobile
         && !isVSCode
-        && !isMiniChatSurface;
+        && !sitsUnderContent;
 
     const draftPresentationClassName = cn(
         'transition-opacity duration-[120ms] ease-out motion-reduce:transition-none',

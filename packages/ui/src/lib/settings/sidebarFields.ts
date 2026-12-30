@@ -46,5 +46,6 @@ export const createSidebarFields = (field: <T>(spec: SettingsFieldSpec<T>) => Se
   sidebarPinLists: field({ scope: 'profile', parse: fromSchema(sidebarPinListsSchema), ui: { read: () => useSessionDisplayStore.getState().pinLists, write: (value) => useSessionDisplayStore.getState().setPinLists(value), autoSave: false } }),
   sidebarHiddenSections: field({ scope: 'profile', perSurface: true, parse: fromSchema(hiddenSidebarSectionsSchema), ui: { read: () => useSessionDisplayStore.getState().hiddenSections, write: (value) => useSessionDisplayStore.getState().setHiddenSections(value), autoSave: false } }),
   sidebarPageOrder: field({ scope: 'profile', parse: fromSchema(sidebarPageIdsSchema), ui: { read: () => useSessionDisplayStore.getState().pageOrder, write: (value) => useSessionDisplayStore.getState().setPageOrder(value), autoSave: false } }),
+  sidebarTopPages: field({ scope: 'profile', parse: fromSchema(sidebarPageIdsSchema), ui: { read: () => useSessionDisplayStore.getState().topPages, write: (value) => useSessionDisplayStore.getState().setTopPages(value), autoSave: false } }),
   sidebarHiddenPages: field({ scope: 'profile', parse: fromSchema(sidebarPageIdsSchema), ui: { read: () => useSessionDisplayStore.getState().hiddenPages, write: (value) => useSessionDisplayStore.getState().setHiddenPages(value), autoSave: false } }),
 });

@@ -28,6 +28,17 @@ Object.assign(globalThis, {
   customElements: browser.customElements, IS_REACT_ACT_ENVIRONMENT: true,
 });
 
+// The attachment store reads small files inline. Bun has File but no FileReader.
+class DataUrlReader {
+  result = '';
+  onload?: () => void;
+  async readAsDataURL(file: File) {
+    this.result = `data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString('base64')}`;
+    this.onload?.();
+  }
+}
+Object.assign(globalThis, { FileReader: DataUrlReader });
+
 const DIRECTORY = '/references-fixture';
 const location = { directory: DIRECTORY, project: { id: 'project', directory: DIRECTORY, canonical: DIRECTORY } };
 const responseFor = (input: RequestInfo | URL) => {
@@ -105,6 +116,7 @@ const { useSessionUIStore, DraftSendError } = await import('@/sync/session-ui-st
 const { useConfigStore } = await import('@/stores/useConfigStore');
 const { useSourceControlProviderRegistry } = await import('@/lib/source-control/providers/registry');
 const { useSourceControlAuthStore } = await import('@/stores/useSourceControlAuthStore');
+const { StateEffect } = await import('@codemirror/state');
 const { EditorView } = await import('@codemirror/view');
 const { openSessionDraft } = await import('@/components/session/sidebar/works/openSessionDraft');
 const { useInputStore } = await import('@/sync/input-store');
@@ -158,7 +170,7 @@ const withComposer = async (run: (container: HTMLElement) => Promise<void>, pinn
   useSessionUIStore.setState({ newSessionDraft: { ...useSessionUIStore.getState().newSessionDraft, open: false } });
   selectSession('session-a');
   useBtwStore.setState({ byParent: {} });
-  useInputStore.setState({ pendingGuestIssue: null });
+  useInputStore.setState({ pendingGuestIssue: null, attachedFiles: [], attachmentDrafts: new Map() });
   useLinkedReferenceDrafts.setState({ drafts: new Map() });
   usePendingComposerReferences.setState({ pending: [] });
   const container = document.createElement('div');
@@ -263,6 +275,81 @@ for (const [name, draft, inserted, typed, input = 'please'] of linkEndCases) {
     });
   });
 }
+
+const untilText = (view: ReturnType<typeof composerView>, wanted: RegExp) => new Promise<void>((resolve) => {
+  view.dispatch({ effects: StateEffect.appendConfig.of(EditorView.updateListener.of(({ state }) => {
+    if (wanted.test(state.doc.toString())) resolve();
+  })) });
+});
+const FILES_PANEL_DRAG = 'application/x-openchamber-file-path';
+const attachWays = [
+  ['a pasted file', '[notes.txt]', (container: HTMLElement) => {
+    const paste = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', { value: {
+      types: ['Files'], files: [new File(['notes'], 'notes.txt', { type: 'text/plain' })], items: [], getData: () => '',
+    } });
+    container.querySelector('.cm-content')?.dispatchEvent(paste);
+  }],
+  ['a file dropped from Files', '@README.md', (container: HTMLElement) => {
+    const drop = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, 'dataTransfer', { value: {
+      types: [FILES_PANEL_DRAG], files: [], items: [], getData: (type: string) => (type === FILES_PANEL_DRAG ? 'README.md' : ''),
+    } });
+    container.querySelector('.cm-content')?.dispatchEvent(drop);
+  }],
+] as const;
+const attachCases = [
+  ['at the end', 'see|', 'see FILE ', 'see FILE please'],
+  ['before a space', 'see | next', 'see FILE next', 'see FILE please next'],
+  ['before a word', 'see |next', 'see FILE next', 'see FILE please next'],
+  ['before punctuation', 'see |, then', 'see FILE, then', 'see FILE please, then'],
+] as const;
+for (const [way, cited, attach] of attachWays) {
+  for (const [place, draft, inserted, typed] of attachCases) {
+    test(`text typed after ${way} ${place} is kept one space apart`, async () => {
+      await withComposer(async (container) => {
+        const view = composerView(container);
+        await act(async () => view.dispatch({
+          changes: { from: 0, to: view.state.doc.length, insert: draft.replace('|', '') }, selection: { anchor: draft.indexOf('|') }, userEvent: 'input.type',
+        }));
+        await act(async () => {
+          const attached = untilText(view, /notes\.txt|README\.md/);
+          attach(container);
+          await attached;
+        });
+        expect(view.state.doc.toString()).toBe(inserted.replace('FILE', cited));
+        expect(container.querySelector('.oc-glass-popover')).toBeNull();
+        for (const letter of 'please') {
+          await act(async () => view.dispatch(view.state.replaceSelection(letter), { userEvent: 'input.type' }));
+        }
+        expect(view.state.doc.toString()).toBe(typed.replace('FILE', cited));
+      });
+    });
+  }
+}
+
+test('Windows line breaks pasted with an image keep the caret at its chip', async () => {
+  await withComposer(async (container) => {
+    const view = composerView(container);
+    await act(async () => view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: 'see  next words' }, selection: { anchor: 4 }, userEvent: 'input.type',
+    }));
+    await act(async () => {
+      const paste = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(paste, 'clipboardData', { value: {
+        types: ['text/plain', 'Files'], files: [new File(['x'], 'shot.png', { type: 'image/png' })], items: [],
+        getData: (type: string) => (type === 'text' || type === 'text/plain' ? 'one\r\ntwo\r\nthree' : ''),
+      } });
+      const attached = untilText(view, /\[[^\]]+\]/);
+      container.querySelector('.cm-content')?.dispatchEvent(paste);
+      await attached;
+    });
+    for (const letter of 'please') {
+      await act(async () => view.dispatch(view.state.replaceSelection(letter), { userEvent: 'input.type' }));
+    }
+    expect(view.state.doc.toString().replace(/\[[^\]]+\]/, '[image]')).toBe('see one\ntwo\nthree [image] please next words');
+  });
+});
 
 test('a shared page attached at the end of a draft gets no space after its link', async () => {
   await withComposer(async (container) => {

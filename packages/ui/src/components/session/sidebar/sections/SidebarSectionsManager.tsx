@@ -324,7 +324,7 @@ const PageList: React.FC = () => {
         </Button>
         <span className="typography-ui-label font-medium text-foreground">{t('sessions.sidebar.activity.pagesTitle')}</span>
       </div>
-      <PageRows pages={pages} isShown={(id) => !hiddenPages.includes(id)} setShown={(id, shown) => setSidebarPageHidden(id, !shown)} />
+      <PageRows pages={pages} restLabel={t('sessions.sidebar.activity.pagesTitle')} isShown={(id) => !hiddenPages.includes(id)} setShown={(id, shown) => setSidebarPageHidden(id, !shown)} />
       <p className="typography-micro text-muted-foreground">{t('sessions.sidebar.sections.orderHint')}</p>
     </ScrollableOverlay>
   );

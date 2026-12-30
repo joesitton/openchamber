@@ -60,6 +60,11 @@ export function withInlineInsertionBoundaries(
     return `${needsLeadingSpace ? ' ' : ''}${content}${needsTrailingSpace ? ' ' : ''}`;
 }
 
+export function buildSeparatedInsertion(content: string, before: string, after: string): { text: string; linkEnd?: number } {
+    const text = withInlineInsertionBoundaries(content, before, after, { spaceAtEnd: true });
+    return after ? { text, linkEnd: text.trimEnd().length } : { text };
+}
+
 export function buildImagePasteInsertion(pastedText: string, citationText: string): string {
     if (!pastedText) {
         return citationText;

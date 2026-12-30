@@ -11,12 +11,15 @@ import type { Message, ToolPart } from '@/lib/opencode/model';
 import type { ContextCategoryId, ContextItem } from '@/lib/opencode/session-context-report';
 import { toast } from '@/components/ui';
 import * as panel from '@/lib/contextWindow/panel';
+import * as magicContext from '@/lib/magicContext';
 import { peekMessageFocus, releaseMessageFocusOutside } from '@/lib/router/messageFocus';
 import { ChildStoreManager } from '@/sync/child-store';
 import { SessionMessageLoader } from '@/sync/session-message-loader';
 import { SyncContext, SyncRuntimeContext, type SyncSystem } from '@/sync/sync-runtime-context';
+import type { ContextRow } from './contextComposition';
 import { ContextContents } from './ContextContents';
 import { ContextEntryList } from './ContextEntryList';
+import { ContextTrims } from './ContextTrims';
 
 const theme = getDefaultTheme(true);
 const themeContext: ThemeContextValue = {
@@ -45,7 +48,7 @@ beforeEach(() => {
   browser = new Window({ url: 'http://localhost' });
   const globals = {
     window: browser, document: browser.document, navigator: browser.navigator,
-    HTMLElement: browser.HTMLElement, Element: browser.Element, Node: browser.Node, Event: browser.Event,
+    HTMLElement: browser.HTMLElement, Element: browser.Element, Node: browser.Node, Event: browser.Event, KeyboardEvent: browser.KeyboardEvent,
     ResizeObserver: browser.ResizeObserver, MutationObserver: browser.MutationObserver,
     localStorage: browser.localStorage, IS_REACT_ACT_ENVIRONMENT: true,
     getComputedStyle: browser.getComputedStyle.bind(browser),
@@ -96,10 +99,29 @@ const mount = async (node: React.ReactNode) => {
   ));
   await flush();
 };
-const render = (items: ContextItem[], count = items.length) => mount(
-  <ContextEntryList id="entries" row={{ id: 'shell', tokens: 1_000, count, items }} total={2_000} mark="" sessionId={sessionId} directory={directory} />,
-);
+const ignore = () => {};
+const List: React.FC<{ items: ContextItem[]; count: number }> = ({ items, count }) => {
+  const [entriesOpen, setEntriesOpen] = React.useState<ReadonlyMap<string, boolean>>(new Map());
+  return (
+    <ContextEntryList
+      row={{ id: 'shell', tokens: 1_000, count, items }} total={2_000} mark="" sessionId={sessionId} directory={directory}
+      kind={null} onShowAllKinds={ignore} lit={[]} onHot={ignore}
+      entriesOpen={entriesOpen} onToggleEntry={(key) => setEntriesOpen((held) => new Map(held).set(key, held.get(key) !== true))}
+    />
+  );
+};
+const render = (items: ContextItem[], count = items.length) => mount(<List items={items} count={count} />);
 const rows = () => [...container.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')];
+const tile = (name: string) => {
+  const found = [...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')]
+    .find((entry) => entry.getAttribute('aria-label')?.startsWith(`${name},`) && !entry.closest('[inert]'));
+  if (!found) throw new Error(`No block ${name}`);
+  return found;
+};
+const click = async (button: HTMLElement) => {
+  await act(async () => button.click());
+  await flush();
+};
 const press = async (label: string) => {
   const button = [...container.querySelectorAll('button')].find((entry) => entry.textContent?.trim() === label);
   if (!button) throw new Error(`No button ${label} in: ${container.textContent}`);
@@ -168,6 +190,99 @@ test('categories opened together close one by one', async () => {
   const [closing, ...staying] = open();
   await act(async () => closing.click());
   expect(open()).toEqual(staying);
+});
+
+const contents = (rowsOf: ContextRow[]) => mount(
+  <ContextContents composition={{ total: rowsOf.reduce((sum, { tokens }) => sum + tokens, 0), estimated: false, rows: rowsOf }} sessionId={sessionId} directory={directory} />,
+);
+
+test('a Shell block splits by kind of command, and a kind narrows the list until Show all', async () => {
+  const commands = ['rg one', 'git log', 'ls two'].map((label, index) => ({ ...item(`c${index}`, `msg_${index}`), label }));
+  await contents([{ id: 'shell', tokens: 300, count: 3, items: commands }, { id: 'skills', tokens: 100, count: 0, items: [] }]);
+  await click(tile('Shell'));
+  expect(rows()).toHaveLength(4);
+  await click(tile('Git'));
+  expect(rows()).toHaveLength(2);
+  expect(rows()[1].textContent).toContain('git log');
+  await press('Show all');
+  expect(rows()).toHaveLength(4);
+});
+
+test('a file block opens its row, also one below the first five', async () => {
+  load.mockImplementation(async (_session, id) => ({ info: answer(id), parts: [] }));
+  const files = Array.from({ length: 8 }, (_, index) => ({ ...item(`f${index}`, `msg_${index}`, 100 - index), label: `/a/${index}.ts`, toolName: 'read' }));
+  await contents([{ id: 'files', tokens: 772, count: 8, items: files }]);
+  await click(tile('Files'));
+  expect(rows()).toHaveLength(6);
+  await click(tile('7.ts'));
+  expect(rows()).toHaveLength(7);
+  expect(rows()[6].getAttribute('aria-expanded')).toBe('true');
+  expect(tile('7.ts').getAttribute('aria-pressed')).toBe('true');
+});
+
+const LIT = 'bg-interactive-hover/60';
+const hover = (element: HTMLElement) => act(async () => {
+  element.dispatchEvent(new Event('pointerover', { bubbles: true }));
+});
+
+test('inside Other, hovering a block lights its row', async () => {
+  const small = (id: ContextCategoryId): ContextRow => ({ id, tokens: 20, count: 1, items: [item(id, `msg_${id}`)] });
+  await contents([{ id: 'shell', tokens: 10_000, count: 0, items: [] }, small('skills'), small('mcp'), small('notices')]);
+  await click(tile('Other'));
+  await hover(tile('Skills'));
+  const lit = rows().filter((entry) => entry.classList.contains(LIT));
+  expect(lit).toHaveLength(1);
+  expect(lit[0].textContent).toContain('Skills');
+});
+
+test('a block whose item has no message is no button', async () => {
+  await contents([{ id: 'baseline', tokens: 100, count: 2, items: [{ id: 'sys', label: 'Base prompt', tokens: 60 }, { ...item('b', 'msg_1', 40), label: 'With message' }] }]);
+  await click(tile('System'));
+  expect(tile('With message')).toBeDefined();
+  expect(() => tile('Base prompt')).toThrow('No block Base prompt');
+});
+
+const trimmed = (summaries: Array<{ title: string; start: number; end: number }>) => {
+  const before = Date.now() - 2_000;
+  const idAt = (time: number) => `msg_${((BigInt(time) * BigInt(0x1000)) % (BigInt(1) << BigInt(48))).toString(16).padStart(12, '0')}abc`;
+  const requests = [300_000, 100_000].map((promptTokens, index) => ({
+    id: idAt(before + index * 1_000), promptTokens, addedTokens: 0, cacheReadTokens: 0, category: 'chat' as const,
+  }));
+  return mount(
+    <ContextTrims
+      report={{ promptTokens: 100_000, replyTokens: 0, compactionTrigger: null, modelKey: null, categories: [], requests, allRequests: true }}
+      context={{ limit: 300_000, trims: [{ messageId: requests[1].id, summaries }] }}
+      sessionId={sessionId} directory={directory}
+    />,
+  );
+};
+
+test('Show original loads a long trim in steps, keeps the loaded part when a step fails, and stops at the end', async () => {
+  const read = spyOn(magicContext, 'readOriginalMessages').mockImplementation(async (_session, _directory, start) => [{ id: `msg_${start}`, role: 'user', text: `text ${start}` }]);
+  try {
+    await trimmed([{ title: 'First part', start: 1, end: 120 }, { title: 'Second part', start: 121, end: 250 }]);
+    await press('Show original');
+    expect(read.mock.calls.map(([, , start, end]) => [start, end])).toEqual([[1, 100]]);
+    read.mockRejectedValueOnce(new Error('offline'));
+    await press('Show more');
+    expect(container.textContent).toContain('text 1');
+    await press('Retry');
+    await press('Show more');
+    expect(read.mock.calls.map(([, , start, end]) => [start, end])).toEqual([[1, 100], [101, 200], [101, 200], [201, 250]]);
+    expect(['text 1', 'text 101', 'text 201'].every((text) => container.textContent?.includes(text))).toBe(true);
+    expect(container.textContent).not.toContain('Show more');
+  } finally {
+    read.mockRestore();
+  }
+});
+
+test('Escape in an opened block returns to all blocks and closes its list', async () => {
+  await contents([{ id: 'files', tokens: 100, count: 1, items: [{ ...item('f', 'msg_1'), label: '/a/one.ts' }] }]);
+  await click(tile('Files'));
+  await act(async () => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  await flush();
+  expect(tile('Files').getAttribute('aria-pressed')).toBe('false');
+  expect(rows()[0].getAttribute('aria-expanded')).toBe('false');
 });
 
 test('a failed load says so and Retry loads it again', async () => {

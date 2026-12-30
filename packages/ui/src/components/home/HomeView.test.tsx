@@ -48,6 +48,7 @@ const FakeTranscript = ({ sessionId }: { sessionId: string }) => (
     <button type="button" data-test-file-link onClick={() => useUIStore.getState().openContextFile('/repo', '/repo/a.ts')}>a.ts</button>
   </div>
 );
+const FakeComposer = () => <div data-home-box><input data-test-box /></div>;
 type Session = ReturnType<typeof useGlobalSessionsStore.getState>['activeSessions'][number];
 
 let root: Root;
@@ -105,7 +106,7 @@ beforeEach(async () => {
   const host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => root.render(<I18nProvider><ThemeSystemProvider><HomeView Chat={FakeChat} Transcript={FakeTranscript} /></ThemeSystemProvider></I18nProvider>));
+  await act(async () => root.render(<I18nProvider><ThemeSystemProvider><HomeView Chat={FakeChat} Transcript={FakeTranscript} Composer={FakeComposer} /></ThemeSystemProvider></I18nProvider>));
   await settle();
 });
 
@@ -127,7 +128,15 @@ test('a card shows its project and the last thing the agent said, and what it do
   expect(item('card', 'ses_one')?.textContent).toContain('login.ts');
 });
 
+const pressButton = (label: string) => click([...document.querySelectorAll<HTMLElement>('[role="group"] button')].find((button) => button.textContent === label) ?? null);
+const showCards = () => pressButton('Cards');
+const showFinishedInRecent = async () => {
+  await act(async () => useGlobalSessionStatusStore.setState({ activeSessionIds: new Set() }));
+  await pressButton('Recent');
+};
+
 test('a card and a row both open the chat of their session inside Home', async () => {
+  await showFinishedInRecent();
   await click(item('card', 'ses_one'));
   expect(chat()?.textContent).toContain('chat of ses_one');
   expect(item('list', 'ses_one')?.getAttribute('aria-current')).toBe('true');
@@ -136,7 +145,60 @@ test('a card and a row both open the chat of their session inside Home', async (
   expect(useUIStore.getState().isHomeOpen).toBe(true);
 });
 
-test('Escape and a click beside the chat go back to the cards, and Escape there leaves Home', async () => {
+test('Activity tells what was asked and finished in every followed session, also beside Cards', async () => {
+  const asked = {
+    // SAFETY: Home reads only the role, the time and the text of a message.
+    info: { id: 'msg_1', sessionID: 'ses_two', role: 'user', time: { created: 1_000 } } as Message,
+    parts: [{ id: 'part_1', sessionID: 'ses_two', messageID: 'msg_1', type: 'text' as const, text: 'Please tidy the docs' }],
+  };
+  const answered = {
+    // SAFETY: Home reads only the role, the time, the finish and the text of a message.
+    info: { id: 'msg_2', sessionID: 'ses_two', role: 'assistant', finish: 'stop', time: { created: 2_000, completed: 61_000 } } as Message,
+    parts: [{ id: 'part_2', sessionID: 'ses_two', messageID: 'msg_2', type: 'text' as const, text: 'The docs are tidy.' }],
+  };
+  spyOn(opencodeClient, 'getSessionMessages').mockImplementation(async (id) => ({ items: id === 'ses_two' ? [answered, asked] : [], cursor: {} }));
+  await act(async () => useUIStore.getState().setHomeOpen(false));
+  await settle();
+  useHomeViewStore.setState({ level: 'cards' });
+  await act(async () => useUIStore.getState().setHomeOpen(true));
+  await settle();
+  const events = [...document.querySelectorAll<HTMLElement>('[data-home-event]')];
+  expect(events.map((event) => event.dataset.homeEvent)).toEqual(['finished', 'you']);
+  expect(events[0]?.textContent).toContain('The docs are tidy.');
+  expect(events[1]?.textContent).toContain('Please tidy the docs');
+  await click(events[0] ?? null);
+  expect(chat()?.textContent).toContain('chat of ses_two');
+});
+
+test('with every session older than the Recent range, Activity still tells what happened and Recent offers the next range', async () => {
+  const answered = {
+    // SAFETY: Home reads only the role, the time, the finish and the text of a message.
+    info: { id: 'msg_2', sessionID: 'ses_two', role: 'assistant', finish: 'stop', time: { created: 2_000, completed: 61_000 } } as Message,
+    parts: [{ id: 'part_2', sessionID: 'ses_two', messageID: 'msg_2', type: 'text' as const, text: 'The docs are tidy.' }],
+  };
+  const asked = {
+    // SAFETY: Home reads only the role, the time and the text of a message.
+    info: { id: 'msg_1', sessionID: 'ses_two', role: 'user', time: { created: 1_000 } } as Message,
+    parts: [{ id: 'part_1', sessionID: 'ses_two', messageID: 'msg_1', type: 'text' as const, text: 'Please tidy the docs' }],
+  };
+  spyOn(opencodeClient, 'getSessionMessages').mockImplementation(async (id) => ({ items: id === 'ses_two' ? [answered, asked] : [], cursor: {} }));
+  const old = [session('ses_one', 'Fix the login loop'), session('ses_two', 'Tidy the docs')]
+    .map((entry) => ({ ...entry, time: { created: 1, updated: Date.now() - 5 * 60 * 60_000 } }));
+  await act(async () => useUIStore.getState().setHomeOpen(false));
+  await settle();
+  await act(async () => {
+    useGlobalSessionStatusStore.setState({ activeSessionIds: new Set() });
+    useGlobalSessionsStore.setState({ activeSessions: old, entityById: new Map(old.map((entry) => [entry.id, entry])) });
+    useUIStore.getState().setHomeOpen(true);
+  });
+  await settle();
+  expect(item('card', 'ses_two')).toBeNull();
+  expect([...document.querySelectorAll<HTMLElement>('[data-home-event]')].map((event) => event.textContent).join()).toContain('The docs are tidy.');
+  await click([...document.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent === 'Last 8 hours') ?? null);
+  expect(item('card', 'ses_two')?.textContent).toContain('Tidy the docs');
+});
+
+test('Escape and a click beside the chat go back to the cards, and Escape goes from Cards to Overview and no further', async () => {
   await click(item('card', 'ses_one'));
   await press('Escape');
   expect(chat()).toBeNull();
@@ -146,9 +208,11 @@ test('Escape and a click beside the chat go back to the cards, and Escape there 
   await act(async () => { backdrop?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
   await click(backdrop);
   expect(chat()).toBeNull();
-  expect(useUIStore.getState().isHomeOpen).toBe(true);
+  await act(async () => useHomeViewStore.getState().setLevel('cards'));
   await press('Escape');
-  expect(useUIStore.getState().isHomeOpen).toBe(false);
+  expect(useHomeViewStore.getState().level).toBe('overview');
+  await press('Escape');
+  expect(useUIStore.getState().isHomeOpen).toBe(true);
 });
 
 test('a text selection that ends beside the chat keeps it open', async () => {
@@ -240,7 +304,6 @@ test('a card shows the to-do item under way and how far the list is', async () =
   expect([...item('card', 'ses_one')?.querySelectorAll<HTMLElement>('[data-step]') ?? []].map((step) => step.dataset.step)).toEqual(['done', 'current']);
 });
 
-const showCards = () => click([...document.querySelectorAll<HTMLElement>('[role="group"] button')].find((button) => button.textContent === 'Cards') ?? null);
 const conversation = (id: string) => document.querySelector<HTMLElement>(`[data-test-transcript="${id}"]`);
 
 test('Cards shows the conversation of each busy session, and stays chosen', async () => {
@@ -251,6 +314,20 @@ test('Cards shows the conversation of each busy session, and stays chosen', asyn
   await act(async () => useUIStore.getState().setHomeOpen(true));
   await settle();
   expect(conversation('ses_one')).not.toBeNull();
+});
+
+test('Tab goes between Overview and Cards, but not from the message box or an opened chat', async () => {
+  await press('Tab');
+  expect(conversation('ses_one')).not.toBeNull();
+  await press('Tab');
+  expect(conversation('ses_one')).toBeNull();
+  document.querySelector<HTMLElement>('[data-test-box]')?.focus();
+  await press('Tab');
+  expect(useHomeViewStore.getState().level).toBe('overview');
+  await click(item('card', 'ses_one'));
+  await press('Tab');
+  expect(useHomeViewStore.getState().level).toBe('overview');
+  expect(chat()).not.toBeNull();
 });
 
 test('with nobody busy, Cards shows the sessions that finished lately', async () => {
@@ -291,18 +368,8 @@ test('a late panel of a card still leaves Home after its session record was repl
   expect(opened).toEqual(['ses_one']);
 });
 
-test('Cards reads only the sessions it shows', async () => {
-  await showCards();
-  await act(async () => useUIStore.getState().setHomeOpen(false));
-  await settle();
-  const read = new Set<string>();
-  spyOn(opencodeClient, 'getSessionMessages').mockImplementation(async (id) => { read.add(id); return reply(id, ''); });
-  await act(async () => useUIStore.getState().setHomeOpen(true));
-  await settle();
-  expect([...read]).toEqual(['ses_one']);
-});
-
 test('arrow keys on a control inside a card stay with that control', async () => {
+  await showFinishedInRecent();
   await showCards();
   const control = conversation('ses_one')?.querySelector('button');
   control?.focus();
@@ -357,36 +424,34 @@ test('Recent says so when nothing finished in the chosen time', async () => {
   expect(item('card', 'ses_old')).not.toBeNull();
 });
 
-test('Escape and the close button leave the page beneath open', async () => {
+test('the close button leaves the page beneath open', async () => {
   useUIStore.setState({ isArchivePageOpen: true });
-  await press('Escape');
-  expect(useUIStore.getState().isHomeOpen).toBe(false);
-  await act(async () => useUIStore.getState().setHomeOpen(true));
-  await settle();
-  await click(document.querySelector<HTMLElement>('[aria-label="Close"]'));
+  await click(document.querySelector<HTMLElement>('[aria-label="Back to chat"]'));
   expect(useUIStore.getState().isHomeOpen).toBe(false);
   expect(useUIStore.getState().isArchivePageOpen).toBe(true);
   useUIStore.setState({ isArchivePageOpen: false });
 });
 
-test('pointing at a session lights its row and its card, also right after the keyboard', async () => {
+test('pointing at a card lights that card alone, and a row in the panel lights no card', async () => {
+  await showFinishedInRecent();
   await over(item('list', 'ses_one'));
-  expect(lit()).toEqual(['list:ses_one', 'card:ses_one']);
+  expect(lit()).toEqual([]);
   await over(page());
   expect(lit()).toEqual([]);
   await press('ArrowUp');
-  expect(lit()).toEqual(['list:ses_two', 'card:ses_two']);
+  expect(lit()).toEqual([]);
   await over(item('card', 'ses_one'));
   expect(document.activeElement).toBe(page());
-  expect(lit()).toEqual(['list:ses_one', 'card:ses_one']);
+  expect(lit()).toEqual(['card:ses_one']);
 });
 
 test('a row that scrolls under a resting mouse does not take over from the keyboard', async () => {
+  await showFinishedInRecent();
   await press('ArrowDown');
   await point(item('list', 'ses_two'), 'pointerover', 0);
   await point(item('list', 'ses_two'), 'pointermove', 0);
   expect(document.activeElement).toBe(item('list', 'ses_one'));
-  expect(lit()).toEqual(['list:ses_one', 'card:ses_one']);
+  expect(lit()).toEqual([]);
 });
 
 test('Up and Down move by a row in the card grid', async () => {
@@ -417,6 +482,7 @@ test('Up and Down move by a row in the card grid', async () => {
 });
 
 test('arrows move through the list and across to the card of the same session', async () => {
+  await showFinishedInRecent();
   await press('ArrowDown');
   expect(document.activeElement).toBe(item('list', 'ses_one'));
   await press('ArrowRight');
@@ -458,7 +524,7 @@ test('the shortcut gives focus back after an earlier visit went elsewhere', asyn
   const field = document.createElement('input');
   document.body.append(field);
   useSessionUIStore.setState({ setCurrentSession: () => undefined });
-  await click(item('list', 'ses_two'));
+  await click(item('card', 'ses_two'));
   await click(document.querySelector<HTMLElement>('[data-home-chat] [aria-label="Open in main chat"]'));
   field.focus();
   await act(async () => useUIStore.getState().setHomeOpen(true));

@@ -1,3 +1,4 @@
+import { useChatSurfaceMode } from '../../useChatSurfaceMode';
 import type { useComposerSessionScope } from './useComposerSessionScope';
 import type { useComposerSelection } from './useComposerSelection';
 import type { useComposerPreferences } from './useComposerPreferences';
@@ -86,10 +87,11 @@ export function useComposerSessionLifecycle({
     const draftKey = chatDraftIdentity ? getChatDraftIdentityKey(chatDraftIdentity) : null;
     useHeldQueuedSendRestore(draftKey, mailboxTarget);
 
+    const surfaceMode = useChatSurfaceMode();
     const prevNewSessionDraftOpenRef = React.useRef(newSessionDraftOpen);
 
     React.useEffect(() => {
-        if (!prevNewSessionDraftOpenRef.current && newSessionDraftOpen && !columnPinned) {
+        if (!prevNewSessionDraftOpenRef.current && newSessionDraftOpen && !columnPinned && surfaceMode !== 'home') {
             requestAnimationFrame(() => {
                 if (isMobile) {
                     composerRef.current?.focus({ preventScroll: true });
@@ -99,7 +101,7 @@ export function useComposerSessionLifecycle({
             });
         }
         prevNewSessionDraftOpenRef.current = newSessionDraftOpen;
-    }, [columnPinned, newSessionDraftOpen, isMobile, composerRef]);
+    }, [columnPinned, newSessionDraftOpen, isMobile, composerRef, surfaceMode]);
 
     const { phase: currentSessionPhase } = useSessionActivity(currentSessionId, currentSessionDirectoryForSync ?? currentDirectory ?? undefined);
 

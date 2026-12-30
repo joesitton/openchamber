@@ -51,7 +51,7 @@ export const HomeWideCard: React.FC<HomeCardFacts & HomeItemProps & { onOpenFull
         session={session}
         place={place}
         title={(
-          <button type="button" data-home-item="card" data-home-id={session.id} onClick={open} dir="auto" className="oc-control-focus truncate rounded-sm oc-ui-start-align text-start typography-ui-label font-medium text-foreground outline-none">
+          <button type="button" data-home-item="card" data-home-id={session.id} onClick={open} dir="auto" className="truncate rounded-sm oc-ui-start-align text-start typography-ui-label font-medium text-foreground outline-none">
             {title}
           </button>
         )}

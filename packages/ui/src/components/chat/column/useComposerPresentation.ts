@@ -11,6 +11,7 @@ import {
 } from '@/components/chat/composer/state/composerInsetReaders';
 import { useComposerWorkingReserve } from '@/hooks/useComposerWorkingReserve';
 import { readMotionVariable } from '@/lib/motion/useSizeMorph';
+import { useChatSurfaceMode } from '../useChatSurfaceMode';
 
 const DRAFT_EXIT_DURATION_MS = 120;
 const COMPOSER_MOVE_DURATION_MS = 180;
@@ -48,7 +49,8 @@ export const useComposerPresentation = ({
     const draftPresentationExiting = draftExitAnimating
         || (previousDraftOpenRef.current && !draftOpen && shouldAnimateDraftTransition);
     const draftLayoutVisible = draftOpen || draftPresentationExiting;
-    const floatingComposer = !draftLayoutVisible && !isDesktopExpandedInput;
+    const isUnderCard = useChatSurfaceMode() === 'home';
+    const floatingComposer = !draftLayoutVisible && !isDesktopExpandedInput && !isUnderCard;
     const workingRef = React.useRef(working);
     workingRef.current = working;
     const publishSlotRef = React.useRef<(() => void) | null>(null);

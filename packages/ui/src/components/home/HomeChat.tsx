@@ -1,6 +1,8 @@
 import React from 'react';
 import { ChatViewOptionsContext } from '@/components/chat/chatViewOptions';
+import { ChatSurfaceProvider } from '@/components/chat/ChatSurfaceContext';
 import { nextOpenEditsMode } from '@/components/chat/lib/openEdits';
+import { useComposerSlotHeight } from '@/hooks/useComposerSlotHeight';
 import { useFocusComposerOnMount } from '@/hooks/useFocusComposerOnMount';
 import { useHomeChatPanels } from '@/hooks/useHomeChatPanels';
 import { useKeybind } from '@/hooks/useKeybind';
@@ -35,25 +37,32 @@ export const HomeChat: React.FC<HomeCardFacts & { onOpenFull: (session: Session)
   const followPanelsOfClick = useHomeChatPanels(session.id, openFull);
   useMarkChatViewed(session.id, directory);
   useFocusComposerOnMount(sectionRef);
+  useComposerSlotHeight(sectionRef, '--home-box-height');
 
   return (
     <section
       ref={sectionRef}
       data-home-chat
+      data-home-look={card.look}
       aria-label={session.title || t('sessions.sidebar.session.untitled')}
       onClickCapture={followPanelsOfClick}
       style={homeMorphStyle(session.id)}
       className="home-chat select-text"
     >
+      <div aria-hidden="true" className="home-chat-frame" />
       <header className="select-none">
         <CardHead session={session} place={place}><HomeCardActions session={session} onOpenFull={openFull} /></CardHead>
         <TaskSegments task={task} />
         {task?.kind === 'step' ? <TaskLine task={task} className="px-4 pt-2" /> : null}
       </header>
       <div ref={measure} className="min-h-0 flex-1">
-        <ChatViewOptionsContext.Provider value={view}><Chat pinnedSession={pinnedSession} /></ChatViewOptionsContext.Provider>
+        <ChatSurfaceProvider mode="home">
+          <ChatViewOptionsContext.Provider value={view}><Chat pinnedSession={pinnedSession} /></ChatViewOptionsContext.Provider>
+        </ChatSurfaceProvider>
       </div>
-      <CardFoot card={card} totals={words?.totals} showSteps />
+      <div className="home-chat-under select-none">
+        <CardFoot card={card} totals={words?.totals} showSteps />
+      </div>
     </section>
   );
 };

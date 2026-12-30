@@ -194,7 +194,10 @@ describe('settings helpers', () => {
     const changes = helpers.sanitizeSettingsUpdate({
       sidebarPageOrder: ['stats', longGuest, 'stats', '', null, 'archive'],
       sidebarHiddenPages: ['guest:voice', 7],
+      sidebarTopPages: ['home', 'archive', 'home', 3],
     });
+    expect(changes.sidebarTopPages).toEqual(['home', 'archive']);
+    expect(helpers.sanitizeSettingsUpdate({ sidebarTopPages: [] }).sidebarTopPages).toEqual([]);
     expect(changes.sidebarPageOrder).toEqual(['stats', longGuest, 'archive']);
     expect(changes.sidebarHiddenPages).toEqual(['guest:voice']);
     let stored = JSON.parse(JSON.stringify(helpers.mergePersistedSettings({}, changes)));
@@ -203,6 +206,7 @@ describe('settings helpers', () => {
     const reloaded = helpers.formatSettingsResponse(stored);
     expect(reloaded.sidebarPageOrder).toEqual(['stats', longGuest, 'archive']);
     expect(reloaded.sidebarHiddenPages).toEqual(['guest:voice']);
+    expect(reloaded.sidebarTopPages).toEqual(['home', 'archive']);
   });
   it('preserves loose settings values and rejects unreadable usage group entries', () => {
     const helpers = createTestHelpers();
@@ -1197,7 +1201,7 @@ describe('settings registry gate', () => {
     managedRemoteTunnelSelectedPresetId: 'a', managedRemoteTunnelPresetTokens: { a: 'token' },
     sidebarSections: [{ kind: 'builtin', id: 'pages' }, { kind: 'builtin', id: 'chats' }, { kind: 'custom', id: 's1', name: 'Clients', grouping: 'project', filter: { projectIds: ['p', `path_${'L1VzZXJzL3Rlc3R1c2Vy'.repeat(4)}`], folders: ['f1'] }, claims: true, hideWhenEmpty: false }],
     sidebarPinLists: [{ id: 'l1', name: 'Release' }], sidebarHiddenSections: ['s1'],
-    sidebarPageOrder: ['stats', `guest:${'x'.repeat(64)}`, 'overview'], sidebarHiddenPages: ['guest:voice'],
+    sidebarPageOrder: ['stats', `guest:${'x'.repeat(64)}`, 'overview'], sidebarHiddenPages: ['guest:voice'], sidebarTopPages: ['home'],
     sidebarProjectSwitcher: 'strip', sidebarProjectDisplayMode: 'all', sidebarViewMode: 'timeline', sidebarListSessionGrouping: 'time', sidebarGrouping: 'time', sidebarKeepWorkInPlace: true, sidebarKeepPinnedInPlace: false, sidebarSplitByComputer: true, sidebarSessionBatchSize: 12, sidebarProjectSessionBatchSize: 30, sidebarFlatList: true, sidebarProjectSortOrder: 'manual',
     workStatusPanelEnabled: true, workStatusHiddenSections: ['mcp'], workStatusHiddenSectionsExplicit: true, workStatusSectionOrder: ['mcp', 'session'], workStatusSectionOrderExplicit: true,
     showReasoningTraces: true, collapsibleThinkingBlocks: true, expandReasoningWhileStreaming: true, showTextJustificationActivity: true,

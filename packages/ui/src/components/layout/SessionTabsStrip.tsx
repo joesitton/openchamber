@@ -149,6 +149,7 @@ const SessionTabItem: React.FC<{
       data-active={isActive ? 'true' : 'false'}
       data-session-tab={tab.id}
       data-waiting={isWaiting ? 'true' : undefined}
+      data-dragging={isDragging ? '' : undefined}
       {...(isActive ? { 'data-active-session-tab': true } : {})}
       {...attributes}
       {...listeners}
@@ -419,6 +420,10 @@ export const SessionTabsStrip: React.FC<{
   const tabIdsInOrder = React.useMemo(() => tabs.map((tab) => tab.id), [tabs]);
   const tabSessions = React.useMemo(() => tabs.map((tab) => tab.session), [tabs]);
 
+  const isOpenTabWaiting = useGlobalBlockingRequestsStore((state) => (
+    currentSessionId !== null && tabIdsInOrder.includes(currentSessionId) && pendingTabRequest(state.bySession, currentSessionId) !== null
+  ));
+
   useNewRequestShake(scrollRef, currentSessionId);
   const hiddenWaiting = useHiddenWaitingTabs({ stripRef: scrollRef, tabIds: tabIdsInOrder, currentSessionId });
   const [leftWaiting, rightWaiting] = isRtl ? [hiddenWaiting.end, hiddenWaiting.start] : [hiddenWaiting.start, hiddenWaiting.end];
@@ -533,10 +538,11 @@ export const SessionTabsStrip: React.FC<{
         style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
         data-tabs-overflow={edges.left || edges.right ? '' : undefined}
       >
-        <div role="presentation" className="flex w-max flex-none gap-0.5 overflow-clip px-[var(--oc-tab-foot)]">
+        <div role="presentation" className="flex w-max flex-none gap-1.5 overflow-clip px-[var(--oc-tab-foot)]">
           {tabItems}
         </div>
       </div>
+      {isOpenTabWaiting ? <span aria-hidden="true" className="session-tab-bleed" /> : null}
       <span className="contents"><SessionTabEdgeAlert side="end" sessions={hiddenSessions(hiddenWaiting.end)} onOpen={selectListed} /></span>
       </div>
       <Tooltip>

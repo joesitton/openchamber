@@ -7,6 +7,18 @@ import { RECENT_HOURS, useHomeViewStore, type RecentHours } from '@/stores/useHo
 
 const LABEL = { 2: 'home.recent.hours2', 8: 'home.recent.hours8', 24: 'home.recent.hours24', 168: 'home.recent.days7' } as const satisfies Record<RecentHours, string>;
 
+export const HomeRecentWider: React.FC = () => {
+  const { t } = useI18n();
+  const recentHours = useHomeViewStore((state) => state.recentHours);
+  const wider = RECENT_HOURS.find((hours) => hours > recentHours);
+  if (wider === undefined) return null;
+  return (
+    <Button size="xs" variant="outline" className="app-region-no-drag" onClick={() => useHomeViewStore.getState().setRecentHours(wider)}>
+      {t(LABEL[wider])}
+    </Button>
+  );
+};
+
 export const HomeRecentMenu: React.FC = () => {
   const { t } = useI18n();
   const recentHours = useHomeViewStore((state) => state.recentHours);

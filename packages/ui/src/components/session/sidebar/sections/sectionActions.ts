@@ -122,6 +122,12 @@ export const setSidebarPageHidden = (id: string, hidden: boolean): void => {
   void updateDesktopSettings({ sidebarHiddenPages: useSessionDisplayStore.getState().hiddenPages });
 };
 
+export const setSidebarPageAtTop = (id: string, top: boolean): void => {
+  const store = useSessionDisplayStore.getState();
+  store.setTopPages(top ? [...store.topPages, id] : store.topPages.filter((entry) => entry !== id));
+  void updateDesktopSettings({ sidebarTopPages: useSessionDisplayStore.getState().topPages });
+};
+
 export const setSwitcherPageShown = (id: string, shown: boolean, pageIds: readonly string[]): void => {
   if (!useSessionDisplayStore.getState().hiddenSections.includes('pages')) {
     setSidebarPageHidden(id, !shown);

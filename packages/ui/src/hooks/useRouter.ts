@@ -11,6 +11,7 @@ import { resolveSettingsSlug } from '@/lib/settings/metadata';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { captureRuntimeInstance } from '@/lib/runtime-switch';
 import { isContextWindow } from '@/lib/contextWindow/role';
+import { isHomeDraftChange } from '@/lib/home/homeDraft';
 import { openWorkflowRunFromLink } from '@/lib/workflows/panel';
 import { openTriggeredRunFromLink } from '@/lib/workflows/triggered';
 import { useDesktopWorkflowRunClicks } from './useDesktopWorkflowRunClicks';
@@ -222,7 +223,7 @@ export function useRouter(): void {
     const unsubscribe = useSessionUIStore.subscribe((state) => {
       const sessionId = state.currentSessionId;
 
-      if (sessionId === prevSessionId) {
+      if (sessionId === prevSessionId || isHomeDraftChange(state)) {
         return;
       }
 

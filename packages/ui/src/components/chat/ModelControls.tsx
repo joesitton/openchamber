@@ -2,6 +2,7 @@ import { OPENCODE_TOOLS } from '@/lib/opencode/tools';
 import { useOpenWhenReady } from '@/hooks/useOpenWhenReady';
 import React from 'react';
 import { useChatColumnActions, useChatSessionSelection } from './chatColumnSession';
+import { useAgentSearchQuery } from './useAgentSearchQuery';
 import { MobileModelButton } from './MobileModelButton';
 import { useAgentMissingFromCatalog, useModelMissingFromCatalog } from './agentAvailability';
 import { formatCost, formatDate, formatKnowledge, formatTokens } from './modelControlsFormat';
@@ -527,12 +528,7 @@ export const ModelControls: React.FC<ModelControlsProps> = ({
         }
     }, [focusColumnInput, isModelSelectorOpen, isCompact]);
 
-    const [agentSearchQuery, setAgentSearchQuery] = React.useState('');
-    React.useEffect(() => {
-        if (isAgentSelectorOpen) return;
-        setAgentSearchQuery('');
-        if (!selection && !isCompact) requestAnimationFrame(focusColumnInput);
-    }, [focusColumnInput, isAgentSelectorOpen, isCompact, selection]);
+    const [agentSearchQuery, setAgentSearchQuery] = useAgentSearchQuery({ isOpen: isAgentSelectorOpen, returnsFocus: !selection && !isCompact, focusInput: focusColumnInput });
 
     const selectableDesktopAgents = React.useMemo(() => {
         return agents.filter((agent) => isPrimaryMode(agent.mode));

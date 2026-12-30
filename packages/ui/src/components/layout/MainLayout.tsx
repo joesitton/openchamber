@@ -26,6 +26,7 @@ import { GuestHosts } from './GuestHosts';
 import { PluginPane } from './PluginPane';
 import { useOpenGuestPage } from '@/hooks/useGuestSurfaces';
 import { resetGuestPageDirtyForRuntimeSwitch } from '@/lib/guests/page-dirty';
+import { isHomeDraftChange } from '@/lib/home/homeDraft';
 import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { SessionSidebar } from '@/components/session/SessionSidebar';
@@ -177,7 +178,7 @@ export const MainLayout: React.FC = () => {
         const unsubscribeSession = useSessionUIStore.subscribe((state, prev) => {
             const sessionSelected = Boolean(state.currentSessionId) && state.currentSessionId !== prev.currentSessionId;
             const draftOpened = Boolean(state.newSessionDraft?.open) && state.newSessionDraft !== prev.newSessionDraft;
-            if (sessionSelected || draftOpened) closeSurfacePages();
+            if ((sessionSelected || draftOpened) && !isHomeDraftChange(state)) closeSurfacePages();
         });
         return () => {
             unsubscribeSession();

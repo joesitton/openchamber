@@ -470,6 +470,9 @@
     "sidebarPageOrder": {
       "scope": "profile"
     },
+    "sidebarTopPages": {
+      "scope": "profile"
+    },
     "sidebarHiddenPages": {
       "scope": "profile"
     },

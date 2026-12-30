@@ -1,6 +1,5 @@
 import React from 'react';
 import type { OverviewAsk } from '@/components/overview/useSessionSignals';
-import { Button } from '@/components/ui/button';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { useSidewaysWheel } from '@/hooks/useSidewaysWheel';
 import { pickRowCards, type HomeCards, type HomeEntry } from '@/lib/home/homeSections';
@@ -10,7 +9,7 @@ import type { Session } from '@/lib/opencode/model';
 import { cn } from '@/lib/utils';
 import { useHomeViewStore, type HomeLevel } from '@/stores/useHomeViewStore';
 import { HomeCard } from './HomeCard';
-import { HomeRecentMenu } from './HomeRecentMenu';
+import { HomeRecentMenu, HomeRecentWider } from './HomeRecentMenu';
 import type { CardTranscript } from './HomeTranscript';
 import { HomeWideCard } from './HomeWideCard';
 
@@ -46,14 +45,14 @@ export const HomeOverview: React.FC<HomeLevelProps> = (props) => {
           </h2>
           {extra?.menu}
         </div>
-        {entries.length === 0 ? <p className="typography-ui-label text-muted-foreground">{extra?.empty}</p> : (
+        {entries.length === 0 ? <p className="flex flex-wrap items-center gap-3 typography-ui-label text-muted-foreground">{extra?.empty}<HomeRecentWider /></p> : (
           <div className="home-cards">{entries.map((card) => <HomeCard key={card.session.id} {...cardProps(card)} />)}</div>
         )}
       </section>
     )
   );
   return (
-    <ScrollableOverlay outerClassName="h-full" className="pb-4" disableHorizontal>
+    <ScrollableOverlay outerClassName="overlay-scrollbar-wrapper--no-gutter h-full" className="pb-4" disableHorizontal useScrollShadow scrollShadowSize={24}>
       <div className="home-column flex flex-col gap-6">
         {group('overview.section.waiting', cards.needsYou, { asksYou: true })}
         {group('home.section.active', cards.active)}
@@ -66,7 +65,7 @@ export const HomeOverview: React.FC<HomeLevelProps> = (props) => {
 export const HomeCardRow: React.FC<HomeLevelProps & { onOpenFull: (session: Session) => void; Transcript: CardTranscript }> = ({ onOpenFull, Transcript, ...props }) => {
   const { t } = useI18n();
   const cardProps = useCardProps(props);
-  const wheelRef = useSidewaysWheel('[data-transcript]');
+  const wheelRef = useSidewaysWheel();
   const entries = pickRowCards(props.cards);
   if (entries.length === 0) return <p className="home-column typography-ui-label text-muted-foreground">{t('home.recent.empty')}</p>;
   return (
@@ -84,9 +83,19 @@ export const HomeLevelSwitch: React.FC<{ onChange: (level: HomeLevel) => void }>
   const { t } = useI18n();
   const level = useHomeViewStore((state) => state.level);
   return (
-    <div role="group" aria-label={t('home.level.label')} className="flex gap-1">
-      {LEVELS.map(({ id, label }) => (
-        <Button key={id} size="sm" variant="chip" aria-pressed={level === id} className="app-region-no-drag" onClick={() => onChange(id)}>{t(label)}</Button>
+    <div role="group" aria-label={t('home.level.label')} className="flex items-center gap-0.5 typography-ui-label">
+      {LEVELS.map(({ id, label }, index) => (
+        <React.Fragment key={id}>
+          {index > 0 ? <span aria-hidden="true" className="text-muted-foreground/60">/</span> : null}
+          <button
+            type="button"
+            aria-pressed={level === id}
+            className="oc-control-focus app-region-no-drag h-7 cursor-pointer rounded-sm px-1 text-muted-foreground outline-none transition-colors hover:text-foreground aria-pressed:text-foreground"
+            onClick={() => onChange(id)}
+          >
+            {t(label)}
+          </button>
+        </React.Fragment>
       ))}
     </div>
   );

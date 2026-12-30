@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { useI18n } from '@/lib/i18n';
 import { createSidebarSectionFromTemplate, type CustomSidebarSection } from '@/lib/sidebarSections';
 import { cn } from '@/lib/utils';
-import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { resolveProjectSwitcher, useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { useArrangedSidebarPages } from '../pages/useSidebarPages';
 import {
   canAddSidebarSection,
@@ -50,6 +50,7 @@ export const SwitcherPanel: React.FC = () => {
   const hiddenPages = useSessionDisplayStore((state) => state.hiddenPages);
   const pagesHidden = useSessionDisplayStore((state) => state.hiddenSections.includes('pages'));
   const pages = useArrangedSidebarPages(true);
+  const footerPages = useSessionDisplayStore((state) => resolveProjectSwitcher(state) === 'row');
   const pageIds = pages.map((page) => page.id);
   const groups = sections.filter((entry) => (entry.kind === 'custom' ? entry.grouping === 'project' : entry.id === 'projects'));
   const pinSections = sections.filter((entry): entry is CustomSidebarSection => entry.kind === 'custom' && isPinListSection(entry));
@@ -68,6 +69,7 @@ export const SwitcherPanel: React.FC = () => {
         <ShownRow icon={<Icon name="chat-1" className="size-3.5" />} label={t('sessions.sidebar.activity.chatsTitle')} shown={showChats} onChange={setChatsShown} />
         <PageRows
           pages={pages}
+          restLabel={t(footerPages ? 'sessions.sidebar.pages.footer' : 'sessions.sidebar.activity.pagesTitle')}
           isShown={(id) => !pagesHidden && !hiddenPages.includes(id)}
           setShown={(id, shown) => setSwitcherPageShown(id, shown, pageIds)}
         />

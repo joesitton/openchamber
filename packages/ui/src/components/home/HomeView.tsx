@@ -2,18 +2,19 @@ import React from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { focusChatInput } from '@/components/chat/composer/editor/dom';
 import { WindowsWindowControls } from '@/components/desktop/WindowsWindowControls';
-import { Icon } from '@/components/icon/Icon';
+import { useAskedText } from '@/components/overview/useOverviewData';
 import { useSessionPlace } from '@/components/overview/useSessionPlace';
-import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
-import { useDesktopWindowControlsLayout } from '@/hooks/useDesktopWindowControlsLayout';
 import { ChatView } from '@/components/views/ChatView';
+import { useDesktopWindowControlsLayout } from '@/hooks/useDesktopWindowControlsLayout';
+import { useMinuteTickerNow } from '@/hooks/useDurationTicker';
 import { useHomeChatReturnFocus } from '@/hooks/useHomeChatReturnFocus';
 import { useHomeDismissal } from '@/hooks/useHomeDismissal';
 import { useLastWords } from '@/hooks/useLastWords';
 import { isChatDirectoryPath } from '@/lib/chatDirectories';
 import { guardGuestPageLeave } from '@/lib/guests/page-dirty';
-import { pickRowCards, type HomeEntry, type HomeLook } from '@/lib/home/homeSections';
-import { useI18n, type I18nKey } from '@/lib/i18n';
+import { buildHomeActivity, countEditedFiles } from '@/lib/home/homeActivity';
+import type { HomeEntry } from '@/lib/home/homeSections';
+import { useI18n } from '@/lib/i18n';
 import { isIMECompositionEvent } from '@/lib/ime';
 import type { Session } from '@/lib/opencode/model';
 import { normalizePath } from '@/lib/pathNormalization';
@@ -24,58 +25,21 @@ import { useUIStore } from '@/stores/useUIStore';
 import { useHomeViewStore, type HomeLevel } from '@/stores/useHomeViewStore';
 import { LivePartsVisible } from '@/sync/session-message-hooks';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import type { HomeItemProps } from './HomeCard';
-import { PullRequestMark } from './HomeCardParts';
 import { HomeChat, type PinnedChat } from './HomeChat';
-import { HomeCardRow, HomeLevelSwitch, HomeOverview } from './HomeLevels';
+import { HomeComposer } from './HomeComposer';
+import { HomeHeader } from './HomeHeader';
+import { HomeCardRow, HomeOverview } from './HomeLevels';
 import { morphHome } from './homeMorph';
-import { HomeSessionTime } from './HomeSessionTime';
+import { HomePanel } from './HomePanel';
+import { flyHomeSpark } from './homeSpark';
 import { HomeTranscript, type CardTranscript } from './HomeTranscript';
 import { useHomeSections } from './useHomeSections';
 import '@/styles/home.css';
 
 const ITEM_SELECTOR = '[data-home-item]';
-const OWN_KEYS_SELECTOR = '[data-home-chat], .home-wide, [aria-haspopup]';
-
-const DOT_COLOR = {
-  asks: 'var(--status-warning)',
-  failed: 'var(--status-error)',
-  running: 'var(--status-info)',
-  waiting: 'var(--status-warning)',
-  stopped: 'color-mix(in srgb, var(--foreground) 34%, transparent)',
-} satisfies Record<HomeLook, string>;
-
-const SessionRow: React.FC<{ entry: HomeEntry; place: string; opened: boolean } & HomeItemProps> = ({ entry: { session, look, unread, pullRequest }, place, opened, lit, onOpen }) => {
-  const { t } = useI18n();
-  const showsUnread = look === 'stopped' && unread;
-  const color = showsUnread ? 'var(--status-success)' : DOT_COLOR[look];
-  return (
-    <button
-      type="button"
-      data-home-item="list"
-      data-home-id={session.id}
-      data-lit={lit || undefined}
-      aria-current={opened || undefined}
-      onClick={() => onOpen(session)}
-      className="oc-control-focus app-region-no-drag flex w-full min-w-0 shrink-0 items-baseline gap-2.5 rounded-lg px-2.5 py-1 text-start outline-none data-[lit]:bg-interactive-hover aria-[current=true]:bg-interactive-selection"
-    >
-      <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span dir="auto" className={cn('truncate oc-ui-start-align typography-ui-label font-medium', look === 'stopped' && !unread && !opened ? 'text-muted-foreground' : 'text-foreground')}>
-          {session.title || t('sessions.sidebar.session.untitled')}
-        </span>
-        <span className="truncate typography-micro text-muted-foreground">
-          <bdi>{place}</bdi>
-          {' · '}
-          <HomeSessionTime session={session} running={look === 'running'} />
-          {pullRequest ? <>{' · '}<PullRequestMark state={pullRequest} /></> : null}
-          {showsUnread ? <span className="sr-only">{` · ${t('overview.reason.finished')}`}</span> : null}
-          {look === 'failed' ? <span className="sr-only">{` · ${t('home.card.failed')}`}</span> : null}
-        </span>
-      </span>
-    </button>
-  );
-};
+const OWN_KEYS_SELECTOR = '[data-home-chat], [data-home-box], .home-wide, [aria-haspopup]';
+const ACTIVITY_SESSIONS = 12;
+const KEEPS_TAB_SELECTOR = 'input, textarea, [contenteditable="true"], :focus-visible';
 
 const moveFocus = (popup: HTMLElement, key: string): boolean => {
   const items = [...popup.querySelectorAll<HTMLElement>(ITEM_SELECTOR)].filter((item) => !item.closest('[inert]'));
@@ -118,7 +82,8 @@ const HomeContent: React.FC<{
   returnsFocus: () => boolean;
   Chat: PinnedChat;
   Transcript: CardTranscript;
-}> = ({ popupRef, openedId, setOpenedId, close, returnsFocus, Chat, Transcript }) => {
+  Composer: typeof HomeComposer;
+}> = ({ popupRef, openedId, setOpenedId, close, returnsFocus, Chat, Transcript, Composer }) => {
   const { t } = useI18n();
   const { sections: { needsYou, running, waiting, recent }, cards, asks } = useHomeSections();
   const { projectOf } = useSessionPlace();
@@ -129,10 +94,21 @@ const HomeContent: React.FC<{
       ?? { session: opened, look: 'stopped', activity: null, unread: false, pullRequest: null }
     : null), [needsYou, opened, recent, running, waiting]);
   const level = useHomeViewStore((state) => state.level);
-  const words = useLastWords(React.useMemo(() => {
-    const shown = level === 'cards' ? pickRowCards(cards) : [...cards.needsYou, ...cards.active, ...cards.recent];
-    return openedCard && !shown.some(({ session }) => session.id === openedCard.session.id) ? [openedCard, ...shown] : shown;
-  }, [cards, level, openedCard]));
+  const followed = React.useMemo(() => {
+    const shown = [...cards.needsYou, ...cards.active, ...cards.recent];
+    const ids = new Set(shown.map(({ session }) => session.id));
+    return [...shown, ...recent.slice(0, ACTIVITY_SESSIONS).filter(({ session }) => !ids.has(session.id))];
+  }, [cards, recent]);
+  const { words, histories } = useLastWords(React.useMemo(() => (
+    openedCard && !followed.some(({ session }) => session.id === openedCard.session.id) ? [openedCard, ...followed] : followed
+  ), [followed, openedCard]));
+  const askedText = useAskedText();
+  const activity = buildHomeActivity(followed, histories, ({ session }) => {
+    const ask = asks.get(session.id);
+    return (ask && askedText(ask)) || words.get(session.id)?.said || '';
+  });
+  const now = useMinuteTickerNow(true);
+  const edited = React.useMemo(() => countEditedFiles(histories.values(), now), [histories, now]);
   const [litId, setLitId] = React.useState<string | null>(null);
   const { usesFramelessChrome, side } = useDesktopWindowControlsLayout();
 
@@ -143,19 +119,30 @@ const HomeContent: React.FC<{
     revealPanelQuestion(session.id, directory ?? null);
     close(focusChatInput);
   }), [close]);
-  const openCard = React.useCallback((session: Session) => setOpenedId(session.id), [setOpenedId]);
+  const openCard = React.useCallback(({ id }: Pick<Session, 'id'>) => setOpenedId(id), [setOpenedId]);
+  const flySent = React.useCallback((id: string, from: DOMRect) => flyHomeSpark(from, () => (
+    popupRef.current?.querySelector<HTMLElement>(`.home-level :is(.home-card, .home-wide)[data-home-id="${CSS.escape(id)}"]`) ?? null
+  )), [popupRef]);
   const pressedBesideRef = React.useRef(false);
   useHomeChatReturnFocus(openedId, popupRef, ITEM_SELECTOR);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || !(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
+    if (event.key === 'Tab') {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || openedId !== null || isEmpty) return;
+      if (event.target !== event.currentTarget && !event.target.matches('[data-home-item="card"]') && event.target.matches(KEEPS_TAB_SELECTOR)) return;
+      event.preventDefault();
+      popupRef.current?.focus({ preventScroll: true });
+      changeLevel(level === 'cards' ? 'overview' : 'cards');
+      return;
+    }
     if (event.target.closest(OWN_KEYS_SELECTOR) && !event.target.matches(ITEM_SELECTOR)) return;
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || !moveFocus(event.currentTarget, event.key)) return;
     event.preventDefault();
     event.stopPropagation();
   };
   const idAt = (target: EventTarget): string | null => (
-    target instanceof Element ? target.closest<HTMLElement>('[data-home-id]')?.dataset.homeId ?? null : null
+    target instanceof Element && !target.closest('.home-panel') ? target.closest<HTMLElement>('[data-home-id]')?.dataset.homeId ?? null : null
   );
   const keyboardHoldsItem = () => document.activeElement?.matches(ITEM_SELECTOR) === true;
   const onPointerOver = (event: React.PointerEvent) => {
@@ -170,21 +157,6 @@ const HomeContent: React.FC<{
   const placeOf = (session: Session): string => (
     isChatDirectoryPath(session.directory) ? t('sessions.sidebar.activity.chatsTitle') : projectOf(session).label
   );
-  const rows = (caption: I18nKey, entries: readonly HomeEntry[]) => (entries.length === 0 ? null : (
-    <>
-      <h2 className="px-2.5 pb-0.5 pt-4 typography-micro font-normal text-muted-foreground first:pt-0">{t(caption)}</h2>
-      {entries.map((entry) => (
-        <SessionRow
-          key={entry.session.id}
-          entry={entry}
-          place={placeOf(entry.session)}
-          opened={opened?.id === entry.session.id}
-          lit={litId === entry.session.id}
-          onOpen={openCard}
-        />
-      ))}
-    </>
-  ));
   const levelProps = { cards, asks, words, litId, placeOf, onOpen: openCard };
   const changeLevel = (next: HomeLevel) => morphHome(popupRef.current, () => useHomeViewStore.getState().setLevel(next));
   const isEmpty = needsYou.length + running.length + waiting.length + recent.length === 0;
@@ -202,40 +174,35 @@ const HomeContent: React.FC<{
       onFocus={(event) => setLitId(idAt(event.target))}
       onBlur={() => setLitId(null)}
       className={cn(
-        'fixed inset-0 z-50 select-none overflow-hidden bg-background outline-none',
+        'fixed inset-0 z-50 flex flex-col select-none overflow-hidden bg-background outline-none',
         'transition-[opacity,scale] duration-150 ease-out motion-reduce:transition-none',
         'data-[starting-style]:scale-[1.02] data-[starting-style]:opacity-0 data-[ending-style]:scale-[1.02] data-[ending-style]:opacity-0',
       )}
     >
       <Dialog.Title className="sr-only">{t('home.title')}</Dialog.Title>
       {usesFramelessChrome ? (
-        <div className="absolute top-0 z-10 flex" style={{ [side]: 0 }}><WindowsWindowControls visible position={side} /></div>
+        <div dir="ltr" className={cn('flex shrink-0', side === 'right' && 'justify-end')}><WindowsWindowControls visible position={side} /></div>
       ) : null}
-      <div className="flex h-full pt-12">
-        <ScrollableOverlay outerClassName="h-full w-72 shrink-0" className="flex flex-col px-2 pb-4" disableHorizontal>
-          {rows('overview.section.waiting', needsYou)}
-          {rows('overview.section.running', running)}
-          {rows('home.card.waiting', waiting)}
-          {rows('home.section.recent', recent)}
-          {isEmpty ? (
-            <p className="px-2.5 typography-ui-label text-muted-foreground">{t(loaded ? 'home.empty' : 'sessions.sidebar.group.empty.loadingSessions')}</p>
-          ) : null}
-        </ScrollableOverlay>
-        <div className="relative h-full min-w-0 flex-1">
+      <HomeHeader cards={cards} edited={edited} onChangeLevel={isEmpty ? null : changeLevel} onClose={() => close()} />
+      <div className="home-body">
+        <HomePanel activity={activity} recent={cards.recent} words={words} openedId={opened?.id ?? null} placeOf={placeOf} onOpen={openCard} />
+        <div className="home-stage">
           <div inert={opened !== undefined} className={cn('home-level', opened && 'invisible')}>
-            {isEmpty ? null : <div className="home-column flex justify-end pb-2"><HomeLevelSwitch onChange={changeLevel} /></div>}
-            <div className="min-h-0 flex-1">
+            <div className="home-views min-h-0 flex-1">
               <LivePartsVisible.Provider value={opened === undefined}>
-                {isEmpty ? null : level === 'cards'
+                {isEmpty ? (
+                  <p className="home-column typography-ui-label text-muted-foreground">{t(loaded ? 'home.empty' : 'sessions.sidebar.group.empty.loadingSessions')}</p>
+                ) : level === 'cards'
                   ? <HomeCardRow {...levelProps} onOpenFull={openFull} Transcript={Transcript} />
                   : <HomeOverview {...levelProps} />}
               </LivePartsVisible.Provider>
             </div>
+            <Composer active={opened === undefined} onOpen={openCard} onSent={flySent} />
           </div>
           {openedCard ? (
             <div
               data-home-backdrop
-              className="absolute inset-0 px-4 pb-4"
+              className="absolute inset-0 px-4"
               onPointerDown={(event) => { pressedBesideRef.current = event.target === event.currentTarget; }}
               onClick={(event) => { if (pressedBesideRef.current && event.target === event.currentTarget) setOpenedId(null); }}
             >
@@ -252,36 +219,28 @@ const HomeContent: React.FC<{
           ) : null}
         </div>
       </div>
-      <button
-        type="button"
-        aria-label={t('dialog.common.actions.close')}
-        onClick={() => close()}
-        className={cn(
-          'oc-control-focus app-region-no-drag absolute end-3 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-interactive-hover hover:text-foreground',
-          usesFramelessChrome ? 'top-10' : 'top-2.5',
-        )}
-      >
-        <Icon name="close" className="size-4" />
-      </button>
     </Dialog.Popup>
   );
 };
 
-export function HomeView({ Chat = ChatView, Transcript = HomeTranscript }: { Chat?: PinnedChat; Transcript?: CardTranscript }): React.ReactNode {
+export function HomeView({ Chat = ChatView, Transcript = HomeTranscript, Composer = HomeComposer }: { Chat?: PinnedChat; Transcript?: CardTranscript; Composer?: typeof HomeComposer }): React.ReactNode {
   const open = useUIStore((state) => state.isHomeOpen);
   const popupRef = React.useRef<HTMLDivElement>(null);
   const { close, returnsFocus, runAfterClose } = useHomeDismissal(open, popupRef);
   const [openedId, setOpenedId] = React.useState<string | null>(null);
-  const show = React.useCallback((id: string | null) => morphHome(popupRef.current, () => setOpenedId(id)), []);
+  const show = React.useCallback((id: string | null) => morphHome(popupRef.current, () => setOpenedId(id), id ?? openedId ?? undefined), [openedId]);
 
   return (
     <Dialog.Root
       open={open}
       onOpenChange={(next, details) => {
         if (next) return;
-        if (details.reason === 'escape-key' && openedId !== null) {
+        if (details.reason === 'escape-key') {
+          const isTaken = details.event.defaultPrevented || (details.event instanceof KeyboardEvent && isIMECompositionEvent(details.event));
           details.cancel();
-          if (!details.event.defaultPrevented && !(details.event instanceof KeyboardEvent && isIMECompositionEvent(details.event))) show(null);
+          if (isTaken) return;
+          if (openedId !== null) show(null);
+          else if (useHomeViewStore.getState().level === 'cards') morphHome(popupRef.current, () => useHomeViewStore.getState().setLevel('overview'));
           return;
         }
         close();
@@ -293,7 +252,7 @@ export function HomeView({ Chat = ChatView, Transcript = HomeTranscript }: { Cha
       }}
     >
       <Dialog.Portal>
-        <HomeContent popupRef={popupRef} openedId={openedId} setOpenedId={show} close={close} returnsFocus={returnsFocus} Chat={Chat} Transcript={Transcript} />
+        <HomeContent popupRef={popupRef} openedId={openedId} setOpenedId={show} close={close} returnsFocus={returnsFocus} Chat={Chat} Transcript={Transcript} Composer={Composer} />
       </Dialog.Portal>
     </Dialog.Root>
   );
