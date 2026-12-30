@@ -315,7 +315,7 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
   GitView and counts the changed files of every listed repository together
   (`countChangedFiles`). It reads their statuses only while the badge
   can show and no surface showing the repositories reads them already; while
-  the Work Status card hides the badge it refreshes only a remembered nested
+  Git is hidden from the rail it refreshes only a remembered nested
   repository, because the chat keeps only its root warm. Git activity does not
   leak to other surfaces.
 - During a width animation of the sidebar or a context zone, the chat takes
@@ -429,7 +429,7 @@ so it survives the sidebar closing and reopening. A folder change remounts the t
 - Raw previews show message-id suffixes because the prefixes are shared. Text
   remains React-escaped, and zero token counts remain visible before streaming.
 - The header leaves context usage to the inline Work Status card's Context
-  section (the overlay form leaves the chip in place), and leaves project/branch metadata to visible Work Status. Hiding the
+  section (the overlay form leaves the chip in place), and leaves an open session's branch to the line under the message box. Hiding the
   card or its Context section restores the header's context readout. That
   readout adds the total cost, subagents included, only when it is above zero:
   a session without pricing keeps the compact chip (#5975). Its tooltip

@@ -12,7 +12,8 @@ export const ReadOnlyPromptBanner: React.FC<{
     leading?: React.ReactNode;
     action?: React.ReactNode;
     topRows?: React.ReactNode;
-}> = ({ text, onStop, stopLabel, leading, action, topRows }) => {
+    below?: React.ReactNode;
+}> = ({ text, onStop, stopLabel, leading, action, topRows, below }) => {
     const offline = useChatActionUnavailable();
     const { t } = useI18n();
     return (
@@ -46,6 +47,7 @@ export const ReadOnlyPromptBanner: React.FC<{
                 ) : null}
             </div>
             </div>
+            {below}
         </div>
     </div>
     );

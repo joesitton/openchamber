@@ -429,6 +429,17 @@ describe('ReadOnlySessionMetaRow', () => {
     expect(row?.textContent).toContain('Claude Sonnet');
     expect(row?.textContent).toContain('feature/pinned');
     expect(row?.querySelector('button')).toBeNull();
+
+    await renderRow({
+      sessionId: child.id,
+      directory: '/wt/feature',
+      folderInBanner: false,
+      archivedSpace: false,
+      hideReturnToParent: true,
+      branchBelow: true,
+    });
+    expect(row?.textContent).toContain('Claude Sonnet');
+    expect(row?.textContent).not.toContain('feature/pinned');
   });
 
   test('triggers git ensureStatus for admitted child branch directories only when branch display is active', async () => {

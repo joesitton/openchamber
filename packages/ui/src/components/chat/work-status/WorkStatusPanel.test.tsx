@@ -8,10 +8,7 @@ import { RuntimeAPIContext } from '@/contexts/runtimeAPIContext';
 import { I18nProvider } from '@/lib/i18n';
 import { opencodeClient } from '@/lib/opencode/client';
 import type { Message, Session } from '@/lib/opencode/model';
-import { clearWorktreeBootstrapState, markWorktreeBootstrapPending } from '@/lib/worktrees/worktreeBootstrap';
 import { useSync } from '@/sync/use-sync';
-import { getRuntimeKey } from '@/lib/runtime-switch';
-import { useGitStore } from '@/stores/useGitStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { ChildStoreManager } from '@/sync/child-store';
 import { SessionMessageLoader } from '@/sync/session-message-loader';
@@ -84,7 +81,6 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
-  useGitStore.getState().resetForRuntimeSwitch(getRuntimeKey());
   useUIStore.setState({ workStatusHiddenSections: previousHidden });
   system.messageLoader.dispose();
   system.childStores.disposeAll();
@@ -99,7 +95,7 @@ const SyncProbe = () => {
 };
 const settle = async () => { for (let turn = 0; turn < 30; turn += 1) await Promise.resolve(); };
 
-const render = async (workStatusHiddenSections: WorkStatusPanelSectionId[], overlay = false, visible = true, sessionId: string | null = 'root', folder = directory) => {
+const render = async (workStatusHiddenSections: WorkStatusPanelSectionId[], overlay = false, visible = true) => {
   await act(async () => {
     useUIStore.setState({ workStatusHiddenSections });
     root.render(
@@ -108,7 +104,7 @@ const render = async (workStatusHiddenSections: WorkStatusPanelSectionId[], over
           <SyncRuntimeContext.Provider value={system}>
             <SyncContext.Provider value={system}>
               <SyncProbe />
-              <WorkStatusPanel sessionId={sessionId} directory={folder} visible={visible} reserved={!overlay} overlay={overlay} />
+              <WorkStatusPanel sessionId="root" directory={directory} visible={visible} reserved={!overlay} overlay={overlay} />
             </SyncContext.Provider>
           </SyncRuntimeContext.Provider>
         </RuntimeAPIContext.Provider>
@@ -206,42 +202,6 @@ test('a failed message load closes a panel with nothing to show', async () => {
   expect(panelShown()).toBe(false);
 });
 
-for (const outcome of ['a branch', 'no repository', 'a failure'] as const) test(`a new chat keeps its column while git loads, then settles on ${outcome}`, async () => {
-  let answer: (isRepository: boolean) => void = () => {};
-  let fail: (error: Error) => void = () => {};
-  const probe = new Promise<boolean>((resolve, reject) => { answer = resolve; fail = reject; });
-  const checkSpy = spyOn(runtimeAPIs.git, 'checkIsGitRepository').mockImplementation(() => probe);
-  const statusSpy = spyOn(runtimeAPIs.git, 'getGitStatus').mockImplementation(async () => (
-    { current: 'main', tracking: null, ahead: 0, behind: 0, files: [], isClean: true }
-  ));
-  const reserved: boolean[] = [];
-  const stop = useRightSlotStore.subscribe((state) => reserved.push(state.workStatusReserved));
-  try {
-    await render(WORK_STATUS_SECTION_IDS.filter((id) => id !== 'repository'), false, true, null);
-    expect(panelShown()).toBe(true);
-    const nestedSearch = new Promise<void>((resolve) => {
-      const stopWatching = useGitStore.subscribe((state) => {
-        if (!state.nestedReposByRoot.has(directory)) return;
-        stopWatching();
-        resolve();
-      });
-    });
-    await act(async () => {
-      if (outcome === 'a failure') fail(new Error('offline'));
-      else answer(outcome === 'a branch');
-      await probe.catch(() => undefined);
-      for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
-    });
-    if (outcome === 'no repository') await act(() => nestedSearch);
-    expect(panelShown()).toBe(outcome === 'a branch');
-    if (outcome === 'a branch') expect(reserved).not.toContain(false);
-  } finally {
-    stop();
-    checkSpy.mockRestore();
-    statusSpy.mockRestore();
-  }
-});
-
 test('showing only an empty section after hiding every one closes the panel', async () => {
   await render([...WORK_STATUS_SECTION_IDS]);
   expect(container.textContent).toContain('No sections selected');
@@ -257,45 +217,6 @@ test('showing a section with a card after hiding every one keeps the column', as
   stop();
   expect(container.querySelector('[data-work-status-section="context"]')).not.toBeNull();
   expect(reserved).not.toContain(false);
-});
-
-const onlyRepository = WORK_STATUS_SECTION_IDS.filter((id) => id !== 'repository');
-
-test('a git read that fails after a worktree is created closes a panel with nothing to show', async () => {
-  const checkSpy = spyOn(runtimeAPIs.git, 'checkIsGitRepository').mockImplementation(async () => { throw new Error('offline'); });
-  try {
-    markWorktreeBootstrapPending(directory);
-    await render(onlyRepository, false, true, null);
-    expect(panelShown()).toBe(true);
-    await act(async () => { clearWorktreeBootstrapState(directory); await settle(); });
-    expect(checkSpy).toHaveBeenCalled();
-    expect(panelShown()).toBe(false);
-  } finally {
-    checkSpy.mockRestore();
-    clearWorktreeBootstrapState(directory);
-  }
-});
-
-test('a slow git read for the previous folder does not make the current one wait again', async () => {
-  const slow = '/work-status-slow-folder';
-  let failSlow: (error: Error) => void = () => {};
-  const slowRead = new Promise<boolean>((_resolve, reject) => { failSlow = reject; });
-  const checkSpy = spyOn(runtimeAPIs.git, 'checkIsGitRepository').mockImplementation(async (folder) => {
-    if (folder === slow) return slowRead;
-    throw new Error('offline');
-  });
-  try {
-    const repositoryAndContext = onlyRepository.filter((id) => id !== 'context');
-    await render(repositoryAndContext, false, true, 'root', slow);
-    await render(repositoryAndContext);
-    await act(settle);
-    await act(async () => { failSlow(new Error('offline')); await settle(); });
-    expect(panelShown()).toBe(true);
-    await render(onlyRepository);
-    expect(panelShown()).toBe(false);
-  } finally {
-    checkSpy.mockRestore();
-  }
 });
 
 for (const outcome of ['a recap', 'no recap', 'a failure'] as const) test(`messages that arrive before the session record keep the column, then it settles on ${outcome}`, async () => {

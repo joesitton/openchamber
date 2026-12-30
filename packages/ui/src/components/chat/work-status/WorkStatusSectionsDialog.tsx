@@ -106,7 +106,7 @@ export const WorkStatusSectionsDialog: React.FC<{
     if (from < 0 || to < 0) return;
     const next = arrayMove(sectionOrder, from, to);
     const shown = new Set<string>(next);
-    setSectionOrder([...next, ...storedOrder.filter((id) => !shown.has(id))]);
+    setSectionOrder([...storedOrder.map((id) => (shown.has(id) ? next.shift() ?? id : id)), ...next]);
   };
   const accessibility = React.useMemo(() => {
     const position = (activeId: string | number, overId: string | number = activeId) => {

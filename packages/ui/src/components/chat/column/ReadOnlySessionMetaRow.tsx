@@ -117,7 +117,8 @@ const ReadOnlyChildMetaRow: React.FC<{
   folderInBanner: boolean;
   archivedSpace: boolean;
   hideReturnToParent: boolean;
-}> = ({ sessionId, session, storeDirectory, folderInBanner, archivedSpace, hideReturnToParent }) => {
+  branchBelow: boolean;
+}> = ({ sessionId, session, storeDirectory, folderInBanner, archivedSpace, hideReturnToParent, branchBelow }) => {
   const { t } = useI18n();
   const { openSession } = useChatColumnActions();
   const providers = useConfigStore((state) => state.providers);
@@ -144,7 +145,7 @@ const ReadOnlyChildMetaRow: React.FC<{
     );
   }, [chatsRoot, homeDirectory, normalizedStoreDir, sessionDirectory]);
 
-  const showBranch = !folderInBanner && !archivedSpace && !isChatContext;
+  const showBranch = !branchBelow && !folderInBanner && !archivedSpace && !isChatContext;
   const worktreeMeta = useSessionUIStore(
     React.useCallback((state) => (showBranch ? state.worktreeMetadata.get(sessionId) ?? null : null), [sessionId, showBranch]),
   );
@@ -255,7 +256,8 @@ export const ReadOnlySessionMetaRow: React.FC<{
   folderInBanner: boolean;
   archivedSpace: boolean;
   hideReturnToParent?: boolean;
-}> = ({ sessionId, directory, folderInBanner, archivedSpace, hideReturnToParent = false }) => {
+  branchBelow?: boolean;
+}> = ({ sessionId, directory, folderInBanner, archivedSpace, hideReturnToParent = false, branchBelow = false }) => {
   const session = useSessionMetaSnapshot(sessionId, directory);
   const isChild = Boolean(session?.parentID) || isOperatorChildSession(session);
   if (!sessionId || !session || !isChild) return null;
@@ -267,6 +269,7 @@ export const ReadOnlySessionMetaRow: React.FC<{
       folderInBanner={folderInBanner}
       archivedSpace={archivedSpace}
       hideReturnToParent={hideReturnToParent}
+      branchBelow={branchBelow}
     />
   );
 };
