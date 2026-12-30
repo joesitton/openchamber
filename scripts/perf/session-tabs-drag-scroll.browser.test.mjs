@@ -59,7 +59,7 @@ async function createTabsFixture() {
       useGlobalSessionStatusStore.setState({ activeSessionIds: new Set([ids[number - 1]]) });
       useSessionActivityTimingStore.setState({ startedAt: new Map([[ids[number - 1], startedAt]]) });
     };
-    window.__resetTabs = () => useSessionTabsStore.setState({ tabIds: ids });
+    window.__resetTabs = (count = ids.length) => useSessionTabsStore.setState({ tabIds: ids.slice(0, count) });
     window.__setWaiting = (numbers) => useGlobalBlockingRequestsStore.setState({
       bySession: new Map(numbers.map((number) => [ids[number - 1], { directory, permissions: [{ id: 'per_' + number, sessionID: ids[number - 1], action: 'bash', resources: [] }], forms: [], pages: [] }])),
     });
@@ -655,7 +655,7 @@ test('header tabs still answer to a menu, a drag, a click, a double-click and a 
   const first = await tab(0);
   await mouse.send('mouseMoved', first);
   await mouse.send('mousePressed', first);
-  const dropped = await mouse.slide(first, 190, { held: true });
+  const dropped = await mouse.slide(first, (await tab(1)).x - first.x + 8, { held: true });
   await wait(100);
   await mouse.send('mouseReleased', dropped);
   await wait(400);
@@ -678,6 +678,35 @@ test('header tabs still answer to a menu, a drag, a click, a double-click and a 
 }));
 
 const POINTER_REST_MS = 700;
+
+/** From one tab's start to the next one's, for tabs that are not open: how wide they are depends on how many there are. */
+const tabPitch = (evaluate) => evaluate(`(() => {
+  const [second, third] = [...document.querySelectorAll('.session-tab-slot')].slice(1).map((slot) => slot.getBoundingClientRect().left);
+  return Math.round(third - second);
+})()`);
+
+test('tabs shrink before the strip scrolls and the open one keeps its width', browserTest, () => withFixtureStrip(async ({ evaluate }) => {
+  const strip = () => evaluate(`(() => {
+    const scroller = document.querySelector('.session-tabs-scroll');
+    return { widths: [...scroller.querySelectorAll('.session-tab-slot')].map((slot) => Math.round(slot.getBoundingClientRect().width)), scrolls: scroller.hasAttribute('data-tabs-overflow') };
+  })()`);
+  const keep = async (count) => {
+    await evaluate(`window.__resetTabs(${count})`);
+    await wait(200);
+  };
+  await evaluate('window.__switchTo(2)');
+  await wait(200);
+  assert.deepEqual(await strip(), { widths: [96, 176, 96, 96, 96, 96, 96, 96], scrolls: true });
+
+  await keep(2);
+  assert.deepEqual(await strip(), { widths: [176, 176], scrolls: false }, 'tabs with room are full width');
+
+  await keep(3);
+  const { widths, scrolls } = await strip();
+  assert.equal(scrolls, false, 'tabs that can still shrink do not scroll');
+  assert.equal(widths[1], 176);
+  assert.ok(widths[0] === widths[2] && widths[0] > 96 && widths[0] < 176, `the others share the room left: ${widths}`);
+}));
 
 const tooltipHelpers = ({ client, evaluate }) => {
   const visible = `[...document.querySelectorAll('[data-slot=tooltip-content]')]
@@ -815,7 +844,7 @@ test('a tab tooltip opens after a move made right after the scroll', browserTest
   await move(x - 4, y);
   await move(x, y);
   await wait(POINTER_REST_MS);
-  await scrollAndWatch('.session-tabs-scroll', { x, y, xDistance: -182 });
+  await scrollAndWatch('.session-tabs-scroll', { x, y, xDistance: -await tabPitch(page.evaluate) });
   await move(x + 4, y);
   await wait(POINTER_REST_MS);
   assert.match((await tooltips()).join(), /^Session 3/);
@@ -885,29 +914,30 @@ test('a waiting tab that is scrolled out of view shows a count on its side, whic
   await evaluate('window.__openWithoutServer()');
   assert.deepEqual(await alerts(), {}, 'nothing waits, nothing shows');
 
-  await setScroll(400);
-  const before = await tabLeft(4);
-  await evaluate('window.__setWaiting([1, 2, 4, 8])');
+  // Just past the second tab's middle, so the count that appears does not cover most of the third.
+  await setScroll(Math.round(1.6 * await tabPitch(evaluate)) + TAB_FOOT_PX);
+  const before = await tabLeft(3);
+  await evaluate('window.__setWaiting([1, 2, 3, 8])');
   await wait(150);
   assert.deepEqual(await alerts(), { start: '2', end: '1' }, 'the waiting tab in view is not counted');
-  assert.equal(await tabLeft(4), before, 'the tabs stay where they were when an alert appears before them');
+  assert.equal(await tabLeft(3), before, 'the tabs stay where they were when an alert appears before them');
 
-  await evaluate('window.__setWaiting([4, 8])');
+  await evaluate('window.__setWaiting([3, 8])');
   await wait(150);
   assert.deepEqual(await alerts(), { end: '1' });
-  assert.equal(await tabLeft(4), before, 'and when it goes');
+  assert.equal(await tabLeft(3), before, 'and when it goes');
 
   await setScroll(10_000);
   assert.deepEqual(await alerts(), { start: '1' }, 'scrolling a tab into view clears its side');
 
-  await evaluate('window.__setWaiting([1, 2])');
+  await evaluate('window.__setWaiting([1, 3])');
   await wait(150);
   await evaluate(`document.querySelector('[data-session-tab-alert="start"]').click()`);
-  await waitUntil(evaluate, 'window.__openNumber() === 2', 'the nearest waiting session to open');
+  await waitUntil(evaluate, 'window.__openNumber() === 3', 'the nearest waiting session to open');
   await wait(200);
   assert.deepEqual(await alerts(), { start: '1' }, 'the open session is not counted');
   const view = await evaluate(`(() => { const box = document.querySelector('.session-tabs-scroll').getBoundingClientRect(); return { left: box.left, right: box.right }; })()`);
-  const opened = await tabLeft(2);
+  const opened = await tabLeft(3);
   assert.ok(opened >= view.left && opened < view.right, `the opened tab is in view: ${opened} in ${JSON.stringify(view)}`);
 }));
 
@@ -1224,7 +1254,11 @@ test('the preview stays open when another session opens, unless its tab scrolls 
   await evaluate('window.__openWithoutServer(), window.__enablePeek()');
 
   const at = await openPreview();
-  await evaluate('window.__switchTo(3)');
+  // The nearest tab past the strip's end, so the previewed one stays in view.
+  await evaluate(`(() => {
+    const end = document.querySelector('.session-tabs-scroll').getBoundingClientRect().right;
+    window.__switchTo([...document.querySelectorAll('.session-tab-slot')].findIndex((slot) => slot.getBoundingClientRect().right > end) + 1);
+  })()`);
   await wait(900);
   assert.ok(await scrolled() > 0, 'the strip scrolled to show the opened tab');
   assert.equal(await shown(), 'ses_fixture_1');
@@ -1271,7 +1305,7 @@ test('a preview opens only on a tab the pointer moved on, and not on its close b
   await evaluate('window.__enablePeek()');
 
   const second = await peek.restOn(1);
-  await evaluate(`document.querySelector('.session-tabs-scroll').scrollLeft = 182`);
+  await evaluate(`document.querySelector('.session-tabs-scroll').scrollLeft = ${await tabPitch(evaluate)}`);
   await wait(1_200);
   assert.equal(await peek.isOpen(), false, 'a tab that slid under the pointer before any preview opened');
   await move(second.x + 4, second.y);
