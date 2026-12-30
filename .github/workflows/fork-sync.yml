@@ -3,8 +3,8 @@ name: fork sync
 # Only for joesitton/openchamber: merges upstream, tests, builds the Mac and
 # Android apps and publishes them. fork/README.md explains the design and secrets.
 #
-# On main, a push builds main as it is and every other event merges upstream
-# first. On any other branch a run does everything except publish.
+# A push builds the branch as it is and every other event merges upstream first.
+# Only a run on main publishes.
 
 on:
   push:
@@ -53,7 +53,7 @@ jobs:
         id: plan
         timeout-minutes: 5
         env:
-          MODE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'current' || 'sync' }}
+          MODE: ${{ github.event_name == 'push' && 'current' || 'sync' }}
         run: |
           set -euo pipefail
           git fetch --quiet --no-tags https://github.com/openchamber/openchamber.git main

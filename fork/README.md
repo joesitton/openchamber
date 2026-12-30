@@ -13,8 +13,8 @@ Tooling that exists only in joesitton/openchamber. It keeps `main` merged with u
 | `publish` | Signs the APK, updates `main`, attests the builds and publishes the release. `main` only. | Push token, Android key |
 | `disable-upstream-workflows` | Turns off every other active workflow | Actions write |
 
-- A push to `main` builds `main` as it is. Every other run on `main` merges upstream first.
-- A run on another branch merges, tests and builds, and never publishes.
+- A push builds the branch as it is. Every other run merges upstream first.
+- A run on another branch tests and builds, and never publishes.
 - The merge isn't pushed until it passes. `merge-upstream.sh` builds the same commit from the same inputs, so each job makes it again and compares the id.
 - `main` is updated with a plain push. If `main` moved during the run, GitHub refuses the push and the run fails. The next run starts from the new `main`.
 - Merge commits carry `[skip ci]`, because the run that pushes them has already built them.
