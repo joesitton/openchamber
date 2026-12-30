@@ -5,7 +5,6 @@ import { CollapsedSessionActivityIndicator } from '../sessions/collapsedActivity
 import {
   DndContext,
   DragOverlay,
-  MeasuringStrategy,
   type Active,
   type DragEndEvent,
 } from '@dnd-kit/core';
@@ -53,8 +52,7 @@ import { SidebarPageRow } from '../pages/SidebarPageRow';
 import { useScrollToTopOnChange } from '@/hooks/useScrollToTopOnChange';
 import { RowStartContext } from '../sessions/rowProjectMark';
 import { isPinnedZoneRowKey, QUIET_PROJECTS_KEY, resolveSessionSidebarStickyHeader, type SessionSidebarRow, type SessionSidebarRowModel } from '../sessionSidebarRowModel';
-import { SortableProjectItem } from './sortableItems';
-import type { ProjectMenuActions } from './ProjectMenuItems';
+import { ProjectHeaderRow, type ProjectHeaderActions } from './ProjectHeaderRow';
 import { SwitcherProjectMenu } from './SwitcherProjectMenu';
 import { WorktreeWorkRow } from '../works/WorktreeWorkRow';
 import { RemoteSessionRow } from '../sessions/RemoteSessionRow';
@@ -155,7 +153,6 @@ const FLAT_TEXT_INSET_PX = 10;
 
 const PROJECTS_SORT_GROUP = 'projects';
 const ROW_DRAG_MODIFIERS = [keepRowInList];
-const ROW_DRAG_MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
 
 type SidebarDragData = {
   type?: 'session' | 'project' | 'section';
@@ -370,7 +367,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     startFolderRename(projectDirectory, folder);
   }, [startFolderRename, t]);
 
-  const projectActionsOf = React.useCallback((section: ProjectSection, collapsed: boolean): ProjectMenuActions & { onNewSession: () => void } => {
+  const projectActionsOf = React.useCallback((section: ProjectSection, collapsed: boolean): ProjectHeaderActions => {
     const { project, groups } = section;
     const registered = !traitsOf(project.normalizedPath).foreignDisk;
     const prepare = (closeMobileSwitcher: boolean): void => prepareSessionProjectAction({
@@ -441,34 +438,17 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     }
     if (row.kind === 'project-header') {
       const project = row.section.project;
-      const label = getProjectLabel(project, view.homeDirectory);
       const sortGroup = projectSortGroupById.get(project.id) ?? PROJECTS_SORT_GROUP;
       const registered = !traitsOf(project.normalizedPath).foreignDisk;
-      return <SortableProjectItem
-        id={project.id}
+      return <ProjectHeaderRow
+        section={row.section} collapsed={row.collapsed} collapsedNodes={row.collapsedNodes}
         sortGroup={sortGroup}
-        switcherOn={view.switcherOn}
-        disabled={model.singleProjectMode || sortGroup === QUIET_PROJECTS_KEY || model.state.editingId !== null || row.underMachine
+        disabled={model.singleProjectMode || sortGroup === QUIET_PROJECTS_KEY || model.state.editingId !== null || row.underMachine === true
           || (sortGroup === PROJECTS_SORT_GROUP && (!registered || view.projectSortOrder !== 'manual'))}
-        projectLabel={label}
-        projectDescription={formatPathForDisplay(machinePathOf(project.normalizedPath), view.homeDirectory)}
-        projectDirectory={project.normalizedPath}
-        projectIcon={project.icon} projectColor={project.color} projectIconImage={project.iconImage} projectIconBackground={project.iconBackground}
-        isCollapsed={row.collapsed} isRepo={Boolean(model.projectRepoStatus.get(project.id))}
-        hideDirectoryControls={view.hideDirectoryControls}
-        mobileVariant={view.mobileVariant} alwaysShowActions={view.alwaysShowActions}
-        statusIndicator={row.collapsed
-          ? (actions.renderProjectStatusIndicator?.(project.id, row.section.groups)
-            ?? (row.collapsedNodes && row.collapsedNodes.length > 0
-              ? <CollapsedSessionActivityIndicator nodes={row.collapsedNodes} />
-              : null))
-          : null}
+        isRepo={Boolean(model.projectRepoStatus.get(project.id))}
+        pickerOptions={model.singleProjectMode ? projectPickerOptions : undefined}
+        view={view} actions={actions} headerActionsOf={projectActionsOf}
         openSidebarMenuKey={model.state.openSidebarMenuKey} setOpenSidebarMenuKey={model.state.setOpenSidebarMenuKey}
-        projectPickerOptions={model.singleProjectMode ? projectPickerOptions : undefined}
-        onProjectSelect={model.singleProjectMode ? actions.setSingleProjectId : undefined}
-        onToggle={() => { if (!model.singleProjectMode) actions.toggleProject(project.id); }}
-        {...projectActionsOf(row.section, row.collapsed)}
-        showCreateButtons
       />;
     }
     if (row.kind === 'group-header') {
@@ -635,7 +615,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     </div>;
   }, [actions, deleteFolder, model, pageById, projectActionsOf, projectPickerOptions, projectSortGroupById, renameFolder, renderStatus, showDeletionDialog, sortableSection, startNewChat, startNewFolder, t, toggleFolderCollapse, view]);
 
-  const sortableIds = React.useMemo(() => {
+  const sortableIdsKey = React.useMemo(() => {
     const projects: string[] = [];
     const sections: string[] = [];
     for (const row of model.rowModel.rows) {
@@ -643,8 +623,9 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
       const sectionId = sectionIdOfRow(row);
       if (sectionId !== null && sortGroupBySectionId.has(sectionId)) sections.push(sectionDragId(sectionId));
     }
-    return blockDrag === 'project' ? projects : blockDrag === 'section' ? sections : [...sections, ...projects];
+    return (blockDrag === 'project' ? projects : blockDrag === 'section' ? sections : [...sections, ...projects]).join('\u0001');
   }, [blockDrag, model.rowModel.rows, sortGroupBySectionId]);
+  const sortableIds = React.useMemo(() => (sortableIdsKey ? sortableIdsKey.split('\u0001') : []), [sortableIdsKey]);
   const folderDropOwnerKeys = React.useMemo(() => model.rowModel.folderDropTargets
     .flatMap((target) => (target.enabled ? [target.ownerKey] : [])), [model.rowModel.folderDropTargets]);
   const zoneLayoutKey = React.useMemo(() => model.rowModel.stickyHeaders
@@ -761,7 +742,6 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
           collisionDetection={sessionFolderCollision}
           modifiers={ROW_DRAG_MODIFIERS}
           autoScroll={ROW_DRAG_AUTO_SCROLL}
-          measuring={ROW_DRAG_MEASURING}
           onDragStart={handleDragStart}
           onDragCancel={({ active }) => endBlockDrag(active, active.rect.current.initial?.top)}
           onDragEnd={handleDragEnd}
