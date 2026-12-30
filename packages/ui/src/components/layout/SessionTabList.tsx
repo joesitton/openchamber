@@ -99,7 +99,6 @@ function SessionTabListPanel({ sessions, closed, currentSessionId, onSelect, onC
   const closeRow = (sessionId: string) => {
     const index = openRows.findIndex(({ session }) => session.id === sessionId);
     const neighbour = openRows[index + 1] ?? openRows[index - 1];
-    // cmdk highlights the first row when the highlighted one unmounts, so the highlight has to leave it first.
     flushSync(() => setHighlightedId(neighbour?.session.id ?? ''));
     onClose(sessionId);
   };

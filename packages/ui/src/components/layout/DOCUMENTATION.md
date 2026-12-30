@@ -207,7 +207,8 @@ new-session draft decline it.
   recently closed ones. The open session's row is filled. Each row starts with its
   project's icon, which gives way to a close button under the pointer, as on a tab;
   closing leaves the list open, highlights the next open tab and keeps typing in
-  the search field. It ends with its state in words and its time: a live timer
+  the search field. The highlight moves before the row goes (`flushSync`), because
+  cmdk highlights the first row when the highlighted one unmounts. It ends with its state in words and its time: a live timer
   while it works, else how long ago it last did. The search field matches titles and project names, and
   Enter opens the first match. A closed tab reopens kept, at its old place. The
   command palette and the `reopen_session_tab` shortcut, which has no key by
