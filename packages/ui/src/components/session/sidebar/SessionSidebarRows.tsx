@@ -47,11 +47,29 @@ type DisclosureMotion = {
 const prefersReducedMotion = (): boolean =>
   globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
+type RenderRow = (row: SessionSidebarRow) => React.ReactNode;
+
+/** Memoized, so starting and settling a motion, or scrolling, only moves the rows. */
+const RowContent = React.memo(function RowContent({ row, renderRow, guideSlotStartPx }: {
+  row: SessionSidebarRow;
+  renderRow: RenderRow;
+  guideSlotStartPx: number;
+}) {
+  return <UnderMachineContext.Provider value={row.underMachine === true}>
+    {row.treeGuides
+      ? <div className="relative flow-root">
+        {renderRow(row)}
+        <SessionTreeGuides guides={row.treeGuides} slotStartPx={guideSlotStartPx} />
+      </div>
+      : renderRow(row)}
+  </UnderMachineContext.Provider>;
+});
+
 type Props = {
   model: SessionSidebarRowModel;
   scrollElement: HTMLElement | null;
   pinnedRowIndexes: ReadonlySet<number>;
-  renderRow: (row: SessionSidebarRow, index: number) => React.ReactNode;
+  renderRow: RenderRow;
   onFirstVisibleIndexChange: (index: number) => void;
   guideSlotStartPx?: number;
   scrollRequest?: { index: number; id: number } | null;
@@ -281,15 +299,8 @@ export function SessionSidebarRows({
     };
   }, [motion, scrollElement]);
 
-  const renderRowWithGuides = (row: SessionSidebarRow, index: number): React.ReactNode => (
-    <UnderMachineContext.Provider value={row.underMachine === true}>
-      {row.treeGuides
-        ? <div className="relative flow-root">
-          {renderRow(row, index)}
-          <SessionTreeGuides guides={row.treeGuides} slotStartPx={guideSlotStartPx} />
-        </div>
-        : renderRow(row, index)}
-    </UnderMachineContext.Provider>
+  const rowContent = (row: SessionSidebarRow): React.ReactNode => (
+    <RowContent row={row} renderRow={renderRow} guideSlotStartPx={guideSlotStartPx} />
   );
 
   if (!scrollElement) {
@@ -299,7 +310,7 @@ export function SessionSidebarRows({
     return <div data-sidebar-virtual-pending="true">
       {indexes.map((index) => {
         const row = rows[index];
-        return row ? <div key={row.key} className={sectionWrapperClass(row, rows[index + 1], projectDivider)}>{renderRowWithGuides(row, index)}</div> : null;
+        return row ? <div key={row.key} className={sectionWrapperClass(row, rows[index + 1], projectDivider)}>{rowContent(row)}</div> : null;
       })}
       {estimatedTotal > renderedHeight ? <div aria-hidden="true" style={{ height: estimatedTotal - renderedHeight }} /> : null}
     </div>;
@@ -324,7 +335,7 @@ export function SessionSidebarRows({
         transform: `translateY(${ghost.start}px)`,
       }}
     >
-      {renderRowWithGuides(ghost.row, -1)}
+      {rowContent(ghost.row)}
     </div>)}
     {virtualItems.map((item) => {
       const row = rows[item.index];
@@ -344,7 +355,7 @@ export function SessionSidebarRows({
           transform: `translateY(${item.start}px)`,
         }}
       >
-        {renderRowWithGuides(row, item.index)}
+        {rowContent(row)}
       </div>;
     })}
   </div></div>;
