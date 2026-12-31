@@ -132,9 +132,9 @@ const parseArgs = (argv) => {
 const startFixtureServer = () => new Promise((resolvePromise, reject) => {
   const server = createServer((request, response) => {
     // The activity masks the app ships, so variants measure the real images.
-    const asset = /^\/assets\/([\w-]+\.png)$/.exec(new URL(request.url ?? "/", "http://fixture").pathname)?.[1]
+    const asset = /^\/assets\/([\w-]+\.(?:png|svg))$/.exec(new URL(request.url ?? "/", "http://fixture").pathname)?.[1]
     if (asset) {
-      response.writeHead(200, { "content-type": "image/png" })
+      response.writeHead(200, { "content-type": asset.endsWith(".svg") ? "image/svg+xml" : "image/png" })
       createReadStream(join(assetDirectory, asset)).on("error", () => response.destroy()).pipe(response)
       return
     }

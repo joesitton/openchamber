@@ -53,7 +53,7 @@ const RunRow: React.FC<{ run: WorkflowRun; title: string; detail: string; select
   return (
     <button type="button" onClick={onSelect} aria-current={selected ? 'true' : undefined} className={cn(rowClass(selected, touch), 'flex-col items-stretch gap-0')} title={`${title}\n${detail}`}>
       <span className="flex min-w-0 items-center gap-1.5">
-        <Icon name={look.icon} className="size-3 shrink-0" style={look.color ? { color: look.color } : undefined} aria-label={t(look.labelKey)} />
+        <Icon name={look.icon} className="size-3.5 shrink-0" style={look.color ? { color: look.color } : undefined} aria-label={t(look.labelKey)} />
         <span className="min-w-0 flex-1 truncate oc-ui-start-align typography-meta" dir="auto">{title}</span>
       </span>
       {detail ? <span className="truncate oc-ui-start-align typography-micro text-muted-foreground" dir="auto">{detail}</span> : null}

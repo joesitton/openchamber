@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { Icon } from '@/components/icon/Icon';
+import { PendingRequestIcon } from '@/components/session/PendingRequestIcon';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
@@ -34,7 +35,7 @@ export const MobileSessionPendingBadges: React.FC<PendingRequests> = ({ hasPermi
           className="inline-flex shrink-0 items-center text-status-warning"
           aria-label={t('sessions.sidebar.session.status.permissionRequired')}
         >
-          <Icon name="shield" className="size-3" />
+          <PendingRequestIcon kind="permission" />
         </span>
       ) : null}
       {hasForm ? (
@@ -42,7 +43,7 @@ export const MobileSessionPendingBadges: React.FC<PendingRequests> = ({ hasPermi
           className="inline-flex shrink-0 items-center text-status-warning"
           aria-label={t('sessions.sidebar.session.status.questionPending')}
         >
-          <Icon name="question" className="size-3" />
+          <PendingRequestIcon kind="form" />
         </span>
       ) : null}
     </>
@@ -55,7 +56,7 @@ export const MobileSessionPendingBadgeButtons: React.FC<PendingRequests & {
   onOpen: (kind: BlockingRequestKind) => void;
 }> = ({ hasPermission, hasForm, onOpen }) => {
   const { t } = useI18n();
-  const badge = (kind: BlockingRequestKind, icon: 'shield' | 'question', label: string) => (
+  const badge = (kind: BlockingRequestKind, label: string) => (
     <button
       type="button"
       data-pending-request-badge={kind}
@@ -71,13 +72,13 @@ export const MobileSessionPendingBadgeButtons: React.FC<PendingRequests & {
         onOpen(kind);
       }}
     >
-      <Icon name={icon} className="size-3" />
+      <PendingRequestIcon kind={kind} />
     </button>
   );
   return (
     <>
-      {hasPermission ? badge('permission', 'shield', t('sessions.sidebar.session.status.permissionRequiredOpen')) : null}
-      {hasForm ? badge('form', 'question', t('sessions.sidebar.session.status.questionPendingOpen')) : null}
+      {hasPermission ? badge('permission', t('sessions.sidebar.session.status.permissionRequiredOpen')) : null}
+      {hasForm ? badge('form', t('sessions.sidebar.session.status.questionPendingOpen')) : null}
     </>
   );
 };

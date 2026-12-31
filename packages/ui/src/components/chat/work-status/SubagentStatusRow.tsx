@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Icon } from '@/components/icon/Icon';
+import { StatusMark } from '@/components/session/StatusMark';
 import { SessionActivityDuration } from '@/components/session/SessionActivityDuration';
 import { formatSessionActivityDuration } from '@/components/session/sessionActivityDurationFormat';
 import { useI18n } from '@/lib/i18n';
@@ -75,8 +75,8 @@ export const SubagentStatusRow: React.FC<{
       expanded={expanded}
       className={row.detached ? 'opacity-50' : undefined}
       leading={(
-        <span className="flex size-[0.8125rem] shrink-0 items-center justify-center">
-          <Icon name={look.icon} className="size-3" style={look.color ? { color: look.color } : undefined} />
+        <span className="flex size-3.5 shrink-0 items-center justify-center">
+          <StatusMark name={look.icon} sessionId={child.id} style={look.color ? { color: look.color } : undefined} />
         </span>
       )}
       label={<span className={row.finished ? 'oc-title-rest' : 'text-foreground'}>{label}</span>}

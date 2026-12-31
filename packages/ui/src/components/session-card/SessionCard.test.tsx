@@ -93,12 +93,12 @@ afterEach(async () => {
 });
 
 for (const [name, word, mark, time] of [
-  ['asks', 'Needs you', '#oc-shield', '2h'],
-  ['running', 'Working', '#oc-circle', '1m 5s'],
-  ['waiting', 'Waiting', '#oc-terminal', '2h'],
-  ['unread', 'Finished', '#oc-checkbox-circle', '2h'],
+  ['asks', 'Needs you', '#oc-status-permission', '2h'],
+  ['running', 'Working', '#oc-status-working', '1m 5s'],
+  ['waiting', 'Waiting', '#oc-status-command', '2h'],
+  ['unread', 'Finished', '#oc-status-unread', '2h'],
   ['read', 'Finished', null, '2h'],
-  ['failed', 'Failed', '#oc-error-warning', '2h'],
+  ['failed', 'Failed', '#oc-status-failed', '2h'],
 ] as const) {
   test(`the footer of a session that is "${name}" shows its icon, its word and its time`, async () => {
     await showFoot(states[name]);
@@ -237,6 +237,7 @@ test('the open plan gives way when the session stops, and a session that asks ke
   await act(async () => toggle()?.click());
   expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
   expect(text('.session-card-question')).toBe('Run rm -rf build?');
+  expect(host.querySelector('.session-card-question use')?.getAttribute('href')).toBe('#oc-status-permission');
   expect(timeline()?.textContent).not.toContain('newer.ts');
   await showCard(states.unread);
   expect(toggle()).toBeNull();

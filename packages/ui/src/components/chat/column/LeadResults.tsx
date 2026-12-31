@@ -15,6 +15,7 @@ import { directionLabel, outcome, type leadPresentation } from './leadPresentati
 import { LeadSources } from './LeadSources';
 import { useAgentWaits } from '@/hooks/useAgentWaits';
 import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
+import { StatusMark } from '@/components/session/StatusMark';
 import { LeadPool, type SquadPage } from './LeadPool';
 import { LeadSection } from './LeadSection';
 import { useLeadDate } from './useLeadDate';
@@ -123,9 +124,9 @@ export function LeadResults(props: { overview: OverviewState; sessionId: string;
                 {session.machine ? <bdi className={cn('max-w-[40%] truncate text-muted-foreground', session.active && '@max-[24rem]:max-w-full @max-[24rem]:typography-micro')} title={session.machine}>{session.machine}</bdi> : null}
               </span>
               {session.active ? <span className="flex shrink-0 items-center gap-1 typography-micro text-status-info">
-                <span className="size-1.5 rounded-full bg-status-info" aria-hidden="true" />
+                <StatusMark name="status-working" sessionId={session.sessionId} />
                 {t('multirun.overview.status.working')}
-              </span> : waits[index] ? <SessionActivityIndicator state={waits[index]} tooltip /> : null}
+              </span> : waits[index] ? <SessionActivityIndicator state={waits[index]} sessionId={session.sessionId} tooltip /> : null}
               <Icon name="arrow-right-s" className="size-3.5 shrink-0 text-muted-foreground" />
             </button>
           ))}

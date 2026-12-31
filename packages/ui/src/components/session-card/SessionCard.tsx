@@ -128,22 +128,22 @@ export const SessionCardSteps: React.FC<{ steps: readonly LiveTool[]; className?
   );
 };
 
-export const SessionCardQuestion: React.FC<{ text: string }> = ({ text }) => (
+export const SessionCardQuestion: React.FC<{ text: string; request: SessionCardState['request'] }> = ({ text, request }) => (
   <span className="session-card-question typography-ui-label">
     <span className="flex gap-2">
-      <Icon name="question" className="mt-0.5 size-4 shrink-0 text-status-warning" />
+      <Icon name={request === 'permission' ? 'status-permission' : 'status-question'} className="mt-0.5 size-4 shrink-0 text-status-warning" />
       <span dir="auto" className="session-card-question-text min-w-0 oc-ui-start-align">{text}</span>
     </span>
   </span>
 );
 
-const StateIcon: React.FC<{ state: SessionCardState }> = ({ state: { look, request, activity, unread } }) => {
+const StateIcon: React.FC<{ sessionId: string; state: SessionCardState }> = ({ sessionId, state: { look, request, activity, unread } }) => {
   if (look === 'asks') {
     return <span className="inline-flex shrink-0 text-status-warning"><PendingRequestIcon kind={request === 'permission' ? 'permission' : 'form'} /></span>;
   }
   const settled = look === 'failed' ? 'failed' : unread ? 'unread' : null;
   const shown = activity ?? settled;
-  return shown ? <SessionActivityIndicator state={shown} /> : null;
+  return shown ? <SessionActivityIndicator state={shown} sessionId={sessionId} /> : null;
 };
 
 const PullMark: React.FC<{ pull: SessionCardPull }> = ({ pull: { provider, number, mark } }) => {
@@ -176,7 +176,7 @@ export const SessionCardFoot: React.FC<{
   return (
     <span className="session-card-foot typography-micro">
       <span className="me-auto flex min-w-0 items-center gap-1.5">
-        <span aria-hidden="true" className="inline-flex shrink-0 empty:hidden"><StateIcon state={state} /></span>
+        <span aria-hidden="true" className="inline-flex shrink-0 empty:hidden"><StateIcon sessionId={session.id} state={state} /></span>
         <span className="min-w-0 truncate">
           <span className="session-card-state" data-card-look={state.look} data-unread={state.unread || undefined}>{t(STATE_KEY[state.look])}</span>
           {' '}

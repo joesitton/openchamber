@@ -33,7 +33,7 @@ const QuestionForm: React.FC<{ run: WorkflowRun; question: WorkflowQuestion }> =
   return (
     <div data-waiting-page={workflowQuestionPageId(run, question.key)} className="oc-tile-inset mt-2 flex flex-col gap-1.5 rounded-lg px-2.5 py-2">
       <div dir="auto" className="flex items-start gap-1.5 typography-meta font-medium text-foreground">
-        <Icon name="question" className="mt-0.5 size-3.5 shrink-0" style={{ color: 'var(--status-warning)' }} />
+        <Icon name="status-question" className="mt-0.5 size-3.5 shrink-0" style={{ color: 'var(--status-warning)' }} />
         <div className="min-w-0 flex-1">
           <FormMarkdown content={applyHardLineBreaks(question.question)} size="meta" className="text-foreground" />
         </div>

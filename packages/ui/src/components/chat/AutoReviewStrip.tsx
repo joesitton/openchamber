@@ -18,8 +18,8 @@ const RESULT = {
   clean: { icon: 'checkbox-circle', className: 'text-status-success', labelKey: 'chat.autoReview.result.clean' },
   disputed: { icon: 'error-warning', className: 'text-status-warning', labelKey: 'chat.autoReview.result.disputed' },
   limit: { icon: 'error-warning', className: 'text-status-warning', labelKey: 'chat.autoReview.result.limit' },
-  failed: { icon: 'close-circle', className: 'text-status-error', labelKey: 'chat.autoReview.result.failed' },
-  stopped: { icon: 'stop', className: 'text-muted-foreground', labelKey: 'chat.autoReview.result.stopped' },
+  failed: { icon: 'status-failed', className: 'text-status-error', labelKey: 'chat.autoReview.result.failed' },
+  stopped: { icon: 'status-stopped', className: 'text-muted-foreground', labelKey: 'chat.autoReview.result.stopped' },
 } satisfies Record<SettledStatus, { icon: IconName; className: string; labelKey: I18nKey }>;
 
 export const AutoReviewStrip = memo(() => {

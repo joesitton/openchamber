@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
+import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Window } from 'happy-dom';
@@ -9,6 +9,7 @@ import type { InstalledGuest } from '@/lib/guests/types';
 import { useGitStore } from '@/stores/useGitStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
+import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { replaceGlobalSessionStatusById } from '@/sync/global-session-status';
 import { applySessionActivityTimingMutations, resetSessionActivityTiming } from '@/sync/session-activity-timing';
 import { applyBackgroundShellEvents, resetBackgroundShells } from '@/sync/background-shells';
@@ -199,6 +200,22 @@ test('a row shows the running mark while its linked /btw session works', async (
 
   await act(async () => replaceGlobalSessionStatusById(new Map()));
   expect(host.querySelector('[data-session-activity-indicator="running"]')).toBeNull();
+});
+
+test('a row moves with the motion of the linked /btw session that is running', async () => {
+  const animated = useSessionDisplayStore.getState().animatedActivityIndicators;
+  const random = spyOn(Math, 'random').mockReturnValue(0.99);
+  try {
+    useSessionDisplayStore.setState({ animatedActivityIndicators: true });
+    const props = rowProps();
+    const session = { ...props.node.session, metadata: { openchamber: { btwSessionID: 'ses_btw' } } };
+    replaceGlobalSessionStatusById(new Map([['ses_btw', { status: { type: 'busy' }, directory: '/project-a' }]]));
+    await render({ ...props, node: { ...props.node, session } });
+    expect(host.querySelector('[data-working-mark]')?.getAttribute('data-working-mark')).toBe('wave');
+  } finally {
+    random.mockRestore();
+    useSessionDisplayStore.setState({ animatedActivityIndicators: animated });
+  }
 });
 
 test('a row takes its running duration from a linked /btw session waiting on a background command', async () => {

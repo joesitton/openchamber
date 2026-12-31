@@ -61,7 +61,7 @@ export const HomeWideCard: React.FC<HomeCardFacts & HomeItemProps & { onOpenFull
         </ChatViewOptionsContext.Provider>
       </div>
       <SessionCardSteps steps={steps} className="px-4 pb-2.5 pt-1.5" />
-      {question ? <SessionCardQuestion text={question} /> : null}
+      {question ? <SessionCardQuestion text={question} request={state.request} /> : null}
       <SessionCardFoot session={session} state={state} pull={pull} totals={words?.totals} showsSteps />
     </article>
   );

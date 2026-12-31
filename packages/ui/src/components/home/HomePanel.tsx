@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatDuration } from '@/components/chat/message/parts/toolRow/formatDuration';
 import { SessionProjectIcon } from '@/components/layout/SessionProjectIcon';
+import { StatusMark } from '@/components/session/StatusMark';
 import { SessionCardTime } from '@/components/session-card/SessionCardTime';
 import { asSentence } from '@/components/session-card/useSessionCard';
 import { Button } from '@/components/ui/button';
@@ -73,7 +74,7 @@ const SessionRow: React.FC<{ entry: HomeEntry; place: string; said: string; open
         <span dir="auto" className="min-w-0 flex-1 truncate oc-ui-start-align typography-ui-label font-medium text-foreground">
           {session.title || t('sessions.sidebar.session.untitled')}
         </span>
-        {unread ? <span role="img" aria-label={t('overview.reason.finished')} className="size-1.5 shrink-0 rounded-full bg-status-success" /> : null}
+        {unread ? <StatusMark name="status-unread" aria-label={t('overview.reason.finished')} className="text-status-success" /> : null}
         <span className="shrink-0 typography-micro tabular-nums text-muted-foreground"><SessionCardTime session={session} look={look} /></span>
       </span>
       <span dir="auto" className="line-clamp-2 ps-[1.375rem] oc-ui-start-align typography-micro text-muted-foreground [overflow-wrap:anywhere]">

@@ -13,7 +13,7 @@ import type { LeadChild, TrackState } from './leadTracks';
 const MINUTE_MS = 60_000;
 
 const WorkingMark: React.FC<{ sessionId: string }> = ({ sessionId }) => (
-  <SessionActivityIndicator state={useSessionTurnActivity(sessionId) ?? 'running'} />
+  <SessionActivityIndicator state={useSessionTurnActivity(sessionId) ?? 'running'} sessionId={sessionId} />
 );
 
 const TrackMark: React.FC<{ sessionId: string; state: TrackState }> = ({ sessionId, state }) => {
@@ -27,7 +27,7 @@ const TrackMark: React.FC<{ sessionId: string; state: TrackState }> = ({ session
     case 'needsLead':
       return <Icon name="lead" className="h-3 w-3 text-muted-foreground" />;
     case 'failed':
-      return <Icon name="error-warning" className="h-3 w-3 text-status-error" />;
+      return <Icon name="status-failed" className="h-3.5 w-3.5 text-status-error" />;
     case 'done':
       return <Icon name="checkbox-circle" className="h-3 w-3 text-status-success" />;
   }
@@ -75,7 +75,7 @@ export const LeadTrackRow: React.FC<{
   const state = child?.state ?? null;
   const content = (
     <>
-      <span className="flex h-5 w-3 shrink-0 items-center justify-center">
+      <span className="flex h-5 w-3.5 shrink-0 items-center justify-center">
         {child && state ? <TrackMark sessionId={child.session.id} state={state} /> : null}
       </span>
       <span dir="auto" className="min-w-0 flex-1 oc-ui-start-align">

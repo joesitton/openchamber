@@ -1,7 +1,7 @@
 import React from 'react';
-import { Icon } from '@/components/icon/Icon';
 import { PendingRequestIcon } from '@/components/session/PendingRequestIcon';
 import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
+import { StatusMark } from '@/components/session/StatusMark';
 import { useI18n } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
 import { cn } from '@/lib/utils';
@@ -25,7 +25,7 @@ export function SessionTabMark({ session, isActive, className }: {
   const markedUnread = useSessionMarkedUnread(session.id);
 
   if (isAiRenaming) {
-    return <Icon name="loader-4" className={cn('size-3 shrink-0 animate-spin text-primary', className)} aria-label={t('sessions.aiRename.generating')} />;
+    return <StatusMark name="status-job" className={cn('text-muted-foreground', className)} aria-label={t('sessions.aiRename.generating')} />;
   }
   if (pendingRequest) {
     const label = t(pendingRequest === 'permission'
@@ -44,5 +44,5 @@ export function SessionTabMark({ session, isActive, className }: {
   const isFailed = session.outcome === 'failed';
   const showUnread = isUnread && (!isActive || markedUnread);
   if (!turnActivity && !isFailed && !showUnread) return null;
-  return <SessionActivityIndicator state={turnActivity ?? (isFailed ? 'failed' : 'unread')} className={cn('shrink-0', className)} />;
+  return <SessionActivityIndicator state={turnActivity ?? (isFailed ? 'failed' : 'unread')} sessionId={session.id} className={className} />;
 }

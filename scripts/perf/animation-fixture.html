@@ -250,6 +250,11 @@
   .run-layer-move { position: absolute; inset: 0; }
   .v-run-layer-css .run-layer-move { animation: oc-pulse 1.65s ease-in-out infinite; }
 
+  /* The working mark as index.css draws it: the shape of the dots and a recorded mask. `working-mixed` deals the
+     five motions out in turn, the way sessions pick them, and `working-static` has only the shape. */
+  .working { display: block; width: 14px; height: 14px; color: #8ab; background: linear-gradient(currentColor, currentColor);
+    mask: url(/assets/working-dots.svg) center / 100% 100% no-repeat; mask-size: 100% 100%, 108.571% 108.571%; mask-composite: intersect; }
+
   .v-activity-static, .v-activity-collapse { display: block; }
   .v-activity-static .cell, .v-activity-collapse .cell { width: 680px; height: auto; overflow: hidden; }
   .activity-row { height: 18px; display: flex; gap: 12px; }
@@ -279,7 +284,10 @@
   const usesSpinner = variant.startsWith('spinner-');
   const usesGlyph = variant.startsWith('glyph-');
   const usesShimmer = variant.includes('shimmer');
-  const usesMotion = /^(sweep-apng|pulse-|sweep-layer-|sweep-hard-|sweep-stack-|sweep-clip-|run-svg-opacity-|sweep-glow-|run-svg-|run-layer-)/.test(variant);
+  const usesMotion = /^(sweep-apng|pulse-|sweep-layer-|sweep-hard-|sweep-stack-|sweep-clip-|run-svg-opacity-|sweep-glow-|run-svg-|run-layer-|working-)/.test(variant);
+  const WORK_MOTIONS = ['twinkle', 'sweep', 'comets', 'ripple', 'wave'];
+  const workingMask = (index) => variant === 'working-static' ? ''
+    : ' style="mask-image: url(/assets/working-dots.svg), url(/assets/working-' + (variant === 'working-mixed' ? WORK_MOTIONS[index % WORK_MOTIONS.length] : variant.slice('working-'.length)) + '.png)"';
   grid.classList.toggle('has-shimmer', usesShimmer);
   grid.classList.toggle('inline-cells', usesSpinner || usesGlyph || usesShimmer);
   for (let index = 0; index < count; index += 1) {
@@ -314,6 +322,7 @@
       cell.style.width = 'auto';
       const label = 'Claude Haiku 4.5 is reading a file';
       cell.innerHTML = variant === 'sweep-apng' ? '<span class="label-apng">' + label + '</span>'
+        : variant.startsWith('working-') ? '<span class="working"' + workingMask(index) + '></span>'
         : variant.startsWith('pulse-') ? '<span class="ring"><span class="ring-dot"></span></span>'
         : variant.startsWith('run-svg-') ? '<svg class="run-svg" viewBox="0 0 24 24" fill="#8ab"><circle cx="12" cy="12" r="9" fill="none" stroke="#8ab" stroke-width="2"/><circle class="run-dot" cx="12" cy="12" r="5.6"/></svg>'
         : variant.startsWith('run-layer-') ? '<span class="run-layer"><svg class="run-svg" viewBox="0 0 24 24" fill="#8ab"><circle cx="12" cy="12" r="9" fill="none" stroke="#8ab" stroke-width="2"/></svg><span class="run-layer-move"><svg class="run-svg" viewBox="0 0 24 24" fill="#8ab"><circle cx="12" cy="12" r="5.6"/></svg></span></span>'

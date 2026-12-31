@@ -43,7 +43,7 @@ test('shows only live actions in its exact directory and follows start, stop and
   const display = useSessionDisplayStore.getState();
   try {
     await act(async () => display.setAnimatedActivityIndicators(true));
-    expect(document.querySelector('[data-progress-glyph="projectAction"]')).not.toBeNull();
+    expect(document.querySelector('[data-progress-glyph]')).not.toBeNull();
     await act(async () => display.setAnimatedActivityIndicators(false));
     expect(document.querySelector('use')?.getAttribute('href')).toBe('#oc-pulse');
   } finally {

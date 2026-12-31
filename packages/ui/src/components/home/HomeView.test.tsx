@@ -139,6 +139,16 @@ const showFinishedInRecent = async () => {
   await pressButton('Recent');
 };
 
+test('a finished session not read yet carries the check disc in Recent, as in the sidebar', async () => {
+  const base = session('ses_two', 'Tidy the docs');
+  const finished = { ...base, time: { ...base.time, idle: base.time.updated } };
+  await act(async () => useGlobalSessionsStore.setState({ activeSessions: [finished], entityById: new Map([['ses_two', finished]]) }));
+  await showFinishedInRecent();
+  const mark = item('list', 'ses_two')?.querySelector('svg[role="img"]');
+  expect(mark?.querySelector('use')?.getAttribute('href')).toBe('#oc-status-unread');
+  expect(mark?.getAttribute('aria-label')).toBeTruthy();
+});
+
 test('a card and a row both open the chat of their session inside Home', async () => {
   await showFinishedInRecent();
   await click(item('card', 'ses_one'));

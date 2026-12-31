@@ -71,9 +71,7 @@ const SwitcherRow: React.FC<{
           <SessionPendingMarks hasPermission={hasPendingPermission} hasForm={hasPendingForm} />
         </span>
       ) : isStreaming || showUnreadDot ? (
-        <SessionActivityIndicator
-          state={turnActivity ?? 'unread'}
-        />
+        <SessionActivityIndicator state={turnActivity ?? 'unread'} sessionId={session.id} />
       ) : null}
       {showActivityDuration ? (
         <SessionActivityDuration

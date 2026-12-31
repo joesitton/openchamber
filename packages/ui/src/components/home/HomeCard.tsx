@@ -38,7 +38,7 @@ export const HomeCard: React.FC<HomeCardFacts & HomeItemProps> = ({ card: { sess
       {words
         ? <SessionCardBody asked={words.asked} plan={plan} steps={question ? undefined : steps} reply={question ? undefined : reply} />
         : <SessionCardBody plan={null}>{pending}</SessionCardBody>}
-      {question ? <SessionCardQuestion text={question} /> : null}
+      {question ? <SessionCardQuestion text={question} request={state.request} /> : null}
       <SessionCardFoot session={session} state={state} pull={pull} totals={words?.totals} />
     </article>
   );

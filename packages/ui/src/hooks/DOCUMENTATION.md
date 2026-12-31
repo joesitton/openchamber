@@ -55,7 +55,7 @@ A hook here owns the lifetime of what it subscribes to. Mechanics that another m
 
 ### Live readouts
 
-- One clock drives counters and blinks every second and spinners every 250 ms. It runs at the fastest subscribed rate and stops with the last subscriber. Native transcript rows join with `subscribeDurationTicker` every second. The progress glyph and shimmer need no subscription.
+- One clock drives counters and blinks every second and spinners every 250 ms. It runs at the fastest subscribed rate and stops with the last subscriber. Native transcript rows join with `subscribeDurationTicker` every second. The working mark, the action heartbeat and the shimmer need no subscription.
 
 ### Chat timeline scroll
 
@@ -351,6 +351,6 @@ An empty list reads as "nothing available" and leaves a restored walkthrough pic
 
 ### Why one clock drives every live readout
 
-Independent timers drew a frame per indicator. One clock groups updates in the same frame. Its two intervals divide evenly, so a counter beside a spinner updates on every fourth beat. The compositor plays the activity glyphs and the browser plays the shimmer mask, both without this clock (`components/ui/DOCUMENTATION.md`).
+Independent timers drew a frame per indicator. One clock groups updates in the same frame. Its two intervals divide evenly, so a counter beside a spinner updates on every fourth beat. The compositor plays the action heartbeat and the browser plays the masks of the shimmer and the working mark, all without this clock (`components/ui/DOCUMENTATION.md`).
 
 `document.visibilityState` is unreliable in a WKWebView and desktop windows run with background throttling off. A surface kept mounted while hidden pauses through `PauseClock`. The chat column includes document visibility in that signal. A voice conversation keeps the live parts running while the clock pauses.

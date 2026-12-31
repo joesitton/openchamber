@@ -67,7 +67,7 @@ function PeekConversation({ session, state, isBlocked, title, directory }: {
             {isEmpty ? <span className="text-muted-foreground">{t('chat.timeline.empty.session')}</span> : null}
           </SessionCardBody>
           {permission || form ? <PeekRequest directory={directory} permission={permission} form={form} /> : null}
-          {!permission && !form && text ? <SessionCardQuestion text={text} /> : null}
+          {!permission && !form && text ? <SessionCardQuestion text={text} request={state.request} /> : null}
         </>
       )}
       <SessionCardFoot session={session} state={state} pull={pull} totals={words?.totals} />

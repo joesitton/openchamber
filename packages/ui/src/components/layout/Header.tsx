@@ -55,7 +55,7 @@ import { getInlineStartSide, useI18n } from '@/lib/i18n';
 import { useShallow } from 'zustand/react/shallow';
 import { toast } from '@/components/ui';
 import { handleSessionRenameKeyDown } from '@/components/session/sessionRenameKeyboard';
-import { useIsSessionAiRenamePending } from '@/sync/use-session-ai-rename';
+import { HeaderRenameMark } from './HeaderRenameMark';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useMultiRunTitle } from '@/lib/multirun/useMultiRuns';
@@ -271,7 +271,6 @@ export const Header: React.FC = () => {
     const raw = typeof currentSession?.directory === 'string' ? currentSession.directory : '';
     return normalize(raw || '');
   }, [currentSession?.directory]);
-  const isCurrentSessionAiRenaming = useIsSessionAiRenamePending(currentSessionId ?? '', sessionDirectory);
 
   const draftDirectory = useSessionUIStore((state) => {
     if (!state.newSessionDraft?.open) {
@@ -757,7 +756,7 @@ export const Header: React.FC = () => {
           </>
         ) : tabsPlace !== 'top' ? (
           <div className="app-region-no-drag me-3 flex min-w-0 max-w-full items-center gap-0.5 py-0.5 -my-0.5 text-start">
-            {isCurrentSessionAiRenaming ? <Icon name="loader-4" className="me-1 size-3 shrink-0 animate-spin text-primary" aria-label={t('sessions.aiRename.generating')} /> : null}
+            <HeaderRenameMark sessionId={currentSessionId ?? ''} directory={sessionDirectory} />
             {!isSidebarOpen ? (
               <Tooltip>
               <SessionSwitcherDropdown>

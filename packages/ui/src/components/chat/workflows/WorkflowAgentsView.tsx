@@ -5,6 +5,7 @@ import { formatCost } from '@/components/chat/work-status/subagentCost';
 import { formatTelemetryDuration, formatTelemetryTokens } from '@/components/chat/work-status/telemetry';
 import { useOpenChildSession } from '@/components/chat/work-status/useOpenChildSession';
 import { Icon } from '@/components/icon/Icon';
+import { StatusMark } from '@/components/session/StatusMark';
 import { BusyDots } from '@/components/ui/busy-dots';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -189,7 +190,7 @@ const AgentRow: React.FC<{
           selected ? '-mx-1.5 w-[calc(100%+0.75rem)] bg-interactive-selection px-1.5 text-interactive-selection-foreground' : 'text-foreground/80 hover:text-foreground',
         )}
       >
-        <Icon name={look.icon} className="size-3.5 shrink-0" style={look.color ? { color: look.color } : undefined} aria-label={t(look.labelKey)} />
+        <StatusMark name={look.icon} sessionId={agent.sessionId} style={look.color ? { color: look.color } : undefined} aria-label={t(look.labelKey)} />
         <span className={cn('min-w-0 truncate', !(live && activity === 'inline') && 'flex-1')} dir="auto">{agent.label}</span>
         <WorkflowAgentPlace agent={agent} />
         {live && activity === 'inline' ? (
@@ -242,7 +243,7 @@ const StepRow: React.FC<{ step: WorkflowStep; open: boolean; onToggle: () => voi
         className="flex h-7 w-full min-w-0 items-center gap-2 rounded-md text-start typography-meta text-foreground/80 hover:text-foreground"
       >
         <Icon
-          name={failed ? 'close-circle' : 'braces'}
+          name={failed ? 'status-failed' : 'braces'}
           className={cn('size-3.5 shrink-0', !failed && 'text-muted-foreground')}
           style={failed ? { color: 'var(--status-error)' } : undefined}
           aria-label={t(failed ? 'workflows.panel.step.failed' : 'workflows.panel.step.completed')}
@@ -268,7 +269,7 @@ const QuestionRow: React.FC<{ question: WorkflowQuestion }> = ({ question }) => 
   return (
     <div title={answer ? `${question.question}\n${answer}` : question.question} className="flex h-7 w-full min-w-0 items-center gap-2 typography-meta text-foreground/80">
       <Icon
-        name="question"
+        name={answer === null ? 'status-question' : 'question'}
         className={cn('size-3.5 shrink-0', answer !== null && 'text-muted-foreground')}
         style={answer === null ? { color: 'var(--status-warning)' } : undefined}
         aria-label={t(answer === null ? 'chat.workflow.state.waiting' : 'workflows.panel.question.answered')}
@@ -322,7 +323,7 @@ const RunStatusLine: React.FC<{ run: WorkflowRun }> = ({ run }) => {
   if (!run.currentPhase && !line) return null;
   return (
     <div className="mb-2 flex min-w-0 items-center gap-1.5 typography-micro text-muted-foreground">
-      <Icon name="record-circle" className="size-3 shrink-0" style={{ color: 'var(--status-info)' }} />
+      <StatusMark name="status-workflow" className="text-status-info" />
       {run.currentPhase ? <span className="shrink-0 text-foreground" dir="auto">{run.currentPhase}</span> : null}
       {run.currentPhase && line ? <span aria-hidden>·</span> : null}
       {line ? <span className="min-w-0 truncate" dir="auto" title={line}>{t('workflows.panel.progress.script', { message: line })}</span> : null}

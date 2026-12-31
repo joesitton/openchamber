@@ -50,16 +50,16 @@ import { openQuestionOf, openTriggeredRun, useTriggeredRunsAskingYou } from '@/l
 type Layout = 'page' | 'mobile';
 
 
-type Mark = { icon: IconName; color: string; tint?: boolean };
+type Mark = { icon: IconName; color: string };
 
 const WAITING_MARK = {
-  permission: { icon: 'shield', color: 'var(--status-warning)', tint: true },
-  question: { icon: 'question', color: 'var(--status-warning)', tint: true },
-  error: { icon: 'error-warning', color: 'var(--status-error)' },
+  permission: { icon: 'status-permission', color: 'var(--status-warning)' },
+  question: { icon: 'status-question', color: 'var(--status-warning)' },
+  error: { icon: 'status-failed', color: 'var(--status-error)' },
   conflict: { icon: 'git-pull-request', color: 'var(--pr-blocked)' },
   checks: { icon: 'git-pull-request', color: 'var(--pr-blocked)' },
-  waitingOnYou: { icon: 'question', color: 'var(--status-info)' },
-  finished: { icon: 'checkbox-circle', color: 'var(--status-success)' },
+  waitingOnYou: { icon: 'status-question', color: 'var(--status-info)' },
+  finished: { icon: 'status-unread', color: 'var(--status-success)' },
 } satisfies Record<OverviewWaitingReason, Mark>;
 
 const SIGNAL_MARK = {
@@ -84,10 +84,10 @@ const RowMark: React.FC<{ mark: Mark; label: string }> = ({ mark, label }) => (
   <RowMarkTooltip label={label}>
     <span
       aria-label={label}
-      className={cn('inline-flex shrink-0 items-center justify-center rounded', mark.tint && 'px-1 py-0.5')}
-      style={{ color: mark.color, backgroundColor: mark.tint ? `color-mix(in srgb, ${mark.color} 12%, transparent)` : undefined }}
+      className="inline-flex shrink-0 items-center justify-center"
+      style={{ color: mark.color }}
     >
-      <Icon name={mark.icon} className="size-3" />
+      <Icon name={mark.icon} className="size-3.5" />
     </span>
   </RowMarkTooltip>
 );
@@ -470,7 +470,7 @@ export function OverviewPage({ layout, onLeave }: { layout: Layout; onLeave: () 
       key: `page:${page.receivedId}`,
       props: {
         layout,
-        mark: <RowMark mark={{ icon: 'pages', color: 'var(--status-warning)', tint: true }} label={t('chat.sharedPage.status.waiting')} />,
+        mark: <RowMark mark={{ icon: 'pages', color: 'var(--status-warning)' }} label={t('chat.sharedPage.status.waiting')} />,
         strong: true,
         title,
         sub: t('chat.sharedPage.account.from', { label: page.sender.label }),
@@ -493,7 +493,7 @@ export function OverviewPage({ layout, onLeave }: { layout: Layout; onLeave: () 
         props: {
           layout,
           mark: reason === 'finished'
-            ? <SessionActivityIndicator state="unread" tooltip />
+            ? <SessionActivityIndicator state="unread" sessionId={row.session.id} tooltip />
             : <RowMark mark={WAITING_MARK[reason]} label={t(WAITING_KEY[reason])} />,
           strong: true,
           title: titleOf(row.session),
@@ -624,7 +624,7 @@ export function OverviewPage({ layout, onLeave }: { layout: Layout; onLeave: () 
         <OverviewRow
           key={row.session.id}
           layout={layout}
-          mark={<SessionActivityIndicator state={row.activity} tooltip />}
+          mark={<SessionActivityIndicator state={row.activity} sessionId={row.session.id} tooltip />}
           title={titleOf(row.session)}
           note={t(ACTIVITY_KEY[row.activity])}
           {...endOf(row.session, <SessionActivityDuration sessionId={row.session.id} running />)}
