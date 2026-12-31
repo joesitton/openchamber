@@ -68,17 +68,17 @@ export const SessionCardHead: React.FC<{
   session: Session;
   subtitle: string;
   title?: React.ReactNode;
-  hasIcon?: boolean;
+  icon?: React.ReactNode;
   readsTrimPoint?: boolean;
   children?: React.ReactNode;
-}> = ({ session, subtitle, title, hasIcon = true, readsTrimPoint = true, children }) => {
+}> = ({ session, subtitle, title, icon, readsTrimPoint = true, children }) => {
   const { t } = useI18n();
   return (
     <span className="session-card-head">
-      {hasIcon ? <SessionProjectIcon directory={resolveGlobalSessionDirectory(session) ?? session.directory} projectID={session.projectID} className="size-4 shrink-0" /> : null}
+      {icon ?? <SessionProjectIcon directory={resolveGlobalSessionDirectory(session) ?? session.directory} projectID={session.projectID} className="size-4 shrink-0" />}
       <span className="flex min-w-0 flex-1 flex-col">
         {title ?? <span dir="auto" className="truncate oc-ui-start-align typography-ui-label font-medium text-foreground">{session.title || t('sessions.sidebar.session.untitled')}</span>}
-        <bdi className="session-card-subtitle truncate typography-micro text-muted-foreground">{subtitle}</bdi>
+        {subtitle ? <bdi className="session-card-subtitle truncate typography-micro text-muted-foreground">{subtitle}</bdi> : null}
       </span>
       <ContextMeter session={session} readsTrimPoint={readsTrimPoint} />
       {children}
@@ -170,9 +170,11 @@ export const SessionCardFoot: React.FC<{
   pull: SessionCardPull | null;
   totals: SessionTotals | null | undefined;
   showsSteps?: boolean;
+  onOpenFiles?: () => void;
   children?: React.ReactNode;
-}> = ({ session, state, pull, totals, showsSteps = false, children }) => {
+}> = ({ session, state, pull, totals, showsSteps = false, onOpenFiles, children }) => {
   const { t } = useI18n();
+  const files = totals && totals.files > 0 ? t(totals.files === 1 ? 'multirun.overview.card.filesSingle' : 'multirun.overview.card.filesPlural', { count: totals.files }) : null;
   return (
     <span className="session-card-foot typography-micro">
       <span className="me-auto flex min-w-0 items-center gap-1.5">
@@ -185,7 +187,8 @@ export const SessionCardFoot: React.FC<{
       </span>
       {pull ? <PullMark pull={pull} /> : null}
       {totals && showsSteps && totals.steps > 0 ? <span className="session-card-step-count">{t(totals.steps === 1 ? 'chat.activityGroup.step' : 'chat.activityGroup.steps', { count: totals.steps })}</span> : null}
-      {totals && totals.files > 0 ? <span className="session-card-files">{t(totals.files === 1 ? 'multirun.overview.card.filesSingle' : 'multirun.overview.card.filesPlural', { count: totals.files })}</span> : null}
+      {files && onOpenFiles ? <button type="button" onClick={onOpenFiles} className="session-card-files cursor-pointer rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-[var(--interactive-focus-ring)]">{files}</button> : null}
+      {files && !onOpenFiles ? <span className="session-card-files">{files}</span> : null}
       {totals ? <DiffCount added={totals.additions} removed={totals.deletions} hideZero={totals.additions + totals.deletions === 0} /> : null}
       {children}
     </span>

@@ -3,9 +3,9 @@ import { describe, expect, test } from 'bun:test';
 import { agentPetsI18n } from './agent-pets.i18n';
 
 const locales = ['en', 'de', 'fr', 'nl', 'es', 'ja', 'pt-BR', 'uk', 'ko', 'pl', 'zh-CN', 'zh-TW', 'tr', 'ar', 'he', 'it', 'gl'] as const;
-// Dutch uses the English word for tokens, and Spanish spells color the same. Some animals and plants have one name across languages.
+// Spanish spells color the same. Some animals and plants have one name across languages.
 const SHARED_WITH_ENGLISH = new Set([
-  'nl chat.pets.tokens', 'es chat.pets.color', 'es chat.pets.colorNumber',
+  'es chat.pets.color', 'es chat.pets.colorNumber',
   ...['de', 'fr', 'nl'].flatMap((locale) => ['axolotl', 'alligator', 'monstera'].map((kind) => `${locale} chat.pets.kind.${kind}`)),
   ...['pl', 'it'].map((locale) => `${locale} chat.pets.kind.monstera`),
   ...['fr', 'nl', 'it'].map((locale) => `${locale} chat.pets.kind.cactus`),

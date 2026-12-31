@@ -525,6 +525,19 @@
   padding-inline: 0;
 }
 
+/* A pet's popup draws the outline itself, round its arrow too, and has room for the steps. */
+.oc-pet-card::after {
+  display: none;
+}
+
+.oc-pet-card .session-card-head:not(:has(.session-card-subtitle)) {
+  min-height: 2.25rem;
+}
+
+.oc-pet-card .session-card-step-count {
+  display: inline;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .session-card-plan > span {
     transition: none;

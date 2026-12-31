@@ -1,13 +1,15 @@
 # Session card
 
 One card for a session, wherever the app shows one. Small cards, wide cards and the
-opened chat on Home (`components/home`) and the preview of a tab
-(`layout/SessionTabPeekBody.tsx`) put it together from the same parts. A place adds
+opened chat on Home (`components/home`), the preview of a tab
+(`layout/SessionTabPeekBody.tsx`) and the popups of the pets (`chat/pets/PetCard.tsx`)
+put it together from the same parts. A place adds
 only its size and its own controls, and a new place does the same.
 
 - `SessionCard.tsx` holds the parts: `SessionCardHead`, `SessionCardPlanLine`,
   `SessionCardTask` and `SessionCardSteps` (which a place with a conversation uses
-  alone), `SessionCardQuestion` and `SessionCardFoot`. `SessionCardBody.tsx` is the
+  alone), `SessionCardQuestion` and `SessionCardFoot`. `SessionCardRequest.tsx` is the
+  question strip that also answers the request. `SessionCardBody.tsx` is the
   body of a card without a conversation, with the plan that opens inside it, and
   `sessionPlanMotion.ts` moves that plan. `styles/session-card.css` styles them
   inside an element with the class `session-card` and `data-card-look`.
@@ -21,8 +23,8 @@ only its size and its own controls, and a new place does the same.
 ## What it shows
 
 - Top: the project's icon, the title and where the session runs, then the context
-  ring, then the controls of the place. The head works without the icon and with any
-  subtitle.
+  ring, then the controls of the place. A place can give its own icon, title and
+  subtitle, as the pets do.
 - The line under it has one segment per to-do item, and is a plain line without a
   list. The body follows in this order: the item under way with its place in the
   list at the end, the user's last message, then the last two steps, newest last. A
@@ -56,7 +58,8 @@ only its size and its own controls, and a new place does the same.
 - Bottom left: icon, word and time of the state. Nothing else on the card names the
   state, and `sessionCardStateOf` is the only place that decides it.
 - Bottom right: pull request, steps, files, line changes, so the line changes always
-  hold the end. Steps show only with `showsSteps`. Short of space the steps go first,
+  hold the end. Steps show only with `showsSteps`, and the files are a button with
+  `onOpenFiles`. Short of space the steps go first,
   then the files beside a pull request. A control given as a child comes last.
 
 ## Rules

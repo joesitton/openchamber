@@ -1286,6 +1286,11 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   transform: scale(0.97);
 }
 
+/* The popup draws the amber edge, so its arrow gets it too. */
+.oc-pet-bubble:has([data-card-look='asks']) {
+  --oc-pet-bubble-edge: color-mix(in srgb, var(--status-warning) 60%, var(--surface-background));
+}
+
 .oc-pet-bubble-arrow {
   width: 11px;
   height: 11px;

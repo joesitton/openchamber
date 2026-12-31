@@ -69,11 +69,11 @@ import { matchSkillMentions, type SkillAttachmentRef, type SkillMentions } from 
 import { runningShellFromWire, shellCancellationNote, type RunningShell, type ShellToStop } from "./background-shell"
 import { runningMediaJobs, type RunningMediaJob } from "./background-image"
 import { uploadTempFiles, type TempFileResult, type TempFileSource, type TempFileOptions } from "./temp-files"
-import { subagentCancellationNote } from "./subagent-run"
 import { toJsonRecord } from "./json"
 import { projectProviderCatalog, type ProviderCatalog } from "./provider-catalog"
 import { readMessageThroughAncestors } from "./message-ownership"
 import { readRevertRestorePaths } from "./revert-restore-paths"
+import { stopSubagentRun, type SubagentToStop } from "./stop-subagent"
 import {
   mergeConfigDocuments,
   projectAgent,
@@ -1571,23 +1571,8 @@ class OpencodeService {
     if (failure) throw failure.reason
   }
 
-  async stopSubagent(params: {
-    sessionID: string
-    directory?: string | null
-    childSessionID: string
-    description: string | undefined
-  }): Promise<void> {
-    const note = subagentCancellationNote({ childSessionID: params.childSessionID, description: params.description })
-    await call("session.synthetic", () =>
-      this.clientFor(params.directory).session.synthetic({
-        sessionID: params.sessionID,
-        text: note.text,
-        description: note.description,
-        metadata: note.metadata,
-        resume: false,
-      }),
-    )
-    await this.abortSession(params.childSessionID, params.directory)
+  async stopSubagent({ directory, ...subagent }: SubagentToStop & { directory?: string | null }): Promise<void> {
+    await stopSubagentRun(this.clientFor(directory), subagent, () => this.abortSession(subagent.childSessionID, directory))
   }
 
   private uniqueDirectories(entries: Array<string | null | undefined> | undefined): string[] {

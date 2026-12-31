@@ -119,7 +119,7 @@ export const BackgroundLaptops: React.FC<Props> = ({ shown, hidden, remove, land
             <span dir="ltr">{`+${hidden.length}`}</span>
           </Popover.Trigger>
           <PetPopup label={t('chat.backgroundShells.aria')} chat={chat} sideOffset={POPUP_OFFSET_PX}>
-            <div className="flex max-h-[45dvh] flex-col gap-3 overflow-y-auto">
+            <div className="max-h-[45dvh] divide-y divide-border overflow-y-auto rounded-[inherit]">
               {hidden.map((laptop) => <LaptopDetails key={laptop.shell.id} {...propsOf(laptop)} withOutput={false} />)}
             </div>
           </PetPopup>

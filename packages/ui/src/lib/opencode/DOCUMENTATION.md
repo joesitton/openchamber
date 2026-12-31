@@ -233,6 +233,12 @@ generic rendering.
   kills. `job.cancel` requests `quiet: true` so OpenCode 2.6.4 and later skip
   the second notice that would wake the agent. A failed note stops nothing; a failed kill leaves successful kills in
   effect. A runtime switch after the note leaves work running on the old server.
+- Stopping a subagent cancels its job, without `quiet`: that ends its own helpers
+  too, and the agent gets one cancelled result. An interrupt reaches only a turn
+  that runs, so a subagent waiting for a helper and the helper would both go on.
+  It stays the fallback where the subagent is no running job or the server has no
+  jobs. Any other failure, and an interrupt that ended nothing, is a failed stop.
+  The jobs are read before the note, so a list that fails tells the agent nothing.
 - Synthetic running-subagent entries are client-only and cannot be revert or
   fork boundaries. A report can finish the launch row until an explicit
   follow-up reaches the child. A follow-up that failed with only the requested
