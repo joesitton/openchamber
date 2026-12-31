@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
 import type { ClipOrder, ClipReply, ClipRequest } from './clipProtocol';
+import { usePetDrawability } from './drawability';
 
 const worker = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
 let library: typeof import('./clipLibrary');
@@ -9,6 +10,7 @@ let requests: ClipRequest[] = [];
 class FakeWorker {
   addEventListener = drawer.addEventListener.bind(drawer);
   postMessage(request: ClipRequest) { requests.push(request); }
+  terminate() { requests = []; }
 }
 
 const orderOf = (coat: number): ClipOrder => ({ look: { kind: 'cat', coat, hasHat: false }, clip: 'done', width: 100, still: false });
@@ -63,4 +65,40 @@ test('a clip that was saved just before it was needed is read back', () => {
   const sheet = picture();
   reply({ type: 'sheet', id, sheet: sheet.bitmap });
   expect(pictures.sheet).toBe(sheet.bitmap);
+});
+
+test('a clip drawn ahead that could not be saved is kept and used without another request', () => {
+  library.prepareClip(orderOf(3));
+  const id = requests[0].id;
+  const sheet = picture();
+  reply({ type: 'sheet', id, sheet: sheet.bitmap });
+  const { pictures } = library.borrowClip(orderOf(3), () => undefined);
+  expect(pictures.sheet).toBe(sheet.bitmap);
+  expect(asked()).toEqual([`draw ahead ${id}`]);
+});
+
+test('unsaved clips drawn ahead do not pile up in memory', () => {
+  const sheets = Array.from({ length: 30 }, (_, index) => {
+    library.prepareClip(orderOf(100 + index));
+    const sheet = picture();
+    reply({ type: 'sheet', id: requests[index].id, sheet: sheet.bitmap });
+    return sheet;
+  });
+  expect(sheets.filter(({ closed }) => closed.count === 0)).toHaveLength(24);
+  expect(sheets[29].closed.count).toBe(0);
+});
+
+test('one clip that fails does not mean this browser cannot draw', () => {
+  library.borrowClip(orderOf(4), () => undefined);
+  reply({ type: 'failed', id: requests[0].id, message: 'lost' });
+  expect(usePetDrawability.getState().canDraw).toBe(true);
+});
+
+test('a worker without WebGL, or one that does not start, says that pets cannot be drawn', () => {
+  reply({ type: 'cannotDraw' });
+  expect(usePetDrawability.getState().canDraw).toBe(false);
+
+  usePetDrawability.setState({ canDraw: true });
+  drawer.dispatchEvent(new Event('error'));
+  expect(usePetDrawability.getState().canDraw).toBe(false);
 });

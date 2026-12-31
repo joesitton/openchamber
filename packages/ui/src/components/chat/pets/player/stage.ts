@@ -193,6 +193,7 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
       sameDensity.addEventListener('change', resize);
     }
     size = host.offsetWidth;
+    if (playing) isInstant = true;
     release(playing);
     release(pending);
     for (const clip of transitions.values()) clip.giveBack();
@@ -215,10 +216,9 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
   resize();
   return {
     show: (state, arriving = false) => {
-      if (state === wanted) return;
       host.toggleAttribute('data-leaving', state === 'leave' && wanted !== 'failed');
       host.toggleAttribute('data-fading', state === 'leave' && wanted === 'failed');
-      if (state === 'leave' && wanted !== null) return;
+      if (state === wanted || (state === 'leave' && wanted !== null)) return;
       if (state === 'ready' && (wanted === 'idle' || wanted === 'done')) return;
       isInstant = arriving || wanted === null;
       wanted = state;

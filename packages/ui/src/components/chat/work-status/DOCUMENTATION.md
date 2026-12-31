@@ -519,7 +519,7 @@ re-reads the whole cached prompt, so a 25-step run read 2.2M from cache
 while its own work was 118K.
 
 The section exists only on the phone, in VS Code and while pets are turned off
-(`petsEnabled`). Elsewhere the agent
+(`petsEnabled`) or cannot be drawn. Elsewhere the agent
 pets (`components/chat/pets`) show the same agents beside the composer,
 so the panel and the sections dialog drop it
 (`useUnavailableWorkStatusSections`). Its id stays in the saved order.

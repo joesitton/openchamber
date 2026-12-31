@@ -5,6 +5,7 @@ import type { ContextWindowRecord } from '@/lib/contextWindow/layoutState';
 import { EMPTY_NOTIFICATION_TEMPLATES, isLegacyDefaultTemplates } from '../utils/notificationTemplates';
 import { zonePlacementSchema } from '@/lib/workspace/zones';
 import { selectionQuickRepliesFromApprovalText } from '@/lib/selectionQuickReplies';
+import { PET_KINDS } from '@/components/chat/pets/petState';
 import { sanitizeWorkStatusSectionOrder } from '@/components/chat/work-status/sections';
 import type { PersistOptions } from 'zustand/middleware';
 import {
@@ -42,9 +43,15 @@ const skippingAdoptions = <S>(storage: DeferredPersistStorage<S> | undefined): D
   }
 );
 
+const mergeSaved = (saved: unknown, current: UIStore): UIStore => {
+  const merged: UIStore = Object.assign({}, current, saved);
+  return PET_KINDS.includes(merged.mainPetKind) ? merged : { ...merged, mainPetKind: current.mainPetKind };
+};
+
 const uiStorePersistOptions = {
   name: 'ui-store',
   version: 37,
+  merge: mergeSaved,
   migrate: (persistedState, version) => {
     if (!persistedState || typeof persistedState !== 'object') {
       return persistedState;

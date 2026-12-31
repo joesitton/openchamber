@@ -10,11 +10,13 @@ rows from `work-status/useSubagentRows`, swarm membership from
 `GET /api/swarm-team/:sessionId`.
 
 Not shown on phones, in VS Code, in mini chats, in pinned columns or while the
-`petsEnabled` setting is off. Phones, VS Code and an app with pets off keep the
-Subagents section of Work Status instead; where pets show, that section is gone
-(`work-status/useUnavailableWorkStatusSections.ts`). With pets off the status
-text and the strip of background commands are back too. Change
-`hooks/usePetsShown.ts` and that section filter together.
+`petsEnabled` setting is off. A browser that cannot draw them (no WebGL in a
+worker, such as Safari 16) counts as pets off until a reload
+(`player/drawability.ts`); one clip that fails does not. Phones, VS Code and an
+app with pets off keep the Subagents section of Work Status instead; where pets
+show, that section is gone (`work-status/useUnavailableWorkStatusSections.ts`).
+With pets off the status text and the strip of background commands are back
+too. Both read `usePetsInApp` in `hooks/usePetsShown.ts`.
 
 ## Invariants
 
@@ -138,7 +140,8 @@ The old pose stays until the next one has a picture, and a turn that is not
 drawn within 0.7 s is skipped with a short fade, so a slow machine is late but
 never empty. While a pet works, both its endings are drawn ahead at low priority
 and saved without staying in memory (`prepareClip`); otherwise a first cheer
-would stand still until it is drawn. Pictures are drawn for the screen's pixel density and again when
+would stand still until it is drawn. Where they cannot be saved, the page keeps
+them. Pictures are drawn for the screen's pixel density and again when
 that changes. The bubble, the z's and the light are DOM around the canvas
 (`overlays.ts`), and confetti is painted live (`confetti.ts`), because all four
 take theme colours or reach past the frame. They sit in a shadow root, so their
@@ -154,7 +157,9 @@ reduced motion every state is one readable picture.
 A new kind needs an entry in `PET_SETS`, three coats, a body, a failed ending,
 a hat fit, a name in every locale and a place in the server's list
 (`settings-chat-enums.ts`). Only the server's list fails no check when it
-misses a kind: it then drops the pick without a word.
+misses a kind: it then drops the pick without a word. A saved main pet whose
+kind was removed becomes the default when settings load (`mergeSaved` in
+`stores/ui/persistence.ts`).
 
 A swarm's verifier wears a hat (`model/hat.ts`), fitted to each kind.
 

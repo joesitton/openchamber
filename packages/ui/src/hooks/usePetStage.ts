@@ -6,18 +6,20 @@ import { createPetStage, type PetStage } from '@/components/chat/pets/player/sta
 
 type Options = { look: DressedLook; state: StagedState; hovered: boolean; watching: boolean; still?: boolean; helpers?: number; scene?: string; dropsIn?: boolean };
 
-export const usePetStage = ({ look: { kind, coat, hasHat }, state, hovered, watching, still = false, helpers = 0, scene, dropsIn = false }: Options) => {
+export const usePetStage = ({ look: { kind, coat, hasHat }, state, hovered, watching, still = false, helpers = 0, scene, dropsIn = false }: Options, createStage = createPetStage) => {
   const hostRef = React.useRef<HTMLSpanElement>(null);
   const [stage, setStage] = React.useState<PetStage | null>(null);
-  const [dropsInFirst] = React.useState(dropsIn);
+  const lookKey = `${kind}:${coat}:${hasHat}`;
+  const arrivingLook = React.useRef(dropsIn ? lookKey : null);
   const shownScene = React.useRef(scene);
 
   React.useLayoutEffect(() => {
     if (!hostRef.current) return;
-    const created = createPetStage(hostRef.current, { kind, coat, hasHat }, { dropsIn: dropsInFirst });
+    if (arrivingLook.current !== lookKey) arrivingLook.current = null;
+    const created = createStage(hostRef.current, { kind, coat, hasHat }, { dropsIn: arrivingLook.current !== null });
     setStage(created);
     return () => created.destroy();
-  }, [coat, dropsInFirst, hasHat, kind]);
+  }, [coat, createStage, hasHat, kind, lookKey]);
   React.useLayoutEffect(() => stage?.still(still), [stage, still]);
   React.useLayoutEffect(() => stage?.helpers(helpers), [helpers, stage]);
   React.useLayoutEffect(() => {

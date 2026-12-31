@@ -6,6 +6,7 @@ export type ClipRequest =
   | { type: 'hurry'; id: number }
   | { type: 'drop'; id: number };
 export type ClipReply =
+  | { type: 'cannotDraw' }
   | { type: 'saved'; id: number }
   | { type: 'first'; id: number; picture: ImageBitmap }
   | { type: 'sheet'; id: number; sheet: ImageBitmap }

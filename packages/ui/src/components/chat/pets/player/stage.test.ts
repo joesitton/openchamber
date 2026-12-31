@@ -220,7 +220,7 @@ test('with reduced motion every state is one picture, without turns or floating'
   }
 });
 
-test('a pet is drawn again when the window moves to a sharper screen', () => {
+const withScreens = (run: (moveTo: (density: number) => void) => void) => {
   const matchMedia = window.matchMedia.bind(window);
   const queries: MediaQueryList[] = [];
   const watched = spyOn(window, 'matchMedia').mockImplementation((query) => {
@@ -232,17 +232,47 @@ test('a pet is drawn again when the window moves to a sharper screen', () => {
   const setDensity = (value: number) => Object.defineProperty(window, 'devicePixelRatio', { value, configurable: true, writable: true });
   try {
     setDensity(1);
-    start('think');
-    for (const next of [2, 3]) {
+    run((next) => {
       setDensity(next);
       queries.at(-1)?.dispatchEvent(new window.Event('change'));
-    }
-    const widths = borrowed.map(({ order }) => order.width);
-    expect(widths.map((width) => Math.round(width / widths[0]))).toEqual([1, 2, 3]);
-    expect(borrowed.map(({ isBack }) => isBack)).toEqual([true, true, false]);
+    });
   } finally {
     watched.mockRestore();
     if (density) Object.defineProperty(window, 'devicePixelRatio', density);
+  }
+};
+
+test('a pet is drawn again when the window moves to a sharper screen', () => {
+  withScreens((moveTo) => {
+    start('think');
+    moveTo(2);
+    moveTo(3);
+    const widths = borrowed.map(({ order }) => order.width);
+    expect(widths.map((width) => Math.round(width / widths[0]))).toEqual([1, 2, 3]);
+    expect(borrowed.map(({ isBack }) => isBack)).toEqual([true, true, false]);
+  });
+});
+
+test('a failed pet that is drawn again stays down instead of falling twice', () => {
+  withScreens((moveTo) => {
+    start('think');
+    stage.show('failed');
+    play(3_000);
+    moveTo(2);
+    expect(asked()).toEqual(['stand', 'failed', 'failed still']);
+  });
+});
+
+test('a pet called back while it leaves is in sight again', () => {
+  for (const [ending, attribute] of [['done', 'data-leaving'], ['failed', 'data-fading']] as const) {
+    start('think');
+    stage.show(ending);
+    play(3_500);
+    stage.show('leave');
+    expect(host.hasAttribute(attribute)).toBe(true);
+    stage.show(ending);
+    expect(host.hasAttribute(attribute)).toBe(false);
+    stage.destroy();
   }
 });
 

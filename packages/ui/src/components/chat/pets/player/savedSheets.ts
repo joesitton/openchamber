@@ -73,14 +73,20 @@ const dropOldest = (store: IDBObjectStore): void => {
   };
 };
 
-export const saveSheet = async (key: string, sheet: Blob): Promise<void> => {
+export const saveSheet = async (key: string, sheet: Blob): Promise<boolean> => {
   const database = await openDatabase();
-  if (!database) return;
+  if (!database) return false;
   try {
-    const store = database.transaction(STORE, 'readwrite').objectStore(STORE);
+    const transaction = database.transaction(STORE, 'readwrite');
+    const isStored = new Promise<boolean>((resolve) => {
+      transaction.oncomplete = () => resolve(true);
+      transaction.onabort = () => resolve(false);
+    });
+    const store = transaction.objectStore(STORE);
     store.put({ key, savedAt: Date.now(), sheet });
     dropOldest(store);
+    return await isStored;
   } catch {
-    return;
+    return false;
   }
 };

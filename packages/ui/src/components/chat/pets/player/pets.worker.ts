@@ -19,10 +19,19 @@ const fail = (id: number, { message }: Error) => {
   post({ type: 'failed', id, message });
 };
 
+const startPainter = (): Painter => {
+  try {
+    return createPainter(canvas);
+  } catch (error) {
+    post({ type: 'cannotDraw' });
+    throw error;
+  }
+};
+
 const drawFrame = async ({ id, index, isLast }: FrameToDraw, job: Job): Promise<void> => {
   const { look, clip, width, still } = job.order;
   const { columns, rows } = sheetOf(job.order);
-  painter ??= createPainter(canvas);
+  painter ??= startPainter();
   painter.paint(look, clip, still ? stillFrameOf(clip) : index, width);
   const { height } = canvas;
   job.sheet ??= new OffscreenCanvas(width * columns, height * rows);
@@ -36,9 +45,9 @@ const drawFrame = async ({ id, index, isLast }: FrameToDraw, job: Job): Promise<
   if (!isLast) return;
   const packed = await job.sheet.convertToBlob({ type: 'image/webp', quality: 0.9 });
   const saving = saveSheet(orderKey(job.order), packed);
-  if (job.isAhead) await saving;
+  const isSaved = job.isAhead && await saving;
   jobs.delete(id);
-  if (job.isAhead) {
+  if (isSaved && job.isAhead) {
     post({ type: 'saved', id });
     return;
   }

@@ -1,4 +1,5 @@
 import { orderKey, type ClipOrder, type ClipReply, type ClipRequest } from './clipProtocol';
+import { usePetDrawability } from './drawability';
 
 export type ClipPictures = { first: ImageBitmap | null; sheet: ImageBitmap | null; hasFailed: boolean };
 type Entry = ClipPictures & { id: number; key: string; order: ClipOrder; isAhead: boolean; users: Set<() => void> };
@@ -23,7 +24,16 @@ const giveUp = (entry: Entry): void => {
   if (entry.users.size === 0) forget(entry);
 };
 
+const forgetOldest = (): void => {
+  const unused = [...entries.values()].filter(({ users, sheet }) => sheet && users.size === 0);
+  for (const entry of unused.slice(0, Math.max(0, unused.length - MAX_UNUSED_SHEETS))) forget(entry);
+};
+
 const receive = (reply: ClipReply): void => {
+  if (reply.type === 'cannotDraw') {
+    usePetDrawability.setState({ canDraw: false });
+    return;
+  }
   const entry = entryOf(reply.id);
   if (!entry) {
     if (reply.type === 'first') reply.picture.close();
@@ -45,8 +55,10 @@ const receive = (reply: ClipReply): void => {
     entry.first = reply.picture;
   } else {
     entry.sheet = reply.sheet;
+    entry.isAhead = false;
     entry.first?.close();
     entry.first = null;
+    forgetOldest();
   }
   tell(entry);
 };
@@ -57,6 +69,7 @@ const startWorker = (): Worker => {
   started.addEventListener('error', () => {
     started.terminate();
     worker = null;
+    usePetDrawability.setState({ canDraw: false });
     for (const entry of entries.values()) if (!entry.sheet) giveUp(entry);
   });
   return started;
@@ -65,11 +78,6 @@ const startWorker = (): Worker => {
 const send = (request: ClipRequest): void => {
   worker ??= startWorker();
   worker.postMessage(request);
-};
-
-const forgetOldest = (): void => {
-  const unused = [...entries.values()].filter(({ users }) => users.size === 0);
-  for (const entry of unused.slice(0, Math.max(0, unused.length - MAX_UNUSED_SHEETS))) forget(entry);
 };
 
 export type BorrowedClip = { pictures: ClipPictures; giveBack: () => void };

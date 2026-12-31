@@ -60,6 +60,7 @@ export const createPainter = (canvas: OffscreenCanvas | HTMLCanvasElement): Pain
     scene.remove(subject);
     freeLastFrame();
     keepsShadersAlive = subject;
+    if (renderer.getContext().isContextLost()) throw new Error('The graphics context was lost while drawing');
   };
 
   return {

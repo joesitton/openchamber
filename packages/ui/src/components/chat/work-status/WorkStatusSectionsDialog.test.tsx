@@ -5,6 +5,7 @@ import { Window } from 'happy-dom';
 import { useUIStore } from '@/stores/useUIStore';
 import { I18nProvider } from '@/lib/i18n';
 import { useGuestsStore } from '@/lib/guests/store';
+import { usePetDrawability } from '@/components/chat/pets/player/drawability';
 import { WORK_STATUS_SECTION_IDS } from './sections';
 
 let WorkStatusSectionsDialog: typeof import('./WorkStatusSectionsDialog').WorkStatusSectionsDialog;
@@ -178,6 +179,15 @@ describe('section arrangement dialog', () => {
       await act(async () => useUIStore.setState({ petsEnabled: true }));
     }
     expect(order()).not.toContain('subagents');
+  });
+
+  test('Subagents is listed again where this browser cannot draw pets', async () => {
+    try {
+      await act(async () => usePetDrawability.setState({ canDraw: false }));
+      expect(order()).toContain('subagents');
+    } finally {
+      await act(async () => usePetDrawability.setState({ canDraw: true }));
+    }
   });
 
   test('touch requires a hold and commits the same order as mouse dragging', async () => {
