@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { chain, cuppedEar, dot, muzzleOf, rims, ROUND, whiskers } from './animalParts';
 import { moulded, startOf, withStump } from './bending';
 import { cheeks, eyes, ROUND_EYES, wMouth } from './face';
-import { DROOPING_WHISKERS, HALF_WHITE_STRIPES, halfTanMuzzle, halfWhiteFace, type HalfWhite } from './halfWhiteCat';
+import { halfTanMuzzle, halfWhiteCoat } from './halfWhiteCat';
 import { hinged, inCoats, limbs, pawFeet } from './look';
 import { flick, TAU } from './motion';
-import { ball, band, block, curve, flat, group, NO_CAST, NO_SHADOW, shade, tapered, toon, tube, uncast, vec, type Triple } from './parts';
+import { ball, band, block, curve, flat, group, NO_CAST, shade, tapered, toon, tube, uncast, vec, type Triple } from './parts';
 import { blobMeshes, blobs, decal, fleck, oval, spot, streak, type Blob } from './surfaces';
+import { tabbyFace, tabbyStripes } from './tabbyFace';
 
 const TAIL_JOINTS = 14;
 const TAIL_STEP = 1.95;
@@ -32,60 +33,39 @@ const swish = (t: number, base: THREE.Vector3, radii: Triple): THREE.Vector3[] =
   return points;
 };
 
-type CatCoat = { fur: string; nose: string; muzzle: string; stripes: string; halfWhite?: HalfWhite };
+type CatCoat = { fur: string; nose: string; muzzle: string; stripes: string; pale: string; iris: string; ears: string; whiskers: string; tan?: string };
 const CAT_COATS: readonly [CatCoat, ...CatCoat[]] = [
-  { fur: '#91877c', nose: '#c0685a', muzzle: '#f7f4ef', stripes: '#352c27', halfWhite: { tan: '#c99f77', pale: '#c0ad97', iris: '#b3cf8e', ears: '#ccb6b0', whiskers: '#ffffff' } },
-  { fur: '#e09a55', nose: '#cf6a55', muzzle: '#fbeedd', stripes: '#b0662a' },
-  { fur: '#e6d3b8', nose: '#d98a80', muzzle: '#fff6e8', stripes: '#8a6a52' },
+  { fur: '#91877c', nose: '#c0685a', muzzle: '#f7f4ef', stripes: '#352c27', pale: '#c0ad97', iris: '#b3cf8e', ears: '#ccb6b0', whiskers: '#ffffff', tan: '#c99f77' },
+  { fur: '#e09a55', nose: '#cf6a55', muzzle: '#fbeedd', stripes: '#b0662a', pale: '#f4cf9f', iris: '#8cc65e', ears: '#e9b3aa', whiskers: '#ffffff' },
+  { fur: '#e6d3b8', nose: '#d98a80', muzzle: '#fff6e8', stripes: '#8a6a52', pale: '#fbf1e0', iris: '#8cc65e', ears: '#e9b3aa', whiskers: '#a48d75' },
 ];
-const TABBY_STRIPES: typeof HALF_WHITE_STRIPES = {
-  face: (side) => [
-    [[side * 0.2, 0.74], [side * 0.34, 1.05], [side * 0.62, 1.42]],
-    [[side * 0.98, 0.2], [side * 1.25, 0.21], [side * 1.55, 0.1]],
-    [[side * 1.05, -0.2], [side * 1.3, -0.22], [side * 1.55, -0.32]],
-  ],
-  flanks: [1.95, 2.35, 2.75],
-};
 const EARS_UP = { out: 7.6, up: 8.2, tilt: 0.3, turn: 0.35, fold: -0.06 };
 const EARS_UNDER_HAT = { out: 9.9, up: 6.1, tilt: 0.98, turn: 0.5, fold: 0.5 };
-const STRAIGHT_WHISKERS = [[-2.2, 0.5, 0], [-3.7, -0.9, 0]];
 
 export const cat = inCoats(CAT_COATS, (coat, now) => {
-  const { halfWhite } = coat;
-  const stripes = halfWhite ? HALF_WHITE_STRIPES : TABBY_STRIPES;
-  const whiskerColor = flat(halfWhite?.whiskers ?? shade(coat.fur, 0.5));
   const radii: Triple = [15, 13.2, 12.8];
   const front = blobs({ r: radii });
   const skin = toon(coat.fur);
   const stripe = toon(coat.stripes);
-  const head = group(blobMeshes(skin, { r: radii }), ...(halfWhite ? [
-    eyes(front, [-5.7, 5.7], 2.6, now, 3, halfWhite.iris, ROUND_EYES),
-    ...halfWhiteFace(halfWhite, { front, stripe, white: coat.muzzle, now }),
-  ] : [
-    eyes(front, [-5.7, 5.7], 2.6, now, 2.6, '#6fbf4a'),
-    cheeks(front, 9.8, -1.8),
-    streak(radii, [[0, 0.64], [0, 1.1], [0, 1.75]], 0.82, stripe),
-  ]));
+  const head = group(
+    blobMeshes(skin, { r: radii }),
+    eyes(front, [-5.7, 5.7], 2.6, now, 3, coat.iris, ROUND_EYES),
+    ...(coat.tan ? halfWhiteCoat(front, coat.muzzle, coat.tan) : []),
+    ...tabbyFace({ front, stripe, pale: coat.pale, whiskers: coat.whiskers, now }),
+  );
   for (const side of [-1, 1]) {
-    const ear = cuppedEar({ width: 5.6, height: 11.4, back: 4.6, hollow: 1.3, outside: coat.fur, inside: halfWhite?.ears ?? '#e9b3aa' });
+    const ear = cuppedEar({ width: 5.6, height: 11.4, back: 4.6, hollow: 1.3, outside: coat.fur, inside: coat.ears });
     const { out, up, tilt, turn, fold } = now.hasHat ? EARS_UNDER_HAT : EARS_UP;
     ear.position.set(side * out, up, 2.6);
     ear.rotation.set(fold, side * turn, -side * tilt, 'YXZ');
     head.add(ear);
-    const paths: Array<Array<[number, number]>> = [
-      ...stripes.face(side),
-      ...stripes.flanks.map((across): Array<[number, number]> => [[side * across, 0.95], [side * (across - 0.08), 0.45], [side * (across - 0.02), -0.12]]),
-    ];
-    for (const path of paths) head.add(streak(radii, path, 0.82, stripe));
-    for (const [y, drop, arch] of halfWhite ? DROOPING_WHISKERS : STRAIGHT_WHISKERS) {
-      head.add(tube([vec(side * 4.2, y, 12.9), vec(side * 8.6, y + drop * 0.5 + arch, 13.4), vec(side * 13, y + drop, 12.4)], 0.17, whiskerColor, NO_SHADOW));
-    }
+    for (const path of tabbyStripes(side)) head.add(streak(radii, path, 0.82, stripe));
   }
   const muzzle: Blob[] = [{ at: [-2.2, -2.9, 11.3], r: [3.1, 2.5, 2.6] }, { at: [2.2, -2.9, 11.3], r: [3.1, 2.5, 2.6] }, { at: [0, -4.6, 10.7], r: [2.8, 1.9, 2.3] }];
   const snout = blobs(...muzzle);
   head.add(
     uncast(blobMeshes(toon(coat.muzzle), ...muzzle)),
-    ...(halfWhite ? halfTanMuzzle(halfWhite, snout, coat.stripes) : []),
+    ...(coat.tan ? halfTanMuzzle(snout, coat.tan, coat.stripes) : []),
     decal(snout, 'M18.3 25.2C18.9 24.7 21.1 24.7 21.7 25.2 21.8 26 20.7 27.1 20 27.1 19.3 27.1 18.2 26 18.3 25.2z', flat(coat.nose), 0.42),
     wMouth(snout, -3.7, now.mood),
   );
