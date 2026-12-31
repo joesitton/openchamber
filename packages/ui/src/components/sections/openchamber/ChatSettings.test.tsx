@@ -34,10 +34,10 @@ describe('ChatSettings', () => {
   let initialSelectionQuickReplies: ReturnType<typeof useUIStore.getState>['selectionQuickReplies'];
   let globalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
-  // The tab strip measures itself, so it needs ResizeObserver too. The buddy options draw with CSSStyleSheet.
+  // The tab strip measures itself, so it needs ResizeObserver too. The pet options draw with CSSStyleSheet.
   const globalNames = ['window', 'document', 'HTMLElement', 'Element', 'Node', 'Event', 'ResizeObserver', 'CSSStyleSheet', 'localStorage', 'sessionStorage', 'IS_REACT_ACT_ENVIRONMENT'];
 
-  // One window for all tests: the buddy drawings keep their style sheets, which belong to the window that made them.
+  // One window for all tests: the pet drawings keep their style sheets, which belong to the window that made them.
   beforeAll(() => {
     windowInstance = new Window();
   });
@@ -146,6 +146,28 @@ describe('ChatSettings', () => {
       expect(useUIStore.getState().questionsInChat).toBe(false);
     } finally {
       useUIStore.setState({ questionsInChat: false });
+    }
+  });
+
+  test('the pets switch hides the other pet rows while off and keeps their choices', async () => {
+    useChatSettingsTabStore.setState({ tab: 'composer' });
+    useUIStore.setState({ petsEnabled: true, petSize: 'large' });
+    const row = (id: string) => host.querySelector(`[data-settings-item="${id}"]`);
+    const others = ['chat.main-pet', 'chat.main-pet-color', 'chat.pet-size', 'chat.pet-set', 'chat.pet-position'];
+    try {
+      await act(async () => root.render(<I18nProvider><ChatSettings /></I18nProvider>));
+      const petsSwitch = row('chat.pets-enabled')?.querySelector<HTMLElement>('[role="switch"]');
+      if (!petsSwitch) throw new Error('Missing pets switch');
+      expect(petsSwitch.getAttribute('aria-checked')).toBe('true');
+      expect(others.map((id) => Boolean(row(id)))).toEqual(others.map(() => true));
+      await act(async () => petsSwitch.click());
+      expect(useUIStore.getState().petsEnabled).toBe(false);
+      expect(others.map((id) => Boolean(row(id)))).toEqual(others.map(() => false));
+      await act(async () => petsSwitch.click());
+      expect(others.map((id) => Boolean(row(id)))).toEqual(others.map(() => true));
+      expect(useUIStore.getState().petSize).toBe('large');
+    } finally {
+      useUIStore.setState({ petsEnabled: true, petSize: 'medium' });
     }
   });
 

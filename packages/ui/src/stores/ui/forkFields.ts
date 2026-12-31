@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PET_KINDS } from '@/components/chat/pets/petState';
 import { getDeferredSafeStorage, type DeferredPersistStorage } from '../utils/safeStorage';
 import { normalizeFileEditorProgram } from './preferences';
 import type { OpenEditsMode, UIStore } from './types';
@@ -7,7 +8,7 @@ const FORK_COPY_KEY = 'openchamber.fork.ui-store';
 
 const FORK_UI_FIELDS = [
   'sidebarView', 'contextSurfaceSizesRemembered', 'contextSurfaceSizes', 'lastOpenEditsMode', 'openEditsWhileWorking',
-  'buddySize', 'buddyPosition', 'mainBuddyKind', 'mainBuddyCoat', 'chatScene', 'chatSceneStrength', 'chatSceneDensity', 'fileEditorProgram',
+  'petsEnabled', 'petSize', 'petPosition', 'petSet', 'mainPetKind', 'mainPetCoat', 'chatScene', 'chatSceneStrength', 'chatSceneDensity', 'fileEditorProgram',
   'sessionTabsForStartedSessions', 'sessionTabPeekEnabled', 'sessionTabsInSidebar',
 ] as const satisfies readonly (keyof UIStore)[];
 
@@ -37,6 +38,7 @@ export const mergeWithForkFields = (persisted: unknown, current: UIStore): UISto
   }
   if ('openEditsWhileWorking' in stored) stored.openEditsWhileWorking = openEditsModeSchema.parse(stored.openEditsWhileWorking);
   if ('fileEditorProgram' in stored) stored.fileEditorProgram = normalizeFileEditorProgram(stored.fileEditorProgram);
+  if (!PET_KINDS.some((kind) => kind === stored.mainPetKind)) delete stored.mainPetKind;
   return { ...current, ...stored };
 };
 

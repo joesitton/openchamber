@@ -70,7 +70,7 @@ import {
   type SkillCatalogConfig,
   type UsageModelGroups,
 } from './parsers';
-import { BUDDY_FIELDS } from './buddyFields';
+import { PET_FIELDS } from './petFields';
 import { CHAT_SCENE_FIELDS } from './chatSceneFields';
 import { CHANGES_VIEW_FIELDS } from './changesViewFields';
 import { REFERENCE_PREVIEW_DISPLAY_FIELDS } from './referencePreviewDisplayFields';
@@ -379,7 +379,7 @@ export const SETTINGS_REGISTRY = {
   diffHideWhitespace: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('diffHideWhitespace', (v) => useUIStore.getState().setDiffHideWhitespace(v)) }),
   ...REFERENCE_PREVIEW_DISPLAY_FIELDS,
   ...CHANGES_VIEW_FIELDS,
-  ...BUDDY_FIELDS,
+  ...PET_FIELDS,
   ...CHAT_SCENE_FIELDS,
   gitmojiEnabled: field({ scope: 'profile', parse: parseBoolean }),
   defaultFileViewerPreview: field({ scope: 'profile', parse: parseBoolean }),

@@ -14,6 +14,7 @@ import { applyBackgroundShellEvents, resetBackgroundShells } from '@/sync/backgr
 import { applyBackgroundImageEvents, resetBackgroundImages } from '@/sync/background-images';
 import { BackgroundShellsStrip } from './BackgroundShellsStrip';
 import { stopForegroundShell } from './message/parts/foregroundShellStop';
+import { usePetDrawability } from './pets/player/drawability';
 
 const session = (id: string, parentID?: string): Session => ({
   id, parentID, projectID: 'project', directory: '/repo', title: id, cost: 0,
@@ -120,13 +121,37 @@ describe('BackgroundShellsStrip', () => {
     expect(host.innerHTML).toBe('');
   });
 
-  test('where buddies show, commands are theirs and only images stay here', async () => {
+  test('where pets show, commands are theirs and only images stay here', async () => {
     await act(async () => useUIStore.setState({ isMobile: false }));
     await start(shell('sh_1', 'ses_root', 'bun run dev'));
     expect(host.innerHTML).toBe('');
     await startImage('image_1', 'ses_root', '/repo/assets/hero');
     expect(host.textContent).toContain('Generating an image');
     expect(host.textContent).not.toContain('bun run dev');
+  });
+
+  test('with pets off, the strip lists the commands again', async () => {
+    try {
+      await act(async () => useUIStore.setState({ isMobile: false, petsEnabled: false }));
+      await start(shell('sh_1', 'ses_root', 'bun run dev'));
+      expect(host.textContent).toContain('bun run dev');
+      await act(async () => useUIStore.setState({ petsEnabled: true }));
+      expect(host.innerHTML).toBe('');
+    } finally {
+      await act(async () => useUIStore.setState({ petsEnabled: true }));
+    }
+  });
+
+  test('where this browser cannot draw pets, the strip lists the commands again', async () => {
+    try {
+      await act(async () => useUIStore.setState({ isMobile: false }));
+      await start(shell('sh_1', 'ses_root', 'bun run dev'));
+      expect(host.innerHTML).toBe('');
+      await act(async () => usePetDrawability.setState({ canDraw: false }));
+      expect(host.textContent).toContain('bun run dev');
+    } finally {
+      await act(async () => usePetDrawability.setState({ canDraw: true }));
+    }
   });
 
   test('an expanded composer hides the laptops, so the strip lists the commands again', async () => {

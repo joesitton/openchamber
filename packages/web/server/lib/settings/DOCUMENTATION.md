@@ -261,6 +261,7 @@ Each canonical project ID starts at version zero. Removing a project advances th
 ## Public exports (settings-files.js)
 - `parsePreferencesDocument(raw)`, `serializePreferencesDocument(fields)`, `flattenPreferences(fields)`, `buildPreferencesFields(previousFields, document, now)`, `instancePartOf(document)`, `seedPreferencesFrom(document, now)`, `readMergedSettingsSync({ fs, path, settingsFilePath })`, `getSettingsScope(key)`, `isProfileSettingsKey(key)`, `isDeviceSettingsKey(key)`, `preferencesFilePathFor(settingsFilePath, path)`, `isBlankSettingsText(text)`.
 - The VS Code extension host writes the same two files with the same shape (`packages/vscode/src/settings-files.ts`); format changes go to both.
+- `renamed-settings.ts` lists profile keys saved under an earlier name (the pet settings were `buddy*`). `parsePreferencesDocument` reads them under the new name with their stamps and per-surface values, a value already under the new name wins, and the next write of each file drops the old key from it. Both hosts use it.
 
 ## Public exports (settings-helpers.js)
 - `createSettingsHelpers(dependencies)`: creates settings helper runtime for settings request/response shaping.

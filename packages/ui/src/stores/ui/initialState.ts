@@ -249,10 +249,12 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'enterToSendConfigured'
   | 'mobileReturnKeySends'
   | 'chatWidth'
-  | 'buddySize'
-  | 'buddyPosition'
-  | 'mainBuddyKind'
-  | 'mainBuddyCoat'
+  | 'petsEnabled'
+  | 'petSize'
+  | 'petPosition'
+  | 'petSet'
+  | 'mainPetKind'
+  | 'mainPetCoat'
   | 'chatScene'
   | 'chatSceneStrength'
   | 'chatSceneDensity'
@@ -534,10 +536,12 @@ export const createInitialUIState = (): Pick<UIStore,
   enterToSendConfigured: false,
   mobileReturnKeySends: false,
   chatWidth: 'default',
-  buddySize: 'medium',
-  buddyPosition: 'automatic',
-  mainBuddyKind: 'wisp',
-  mainBuddyCoat: 'first',
+  petsEnabled: true,
+  petSize: 'medium',
+  petPosition: 'automatic',
+  petSet: 'mixed',
+  mainPetKind: 'wisp',
+  mainPetCoat: 'first',
   chatScene: 'off',
   chatSceneStrength: 'normal',
   chatSceneDensity: 'normal',

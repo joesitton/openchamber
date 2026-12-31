@@ -1,5 +1,5 @@
 import React from 'react';
-import { BuddyRequest } from '@/components/chat/buddies/BuddyRequest';
+import { PetRequest } from '@/components/chat/pets/PetRequest';
 import { FormCard } from '@/components/chat/FormCard';
 import { SessionCardBody, SessionCardFoot, SessionCardHead, SessionCardPlanLine, SessionCardQuestion } from '@/components/session-card/SessionCard';
 import { SessionCardSkeleton } from '@/components/session-card/SessionCardSkeleton';
@@ -79,7 +79,7 @@ function PeekRequest({ directory, permission, form }: {
   permission: PermissionRequest | undefined;
   form: FormRequest | undefined;
 }) {
-  if (permission) return <div className="session-card-question" data-peek-request="permission"><BuddyRequest key={permission.id} permission={permission} directory={directory} /></div>;
+  if (permission) return <div className="session-card-question" data-peek-request="permission"><PetRequest key={permission.id} permission={permission} directory={directory} /></div>;
   if (!form) return null;
   return (
     <div className="session-card-question" data-peek-request="form">

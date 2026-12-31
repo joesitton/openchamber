@@ -2,8 +2,8 @@
 
 ## Ownership
 
-Answers which swarm team a session belongs to, for the agent buddies in the
-chat (`packages/ui/src/components/chat/buddies`). The swarm plugin owns the
+Answers which swarm team a session belongs to, for the agent pets in the
+chat (`packages/ui/src/components/chat/pets`). The swarm plugin owns the
 files; this module only reads them. `GET /api/swarm-team/:sessionId` returns
 `{ team }`, found from the coordinator's session or any member's, or
 `{ team: null }` for a session in no run. A team carries its latest 20 posts as

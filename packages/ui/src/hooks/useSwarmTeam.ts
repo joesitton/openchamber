@@ -1,7 +1,7 @@
 import React from 'react';
 import { z } from 'zod';
 
-import { addressMail, LEAD_NAME, type Mail } from '@/components/chat/buddies/swarmMail';
+import { addressMail, LEAD_NAME, type Mail } from '@/components/chat/pets/swarmMail';
 import { captureRuntimeInstance } from '@/lib/runtime-switch';
 import { runtimeFetch } from '@/lib/runtime-fetch';
 import { everyDelay } from '@/lib/timing/everyDelay';
