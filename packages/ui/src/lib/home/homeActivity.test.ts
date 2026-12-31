@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { ChatMessageEntry } from '@/components/chat/lib/turns/types';
 import type { AssistantFinish, Metadata, Part, ToolInput } from '@/lib/opencode/model';
 import { buildHomeActivity, countEditedFiles, readHomeHistory } from './homeActivity';
-import type { HomeEntry, HomeLook } from './homeSections';
+import type { HomeEntry } from './homeSections';
 
 const MIN = 60_000;
 const user = (at: number, value: string, metadata?: Metadata): ChatMessageEntry => ({
@@ -20,9 +20,10 @@ const call = (at: number, tool: string, input: ToolInput, metadata: Metadata = {
   state: { status: 'completed', input, output: '', time: { start: at, end: at + 1 }, metadata },
 });
 const edit = (at: number, path: string) => call(at, 'edit', { path }, { files: [{ file: path, additions: 1, deletions: 0 }] });
+type HomeLook = HomeEntry['state']['look'];
 const entryOf = (look: HomeLook): HomeEntry => ({
   session: { id: 'ses', title: 'Login', projectID: 'p', directory: '/repo', cost: 0, tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } }, time: { created: 1, updated: 9 * MIN } },
-  look, activity: null, unread: false, pullRequest: null,
+  state: { look, request: null, activity: null, unread: false }, pull: null,
 });
 const kinds = (look: HomeLook, history: ReturnType<typeof readHomeHistory>) => (
   buildHomeActivity([entryOf(look)], new Map([['ses', history]]), () => 'Which one?').map(({ kind, text: shown }) => `${kind}: ${shown}`)

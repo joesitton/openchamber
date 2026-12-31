@@ -16,12 +16,7 @@ sidebar hidden only the shortcut and the palette open it. It never opens by itse
 
 - `lib/home/homeSections.ts` decides which session goes in which list and which
   get a card. Pure.
-- `lib/home/homeTask.ts` picks what a busy card says the session works on. Pure.
-- `lib/home/lastWords.ts` takes the last paragraph or list item of a reply as
-  plain text. It skips code, UI blocks, tables and headings. Pure.
-- `lib/home/homeReading.ts` turns messages into what a card shows: the agent's last
-  words, what the user asked since the last to-do list, and the steps, files and
-  changed lines of the last turn. Pure.
+- `lib/home/homeReading.ts` joins a newer read of messages with the one before. Pure.
 - `lib/home/homeActivity.ts` turns the same messages into the lines of the Activity
   panel and the files edited in the last hour. Pure.
 - `lib/home/homeDraft.ts` holds the new-session draft of the message box while Home
@@ -31,10 +26,9 @@ sidebar hidden only the shortcut and the palette open it. It never opens by itse
 - `useHomeSections.ts` gathers the facts from stores the app already keeps.
 - `HomeLevels.tsx` lays out both views and the switch between them. `HomeCard.tsx`
   is a small card, `HomeWideCard.tsx` a wide one and `HomeChat.tsx` the opened
-  chat. `HomeCardParts.tsx` holds the header, task, step and footer all three share,
-  and `useHomeCardText.ts` finds the words for them.
-  `styles/home.css` styles them, and `styles/home-card-parts.css` the parts a card
-  shares with a tab's preview (`layout/SessionTabPeekBody.tsx`).
+  chat. All three are the shared session card, which decides what a card shows and in
+  which order (`components/session-card/DOCUMENTATION.md`). `styles/home.css` adds
+  what only Home has: heights, light and motion.
 - `HomeHeader.tsx` is the headline with the switch and the close button,
   `HomePanel.tsx` the panel with Activity and Recent, and `HomeComposer.tsx` the
   message box under both views. `hooks/useComposerSlotHeight.ts` gives the height of
@@ -86,8 +80,8 @@ cleaned up.
   nothing while none is open.
 - `classifyOverviewSession` decides what needs the user and what is busy. Home
   differs from Overview in four points: a finished reply nobody read is under
-  Recent with a green dot, not under Needs you. A failed check or a conflict on a
-  pull request is a red mark on its session, not a reason to be under Needs you:
+  Recent with a green check, not under Needs you. A failed check or a conflict on a
+  pull request is a mark on its session, not a reason to be under Needs you:
   week-old failures filled the page. A session that is busy only because it waits
   for a subagent, a timer or an extension is under Waiting, not Running. And Home
   follows every session touched in the last two weeks also with In work on.
@@ -101,15 +95,9 @@ cleaned up.
   leaves those out while any other session has a card. The Recent list stops at 50.
 - Active cards keep their places while sessions work: a newcomer goes last
   (`inHeldOrder`). The list is sorted by time.
-- A busy card shows the to-do item under way, or the user's message when it is
-  newer than the list. A message under 16 characters, such as "yes", is skipped.
-  A question takes the place of both. A wide card and the opened chat show only the
-  to-do item, because the message is in the conversation right below.
-- The line under a card's header is the to-do list, one segment per item. State and
-  time stay at the start of the footer and the totals at its end, in every state.
-- The step line shows what the agent says a command is for, never the command: it
-  can hold secrets. Without that it names the tool and the file. After a reload it
-  says Running until the next step starts.
+- A small card has one height, which just fits its fullest body: the to-do item, the
+  user's message and a question of two lines, or two steps. The height counts lines of
+  text, so it follows the text size. A new line in the body needs a new height.
 - Activity covers every session with a card in Overview, in both views, so both read
   the same sessions. A turn that still runs has no finished line, whatever its last
   message says. A commit shows what the agent says the command is for, never the
@@ -117,7 +105,9 @@ cleaned up.
 - The headline counts files edited in the last hour, with a plus when a session has
   more messages in that hour than Home reads.
 - Last words are read four sessions at a time. A stopped session is read again
-  only when it changes, a running or failed read at most every 15 seconds.
+  only when it changes, a running or failed read at most every 15 seconds. A small
+  card whose first read failed says so in place of the loading lines; one that was
+  read before keeps what it showed.
 - A read takes 40 messages. Until it covers the last hour and has the start of the
   turn and either a to-do list or a message of the user, it goes on to older ones, up to 200, or to the
   newest message of the read before, which it then builds on. Every step of an
@@ -154,9 +144,6 @@ cleaned up.
   (`homeSpark.ts`, told by `holdHomeDraft` when the draft becomes a session). It
   appears on the send button, waits there until the card exists, then flies in an
   arc and the card grows out of where it lands.
-- A card's context ring fills toward the Magic Context trim point when the session
-  has one before its window ends, as the Work Status heading does
-  (`fillTowardTrim`). `useMagicContextTrimLimit` reads the point once per card.
 - When the cards or sections of a view change, `HomeFlow.tsx` slides each one from
   where it was, fades a new one in and fades a copy of a gone one out. It goes by
   `homeFlowKey`, so a card that moves to another section travels there. A card

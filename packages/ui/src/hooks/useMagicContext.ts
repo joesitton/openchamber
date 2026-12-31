@@ -49,9 +49,10 @@ export const useMagicContext = (sessionId: string | null, directory: string | nu
   useHeldMagicContext(sessionId, directory, report !== null, report)
 );
 
-export const useMagicContextTrimLimit = (sessionId: string, directory: string | null | undefined): number | null => (
-  useHeldMagicContext(sessionId, directory, true, null).context?.limit ?? null
-);
+export const useMagicContextTrimLimit = (sessionId: string, directory: string | null | undefined, isWanted: boolean): number | null => {
+  const limit = useHeldMagicContext(sessionId, directory, isWanted, null).context?.limit ?? null;
+  return isWanted ? limit : null;
+};
 
 const STEP = 100;
 type Originals = { status: 'loading' | 'failed' | 'ready'; messages: OriginalMessage[]; next: number };

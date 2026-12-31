@@ -2,17 +2,14 @@ import { z } from 'zod';
 import { foldPromptEntries } from '@/components/chat/lib/promptPreviews';
 import { summarizeLiveActivity } from '@/components/chat/lib/turns/liveActivitySummary';
 import type { ChatMessageEntry } from '@/components/chat/lib/turns/types';
-import { normalizeUserDisplayParts } from '@/components/chat/message/normalizeUserDisplayParts';
-import { markdownToPlainText } from '@/lib/markdownText';
 import { readPromptOrigin } from '@/lib/opencode/prompt-origin';
 import { isQuestionTool, isShellTool } from '@/lib/opencode/tools';
-import { readSourceControlProvider } from '@/lib/source-control/providers/registry';
+import { lastWordsOf } from '@/lib/sessionCard/lastWords';
+import { asLine, promptTextOf, turnEndOf } from '@/lib/sessionCard/words';
 import type { HomeEntry } from './homeSections';
-import { lastWordsOf } from './lastWords';
 
 const HOUR_MS = 60 * 60 * 1000;
 const MAX_EVENTS = 60;
-const MAX_TEXT = 200;
 
 const COMMITS = /(^|[;&|\n]\s*)git (-C \S+ )?commit\b/;
 const questionInput = z.object({ questions: z.tuple([z.object({ question: z.string() })]).rest(z.unknown()) });
@@ -22,17 +19,6 @@ export type HomeEventKind = 'you' | 'agent' | 'asked' | 'committed' | 'finished'
 export type HomeEvent = { id: string; kind: HomeEventKind; at: number; text: string; took?: number; isLastTurn?: boolean };
 export type HomeEditedFile = { path: string; at: number };
 export type HomeHistory = { events: HomeEvent[]; edited: HomeEditedFile[]; oldest: number; reachesStart: boolean };
-
-const asLine = (text: string): string => text.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
-
-export const promptTextOf = ({ parts }: ChatMessageEntry): string => asLine(markdownToPlainText(
-  normalizeUserDisplayParts(parts, readSourceControlProvider).flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n'),
-));
-
-const endOf = (turn: readonly ChatMessageEntry[]): number | null => {
-  const last = turn.at(-1)?.info;
-  return last?.role === 'assistant' && last.finish !== 'tool-calls' ? last.time.completed ?? null : null;
-};
 
 const saidIn = (turn: readonly ChatMessageEntry[]): string => {
   for (const { parts } of [...turn].reverse()) {
@@ -53,7 +39,7 @@ export function readHomeHistory(newestFirst: readonly ChatMessageEntry[], reache
     const { id, time: { created } } = prompt.info;
     const turn = entries.filter(({ info }) => info.role === 'assistant' && info.time.created >= created && (!next || info.time.created < next.info.time.created));
     events.push({ id, kind: readPromptOrigin(prompt.info) ? 'agent' : 'you', at: created, text: promptTextOf(prompt) });
-    const end = endOf(turn);
+    const end = turnEndOf(turn);
     if (end !== null) events.push({ id: `${id}:end`, kind: 'finished', at: end, text: saidIn(turn), took: end - created, isLastTurn: !next });
   });
   const edited: HomeEditedFile[] = [];
@@ -95,7 +81,7 @@ export function buildHomeActivity(
   entries: readonly HomeEntry[], histories: ReadonlyMap<string, HomeHistory>, questionOf: (entry: HomeEntry) => string,
 ): HomeActivityItem[] {
   return entries.flatMap((entry): HomeActivityItem[] => {
-    const { session, look } = entry;
+    const { session, state: { look } } = entry;
     const isOver = look === 'stopped' || look === 'failed';
     const items = (histories.get(session.id)?.events ?? [])
       .filter(({ isLastTurn }) => !isLastTurn || isOver || look === 'asks')

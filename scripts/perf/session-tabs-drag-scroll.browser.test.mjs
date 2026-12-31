@@ -1281,7 +1281,7 @@ test('the preview stays open when another session opens, unless its tab scrolls 
   await peek.gone();
 }));
 
-test('the preview names the project under the title, with the shortcut top right and the time after the state below', browserTest, () => withFixtureStrip(async (page) => {
+test('the preview names the project under the title and the time after the state below, without the shortcut', browserTest, () => withFixtureStrip(async (page) => {
   const { evaluate } = page;
   const peek = peekHelpers(page);
   await evaluate('window.__addProject()');
@@ -1292,15 +1292,15 @@ test('the preview names the project under the title, with the shortcut top right
   await wait(300);
   const layout = await evaluate(`(() => {
     const card = ${peek.card};
-    const box = (name) => card.querySelector('[data-peek=' + name + ']')?.getBoundingClientRect().toJSON() ?? null;
-    return { card: card.getBoundingClientRect().toJSON(), title: box('title'), project: box('project'), shortcut: box('shortcut'), time: box('time'), state: card.querySelector('.home-card-state').getBoundingClientRect().toJSON() };
+    const box = (selector) => card.querySelector(selector).getBoundingClientRect().toJSON();
+    return { text: card.textContent, card: card.getBoundingClientRect().toJSON(), title: box('.session-card-head .line-clamp-4'), project: box('.session-card-subtitle'), time: box('.session-card-time'), state: box('.session-card-state') };
   })()`);
-  const { card, title, project, shortcut, time, state } = layout;
+  const { text, card, title, project, time, state } = layout;
   const inset = 17;
   assert.ok(title.top - card.top <= inset + 2, JSON.stringify(layout));
   assert.ok(project.top >= title.bottom - 1 && Math.abs(project.left - title.left) <= 1, `the project stands under the title: ${JSON.stringify(layout)}`);
-  assert.ok(card.right - shortcut.right <= inset && shortcut.top < title.bottom, `the shortcut is top right: ${JSON.stringify(layout)}`);
-  assert.ok(time.left > state.left && Math.abs(time.right - state.right) <= 1 && card.bottom - time.bottom <= inset, `the time ends the state at the bottom: ${JSON.stringify(layout)}`);
+  assert.doesNotMatch(text, /(?:⌘|Ctrl|Cmd)\s?\+?\s?\d/, 'the shortcut is only in the plain tooltip');
+  assert.ok(time.left >= state.right && time.left - state.right <= 8 && card.bottom - time.bottom <= inset, `the time follows the state at the bottom: ${JSON.stringify(layout)}`);
 }));
 
 test('a preview opens only on a tab the pointer moved on, and not on its close button', browserTest, () => withFixtureStrip(async (page) => {

@@ -157,16 +157,15 @@ new-session draft decline it.
   The tab's preview, or its tooltip with previews off, wraps the title to at most
   four lines, because a title can be a whole first message.
 - Resting on a tab for half a second previews its session (`SessionTabPeek.tsx`,
-  `sessionTabPeekEnabled`, on by default), drawn like a card on Home with the
-  same parts (`styles/home-card-parts.css`): the project's icon, the title with the project's
-  name under it and the shortcut at the top right, then the last question on
-  one line, the last reply and a pending permission or question to answer there,
-  then a footer with the state and the time after it. A session that needs the user
-  has a warning-coloured edge, and its request stands on a warning-tinted band. One card serves all tabs, so a
+  `sessionTabPeekEnabled`, on by default) in the session card that Home shows too
+  (`components/session-card/DOCUMENTATION.md`), as tall as its content. A pending
+  permission or question is answered in the card's strip. The tab's shortcut is
+  only in the tooltip that shows with previews off. One card serves all tabs, so a
   neighbour's opens at once. It reads messages through the shared message loader
-  and does not select the session. The request shows only after the messages
-  loaded or failed, and the messages hold still while it shows, because a change
-  would move its buttons under the pointer. The card needs a real pointer move on
+  and does not select the session. While the session works or asks, it also reads
+  the to-do list; it starts no other request. The request shows only after the
+  messages and the to-do list loaded or failed, and the messages hold still while
+  it shows, because a change would move its buttons under the pointer. The card needs a real pointer move on
   the tab, so one that slides under a still pointer opens nothing, and
   neither does a close button, which has its own tooltip. An open card wins: it
   stays while the pointer is anywhere in the strip, gaps included, and a close
@@ -177,7 +176,7 @@ new-session draft decline it.
   comes right back. The strip scrolling the newly opened tab into view does not
   close the card while its own tab stays in view (`noteReveal`). A press, a key on the tab or a scroll closes the card; leaving it does
   not while its text field has focus. Project, branch and PR cards were removed
-  upstream as noise, so keep the preview to what is inside the session.
+  upstream as noise, so a pull request is only its number and one mark in the footer.
 - The tabs sit in one content element inside the scroller that clips to their
   width. A dragged tab's translate would otherwise widen the scroll range, and
   the strip's edge auto-scroll would keep moving the bar into empty space.

@@ -1,5 +1,6 @@
 import React from 'react';
 import { PreviewCard } from '@base-ui/react/preview-card';
+import { SessionCardSkeleton } from '@/components/session-card/SessionCardSkeleton';
 import { GlassRedrawGuard } from '@/components/ui/glass-redraw-guard';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCloseWhenScrolledAway } from '@/hooks/useCloseWhenScrolledAway';
@@ -7,7 +8,6 @@ import { closeOnceTypingEnds, isTypingIn, type SessionTabPeekControl } from '@/h
 import { lazyWithChunkRecovery } from '@/lib/chunkLoadRecovery';
 import { useI18n } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
-import { SessionTabPeekSkeleton } from './SessionTabPeekSkeleton';
 
 const SessionTabPeekBody = lazyWithChunkRecovery(() => import('./SessionTabPeekBody'));
 
@@ -29,7 +29,7 @@ export function SessionTabHover({ peek, sessionId, title, shortcut, side, childr
   shortcut: string | undefined;
   children: React.ReactElement;
 }): React.ReactNode {
-  const payload = React.useMemo(() => ({ sessionId, shortcut }), [sessionId, shortcut]);
+  const payload = React.useMemo(() => ({ sessionId }), [sessionId]);
   if (peek) {
     const dismiss = () => {
       peek.dismissedRef.current = true;
@@ -121,8 +121,8 @@ export function SessionTabPeek({ peek, sessions, currentSessionId, side }: {
                 data-session-tab-peek={session.id}
                 className="oc-glass-popover oc-glass-floating oc-popup-motion w-85 max-w-[calc(100vw-1rem)] origin-[var(--transform-origin)] rounded-[var(--oc-radius-window)] typography-meta text-foreground outline-none data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0"
               >
-                <React.Suspense fallback={<div className="p-4"><SessionTabPeekSkeleton /></div>}>
-                  <SessionTabPeekBody key={session.id} session={session} title={title} shortcut={payload?.shortcut} isActive={session.id === currentSessionId} />
+                <React.Suspense fallback={<div className="p-4"><SessionCardSkeleton /></div>}>
+                  <SessionTabPeekBody key={session.id} session={session} title={title} isActive={session.id === currentSessionId} />
                 </React.Suspense>
                 <GlassRedrawGuard />
               </PreviewCard.Popup>

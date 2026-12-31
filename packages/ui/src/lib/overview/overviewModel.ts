@@ -44,7 +44,7 @@ export const isListedConversation = (session: Session): boolean => (
   !session.parentID && session.time.archived === undefined && sessionKind(session) !== 'btw' && !movedToOf(session.metadata, session.id)
 );
 
-export const blockedReason = (prs: readonly PrVisualSummary[]): { reason: 'checks' | 'conflict'; pr: PrVisualSummary } | null => {
+const blockedReason = (prs: readonly PrVisualSummary[]): { reason: 'checks' | 'conflict'; pr: PrVisualSummary } | null => {
   const blocked = prs.find((pr) => pr.visualState === 'blocked');
   if (!blocked) return null;
   return { reason: blocked.mergeableState !== 'dirty' && blocked.checks?.state === 'failure' ? 'checks' : 'conflict', pr: blocked };

@@ -2,10 +2,9 @@ import React from 'react';
 import { useSessionSignals } from '@/components/overview/useSessionSignals';
 import { useMinuteTickerNow } from '@/hooks/useDurationTicker';
 import { buildHomeSections, inHeldOrder, isHomeFollowed, pickHomeCards } from '@/lib/home/homeSections';
-import { getLinkedSidebarChanges } from '@/lib/linkedIssues';
 import { isListedConversation, type OverviewSessionFacts } from '@/lib/overview/overviewModel';
+import { linkedPullsOf } from '@/lib/sessionCard/pull';
 import { useRepositoryUrlMatcher } from '@/lib/source-control/repositoryUrlMatcher';
-import { repositoryThread } from '@/lib/trackedItems/fromLinks';
 import { useTrackedItems } from '@/lib/trackedItems/interest';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useHomeViewStore } from '@/stores/useHomeViewStore';
@@ -23,11 +22,7 @@ export function useHomeSections() {
 
   const linked = React.useMemo(() => sessions.filter(isListedConversation).map((session) => ({
     session,
-    changes: isHomeFollowed(session, now)
-      ? getLinkedSidebarChanges(session, urlMatcher).flatMap(({ repository, url, title }) => (
-        repository ? [{ item: repositoryThread('pull', repository), url, title }] : []
-      ))
-      : [],
+    changes: isHomeFollowed(session, now) ? linkedPullsOf(session, urlMatcher) : [],
   })), [now, sessions, urlMatcher]);
   useTrackedItems(React.useMemo(() => linked.flatMap(({ changes }) => changes.map(({ item }) => item)), [linked]));
 

@@ -1,10 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { Session } from '@/lib/opencode/model';
 import type { OverviewSessionFacts } from '@/lib/overview/overviewModel';
-import type { SessionTodo } from '@/stores/useSessionTodosStore';
 import { buildHomeSections, inHeldOrder, pickHomeCards, type HomeEntry } from './homeSections';
-import { homeTaskOf } from './homeTask';
-import { lastWordsOf } from './lastWords';
 
 const NOW = 1_000_000_000_000;
 
@@ -21,7 +18,7 @@ const facts = (value: Session, extra: Partial<OverviewSessionFacts> = {}): Overv
 
 const unread = (age: number): Session['time'] => ({ created: 1, updated: NOW - age, idle: NOW - age, viewed: 1 });
 const build = (entries: OverviewSessionFacts[]) => buildHomeSections(entries, NOW);
-const looks = (rows: readonly HomeEntry[]) => rows.map((row) => [row.session.id, row.look]);
+const looks = (rows: readonly HomeEntry[]) => rows.map((row) => [row.session.id, row.state.look]);
 const ids = (rows: readonly HomeEntry[]) => rows.map((row) => row.session.id);
 
 test('a session that asks something is listed once, under needs you, even while it runs', () => {
@@ -45,6 +42,21 @@ test('a sent session goes to recent once its turn has ended, or when nothing cam
   expect(ids(sections.recent)).toEqual(['done', 'lost']);
 });
 
+test('a reply that has waited for the reader longer than Home follows a session is finished, not asking', () => {
+  const age = 20 * 24 * 60 * 60 * 1000;
+  const waits = session('old', age, { metadata: { openchamber: { turnSigns: { at: NOW - age, waits_reader: true } } } });
+  const sections = build([facts(waits)]);
+  expect(sections.needsYou).toEqual([]);
+  expect(looks(sections.recent)).toEqual([['old', 'stopped']]);
+  expect(sections.recent[0]?.state.request).toBeNull();
+});
+
+test('a failed turn that was read moves to recent and still says it failed', () => {
+  const sections = build([facts(session('read', 1, { outcome: 'failed' }))]);
+  expect(sections.needsYou).toEqual([]);
+  expect(looks(sections.recent)).toEqual([['read', 'failed']]);
+});
+
 test('a session that only waits for something else is not running', () => {
   const sections = build([facts(session('timer', 1), { activity: 'extensionWait' }), facts(session('helper', 2), { activity: 'subagent' })]);
   expect(sections.running).toEqual([]);
@@ -63,7 +75,9 @@ test('an error and a reply that waits need you, a failed check only marks its se
     facts(session('done', 4, { time: unread(4), outcome: 'succeeded' })),
   ]);
   expect(looks(sections.needsYou)).toEqual([['error', 'failed'], ['waits', 'asks']]);
-  expect(sections.recent.map((entry) => [entry.session.id, entry.pullRequest, entry.unread])).toEqual([['checks', 'checks', false], ['done', null, true]]);
+  expect(sections.recent.map((entry) => [entry.session.id, entry.pull, entry.state.unread])).toEqual([
+    ['checks', { provider: 'github', number: 1, mark: 'failed' }, false], ['done', null, true],
+  ]);
 });
 
 test('subagents and archived sessions are not listed, and recent sessions stop at fifty', () => {
@@ -94,23 +108,4 @@ test('cards show who needs you, who is active and who finished in the chosen tim
 test('a session keeps its place while others work, and a newcomer goes last', () => {
   const entries = build([facts(session('new', 1), { activity: 'running' }), facts(session('b', 2), { activity: 'running' }), facts(session('a', 3), { activity: 'running' })]).running;
   expect(ids(inHeldOrder(['a', 'gone', 'b'], entries))).toEqual(['a', 'b', 'new']);
-});
-
-test('a card shows the to-do item under way, unless the user asked for something since', () => {
-  const todos: SessionTodo[] = [
-    { content: 'Read it', status: 'completed' }, { content: 'Skip it', status: 'cancelled' },
-    { content: 'Fix it', status: 'in_progress' }, { content: 'Test it', status: 'pending' },
-  ];
-  expect(homeTaskOf(todos, 'yes')).toEqual({ kind: 'step', position: 2, text: 'Fix it', steps: ['done', 'current', 'todo'] });
-  expect(homeTaskOf(todos, 'Leave that and tidy the docs')).toEqual({ kind: 'asked', text: 'Leave that and tidy the docs' });
-  expect(homeTaskOf(todos.slice(0, 2), '')).toBeNull();
-});
-
-test('the last words are the end of the reply, as plain text', () => {
-  expect(lastWordsOf('Done.\n\n**OK to push** this `evening`?')).toBe('OK to push this evening?');
-  expect(lastWordsOf('Next:\n- write it\n- [test](https://a.b) it')).toBe('test it');
-  expect(lastWordsOf('Pick one.\n\n```openui-lang\nroot = Stack([a])\n\na = Text("x")\n```')).toBe('Pick one.');
-  expect(lastWordsOf('Still writing.\n\n```ts\nconst a = 1;')).toBe('Still writing.');
-  expect(lastWordsOf('Numbers below.\n\n| a | b |\n|---|---|\n| 1 | 2 |')).toBe('Numbers below.');
-  expect(lastWordsOf('')).toBe('');
 });

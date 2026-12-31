@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { z } from 'zod';
+import { isVSCodeRuntime } from '@/lib/desktop';
 import { runtimeFetch } from '@/lib/runtime-fetch';
 
 
@@ -163,6 +164,11 @@ export const useSessionTodosStore = create<SessionTodosState>()((set, get) => {
 export const useSessionTodos = (sessionId: string | null): SessionTodo[] => useSessionTodosStore(
   (state) => (sessionId ? state.entries[sessionId]?.todos ?? EMPTY : EMPTY),
 );
+
+export const useSessionTodosAwaited = (sessionId: string): boolean => useSessionTodosStore((state) => {
+  const entry = state.entries[sessionId];
+  return !isVSCodeRuntime() && (!entry || (entry.state === 'loading' && entry.failures === 0));
+});
 
 export const selectSessionTodosOn = (sessionId: string | null) => (state: SessionTodosState): boolean => (
   sessionId ? state.entries[sessionId]?.state === 'ready' : false

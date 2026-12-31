@@ -2,7 +2,7 @@ import React from 'react';
 import { PreviewCard } from '@base-ui/react/preview-card';
 import { useUIStore } from '@/stores/useUIStore';
 
-type PeekPayload = { sessionId: string; shortcut: string | undefined };
+type PeekPayload = { sessionId: string };
 
 export type SessionTabPeekControl = {
   handle: PreviewCard.Handle<PeekPayload>;

@@ -1,19 +1,19 @@
 import { create } from 'zustand';
 import type { SyncEvent } from '@/lib/opencode/events';
-import type { JsonValue } from '@/lib/opencode/model';
+import type { JsonValue, ToolPart } from '@/lib/opencode/model';
 import { contextTokensFromBreakdown } from '@/stores/utils/tokenUtils';
 
 
-type LiveTool = {
+export type LiveTool = {
   partID: string;
   name: string;
   path: string | null;
   title?: string;
 };
 
-type SessionCalls = {
+export type SessionCalls = {
   running: readonly LiveTool[];
-  last: LiveTool | null;
+  ended: readonly LiveTool[];
 };
 
 type ContextReading =
@@ -27,6 +27,8 @@ type SessionLiveWorkState = {
 
 export const SESSION_LIVE_WORK_MAX = 2000;
 const CALLS_MAX = 16;
+const ENDED_MAX = 2;
+const NO_CALLS: SessionCalls = { running: [], ended: [] };
 
 let revision = 0;
 const touchedAt = new Map<string, number>();
@@ -43,7 +45,7 @@ const touch = (sessionID: string): void => {
 
 export const sessionContextRevision = (): number => revision;
 
-export const currentLiveTool = (calls: SessionCalls | undefined): LiveTool | undefined => calls?.running.at(-1) ?? calls?.last ?? undefined;
+export const currentLiveTool = (calls: SessionCalls | undefined): LiveTool | undefined => calls?.running.at(-1) ?? calls?.ended.at(-1);
 
 export const useSessionLiveWorkStore = create<SessionLiveWorkState>()(() => ({
   tools: new Map(),
@@ -75,6 +77,10 @@ const readInputText = (input: Readonly<Partial<Record<string, JsonValue>>>, keys
   return null;
 };
 
+export const liveToolOfPart = ({ id, tool, state: { input } }: ToolPart): LiveTool => ({
+  partID: id, name: tool, path: readInputText(input, PATH_KEYS), title: readInputText(input, ['description']) ?? undefined,
+});
+
 const setCapped = <V>(map: Map<string, V>, key: string, value: V): void => {
   map.delete(key);
   map.set(key, value);
@@ -88,11 +94,11 @@ export const applySessionLiveWorkEvents = (payloads: readonly SyncEvent[]): void
   const state = useSessionLiveWorkStore.getState();
   let tools: Map<string, SessionCalls> | null = null;
   let context: Map<string, ContextReading> | null = null;
-  const callsOf = (sessionID: string): SessionCalls => (tools ?? state.tools).get(sessionID) ?? { running: [], last: null };
+  const callsOf = (sessionID: string): SessionCalls => (tools ?? state.tools).get(sessionID) ?? NO_CALLS;
   const setCalls = (sessionID: string, calls: SessionCalls) => {
     tools ??= new Map(state.tools);
-    if (calls.running.length === 0 && !calls.last) tools.delete(sessionID);
-    else setCapped(tools, sessionID, { running: calls.running.slice(-CALLS_MAX), last: calls.last });
+    if (calls.running.length === 0 && calls.ended.length === 0) tools.delete(sessionID);
+    else setCapped(tools, sessionID, { running: calls.running.slice(-CALLS_MAX), ended: calls.ended.slice(-ENDED_MAX) });
   };
   const read = (sessionID: string, reading: ContextReading) => {
     touch(sessionID);
@@ -107,9 +113,9 @@ export const applySessionLiveWorkEvents = (payloads: readonly SyncEvent[]): void
   };
   const endCalls = (sessionID: string) => {
     const calls = callsOf(sessionID);
-    if (calls.running.length === 0 && !calls.last) return;
+    if (calls === NO_CALLS) return;
     for (const call of calls.running) rawInputs.delete(call.partID);
-    setCalls(sessionID, { running: [], last: null });
+    setCalls(sessionID, NO_CALLS);
   };
   const name = (sessionID: string, partID: string, path: string | null) => {
     const calls = callsOf(sessionID);
@@ -164,7 +170,7 @@ export const applySessionLiveWorkEvents = (payloads: readonly SyncEvent[]): void
           rawInputs.delete(partID);
           const current = callsOf(sessionID);
           const ended = current.running.find((entry) => entry.partID === partID) ?? call;
-          setCalls(sessionID, { running: current.running.filter((entry) => entry.partID !== partID), last: ended });
+          setCalls(sessionID, { running: current.running.filter((entry) => entry.partID !== partID), ended: [...current.ended, ended] });
         }
         break;
       }

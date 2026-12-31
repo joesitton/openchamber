@@ -1,22 +1,15 @@
 import type { Session } from '@/lib/opencode/model';
 import {
-  blockedReason,
   classifyOverviewSession,
   isListedConversation,
   isOverviewFollowed,
-  type OverviewActivity,
   type OverviewSessionFacts,
 } from '@/lib/overview/overviewModel';
+import { sessionCardPullOf, type SessionCardPull } from '@/lib/sessionCard/pull';
+import { sessionCardStateOf, type SessionCardState } from '@/lib/sessionCard/state';
 import { isSessionUnread } from '@/sync/session-unread';
 
-export type HomeLook = 'asks' | 'failed' | 'running' | 'waiting' | 'stopped';
-export type HomeEntry = {
-  session: Session;
-  look: HomeLook;
-  activity: OverviewActivity | null;
-  unread: boolean;
-  pullRequest: 'checks' | 'conflict' | null;
-};
+export type HomeEntry = { session: Session; state: SessionCardState; pull: SessionCardPull | null };
 export type HomeSections = { needsYou: HomeEntry[]; running: HomeEntry[]; waiting: HomeEntry[]; recent: HomeEntry[] };
 export type HomeCards = { needsYou: HomeEntry[]; active: HomeEntry[]; recent: HomeEntry[] };
 
@@ -38,18 +31,18 @@ export function buildHomeSections(facts: readonly OverviewSessionFacts[], now: n
     .filter(({ session }) => isListedConversation(session))
     .sort((left, right) => right.session.time.updated - left.session.time.updated);
   for (const entry of newestFirst) {
-    const { session, activity } = entry;
+    const { session, blocking } = entry;
     const row = classifyOverviewSession({ ...entry, prs: [] }, { workEnabled: false, doneHintEnabled: false, now });
-    const shared = { session, activity, unread: isSessionUnread(session), pullRequest: blockedReason(entry.prs)?.reason ?? null };
-    if (row?.section === 'waiting' && row.reason !== 'finished') {
-      sections.needsYou.push({ ...shared, look: row.reason === 'error' ? 'failed' : 'asks' });
-    } else if (row?.section === 'running') {
-      if (row.activity === 'running') sections.running.push({ ...shared, look: 'running' });
-      else sections.waiting.push({ ...shared, look: 'waiting' });
-    } else if (isStarting(session, sentAt.get(session.id), now)) {
-      sections.running.push({ ...shared, look: 'running' });
-    } else if (sections.recent.length < MAX_RECENT) {
-      sections.recent.push({ ...shared, look: 'stopped' });
+    const needsYou = row?.section === 'waiting' && row.reason !== 'finished';
+    const starts = !needsYou && row?.section !== 'running' && isStarting(session, sentAt.get(session.id), now);
+    const activity = starts ? 'running' : entry.activity;
+    const state = sessionCardStateOf(session, { blocking, activity, unread: isSessionUnread(session) });
+    const card = { session, state, pull: sessionCardPullOf(entry.prs) };
+    if (needsYou) sections.needsYou.push(card);
+    else if (activity === 'running') sections.running.push(card);
+    else if (activity) sections.waiting.push(card);
+    else if (sections.recent.length < MAX_RECENT) {
+      sections.recent.push(state.look === 'asks' ? { ...card, state: { ...state, look: 'stopped', request: null } } : card);
     }
   }
   return sections;

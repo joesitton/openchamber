@@ -118,14 +118,17 @@ afterEach(async () => {
 });
 
 test('a card shows its project and the last thing the agent said, and what it does until that is read', async () => {
-  expect(item('card', 'ses_one')?.textContent).toContain('Running');
+  expect(item('card', 'ses_one')?.textContent).toContain('Working');
   expect(item('card', 'ses_one')?.textContent).toContain('repo');
   expect(item('card', 'ses_two')?.textContent).toContain('Finished');
   expect(item('card', 'ses_two')?.textContent).toContain('Should I push it?');
   await act(async () => useSessionLiveWorkStore.setState({
-    tools: new Map([['ses_one', { running: [{ partID: 'part', name: 'edit', path: '/repo/src/login.ts' }], last: null }]]),
+    tools: new Map([['ses_one', { running: [{ partID: 'part', name: 'edit', path: '/repo/src/login.ts' }], ended: [{ partID: 'before', name: 'read', path: '/repo/src/session.ts' }] }]]),
   }));
-  expect(item('card', 'ses_one')?.textContent).toContain('login.ts');
+  const work = item('card', 'ses_one')?.textContent ?? '';
+  expect(work).toContain('login.ts');
+  expect(work.indexOf('session.ts')).toBeGreaterThan(-1);
+  expect(work.indexOf('session.ts')).toBeLessThan(work.indexOf('login.ts'));
 });
 
 const pressButton = (label: string) => click([...document.querySelectorAll<HTMLElement>('[role="group"] button')].find((button) => button.textContent === label) ?? null);
@@ -168,6 +171,16 @@ test('Activity tells what was asked and finished in every followed session, also
   expect(events[1]?.textContent).toContain('Please tidy the docs');
   await click(events[0] ?? null);
   expect(chat()?.textContent).toContain('chat of ses_two');
+});
+
+test('a card whose messages could not be read says so and no longer looks like it is loading', async () => {
+  spyOn(opencodeClient, 'getSessionMessages').mockImplementation(async () => { throw new Error('offline'); });
+  await act(async () => useUIStore.getState().setHomeOpen(false));
+  await settle();
+  await act(async () => useUIStore.getState().setHomeOpen(true));
+  await settle();
+  expect(item('card', 'ses_two')?.textContent).toContain('Could not load the last messages.');
+  expect(item('card', 'ses_two')?.querySelector('[data-slot="skeleton"]')).toBeNull();
 });
 
 test('with every session older than the Recent range, Activity still tells what happened and Recent offers the next range', async () => {
@@ -300,7 +313,7 @@ test('a card shows the to-do item under way and how far the list is', async () =
     directory: '/repo', state: 'ready', revision: 1, failures: 0,
     todos: [{ content: 'Read the code', status: 'completed' }, { content: 'Fix the redirect', status: 'in_progress' }],
   } } }));
-  expect(item('card', 'ses_one')?.textContent).toContain('2/2Fix the redirect');
+  expect(item('card', 'ses_one')?.textContent).toContain('Fix the redirect2/2');
   expect([...item('card', 'ses_one')?.querySelectorAll<HTMLElement>('[data-step]') ?? []].map((step) => step.dataset.step)).toEqual(['done', 'current']);
 });
 

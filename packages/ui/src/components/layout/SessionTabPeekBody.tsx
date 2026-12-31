@@ -1,166 +1,118 @@
 import React from 'react';
 import { BuddyRequest } from '@/components/chat/buddies/BuddyRequest';
-import { getProjectDisplayLabel } from '@/components/chat/composer/state/useDraftTarget';
 import { FormCard } from '@/components/chat/FormCard';
-import { QuestionMark, TaskLine } from '@/components/home/HomeCardParts';
-import { formatSessionActivityDuration } from '@/components/session/sessionActivityDurationFormat';
-import { formatSessionCompactDateLabel } from '@/components/session/sidebar/utils';
+import { SessionCardBody, SessionCardFoot, SessionCardHead, SessionCardPlanLine, SessionCardQuestion } from '@/components/session-card/SessionCard';
+import { SessionCardSkeleton } from '@/components/session-card/SessionCardSkeleton';
+import { useSessionCard, useSessionCardPull } from '@/components/session-card/useSessionCard';
+import { useSessionPlaceLabel } from '@/components/session-card/useSessionPlaceLabel';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
-import { useDurationTickerNow } from '@/hooks/useDurationTicker';
 import { usePeekedSessionMessages } from '@/hooks/usePeekedSessionMessages';
 import { useI18n } from '@/lib/i18n';
-import { lastExchange } from '@/lib/messages/lastExchange';
 import type { FormRequest, PermissionRequest, Session } from '@/lib/opencode/model';
-import { projectIdOf } from '@/lib/sessionTabView';
-import { cn } from '@/lib/utils';
+import { sessionCardStateOf, type SessionCardState } from '@/lib/sessionCard/state';
+import { readSessionWords } from '@/lib/sessionCard/words';
 import { resolveGlobalSessionDirectory } from '@/stores/useGlobalSessionsStore';
-import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
 import { useSessionTurnActivity } from '@/sync/global-session-status';
-import { useSessionActivityStartedAt } from '@/sync/session-activity-timing';
 import { sessionReadDirectory } from '@/sync/session-read-directory';
-import { useSessionUnread } from '@/sync/session-unread';
+import { useSessionMarkedUnread, useSessionUnread } from '@/sync/session-unread';
 import { useScopedBlockingForms, useScopedBlockingPermissions } from '@/sync/sync-context';
-import { SessionProjectIcon } from './SessionProjectIcon';
-import { SessionTabMark } from './SessionTabMark';
-import { SessionTabPeekSkeleton } from './SessionTabPeekSkeleton';
 import { pendingTabRequest, waitingPageTitle } from './sessionTabRequests';
-import '@/styles/home-card-parts.css';
 
-type PeekRecords = Parameters<typeof lastExchange>[0];
+const PeekHead: React.FC<{ session: Session; title: string }> = ({ session, title }) => (
+  <SessionCardHead
+    session={session}
+    subtitle={useSessionPlaceLabel()(session)}
+    title={<span dir="auto" className="line-clamp-4 oc-ui-start-align typography-ui-label font-medium text-foreground [overflow-wrap:anywhere]">{title}</span>}
+    readsTrimPoint={false}
+  />
+);
 
-function PeekHeader({ session, title, shortcut }: { session: Session; title: string; shortcut: string | undefined }) {
-  const projects = useProjectsStore((state) => state.projects);
-  const projectId = projectIdOf(session);
-  const project = projects.find((entry) => entry.id === projectId);
-  return (
-    <div className="home-card-head">
-      <SessionProjectIcon directory={resolveGlobalSessionDirectory(session)} projectID={session.projectID || null} className="size-4 shrink-0" />
-      <div className="min-w-0 flex-1">
-        <p dir="auto" data-peek="title" className="line-clamp-4 typography-ui-label font-medium [overflow-wrap:anywhere]">{title}</p>
-        {project ? <p data-peek="project" className="truncate typography-micro text-muted-foreground"><bdi>{getProjectDisplayLabel(project)}</bdi></p> : null}
-      </div>
-      {shortcut ? <span data-peek="shortcut" className="shrink-0 whitespace-nowrap typography-micro text-muted-foreground">{shortcut}</span> : null}
-    </div>
-  );
-}
-
-type PeekLook = 'asks' | 'running' | 'failed' | 'quiet';
-
-function usePeekLook(session: Session): PeekLook {
-  const isWaiting = useGlobalBlockingRequestsStore((state) => pendingTabRequest(state.bySession, session.id) !== null);
-  const isWorking = useSessionTurnActivity(session.id) !== null;
-  if (isWaiting) return 'asks';
-  if (isWorking) return 'running';
-  return session.outcome === 'failed' ? 'failed' : 'quiet';
-}
-
-function PeekFooter({ session, look, isActive }: { session: Session; look: PeekLook; isActive: boolean }) {
+function PeekConversation({ session, state, isBlocked, title, directory }: {
+  session: Session;
+  state: SessionCardState;
+  isBlocked: boolean;
+  title: string;
+  directory: string;
+}) {
   const { t } = useI18n();
-  const isWorking = useSessionTurnActivity(session.id) !== null;
-  const startedAt = useSessionActivityStartedAt(session.id);
-  const now = useDurationTickerNow(isWorking && startedAt !== undefined);
-  const isUnread = useSessionUnread(session.id);
+  const { id } = session;
+  const { records, isLoaded, hasFailed } = usePeekedSessionMessages(id, directory);
+  const [permission] = useScopedBlockingPermissions(id, directory);
+  const [form] = useScopedBlockingForms(id, directory);
+  const pageTitle = useGlobalBlockingRequestsStore((store) => waitingPageTitle(store.bySession, id));
+  const pull = useSessionCardPull(session);
 
-  const state = () => {
-    if (look === 'asks') return t('header.sessionTabs.group.waiting');
-    if (look === 'running') return t('header.sessionTabs.group.working');
-    if (look === 'failed') return t('sessions.sidebar.session.status.failed');
-    return t(isUnread && !isActive ? 'header.sessionTabs.group.unread' : 'header.sessionTabs.group.quiet');
-  };
-  const workedFor = isWorking && startedAt !== undefined ? formatSessionActivityDuration(now - startedAt, t) : null;
-  const time = isWorking ? workedFor : formatSessionCompactDateLabel(session.time.idle ?? session.time.updated);
+  const isLoading = !isLoaded && !hasFailed;
+  const loaded = isLoaded ? records : null;
+  const requestId = isLoading ? null : permission?.id ?? form?.id ?? null;
+  const [held, setHeld] = React.useState({ requestId, records: loaded });
+  if (held.requestId !== requestId || (requestId === null && held.records !== loaded)) setHeld({ requestId, records: loaded });
+  const words = React.useMemo(() => (held.records ? readSessionWords([...held.records].reverse()) : undefined), [held.records]);
 
-  return (
-    <div className="home-card-foot typography-micro" data-home-look={look}>
-      <p className="flex min-w-0 items-center gap-1.5">
-        <SessionTabMark session={session} isActive={isActive} />
-        <span className="home-card-state min-w-0 truncate">{state()}{time ? <> <span data-peek="time">{time}</span></> : null}</span>
-      </p>
-    </div>
-  );
-}
-
-function PeekContent({ sessionId, directory }: { sessionId: string; directory: string }) {
-  const { records, isLoaded, hasFailed } = usePeekedSessionMessages(sessionId, directory);
-  if (!isLoaded && !hasFailed) return <div className="home-card-body"><SessionTabPeekSkeleton /></div>;
-  return <PeekConversation sessionId={sessionId} directory={directory} records={isLoaded ? records : null} />;
-}
-
-function PeekConversation({ sessionId, directory, records }: { sessionId: string; directory: string; records: PeekRecords | null }) {
-  const { t } = useI18n();
-  const [permission] = useScopedBlockingPermissions(sessionId, directory);
-  const [form] = useScopedBlockingForms(sessionId, directory);
-  const requestId = permission?.id ?? form?.id ?? null;
-  const [held, setHeld] = React.useState({ requestId, records });
-  if (held.requestId !== requestId || (requestId === null && held.records !== records)) setHeld({ requestId, records });
+  const { plan, steps, reply, question, awaitsPlan } = useSessionCard({ session, state, words, asked: pageTitle, showsWholeReply: true });
+  const showsSkeleton = isLoading || (isBlocked && awaitsPlan);
+  const shownSteps = question === null ? steps : [];
+  const isEmpty = held.records?.length === 0;
+  const text = isBlocked ? pageTitle : question;
   return (
     <>
-      <div className="home-card-body typography-ui-label">
-        {held.records ? <PeekMessages records={held.records} /> : <p role="status" className="text-muted-foreground">{t('header.sessionTabs.peek.loadFailed')}</p>}
-      </div>
-      <PeekRequest sessionId={sessionId} directory={directory} permission={permission} form={form} />
+      <PeekHead session={session} title={title} />
+      <SessionCardPlanLine plan={plan} />
+      {showsSkeleton ? <SessionCardBody plan={null}><SessionCardSkeleton /></SessionCardBody> : (
+        <>
+          <SessionCardBody asked={words?.asked} plan={plan} steps={shownSteps} reply={words && reply}>
+            {words ? null : <span role="status" className="text-muted-foreground">{t('header.sessionTabs.peek.loadFailed')}</span>}
+            {isEmpty ? <span className="text-muted-foreground">{t('chat.timeline.empty.session')}</span> : null}
+          </SessionCardBody>
+          {permission || form ? <PeekRequest directory={directory} permission={permission} form={form} /> : null}
+          {!permission && !form && text ? <SessionCardQuestion text={text} /> : null}
+        </>
+      )}
+      <SessionCardFoot session={session} state={state} pull={pull} totals={words?.totals} />
     </>
   );
 }
 
-function PeekMessages({ records }: { records: PeekRecords }) {
-  const { t } = useI18n();
-  const { asked, replied, failed } = React.useMemo(() => lastExchange(records), [records]);
-
-  if (!asked && !replied) return <p className="text-muted-foreground">{t('chat.timeline.empty.session')}</p>;
-  return (
-    <>
-      {asked ? <TaskLine task={{ kind: 'asked', text: asked }} /> : null}
-      {replied ? <p dir="auto" className={cn('line-clamp-4 [overflow-wrap:anywhere]', failed && 'text-[var(--status-error)]')}>{replied}</p> : null}
-    </>
-  );
-}
-
-function PeekRequest({ sessionId, directory, permission, form }: {
-  sessionId: string;
+function PeekRequest({ directory, permission, form }: {
   directory: string;
   permission: PermissionRequest | undefined;
   form: FormRequest | undefined;
 }) {
-  const pageTitle = useGlobalBlockingRequestsStore((state) => waitingPageTitle(state.bySession, sessionId));
-
-  if (permission) return <div className="home-question" data-peek-request="permission"><BuddyRequest key={permission.id} permission={permission} directory={directory} /></div>;
-  if (form) {
-    return (
-      <div className="home-question" data-peek-request="form">
-        <ScrollableOverlay outerClassName="max-h-80" className="pt-1" disableHorizontal>
-          <FormCard key={form.id} form={form} keepDraft directory={directory} />
-        </ScrollableOverlay>
-      </div>
-    );
-  }
-  if (!pageTitle) return null;
+  if (permission) return <div className="session-card-question" data-peek-request="permission"><BuddyRequest key={permission.id} permission={permission} directory={directory} /></div>;
+  if (!form) return null;
   return (
-    <div className="home-question typography-ui-label">
-      <p className="flex gap-2"><QuestionMark /><span dir="auto" className="min-w-0 oc-ui-start-align [overflow-wrap:anywhere]">{pageTitle}</span></p>
+    <div className="session-card-question" data-peek-request="form">
+      <ScrollableOverlay outerClassName="max-h-80" className="pt-1" disableHorizontal>
+        <FormCard key={form.id} form={form} keepDraft directory={directory} />
+      </ScrollableOverlay>
     </div>
   );
 }
 
-export default function SessionTabPeekBody({ session, title, shortcut, isActive }: {
+export default function SessionTabPeekBody({ session, title, isActive }: {
   session: Session;
   title: string;
-  shortcut: string | undefined;
   isActive: boolean;
 }): React.ReactNode {
   const directory = sessionReadDirectory(session.id, resolveGlobalSessionDirectory(session));
-  const look = usePeekLook(session);
+  const pending = useGlobalBlockingRequestsStore((store) => pendingTabRequest(store.bySession, session.id));
+  const activity = useSessionTurnActivity(session.id);
+  const isUnread = useSessionUnread(session.id);
+  const isMarkedUnread = useSessionMarkedUnread(session.id);
+  const state = sessionCardStateOf(session, {
+    blocking: pending === 'form' ? 'question' : pending,
+    activity,
+    unread: isUnread && (!isActive || isMarkedUnread),
+  });
   return (
-    <div className="session-peek" data-home-look={look}>
-      <PeekHeader session={session} title={title} shortcut={shortcut} />
-      {directory ? (
+    <div className="session-card session-peek" data-card-look={state.look}>
+      {directory ? <PeekConversation session={session} state={state} isBlocked={pending !== null} title={title} directory={directory} /> : (
         <>
-          <div aria-hidden className="home-steps" />
-          <PeekContent sessionId={session.id} directory={directory} />
+          <PeekHead session={session} title={title} />
+          <SessionCardFoot session={session} state={state} pull={null} totals={null} />
         </>
-      ) : null}
-      <PeekFooter session={session} look={look} isActive={isActive} />
+      )}
     </div>
   );
 }

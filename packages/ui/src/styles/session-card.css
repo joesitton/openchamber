@@ -1,0 +1,236 @@
+/* One card for a session. The places that show it add their size and controls in their own styles. */
+.session-card {
+  --session-card-line: color-mix(in srgb, var(--foreground) 9%, transparent);
+  --session-card-asks: color-mix(in srgb, var(--status-warning) 45%, transparent);
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.session-card[data-card-look='asks'] {
+  --session-card-edge: color-mix(in srgb, var(--status-warning) 60%, transparent);
+}
+
+/* The outline lies over everything in the card, so no line or colour inside breaks it. */
+.session-card::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid var(--session-card-edge, transparent);
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+}
+
+.session-card-head {
+  display: flex;
+  min-height: 3.25rem;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline: 1rem;
+}
+
+.session-card-plan {
+  display: flex;
+  height: 3px;
+  flex: none;
+  gap: 3px;
+}
+
+.session-card-plan:empty {
+  height: 1px;
+  margin-bottom: 2px;
+  background: var(--session-card-line);
+}
+
+.session-card-plan > span {
+  height: 100%;
+  min-width: 1px;
+  flex: 1;
+  background: color-mix(in srgb, var(--foreground) 13%, transparent);
+  transition: background-color 300ms ease;
+}
+
+.session-card-plan > [data-step='done'] {
+  background: var(--status-success);
+}
+
+.session-card-plan > [data-step='current'] {
+  background: var(--status-info);
+}
+
+.session-card-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+  overflow: hidden;
+  padding: 0.5rem 1rem;
+}
+
+.session-card-prompt {
+  max-width: 85%;
+  flex: none;
+  align-self: flex-end;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border-end-end-radius: 0.25rem;
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  padding: 0.25rem 0.625rem;
+  color: var(--foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-card-reply {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.session-card-steps {
+  display: block;
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.session-card-steps > * > [data-moves] {
+  animation: session-card-steps 240ms var(--oc-ease-out);
+}
+
+.session-card-steps > * > * {
+  display: block;
+}
+
+.session-card-steps > * > * > :nth-last-child(2) {
+  color: color-mix(in srgb, var(--muted-foreground) 65%, transparent);
+}
+
+/* The newer step was one line lower until the next one began. */
+@keyframes session-card-steps {
+  from {
+    transform: translateY(50%);
+  }
+}
+
+.session-card-question {
+  display: block;
+  flex: none;
+  border-top: 1px solid var(--session-card-asks);
+  background: color-mix(in srgb, var(--status-warning) 11%, transparent);
+  padding: 0.5rem 1rem;
+}
+
+/* An answered request draws nothing until the server confirms it. */
+.session-card-question:empty {
+  display: none;
+}
+
+.session-card-question-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.session-card-foot {
+  display: flex;
+  height: 2.25rem;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  border-top: 1px solid var(--session-card-line);
+  padding-inline: 1rem;
+  color: var(--muted-foreground);
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.session-card[data-card-look='asks'] .session-card-foot {
+  border-top-color: var(--session-card-asks);
+}
+
+.session-card-state[data-card-look='asks'] {
+  color: var(--status-warning);
+  font-weight: 500;
+}
+
+.session-card-state[data-card-look='failed'] {
+  color: var(--status-error);
+}
+
+.session-card-state[data-card-look='stopped'][data-unread] {
+  color: var(--foreground);
+}
+
+.session-card-pull {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.1875rem;
+}
+
+.session-card-step-count,
+.session-card-files {
+  flex: none;
+}
+
+/* Short of space, the step count goes first, then the files beside a pull request. */
+@container (width < 24rem) {
+  .session-card-step-count {
+    display: none;
+  }
+}
+
+@container (width < 19rem) {
+  .session-card-pull ~ .session-card-files {
+    display: none;
+  }
+}
+
+/* A tab's preview grows with its text, where a card on Home has a fixed height. */
+.session-peek {
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.session-peek .session-card-head {
+  padding-block: 0.5rem;
+}
+
+.session-peek .session-card-body {
+  flex: none;
+  padding-block: 0.625rem;
+}
+
+/* The permission and the form bring part of this spacing themselves. */
+.session-peek .session-card-question[data-peek-request='permission'] {
+  padding-top: 0;
+}
+
+.session-peek .session-card-question[data-peek-request='form'] {
+  padding-bottom: 0.125rem;
+}
+
+.session-peek .session-card-question .chat-column {
+  padding-inline: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-card-plan > span {
+    transition: none;
+  }
+
+  .session-card-steps > * > [data-moves] {
+    animation: none;
+  }
+}

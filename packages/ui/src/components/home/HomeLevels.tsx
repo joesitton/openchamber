@@ -1,11 +1,10 @@
 import React from 'react';
-import type { OverviewAsk } from '@/components/overview/useSessionSignals';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { useSidewaysWheel } from '@/hooks/useSidewaysWheel';
 import { pickRowCards, type HomeCards, type HomeEntry } from '@/lib/home/homeSections';
-import type { HomeWords } from '@/lib/home/homeTask';
 import { useI18n, type I18nKey } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
+import type { SessionWords } from '@/lib/sessionCard/words';
 import { cn } from '@/lib/utils';
 import { useHomeViewStore, type HomeLevel } from '@/stores/useHomeViewStore';
 import { HomeCard } from './HomeCard';
@@ -17,18 +16,20 @@ import { HomeWideCard } from './HomeWideCard';
 
 type HomeLevelProps = {
   cards: HomeCards;
-  asks: ReadonlyMap<string, OverviewAsk>;
-  words: ReadonlyMap<string, HomeWords>;
+  askedIn: (sessionId: string) => string | null;
+  words: ReadonlyMap<string, SessionWords>;
+  failed: ReadonlySet<string>;
   litId: string | null;
   placeOf: (session: Session) => string;
   onOpen: (session: Session) => void;
 };
 
-const useCardProps = ({ asks, words, litId, placeOf, onOpen }: HomeLevelProps) => (card: HomeEntry) => ({
+const useCardProps = ({ askedIn, words, failed, litId, placeOf, onOpen }: HomeLevelProps) => (card: HomeEntry) => ({
   card,
   place: placeOf(card.session),
-  ask: asks.get(card.session.id),
+  asked: askedIn(card.session.id),
   words: words.get(card.session.id),
+  hasFailedRead: failed.has(card.session.id),
   lit: litId === card.session.id,
   onOpen,
 });

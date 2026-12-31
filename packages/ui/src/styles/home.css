@@ -238,10 +238,7 @@
 .home-card,
 .home-wide,
 .home-chat {
-  position: relative;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
+  --session-card-edge: var(--home-edge);
   /* The chat stacks its stuck message above its text. Menus opened from the card belong above both. */
   isolation: isolate;
 }
@@ -275,33 +272,23 @@
   --surface-background: var(--home-page-surface);
 }
 
-/* The outline lies over everything in the card, so no line or colour inside breaks it. */
-.home-card::after,
-.home-wide::after,
-.home-chat::after {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  border: 1px solid var(--home-edge);
-  border-radius: inherit;
-  content: '';
-  pointer-events: none;
-}
-
 /* The keyboard's place in the row shows on the whole card, as on a small card, not as a box around its title. */
-.home-wide:has(.home-card-head [data-home-item]:focus-visible)::after {
+.home-wide:has(.session-card-head [data-home-item]:focus-visible)::after {
   border: 1.5px solid color-mix(in srgb, var(--foreground) 60%, transparent);
 }
 
-.home-card[data-home-look='asks'],
-.home-wide[data-home-look='asks'],
-.home-chat[data-home-look='asks'] {
-  --home-edge: color-mix(in srgb, var(--status-warning) 60%, transparent);
+/* The fullest card just fits: task, message and a question of two lines, which are four lines of text. */
+.home-card {
+  height: calc(8.75rem + 4 * round(1.45 * var(--text-ui-label), 1px));
+  transition: scale 160ms var(--oc-ease-out);
 }
 
-.home-card {
-  height: 10.75rem;
-  transition: scale 160ms var(--oc-ease-out);
+.home-card .session-card-question-text {
+  -webkit-line-clamp: 2;
+}
+
+.home-card .session-card-reply {
+  -webkit-line-clamp: 3;
 }
 
 .home-wide {
@@ -314,8 +301,8 @@
   isolation: isolate;
 }
 
-.home-wide > .home-card-head,
-.home-chat .home-card-head {
+.home-wide > .session-card-head,
+.home-chat .session-card-head {
   height: 4rem;
 }
 
@@ -336,55 +323,11 @@
   scale: 0.985;
 }
 
-.home-card[data-home-look='asks'] .home-card-body {
-  color: var(--foreground);
-}
-
-.home-step {
-  position: relative;
-  display: block;
-  height: 1.25rem;
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  line-height: 1.25rem;
-}
-
-.home-step > span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.home-step > .home-step-out {
-  position: absolute;
-  inset: 0;
-  animation: home-step-out 240ms var(--oc-ease-out) forwards;
-}
-
-.home-step > .home-step-in {
-  animation: home-step-in 240ms var(--oc-ease-out);
-}
-
-@keyframes home-step-out {
-  to {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-}
-
-@keyframes home-step-in {
-  from {
-    transform: translateY(100%);
-    opacity: 0;
-  }
-}
-
-/* The card ends above the message box: its footer, a gap, then the box. */
+/* The card ends above the message box: its steps, its footer, a gap, then the box. */
 .home-chat {
   --home-gap: 2.25rem;
-  --home-under: calc(2.25rem + var(--home-gap));
+  --home-steps: 0rem;
+  --home-under: calc(2.25rem + var(--home-steps) + var(--home-gap));
   width: 100%;
   max-width: 72rem;
   height: 100%;
@@ -397,7 +340,7 @@
 }
 
 .home-chat-frame,
-.home-chat::after {
+.session-card.home-chat::after {
   inset: 0 0 calc(var(--home-box-height, 9rem) + var(--home-gap));
   border-radius: 0.875rem;
 }
@@ -407,6 +350,15 @@
   inset-inline: 0;
   bottom: var(--home-box-height, 9rem);
   height: var(--home-under);
+}
+
+/* Room for both steps from the first one on, so the conversation moves once. */
+.home-chat:has(> .home-chat-under > .session-card-steps) {
+  --home-steps: calc(1rem + 2 * round(1.45 * var(--text-ui-label), 1px));
+}
+
+.home-chat-under > .session-card-steps {
+  height: var(--home-steps);
 }
 
 .home-chat [data-composer-slot] {
@@ -477,16 +429,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .home-card,
-  .home-wide,
-  .home-steps > span {
+  .home-wide {
     transition: none;
-  }
-
-  .home-step > .home-step-in {
-    animation: none;
-  }
-
-  .home-step > .home-step-out {
-    display: none;
   }
 }

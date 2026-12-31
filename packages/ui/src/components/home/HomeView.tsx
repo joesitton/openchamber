@@ -3,14 +3,13 @@ import { Dialog } from '@base-ui/react/dialog';
 import { focusChatInput } from '@/components/chat/composer/editor/dom';
 import { WindowsWindowControls } from '@/components/desktop/WindowsWindowControls';
 import { useAskedText } from '@/components/overview/useOverviewData';
-import { useSessionPlace } from '@/components/overview/useSessionPlace';
+import { useSessionPlaceLabel } from '@/components/session-card/useSessionPlaceLabel';
 import { ChatView } from '@/components/views/ChatView';
 import { useDesktopWindowControlsLayout } from '@/hooks/useDesktopWindowControlsLayout';
 import { useMinuteTickerNow } from '@/hooks/useDurationTicker';
 import { useHomeChatReturnFocus } from '@/hooks/useHomeChatReturnFocus';
 import { useHomeDismissal } from '@/hooks/useHomeDismissal';
 import { useLastWords } from '@/hooks/useLastWords';
-import { isChatDirectoryPath } from '@/lib/chatDirectories';
 import { guardGuestPageLeave } from '@/lib/guests/page-dirty';
 import { buildHomeActivity, countEditedFiles } from '@/lib/home/homeActivity';
 import type { HomeEntry } from '@/lib/home/homeSections';
@@ -18,6 +17,7 @@ import { useI18n } from '@/lib/i18n';
 import { isIMECompositionEvent } from '@/lib/ime';
 import type { Session } from '@/lib/opencode/model';
 import { normalizePath } from '@/lib/pathNormalization';
+import { sessionCardStateOf } from '@/lib/sessionCard/state';
 import { cn } from '@/lib/utils';
 import { revealPanelQuestion } from '@/lib/workflows/panel';
 import { resolveGlobalSessionDirectory, useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
@@ -34,7 +34,6 @@ import { HomePanel } from './HomePanel';
 import { flyHomeSpark } from './homeSpark';
 import { HomeTranscript, type CardTranscript } from './HomeTranscript';
 import { useHomeSections } from './useHomeSections';
-import '@/styles/home-card-parts.css';
 import '@/styles/home.css';
 
 const ITEM_SELECTOR = '[data-home-item]';
@@ -87,12 +86,12 @@ const HomeContent: React.FC<{
 }> = ({ popupRef, openedId, setOpenedId, close, returnsFocus, Chat, Transcript, Composer }) => {
   const { t } = useI18n();
   const { sections: { needsYou, running, waiting, recent }, cards, asks } = useHomeSections();
-  const { projectOf } = useSessionPlace();
+  const placeOf = useSessionPlaceLabel();
   const loaded = useGlobalSessionsStore((state) => state.hasLoaded);
   const opened = useGlobalSessionsStore((state) => (openedId ? state.entityById.get(openedId) : undefined));
   const openedCard = React.useMemo((): HomeEntry | null => (opened
     ? [...needsYou, ...running, ...waiting, ...recent].find(({ session }) => session.id === opened.id)
-      ?? { session: opened, look: 'stopped', activity: null, unread: false, pullRequest: null }
+      ?? { session: opened, state: sessionCardStateOf(opened, { blocking: null, activity: null, unread: false }), pull: null }
     : null), [needsYou, opened, recent, running, waiting]);
   const level = useHomeViewStore((state) => state.level);
   const followed = React.useMemo(() => {
@@ -100,14 +99,15 @@ const HomeContent: React.FC<{
     const ids = new Set(shown.map(({ session }) => session.id));
     return [...shown, ...recent.slice(0, ACTIVITY_SESSIONS).filter(({ session }) => !ids.has(session.id))];
   }, [cards, recent]);
-  const { words, histories } = useLastWords(React.useMemo(() => (
+  const { words, histories, failed } = useLastWords(React.useMemo(() => (
     openedCard && !followed.some(({ session }) => session.id === openedCard.session.id) ? [openedCard, ...followed] : followed
   ), [followed, openedCard]));
   const askedText = useAskedText();
-  const activity = buildHomeActivity(followed, histories, ({ session }) => {
-    const ask = asks.get(session.id);
-    return (ask && askedText(ask)) || words.get(session.id)?.said || '';
-  });
+  const askedIn = (sessionId: string): string | null => {
+    const ask = asks.get(sessionId);
+    return ask ? askedText(ask) : null;
+  };
+  const activity = buildHomeActivity(followed, histories, ({ session }) => askedIn(session.id) || words.get(session.id)?.said || '');
   const now = useMinuteTickerNow(true);
   const edited = React.useMemo(() => countEditedFiles(histories.values(), now), [histories, now]);
   const [litId, setLitId] = React.useState<string | null>(null);
@@ -158,10 +158,7 @@ const HomeContent: React.FC<{
     setLitId(idAt(event.target));
   };
 
-  const placeOf = (session: Session): string => (
-    isChatDirectoryPath(session.directory) ? t('sessions.sidebar.activity.chatsTitle') : projectOf(session).label
-  );
-  const levelProps = { cards, asks, words, litId, placeOf, onOpen: openCard };
+  const levelProps = { cards, askedIn, words, failed, litId, placeOf, onOpen: openCard };
   const changeLevel = (next: HomeLevel) => morphHome(popupRef.current, () => useHomeViewStore.getState().setLevel(next));
   const isEmpty = needsYou.length + running.length + waiting.length + recent.length === 0;
 
@@ -214,7 +211,7 @@ const HomeContent: React.FC<{
                 key={openedCard.session.id}
                 card={openedCard}
                 place={placeOf(openedCard.session)}
-                ask={asks.get(openedCard.session.id)}
+                asked={askedIn(openedCard.session.id)}
                 words={words.get(openedCard.session.id)}
                 onOpenFull={openFull}
                 Chat={Chat}

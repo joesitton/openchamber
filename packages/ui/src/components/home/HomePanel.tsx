@@ -1,20 +1,20 @@
 import React from 'react';
 import { formatDuration } from '@/components/chat/message/parts/toolRow/formatDuration';
 import { SessionProjectIcon } from '@/components/layout/SessionProjectIcon';
+import { SessionCardTime } from '@/components/session-card/SessionCardTime';
+import { asSentence } from '@/components/session-card/useSessionCard';
 import { Button } from '@/components/ui/button';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import type { HomeActivityItem, HomeEventKind } from '@/lib/home/homeActivity';
 import type { HomeEntry } from '@/lib/home/homeSections';
-import type { HomeWords } from '@/lib/home/homeTask';
 import { useI18n, type I18nKey } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
+import type { SessionWords } from '@/lib/sessionCard/words';
 import { formatTimeForPreference } from '@/lib/timeFormat';
 import { cn } from '@/lib/utils';
 import { resolveGlobalSessionDirectory } from '@/stores/useGlobalSessionsStore';
 import { useUIStore } from '@/stores/useUIStore';
-import { PullRequestMark } from './HomeCardParts';
 import { HomeRecentMenu } from './HomeRecentMenu';
-import { HomeSessionTime } from './HomeSessionTime';
 
 const EVENT = {
   you: { label: 'home.activity.you', color: 'var(--status-info)' },
@@ -56,8 +56,9 @@ const EventRow: React.FC<{ item: HomeActivityItem; opened: boolean; onOpen: (ses
   );
 };
 
-const SessionRow: React.FC<{ entry: HomeEntry; place: string; said: string; opened: boolean; onOpen: (session: Session) => void }> = ({ entry: { session, unread, pullRequest }, place, said, opened, onOpen }) => {
-  const { t } = useI18n();
+const SessionRow: React.FC<{ entry: HomeEntry; place: string; said: string; opened: boolean; onOpen: (session: Session) => void }> = ({ entry: { session, state: { look, unread }, pull }, place, said, opened, onOpen }) => {
+  const { t, locale } = useI18n();
+  const blockedKey = pull?.mark === 'conflict' ? 'overview.reason.conflict' : pull?.mark === 'failed' ? 'overview.reason.checks' : null;
   return (
     <button
       type="button"
@@ -73,11 +74,11 @@ const SessionRow: React.FC<{ entry: HomeEntry; place: string; said: string; open
           {session.title || t('sessions.sidebar.session.untitled')}
         </span>
         {unread ? <span role="img" aria-label={t('overview.reason.finished')} className="size-1.5 shrink-0 rounded-full bg-status-success" /> : null}
-        <span className="shrink-0 typography-micro tabular-nums text-muted-foreground"><HomeSessionTime session={session} running={false} /></span>
+        <span className="shrink-0 typography-micro tabular-nums text-muted-foreground"><SessionCardTime session={session} look={look} /></span>
       </span>
       <span dir="auto" className="line-clamp-2 ps-[1.375rem] oc-ui-start-align typography-micro text-muted-foreground [overflow-wrap:anywhere]">
         {said || <bdi>{place}</bdi>}
-        {pullRequest ? <>{' · '}<PullRequestMark state={pullRequest} /></> : null}
+        {blockedKey ? <>{' · '}<span className="text-status-error">{asSentence(t(blockedKey), locale)}</span></> : null}
       </span>
     </button>
   );
@@ -90,7 +91,7 @@ export const HomePanel: React.FC<{
   activity: readonly HomeActivityItem[];
   recent: readonly HomeEntry[];
   openedId: string | null;
-  words: ReadonlyMap<string, HomeWords>;
+  words: ReadonlyMap<string, SessionWords>;
   placeOf: (session: Session) => string;
   onOpen: (session: Session) => void;
 }> = ({ activity, recent, openedId, words, placeOf, onOpen }) => {
