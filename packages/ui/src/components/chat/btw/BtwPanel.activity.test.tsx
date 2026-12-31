@@ -7,6 +7,8 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import type { AssistantFinish, AssistantMessage, Part, Session, UserMessage } from '@/lib/opencode/model';
 import { SyncProvider } from '@/sync/sync-context';
 import { getSyncChildStores } from '@/sync/sync-refs';
+import { applyGlobalSessionStatusEvents, useGlobalSessionStatusStore } from '@/sync/global-session-status';
+import { sessionWorkMotion } from '@/sync/session-work-motion';
 import { I18nProvider } from '@/lib/i18n';
 import { ThemeSystemContext, type ThemeContextValue } from '@/contexts/theme-system-context';
 import { getDefaultTheme } from '@/lib/theme/themes';
@@ -142,7 +144,7 @@ afterEach(async () => {
 
 const settle = () => act(async () => { await happyWindow.happyDOM.waitUntilComplete(); });
 
-const renderFork = async () => {
+const renderFork = async (shown: BtwPanelState = panel) => {
   const sdk = OpenCode.make({
     baseUrl: 'http://localhost',
     fetch: async () => new Response('[]', { headers: { 'Content-Type': 'application/json' } }),
@@ -153,7 +155,7 @@ const renderFork = async () => {
         <ThemeSystemContext.Provider value={themeContext}>
           <TooltipProvider>
             <ChatColumnSessionContext.Provider value={{ sessionId: PARENT_ID, directory: PARENT_DIRECTORY }}>
-              {showPanel ? <BtwPanel parentSessionId={PARENT_ID} panel={panel} hidden={false} onExit={() => {}} /> : null}
+              {showPanel ? <BtwPanel parentSessionId={PARENT_ID} panel={shown} hidden={false} onExit={() => {}} /> : null}
             </ChatColumnSessionContext.Provider>
           </TooltipProvider>
         </ThemeSystemContext.Provider>
@@ -169,6 +171,24 @@ const renderFork = async () => {
 
 const foldButton = () => [...container.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')]
   .find((button) => button.closest('[data-transcript]') !== null) ?? null;
+
+test('a folded side chat moves like its session while it works, and shows its own icon once it is done', async () => {
+  const status = (type: 'busy' | 'idle') => act(async () => {
+    getSyncChildStores().ensureChild(FORK_DIRECTORY, { bootstrap: false }).setState({ session_status: { [FORK_ID]: { type } } });
+    applyGlobalSessionStatusEvents(FORK_DIRECTORY, [{ type: 'session.status', properties: { sessionID: FORK_ID, status: { type } } }]);
+  });
+  const mark = () => container.querySelector<HTMLElement>('[data-working-mark]')?.dataset.workingMark;
+  await renderFork({ ...panel, collapsed: true });
+  expect(mark()).toBeUndefined();
+
+  await status('busy');
+  expect(mark()).toBe(sessionWorkMotion(useGlobalSessionStatusStore.getState().activeSessionIds, FORK_ID));
+  expect(container.querySelector('use[href="#oc-chat-ai-3"]')).toBeNull();
+
+  await status('idle');
+  expect(mark()).toBeUndefined();
+  expect(container.querySelector('use[href="#oc-chat-ai-3"]')).not.toBeNull();
+});
 
 test('a finished tool turn in the panel folds its Activity and opens it on click', async () => {
   await renderFork();

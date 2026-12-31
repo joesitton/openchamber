@@ -5,6 +5,7 @@ import { Window } from 'happy-dom';
 import { OpenCode } from '@opencode/client';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { I18nProvider } from '@/lib/i18n';
 import { SyncProvider } from '@/sync/sync-context';
 import { getSyncChildStores } from '@/sync/sync-refs';
@@ -54,6 +55,7 @@ describe('subagent status rows', () => {
   const rowContent = () => row().parentElement ?? row();
   const icon = () => rowContent().querySelector('use')?.getAttribute('href');
   beforeEach(async () => {
+    useSessionDisplayStore.setState({ animatedActivityIndicators: false });
     win = new Window({ url: 'http://localhost' });
     const values = {
       window: win, document: win.document, navigator: win.navigator,

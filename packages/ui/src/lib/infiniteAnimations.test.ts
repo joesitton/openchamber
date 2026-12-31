@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
  * animations left are bounded by the user: the short `animate-spin` of a button
  * or a quick load, the diff's expand spinner, the model name that scrolls while
  * hovered, a pressed button of an HTML answer, whose page has no shared clock,
- * until the answer is sent. The activity glyphs run only for users who turn on Animated running
- * indicators, which is off by default (`components/ui/progress-glyph.tsx`).
+ * until the answer is sent. The action heartbeat (`components/ui/progress-glyph.tsx`)
+ * follows Animated running indicators, which is on by default in this fork.
  * A new one fails here until it is replaced or listed with a reason.
  */
 const ALLOWED = [

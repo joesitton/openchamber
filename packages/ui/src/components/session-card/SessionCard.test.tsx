@@ -23,6 +23,7 @@ const { I18nProvider } = await import('@/lib/i18n');
 const { ThemeSystemContext } = await import('@/contexts/theme-system-context');
 const { getDefaultTheme } = await import('@/lib/theme/themes');
 const { useSessionTodosStore } = await import('@/stores/useSessionTodosStore');
+const { useSessionDisplayStore } = await import('@/stores/useSessionDisplayStore');
 const { useSessionActivityTimingStore } = await import('@/sync/session-activity-timing');
 const { useSessionLiveWorkStore } = await import('@/sync/session-live-work');
 const { HomeCard } = await import('@/components/home/HomeCard');
@@ -82,6 +83,7 @@ beforeEach(async () => {
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
   opened = 0;
+  useSessionDisplayStore.setState({ animatedActivityIndicators: false });
   useSessionLiveWorkStore.setState({ tools: new Map(), context: new Map([['ses', { state: 'measured', tokens: 50_000 }]]) });
   useSessionActivityTimingStore.setState({ startedAt: new Map([['ses', Date.now() - 65_000]]), settledMs: new Map() });
   await setTodos([]);

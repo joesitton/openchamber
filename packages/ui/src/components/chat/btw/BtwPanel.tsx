@@ -11,6 +11,7 @@ import { toast } from '@/components/ui';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon/Icon';
 import { Spinner } from '@/components/ui/spinner';
+import { StatusMark } from '@/components/session/StatusMark';
 import { PauseClock } from '@/components/ui/pause-clock';
 import { useBtwStore } from '@/stores/useBtwStore';
 import { useSync } from '@/sync/use-sync';
@@ -210,11 +211,11 @@ const BtwFrame: React.FC<{
     onTitleClick?: () => void;
     titleClickLabel?: string;
     collapsed?: boolean;
-    headerSpinner?: boolean;
+    workingSessionId?: string | null;
     draftHint?: string;
     maxHeight?: number;
     children?: React.ReactNode;
-}> = ({ actions, onTitleClick, titleClickLabel, collapsed, headerSpinner, draftHint, maxHeight, children }) => (
+}> = ({ actions, onTitleClick, titleClickLabel, collapsed, workingSessionId, draftHint, maxHeight, children }) => (
     <ComposerFloatingPanel role="dialog" ariaLabel="btw" compact={collapsed} maxHeight={maxHeight} header={<>
             {onTitleClick ? (
                 <Tooltip>
@@ -225,8 +226,8 @@ const BtwFrame: React.FC<{
                             aria-label={titleClickLabel}
                             className="flex min-w-0 items-center gap-2 text-start text-muted-foreground transition-colors hover:text-foreground"
                         >
-                            {headerSpinner ? (
-                                <Spinner className="size-3.5 shrink-0" />
+                            {workingSessionId ? (
+                                <StatusMark name="status-working" sessionId={workingSessionId} className="text-status-info" />
                             ) : (
                                 <Icon name="chat-ai-3" className="size-3.5 shrink-0" />
                             )}
@@ -345,7 +346,7 @@ const BtwCollapsedStrip: React.FC<{
             onTitleClick={onExpand}
             titleClickLabel={expandLabel}
             collapsed
-            headerSpinner={isBusy}
+            workingSessionId={isBusy ? sessionRef.btwSessionId : null}
         />
     );
 };
