@@ -742,6 +742,20 @@ took taps meant to expand the row or open the file.
 `TOOL_COMMAND_CLASS` sets a command in monospace at 0.95em, because monospace
 letters look larger than the text beside them. The row keeps its own line height.
 
+### Why shell commands use the terminal's colors
+
+Rows, opened commands and commands inside a script share `ShellCommandText`
+(`shellCommandSpan` in the native rows) over `toolRow/shellTokens.ts`. The colors
+in `index.css` follow the zsh plugin fast-syntax-highlighting with its default
+theme, through the ANSI colors `lib/terminalTheme.ts` gives the app's terminal,
+so a command looks the same in both. The plugin checks the disk; the chat cannot,
+so nothing marks an unknown command, and any word shaped like a path takes the
+path color. Subcommands are colored only for the tools in `SUBCOMMAND_TOOLS`. A
+heredoc's body stays plain, because it is usually another language. That includes
+a commit message written as `"$(cat <<'EOF' ...)"`: the tokenizer saves its state at
+each `$(` or `(` and returns to it at the matching `)`, also inside a string. A `)`
+with nothing open ends a `case` pattern, so a command follows it.
+
 ### Why the page kit restates the app's controls
 
 A sandboxed page cannot load the app's stylesheet, so `htmlRender.ts` restates

@@ -2713,13 +2713,15 @@ diffs-container {
 .oc-glyph-fill { animation-name: oc-glyph-fill; animation-duration: 2.4s; }
 .oc-glyph-fade { opacity: 0; animation-name: oc-glyph-fade; animation-duration: 2.4s; }
 
-.oc-sh-cmd { color: color-mix(in oklab, var(--syntax-function) 40%, var(--tools-title)); }
-.oc-sh-kw { color: color-mix(in oklab, var(--syntax-keyword) 40%, var(--tools-title)); }
-.oc-sh-str { color: color-mix(in oklab, var(--syntax-string) 38%, var(--tools-title)); }
-.oc-sh-var { color: color-mix(in oklab, var(--syntax-variable) 38%, var(--tools-title)); }
-.oc-sh-flag { color: color-mix(in oklab, var(--tools-title) 58%, var(--tools-description)); }
-.oc-sh-op,
-.oc-sh-comment { color: var(--tools-description); }
+.oc-sh-cmd { color: var(--status-success); }
+.oc-sh-sub,
+.oc-sh-kw,
+.oc-sh-str { color: var(--status-warning); }
+.oc-sh-flag,
+.oc-sh-var { color: var(--syntax-type); }
+.oc-sh-path { color: var(--syntax-keyword); }
+.oc-sh-glob { color: var(--syntax-function); font-weight: 700; }
+.oc-sh-comment { color: var(--surface-muted-foreground); }
 
 [data-message-image-export="true"] [data-streamdown="code-block-body"] {
   overflow: visible !important;

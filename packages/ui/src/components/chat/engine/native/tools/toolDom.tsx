@@ -6,7 +6,7 @@ import type { GuestToolRule } from '@/lib/guests/tool-presentation';
 import { cn } from '@/lib/utils';
 import { afterDelay } from '@/lib/timing/afterDelay';
 import { resolveToolIcon, TOOL_ICON_CLASS } from '../../../message/parts/toolPresentation';
-import { SHELL_TOKEN_CLASS, tokenizeShellCommand } from '../../../message/parts/toolRow/shellCommandPreview';
+import { SHELL_TOKEN_CLASS, tokenizeShellCommand } from '../../../message/parts/toolRow/shellTokens';
 import { SHELL_LABEL_COMMAND_CLASS, shellCallLabelClasses, shellCallTooltip } from '../../../message/parts/toolRow/shellCallLabelClasses';
 import { TOOL_COMMAND_CLASS } from '../../../message/parts/toolRow/toolRowStyles';
 import { el, iconElement, syncAttribute, syncChildren, syncClass, syncText } from '../dom';

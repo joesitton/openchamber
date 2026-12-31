@@ -28,7 +28,10 @@ import { useStreamingTextThrottle } from '../../../hooks/useStreamingTextThrottl
 import { getToolOutput } from '../toolOutput';
 import { toAbsoluteFilePath } from '@/lib/path-utils';
 import { executeOutputTruncation, soleNamedCall, isEditTool, isExecuteTool, isFileChangeTool, isPatchTool, isQuestionTool, isShellTool, isSubagentTool, isTodoWriteTool, isWebSearchTool, todoWriteItems, isWriteTool, isOpenChamberTool, openChamberCallSummary } from '@/lib/opencode/tools';
+import { cn } from '@/lib/utils';
+import { optionalText } from '@/lib/opencode/toolInputSchemas';
 import { ScriptBody } from './ScriptBody';
+import { ShellCommandText } from './ShellCommandText';
 import { toolContentShellChars } from '@/lib/opencode/toolContentShells';
 import { askedQuestions } from '@/lib/opencode/questionInput';
 import { readBackgroundSubagentChildID } from '@/lib/opencode/subagent-run';
@@ -156,21 +159,20 @@ export const ToolExpandedContent: React.FC<ToolExpandedContentProps> = React.mem
         [currentDirectory, input, part.tool, wholeMetadata],
     );
 
+    const shellCommand = isShellTool(part.tool) ? optionalText.parse(input?.command) : undefined;
     const wholeInputText = React.useMemo(() => {
         if (hideToolInputPreview || !input || typeof input !== 'object' || Object.keys(input).length === 0) {
             return '';
         }
 
-        if ('command' in input && typeof input.command === 'string' && isShellTool(part.tool)) {
-            return formatInputForDisplay(input, part.tool);
-        }
+        if (shellCommand) return shellCommand;
 
         if (typeof (input as { content?: unknown }).content === 'string') {
             return (input as { content?: string }).content ?? '';
         }
 
         return formatInputForDisplay(input, part.tool);
-    }, [hideToolInputPreview, input, part.tool]);
+    }, [hideToolInputPreview, input, part.tool, shellCommand]);
     const inputTextCap = React.useMemo(
         () => (editLineLimit !== undefined && isWriteTool(part.tool) ? capText(wholeInputText, editLineLimit) : null),
         [editLineLimit, part.tool, wholeInputText],
@@ -586,10 +588,10 @@ export const ToolExpandedContent: React.FC<ToolExpandedContentProps> = React.mem
                             </div>
                         ) : (
                             <pre
-                                className="tool-input-text whitespace-pre-wrap break-words text-muted-foreground m-0"
+                                className={cn('tool-input-text whitespace-pre-wrap break-words m-0', shellCommand ? 'text-[var(--tools-title)]' : 'text-muted-foreground')}
                                 style={TOOL_COLLAPSED_CUSTOM_STYLE}
                             >
-                                {inputTextContent}
+                                {shellCommand ? <ShellCommandText command={shellCommand} /> : inputTextContent}
                             </pre>
                         ),
                         {
