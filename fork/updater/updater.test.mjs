@@ -7,9 +7,9 @@ import test from 'node:test';
 
 import { ConnectionError, createUpdater } from './updater.mjs';
 
-const OLD = { commit: 'a'.repeat(40), builtAt: '2026-12-27T10:20:00Z' };
-const NEW = { commit: 'b'.repeat(40), builtAt: '2026-12-28T10:20:00Z' };
-const tagOf = ({ commit, builtAt }) => `fork-${builtAt.replace(/[-:]/g, '').slice(0, 13).replace('T', '-')}-${commit.slice(0, 12)}`;
+const OLD = { tag: 'fork-v0.9.0', commit: 'a'.repeat(40), builtAt: '2026-12-27T10:20:00Z' };
+const NEW = { tag: 'fork-v0.10.0', commit: 'b'.repeat(40), builtAt: '2026-12-28T10:20:00Z' };
+const NEWEST = { tag: 'fork-v0.11.0', commit: 'd'.repeat(40), builtAt: '2026-12-29T10:20:00Z' };
 
 const writeApp = (app, build) => {
   const resources = path.join(app, 'Contents', 'Resources', 'web-dist');
@@ -27,7 +27,7 @@ const stand = (t, { installed = OLD, release = NEW } = {}) => {
   const world = { release, running: false, attested: true, archive: Buffer.from('the archive'), appInside: release, downloads: 0, notices: [], signed: [], now: Date.parse('2026-12-28T12:00:00Z') };
   const manifest = () => ({
     schemaVersion: 1,
-    tag: tagOf(world.release),
+    tag: world.release.tag,
     commit: world.release.commit,
     builtAt: world.release.builtAt,
     upstreamVersion: '2.12.1',
@@ -40,13 +40,10 @@ const stand = (t, { installed = OLD, release = NEW } = {}) => {
     now: () => world.now,
     log: () => {},
     github: {
-      listReleases: async () => [
-        { tag: 'v2.12.1', files: ['OpenChamber-mac-arm64.zip'] },
-        { tag: tagOf(world.release), files: ['OpenChamber-android.apk', 'manifest.json', 'attestation.jsonl', 'OpenChamber-mac-arm64.zip'] },
-        ...world.withoutMac ?? [],
-      ],
+      listTags: async () => ['v2.12.1', world.release.tag, ...world.olderTags ?? []],
       download: async (tag, name, target) => {
         if (world.offline) throw new ConnectionError('offline');
+        assert.equal(tag, world.release.tag);
         if (name.endsWith('.zip') && !world.archive) throw new ConnectionError('connection lost');
         world.downloads += 1;
         const files = { 'manifest.json': JSON.stringify(manifest()), 'attestation.jsonl': '{}', 'OpenChamber-mac-arm64.zip': world.archive };
@@ -101,12 +98,11 @@ test('GitHub is asked at most once an hour', async (t) => {
   assert.equal(commitOf(app), NEW.commit);
 });
 
-test('a newer release still waiting for its Mac app does not hide the last one that has it', async (t) => {
+test('the highest version is taken, counting 0.10 above 0.9 and leaving other tags out', async (t) => {
   const { app, updater, world } = stand(t);
-  world.withoutMac = [{ tag: tagOf({ commit: 'e'.repeat(40), builtAt: '2026-12-29T10:20:00Z' }), files: ['OpenChamber-android.apk'] }];
+  world.olderTags = ['fork-v0.9.0', 'fork-v0.2.11', 'fork-20261230-2201-3a95574350c3'];
   await updater.run();
   assert.equal(commitOf(app), NEW.commit);
-  assert.deepEqual(world.notices.filter((notice) => /Refused|Could not/.test(notice)), []);
 });
 
 test('an older build never replaces a newer one', async (t) => {
@@ -181,11 +177,28 @@ test('rollback brings the previous app back and the bad build stays out until a 
   await updater.run();
   assert.equal(commitOf(app), OLD.commit);
 
-  world.release = { commit: 'd'.repeat(40), builtAt: '2026-12-29T10:20:00Z' };
-  world.appInside = world.release;
+  world.release = NEWEST;
+  world.appInside = NEWEST;
   world.now += 61 * 60 * 1000;
   await updater.run();
   assert.equal(commitOf(app), world.release.commit);
+});
+
+test('a build that was waiting when the app was rolled back still goes in', async (t) => {
+  const { app, updater, world } = stand(t);
+  await updater.run();
+  world.release = NEWEST;
+  world.appInside = NEWEST;
+  world.now += 61 * 60 * 1000;
+  world.running = true;
+  await updater.run();
+  world.running = false;
+  await updater.rollback();
+  assert.equal(commitOf(app), OLD.commit);
+
+  world.now += 61 * 60 * 1000;
+  await updater.run();
+  assert.equal(commitOf(app), NEWEST.commit);
 });
 
 test('a rollback cut off between its two moves can be run again', async (t) => {
@@ -228,8 +241,8 @@ test('a verified build that is refused is not downloaded again, and a newer one 
   assert.equal(world.notices.length, 1);
   assert.match(world.notices[0], /refused/i);
 
-  world.release = { commit: 'd'.repeat(40), builtAt: '2026-12-29T10:20:00Z' };
-  world.appInside = world.release;
+  world.release = NEWEST;
+  world.appInside = NEWEST;
   world.now += 61 * 60 * 1000;
   await updater.run();
   assert.equal(commitOf(app), world.release.commit);
@@ -252,8 +265,8 @@ test('an install that keeps failing is announced once and does not stop the sear
   world.notices.length = 0;
   world.running = false;
   world.opensDuringSwap = () => { throw new Error('lsof failed'); };
-  world.release = { commit: 'd'.repeat(40), builtAt: '2026-12-29T10:20:00Z' };
-  world.appInside = world.release;
+  world.release = NEWEST;
+  world.appInside = NEWEST;
   await assert.rejects(updater.run(), /lsof failed/);
   await assert.rejects(updater.run(), /lsof failed/);
   assert.deepEqual(world.notices.filter((notice) => /lsof failed/.test(notice)).length, 1);

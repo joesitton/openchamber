@@ -1,293 +1,97 @@
 name: fork sync
 
-# Only for joesitton/openchamber: merges upstream, tests, builds the Android app
-# and publishes a release. fork-mac.yml adds the Mac app to it afterwards.
-# fork/README.md explains the design and secrets.
+# Only for joesitton/openchamber: merges upstream, tests the merge and pushes it
+# to main. That push starts fork-release.yml. fork/README.md explains the design.
 #
-# A push builds the branch as it is and every other event merges upstream first.
-# Only a run on main publishes.
+# On another branch than main it only tests.
 
 on:
-  push:
-    branches: [main, ci/fork-sync-build]
   workflow_dispatch:
 
-# By default a new run cancels the one already waiting; a push build replaced by
-# a sync that then conflicts would never be built.
 concurrency:
   group: fork-sync-${{ github.ref }}
   cancel-in-progress: false
-  queue: max
 
 permissions: {}
 
-# Every step that can hang has its own limit, adding up to less than the job's:
-# a step that runs out of time fails the run and GitHub emails about it, while a
-# job that does is only marked cancelled.
+# Step limits add up to less than the job's, as in fork-test.yml.
 jobs:
   prepare:
     if: ${{ github.repository == 'joesitton/openchamber' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 20
     permissions:
       contents: read
     outputs:
-      build: ${{ steps.released.outputs.build }}
-      base: ${{ steps.plan.outputs.base }}
       upstream: ${{ steps.plan.outputs.upstream }}
-      commit: ${{ steps.plan.outputs.commit }}
       date: ${{ steps.plan.outputs.date }}
-      synced_at: ${{ steps.plan.outputs.synced_at }}
-      upstream_version: ${{ steps.plan.outputs.upstream_version }}
-      tag: ${{ steps.plan.outputs.tag }}
-    steps:
-      # The branch as it is now: a run that waited in the queue would otherwise
-      # build the commit it was queued for.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 10
-        with:
-          ref: ${{ github.ref }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Merge upstream and plan the build
-        id: plan
-        timeout-minutes: 5
-        env:
-          MODE: ${{ github.event_name == 'push' && 'current' || 'sync' }}
-        run: |
-          set -euo pipefail
-          git fetch --quiet --no-tags https://github.com/openchamber/openchamber.git main
-          fork/plan-build.sh "$MODE" HEAD FETCH_HEAD "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | tee -a "$GITHUB_OUTPUT"
-
-      # A release is the proof that a commit was built, so a run that failed
-      # after updating main is repaired by the next one.
-      - name: Skip a commit that is already released
-        id: released
-        timeout-minutes: 3
-        env:
-          COMMIT: ${{ steps.plan.outputs.commit }}
-        run: |
-          set -euo pipefail
-          tags=$(git ls-remote --tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "fork-*-${COMMIT:0:12}")
-          if [ -n "$tags" ] && [ "$GITHUB_REF" = refs/heads/main ]; then
-            echo "Nothing new: $COMMIT is already released." | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "build=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "build=true" >> "$GITHUB_OUTPUT"
-          fi
-
-  # test and android run upstream's code: no secrets and a read-only token.
-  test:
-    needs: prepare
-    if: ${{ needs.prepare.outputs.build == 'true' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    permissions:
-      contents: read
+      merge: ${{ steps.plan.outputs.merge }}
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 10
         with:
-          ref: ${{ needs.prepare.outputs.base }}
           fetch-depth: 0
           persist-credentials: false
-      - &planned-commit
-        name: Check out the planned commit
+
+      - name: Merge upstream
+        id: plan
         timeout-minutes: 5
-        env:
-          BASE: ${{ needs.prepare.outputs.base }}
-          UPSTREAM: ${{ needs.prepare.outputs.upstream }}
-          DATE: ${{ needs.prepare.outputs.date }}
-          COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: fork/checkout-build.sh "$BASE" "$UPSTREAM" "$DATE" "$COMMIT"
-      - &bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        timeout-minutes: 3
-      - &node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        timeout-minutes: 3
-        with:
-          node-version: '26'
-          package-manager-cache: false
-      - &install
-        name: Install dependencies
-        timeout-minutes: 10
-        run: bun install --frozen-lockfile
-
-      - name: Type check
-        timeout-minutes: 10
-        run: bun run type-check
-
-      - name: Install Neovim for the editor tests
-        timeout-minutes: 3
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/nvim.tar.gz" https://github.com/neovim/neovim/releases/download/v0.12.5/nvim-linux-x86_64.tar.gz
-          echo "bce0f56eda1f1b1db6eee8f4133d7a38813ea07933837dd1777411ca384c6875  $RUNNER_TEMP/nvim.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/nvim.tar.gz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+          git fetch --quiet --no-tags https://github.com/openchamber/openchamber.git main
+          upstream=$(git rev-parse FETCH_HEAD)
+          date=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          merge=$(fork/merge-upstream.sh "$GITHUB_SHA" "$upstream" "$date")
+          if [ "$merge" = "$GITHUB_SHA" ]; then
+            echo "Nothing new upstream." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          printf 'upstream=%s\ndate=%s\nmerge=%s\n' "$upstream" "$date" "$merge" | tee -a "$GITHUB_OUTPUT"
 
-      - name: Tests this fork adds or changes
-        timeout-minutes: 20
-        env:
-          UPSTREAM: ${{ needs.prepare.outputs.upstream }}
-        run: |
-          git fetch --quiet --no-tags https://github.com/openchamber/openchamber.git "$UPSTREAM"
-          node fork/run-fork-tests.mjs "$UPSTREAM"
-
-      - name: Packaging tests
-        timeout-minutes: 5
-        run: bun run --cwd packages/electron test:architecture
-
-  # Unsigned: this runs upstream's code, so the signing key stays in publish.
-  android:
+  test:
     needs: prepare
-    if: ${{ needs.prepare.outputs.build == 'true' }}
+    if: ${{ needs.prepare.outputs.merge }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/fork-test.yml
+    with:
+      upstream: ${{ needs.prepare.outputs.upstream }}
+      date: ${{ needs.prepare.outputs.date }}
+      merge: ${{ needs.prepare.outputs.merge }}
+
+  # Holds the push token, so it runs only this fork's own scripts, taken from
+  # the commit main already had, and nothing from the merge.
+  push:
+    needs: [prepare, test]
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 80
+    timeout-minutes: 25
+    environment: fork-publish
     permissions:
       contents: read
     env:
-      OPENCHAMBER_FORK_COMMIT: ${{ needs.prepare.outputs.commit }}
-      OPENCHAMBER_FORK_BUILT_AT: ${{ needs.prepare.outputs.date }}
-      OPENCHAMBER_FORK_UPSTREAM_VERSION: ${{ needs.prepare.outputs.upstream_version }}
-      OPENCHAMBER_FORK_SYNCED_AT: ${{ needs.prepare.outputs.synced_at }}
-      OPENCHAMBER_ANDROID_VERSION_NAME: ${{ needs.prepare.outputs.upstream_version }}
+      UPSTREAM: ${{ needs.prepare.outputs.upstream }}
+      DATE: ${{ needs.prepare.outputs.date }}
+      MERGE: ${{ needs.prepare.outputs.merge }}
     steps:
       - *checkout
-      - *planned-commit
-      - *bun
-      - *node
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        timeout-minutes: 3
-        with:
-          distribution: temurin
-          java-version: 21
-      - *install
-
-      - name: Build the APK
-        timeout-minutes: 30
-        run: |
-          set -euo pipefail
-          # Minutes since the epoch, as upstream counts: Android refuses an
-          # update with a lower number.
-          OPENCHAMBER_ANDROID_VERSION_CODE=$(( $(date -u -d "$OPENCHAMBER_FORK_BUILT_AT" +%s) / 60 ))
-          export OPENCHAMBER_ANDROID_VERSION_CODE
-          bun run mobile:sync
-          ./packages/mobile/android/gradlew -p packages/mobile/android assembleRelease
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        timeout-minutes: 10
-        with:
-          name: fork-android
-          path: packages/mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
-
-  # Holds the push token and the Android key, so it runs only this fork's own
-  # scripts, taken from the commit main already had, and nothing from the merge.
-  publish:
-    needs: [prepare, test, android]
-    if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    environment: fork-publish
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      BASE: ${{ needs.prepare.outputs.base }}
-      COMMIT: ${{ needs.prepare.outputs.commit }}
-      TAG: ${{ needs.prepare.outputs.tag }}
-    steps:
-      - *checkout
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        timeout-minutes: 5
-        with:
-          name: fork-android
-          path: ${{ runner.temp }}/fork-android
 
       - name: Rebuild the merge
-        if: ${{ needs.prepare.outputs.commit != needs.prepare.outputs.base }}
         timeout-minutes: 5
-        env:
-          UPSTREAM: ${{ needs.prepare.outputs.upstream }}
-          DATE: ${{ needs.prepare.outputs.date }}
         run: |
           set -euo pipefail
           git fetch --quiet --no-tags https://github.com/openchamber/openchamber.git "$UPSTREAM"
-          test "$(fork/merge-upstream.sh "$BASE" "$UPSTREAM" "$DATE")" = "$COMMIT"
-
-      - name: Check the APK belongs to the commit and sign it
-        timeout-minutes: 3
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.FORK_ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.FORK_ANDROID_KEYSTORE_PASSWORD }}
-        run: fork/sign-android.sh "$RUNNER_TEMP/fork-android/app-release-unsigned.apk" "$RUNNER_TEMP/OpenChamber-android.apk"
+          test "$(fork/merge-upstream.sh "$GITHUB_SHA" "$UPSTREAM" "$DATE")" = "$MERGE"
 
       # A plain push: GitHub refuses it when main moved during the run. The
-      # built-in token cannot push workflow files, which upstream changes often.
+      # built-in token cannot push workflow files, which upstream changes often,
+      # and its pushes start no other workflow.
       - name: Update main
-        if: ${{ needs.prepare.outputs.commit != needs.prepare.outputs.base }}
         timeout-minutes: 5
         env:
           PUSH_TOKEN: ${{ secrets.FORK_PUSH_TOKEN }}
         run: |
           # shellcheck disable=SC2016
           git -c credential.helper='!f() { echo username=x-access-token; echo "password=$PUSH_TOKEN"; }; f' \
-            push "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$COMMIT:refs/heads/main"
-
-      - name: Attest the APK
-        timeout-minutes: 5
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-path: ${{ runner.temp }}/OpenChamber-android.apk
-
-      - name: Publish the release
-        timeout-minutes: 10
-        env:
-          VERSION: ${{ needs.prepare.outputs.upstream_version }}
-        run: |
-          gh release create "$TAG" "$RUNNER_TEMP/OpenChamber-android.apk" \
-            --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --latest \
-            --title "Fork build ${TAG#fork-}" \
-            --notes "OpenChamber $VERSION plus this fork's changes (FORK.md), built from $COMMIT. The Mac app is added once GitHub has built it. It is ad-hoc signed, not notarized."
-
-      - name: Keep the ten newest builds
-        timeout-minutes: 5
-        run: |
-          set -euo pipefail
-          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName \
-            --jq '[.[].tagName | select(startswith("fork-"))] | sort | reverse | .[10:][]' |
-            while read -r old; do
-              gh release delete "$old" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
-            done
-
-  # A sync can bring new upstream workflows, which start active: nightly jobs,
-  # publishing, paid runners. This runs no repository code.
-  disable-upstream-workflows:
-    needs: [prepare, publish]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.prepare.result != 'skipped' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Disable every workflow except this fork's
-        timeout-minutes: 3
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows" \
-            --jq '.workflows[] | select(.state == "active" and (.path | startswith(".github/workflows/")) and .path != ".github/workflows/fork-sync.yml" and .path != ".github/workflows/fork-mac.yml") | "\(.id) \(.path)"' |
-            while read -r id path; do
-              gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$id/disable"
-              echo "Disabled $path" | tee -a "$GITHUB_STEP_SUMMARY"
-            done
+            push "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$MERGE:refs/heads/main"

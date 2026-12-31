@@ -38,8 +38,12 @@ export GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
 export GIT_AUTHOR_DATE=$date
 export GIT_COMMITTER_DATE=$date
 
-# [skip ci]: the run that pushes this commit has already built it.
+# The title becomes the sync's line in the changelog. release-please reads
+# commits by date, so it can miss upstream's own older ones.
+count=$(git rev-list --count "$fork..$upstream")
+if [ "$count" -eq 1 ]; then commits=commit; else commits=commits; fi
+start=$(git merge-base "$fork" "$upstream")
+link="https://github.com/openchamber/openchamber/compare/${start:0:12}...${upstream:0:12}"
 git -c commit.gpgSign=false -c i18n.commitEncoding=UTF-8 commit-tree "$tree" -p "$fork" -p "$upstream" \
-  -m "Merge upstream/main into main" \
-  -m "Upstream commit: $upstream" \
-  -m "[skip ci]"
+  -m "feat: merge $count upstream $commits ($link)" \
+  -m "Upstream commit: $upstream"

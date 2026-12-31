@@ -5,6 +5,9 @@
 //   staged/    a verified, signed build waiting for the app to close
 //   previous/  the app the last install replaced
 //   work/      a download in progress, thrown away on failure
+//
+// state.json remembers the "settled" release: staged, installed, refused or
+// not wanted, so there is nothing left to download from it.
 
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -12,7 +15,7 @@ import path from 'node:path';
 
 const CHECK_EVERY_MS = 60 * 60 * 1000;
 const ARCHIVE = 'OpenChamber-mac-arm64.zip';
-const TAG = /^fork-\d{8}-\d{4}-[0-9a-f]{12}$/;
+const TAG = /^fork-v\d+\.\d+\.\d+$/;
 const COMMIT = /^[0-9a-f]{40}$/;
 const UTC = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
 
@@ -91,28 +94,29 @@ export const createUpdater = ({ app, dataDir, github, mac, now = Date.now, log =
 
   /** True when a new build was put in staged/. */
   const check = async () => {
-    const { checkedAt, skipped, refused, unverified } = readState();
+    const { checkedAt, skipped, settled, unverified } = readState();
     if (now() - checkedAt < CHECK_EVERY_MS) return false;
     // Recorded before the attempt: a release that fails is retried hourly, not every run.
     saveState({ checkedAt: now() });
-    // A release gets its Mac app later than its Android app, or never.
-    const withMac = (await github.listReleases()).filter((release) => TAG.test(release.tag) && release.files.includes(ARCHIVE));
-    const tag = withMac.map((release) => release.tag).sort().at(-1);
-    if (!tag || tag === refused) return false;
-    const isTag = (commit) => commit && tag.endsWith(`-${commit.slice(0, 12)}`);
-    if ([readBuild(app)?.commit, readBuild(staged)?.commit, ...skipped].some(isTag)) return false;
+    const versions = (await github.listTags()).filter((name) => TAG.test(name));
+    const tag = versions.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1);
+    if (!tag || tag === settled) return false;
     let manifest = null;
     try {
       manifest = await downloadManifest(tag);
-      if (!isNewer(manifest, readBuild(app))) return false;
+      if (skipped.includes(manifest.commit) || !isNewer(manifest, readBuild(app))) {
+        saveState({ settled: tag });
+        return false;
+      }
       await downloadApp(manifest);
+      saveState({ settled: tag });
       log(`Ready to install ${tag}`);
       return true;
     } catch (error) {
       if (error instanceof ConnectionError) throw error;
       if (manifest) {
         // The archive is large and will not change, so this release is over.
-        saveState({ refused: tag });
+        saveState({ settled: tag });
         mac.notify(`Refused ${tag}: ${error.message}`);
       } else if (unverified !== tag) {
         // Tried again every hour: gh also fails here when it has no network.
@@ -182,6 +186,8 @@ export const createUpdater = ({ app, dataDir, github, mac, now = Date.now, log =
       if (mac.isRunning(app)) throw new Error('Quit OpenChamber and its server first');
       const bad = readBuild(app);
       remove(staged);
+      // The newest release may be the waiting build just removed, not the bad one.
+      saveState({ settled: null });
       if (bad) saveState({ skipped: [...readState().skipped, bad.commit].slice(-20) });
       remove(work);
       if (fs.existsSync(app)) fs.renameSync(app, work);
