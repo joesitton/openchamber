@@ -63,6 +63,7 @@ interface McpStore {
   getStatusForDirectory: (directory?: string | null) => McpStatusMap;
   getDiagnosticForDirectory: (directory?: string | null) => McpRuntimeDiagnosticMap;
   getErrorForDirectory: (directory?: string | null) => string | null;
+  isFirstReadPending: (directory: string) => boolean;
   refresh: (options?: RefreshOptions) => Promise<void>;
   ensureFresh: (options: RefreshOptions & { maxAgeMs: number }) => Promise<void>;
   refreshIfHeld: (directory: string) => Promise<void>;
@@ -109,6 +110,11 @@ export const useMcpStore = create<McpStore>()(
     getErrorForDirectory: (directory) => {
       const key = toKey(resolveDirectory(directory));
       return get().lastErrorKeys[key] ?? null;
+    },
+
+    isFirstReadPending: (directory) => {
+      const key = toKey(directory);
+      return get().refreshedAtKeys[key] === undefined && !get().lastErrorKeys[key];
     },
 
     refresh: async (options) => {

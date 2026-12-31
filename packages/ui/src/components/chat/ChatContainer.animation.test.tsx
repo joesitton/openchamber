@@ -1,4 +1,4 @@
-import { expect, jest, test } from 'bun:test';
+import { afterAll, expect, jest, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -18,8 +18,11 @@ type Chat = {
     ask: (callIDs: string[]) => Promise<void>;
 };
 
+// One page for the whole file, as in the app: the pets keep their style sheets for the page that made them.
+const dom = installDom(() => new Promise<Response>(() => {}));
+afterAll(() => dom.restore());
+
 async function withRunningChat(tools: () => Part[], check: (chat: Chat) => Promise<void>) {
-    const dom = installDom(() => new Promise<Response>(() => {}));
     const { ParityProviders } = await import('@/components/chat/engine/native/testing/ParityProviders');
     const { ChatContainer } = await import('./ChatContainer');
     const { useSessionDisplayStore } = await import('@/stores/useSessionDisplayStore');
@@ -78,24 +81,25 @@ async function withRunningChat(tools: () => Part[], check: (chat: Chat) => Promi
         useSessionDisplayStore.setState({ animatedActivityIndicators: animatedBefore });
         useSessionUIStore.setState(sessionBefore);
         useProjectsStore.setState(projectsBefore);
-        await dom.restore();
+        host.remove();
     }
 }
 
 test('a running chat stops its animations while covered and resumes them when shown again', async () => {
     await withRunningChat(() => [running('run', 'bash', { command: 'sleep 100' })], async ({ host, draw }) => {
-        const shimmering = (scope: string) => host.querySelectorAll(`${scope} [data-oc-shimmer]`).length;
-        const inTranscript = () => shimmering('[data-scrollbar="chat"]');
-        const inPills = () => shimmering('[data-composer-riders]');
+        const inTranscript = () => host.querySelectorAll('[data-scrollbar="chat"] [data-oc-shimmer]').length;
+        const pets = () => [...host.querySelectorAll('[data-composer-riders] [data-pet-id]')]
+            .map((pet) => (pet.hasAttribute('data-paused') ? 'paused' : 'moving'));
         expect(inTranscript()).toBeGreaterThan(0);
-        expect(inPills()).toBeGreaterThan(0);
+        expect(pets()).toEqual(['moving']);
 
         await draw(false);
-        expect([inTranscript(), inPills()]).toEqual([0, 0]);
+        expect(inTranscript()).toBe(0);
+        expect(pets()).toEqual(['paused']);
 
         await draw(true);
         expect(inTranscript()).toBeGreaterThan(0);
-        expect(inPills()).toBeGreaterThan(0);
+        expect(pets()).toEqual(['moving']);
     });
 });
 

@@ -6,11 +6,11 @@ import { WorkStatusSectionsDialog } from '@/components/chat/work-status/WorkStat
 import { WorkStatusTouchContext } from '@/components/chat/work-status/touchContext';
 import { LeaveWorkStatusContext } from '@/components/chat/work-status/leaveWorkStatus';
 import { WorkStatusPresenceProvider } from '@/components/chat/work-status/presence';
+import { useWorkStatusPresence } from '@/components/chat/work-status/useWorkStatusPresence';
 import { useWorkStatusSectionLayout } from '@/components/chat/work-status/useWorkStatusSectionLayout';
 import { useLoadSessionTodos } from '@/components/chat/work-status/useLoadSessionTodos';
 import { isWorkStatusSectionVisible } from '@/components/chat/work-status/sections';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
-import { isChatDirectoryPath } from '@/lib/chatDirectories';
 import { useI18n } from '@/lib/i18n';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
@@ -30,18 +30,15 @@ export const MobileStatusPane: React.FC<{
     directory,
     sectionsDialogOpen || (visible && isWorkStatusSectionVisible(layout.hiddenSections, 'tasks')),
   );
-  const [renderedSections, setRenderedSections] = React.useState(1);
-  React.useEffect(() => {
-    if (visible) setRenderedSections((count) => Math.max(count, 1));
-  }, [visible]);
-  const showNothing = !layout.allSectionsHidden && renderedSections === 0;
+  const listMounted = visible && !layout.allSectionsHidden;
+  const { hasCards, onPresenceChange } = useWorkStatusPresence(listMounted);
 
   return (
     <div data-theme-part="work-status" className="relative flex h-full min-h-0 flex-col">
-      {visible && !layout.allSectionsHidden ? (
+      {listMounted ? (
         <LeaveWorkStatusContext.Provider value={onLeave}>
           <WorkStatusTouchContext.Provider value>
-            <WorkStatusPresenceProvider onChange={setRenderedSections}>
+            <WorkStatusPresenceProvider onChange={onPresenceChange}>
               <ScrollableOverlay
                 useScrollShadow
                 scrollShadowSize={24}
@@ -52,7 +49,6 @@ export const MobileStatusPane: React.FC<{
                 <WorkStatusSectionList
                   sessionId={sessionId}
                   directory={directory}
-                  repositoryEnabled={!isChatDirectoryPath(directory)}
                   layout={layout}
                 />
               </ScrollableOverlay>
@@ -61,7 +57,7 @@ export const MobileStatusPane: React.FC<{
         </LeaveWorkStatusContext.Provider>
       ) : null}
 
-      {layout.allSectionsHidden || showNothing ? (
+      {layout.allSectionsHidden || !hasCards ? (
         <div className="absolute inset-x-0 top-16 flex flex-col items-center px-6 text-center">
           <span className="typography-ui-label text-muted-foreground">
             {layout.allSectionsHidden ? t('chat.workStatus.sections.allHidden') : t('chat.workStatus.mobileEmpty')}

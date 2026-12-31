@@ -81,6 +81,7 @@ import { leadI18n } from './lead.i18n';
 import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
+import { homeI18n } from './home.i18n';
 import { overviewI18n } from './overview.i18n';
 import { isolatedSpacesI18n } from './isolated-spaces.i18n';
 import { sourceBoardI18n } from './source-board.i18n';
@@ -99,6 +100,8 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
+import { chatScenesI18n } from './chat-scenes.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -664,6 +667,17 @@ export const dict: Record<I18nKey, string> = {
   'header.sourceControl.accountsTitle': 'حسابات {provider}',
   'header.sessionTabs.closeTab': 'إغلاق علامة التبويب',
   'header.sessionTabs.closeOtherTabs': 'إغلاق علامات التبويب الأخرى',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'إعادة فتح علامة التبويب المغلقة',
+  'header.sessionTabs.all': 'كل علامات التبويب',
+  'header.sessionTabs.search': 'البحث في علامات التبويب',
+  'header.sessionTabs.noMatch': 'لا توجد علامة تبويب مطابقة',
+  'header.sessionTabs.hiddenWaiting': 'بانتظار رد: {titles}',
+  'header.sessionTabs.group.waiting': 'بانتظار رد',
+  'header.sessionTabs.group.unread': 'انتهت ولم تُقرأ',
+  'header.sessionTabs.group.working': 'قيد العمل',
+  'header.sessionTabs.group.quiet': 'بلا نشاط',
+  'header.sessionTabs.group.closed': 'أُغلقت مؤخرًا',
+  'header.sessionTabs.peek.loadFailed': 'تعذّر تحميل آخر الرسائل.',
   'sessions.switcher.empty': 'لا توجد جلسات حديثة',
   'sessions.switcher.draftTitle': 'جلسة جديدة',
   'sessions.sidebar.updateCheck.errorTitle': 'تعذّر التحقق من وجود تحديثات',
@@ -1136,6 +1150,9 @@ export const dict: Record<I18nKey, string> = {
   'gitView.sync.commitOrStashTooltip': 'أودِع تغييراتك أو خزّنها مؤقتًا قبل المزامنة',
   'gitView.sync.moreActionsAria': 'مزيد من إجراءات المزامنة',
   'gitView.sync.noRemoteTooltip': 'لم تُهيأ مستودعات بعيدة',
+  'gitView.sync.remotesLoading': 'جارٍ تحميل المستودعات البعيدة…',
+  'gitView.sync.remotesFailed': 'تعذرت قراءة المستودعات البعيدة',
+  'gitView.sync.upstreamNotConfigured': 'فرع upstream لهذا الفرع ليس في أي مستودع بعيد مُهيأ',
   'gitView.sync.pull': 'سحب',
   'gitView.sync.pullRebase': 'سحب (rebase)',
   'gitView.sync.push': 'دفع',
@@ -3712,6 +3729,7 @@ export const dict: Record<I18nKey, string> = {
   ...squadI18n.ar,
   ...syncedItemsI18n.ar,
   ...omniSearchI18n.ar,
+  ...homeI18n.ar,
   ...overviewI18n.ar,
   ...isolatedSpacesI18n.ar,
   ...sourceBoardI18n.ar,
@@ -3730,6 +3748,8 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['ar'],
   ...gitRepositoriesI18n['ar'],
   ...contextWindowI18n['ar'],
+  ...chatViewPillI18n['ar'],
+  ...chatScenesI18n['ar'],
   ...usageHistoryI18n['ar'],
   ...markdownOutlineI18n['ar'],
   ...markdownGithubI18n['ar'],

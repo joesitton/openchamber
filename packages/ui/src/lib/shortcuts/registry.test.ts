@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
+import { Window } from 'happy-dom';
 import { ShortcutRegistry } from './registry';
+
+Object.defineProperty(globalThis, 'KeyboardEvent', { value: new Window().KeyboardEvent, configurable: true });
 
 test('the first registration wins and a later unregister cannot remove it', () => {
   const registry = new ShortcutRegistry();
@@ -43,6 +46,19 @@ test('suspends all handlers until every idempotent cleanup completes', () => {
   resumeSecond();
   expect(registry.get('open_settings')).toBe(handler);
   expect(registry.isSuspended()).toBe(false);
+});
+
+test('invoke goes on to the next handler when one declines', () => {
+  const registry = new ShortcutRegistry();
+  const called: string[] = [];
+  expect(registry.invoke('toggle_live_edits')).toBe(false);
+  registry.register('toggle_live_edits', () => { called.push('declines'); return false; });
+  expect(registry.invoke('toggle_live_edits')).toBe(false);
+  registry.register('toggle_live_edits', () => { called.push('acts'); });
+  registry.register('toggle_live_edits', () => { called.push('never reached'); });
+  called.length = 0;
+  expect(registry.invoke('toggle_live_edits')).toBe(true);
+  expect(called).toEqual(['declines', 'acts']);
 });
 
 test('getAll lists every registration in order and nothing while suspended', () => {

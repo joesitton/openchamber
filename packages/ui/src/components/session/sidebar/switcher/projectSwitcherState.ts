@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { I18nKey } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
 import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { isWaitingOnYou } from '@/lib/sessionWorkMetadata';
@@ -10,9 +11,9 @@ import type { SidebarLiveFacts } from '../sections/workFacts';
 
 export type ProjectMark = 'needs' | 'failed' | 'running' | 'unread';
 
-type PlaceStatus = { needs: number; running: number; pinned: ProjectMark | null };
+type PlaceStatus = { needs: number; running: number };
 
-export const EMPTY_PLACE_STATUS: PlaceStatus = { needs: 0, running: 0, pinned: null };
+export const EMPTY_PLACE_STATUS: PlaceStatus = { needs: 0, running: 0 };
 
 type SwitcherStatus = {
   marks: ReadonlyMap<string, ProjectMark>;
@@ -67,20 +68,36 @@ export const useProjectSwitcher = (available: boolean): ProjectSwitcher => (
 );
 
 const MARK_ORDER: readonly ProjectMark[] = ['needs', 'failed', 'running', 'unread'];
+const CUE_ORDER = MARK_ORDER.filter((mark) => mark !== 'running');
+
+export const MARK_KEY = {
+  needs: 'sessions.sidebar.switcher.needsYou',
+  failed: 'sessions.sidebar.sections.state.failed',
+  running: 'sessions.sidebar.sections.state.running',
+  unread: 'sessions.sidebar.sections.state.unread',
+} as const satisfies Record<ProjectMark, I18nKey>;
+
+export const hiddenProjectCue = <Entry extends { mark: ProjectMark | undefined }>(nearestFirst: readonly Entry[]): (Entry & { mark: ProjectMark }) | null => {
+  for (const mark of CUE_ORDER) {
+    const entry = nearestFirst.find((candidate) => candidate.mark === mark);
+    if (entry) return { ...entry, mark };
+  }
+  return null;
+};
+
 const QUIET_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
-const strongerMark = (current: ProjectMark | null | undefined, mark: ProjectMark): ProjectMark => (
+const strongerMark = (current: ProjectMark | undefined, mark: ProjectMark): ProjectMark => (
   current && MARK_ORDER.indexOf(current) <= MARK_ORDER.indexOf(mark) ? current : mark
 );
 
-export const resolveSwitcherStatus = ({ sessions, nestedSessionIds, rootOf, live, projectOf, isChat, isPinned, projects, sessionsByProject, sessionsLoaded, openProjectId, now }: {
+export const resolveSwitcherStatus = ({ sessions, nestedSessionIds, rootOf, live, projectOf, isChat, projects, sessionsByProject, sessionsLoaded, openProjectId, now }: {
   sessions: readonly Session[];
   nestedSessionIds: ReadonlySet<string>;
   rootOf: ReadonlyMap<string, string>;
   live: SidebarLiveFacts;
   projectOf: (sessionId: string) => string | null;
   isChat: (session: Session) => boolean;
-  isPinned: (session: Session) => boolean;
   projects: readonly { id: string; addedAt?: number | null }[];
   sessionsByProject: ReadonlyMap<string, readonly { time: { updated: number } }[]>;
   sessionsLoaded: boolean;
@@ -111,7 +128,6 @@ export const resolveSwitcherStatus = ({ sessions, nestedSessionIds, rootOf, live
       places.set(key, {
         needs: counted.needs + (needsYou ? 1 : 0),
         running: counted.running + (isRunning ? 1 : 0),
-        pinned: isPinned(session) ? strongerMark(counted.pinned, mark) : counted.pinned,
       });
     }
   }
@@ -131,28 +147,11 @@ export const nextWaitingSession = (needs: readonly string[], currentSessionId: s
 type StripSize = { width: number; height: number };
 
 const GAP_PER_BUTTON = 1 / 14;
-const PICKED_NAME_SLOTS = 3;
 
 export const iconSlots = (strip: StripSize | null): number => {
   if (!strip || strip.height <= 0) return 0;
   const gap = strip.height * GAP_PER_BUTTON;
   return Math.floor((strip.width + gap) / (strip.height + gap) + 0.001);
-};
-
-export const splitSwitcherRow = <T extends { project: { id: string } }>(
-  entries: readonly T[],
-  quietProjectIds: ReadonlySet<string>,
-  strip: StripSize | null,
-  chosenId: string | null,
-) => {
-  const chosen = entries.find((entry) => entry.project.id === chosenId);
-  const slots = iconSlots(strip) - (chosen ? PICKED_NAME_SLOTS : 0);
-  if (quietProjectIds.size === 0 && entries.length <= slots) return { shown: [...entries], rest: [] };
-  const room = Math.max(chosen ? 1 : 0, slots - 1);
-  const listed = entries.filter((entry) => entry === chosen || !quietProjectIds.has(entry.project.id));
-  const shown = listed.slice(0, room);
-  if (chosen && !shown.includes(chosen)) shown[room - 1] = chosen;
-  return { shown, rest: entries.filter((entry) => !shown.includes(entry)) };
 };
 
 const TILE_HUES = [285, 20, 180, 55, 320, 130, 245, 95] as const;

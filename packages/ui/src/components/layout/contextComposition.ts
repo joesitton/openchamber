@@ -1,4 +1,5 @@
 import type { ContextCategoryId, ContextItem, ContextRequest, SessionContextReport } from '@/lib/opencode/session-context-report';
+import type { State } from '@/sync/types';
 
 export type ContextRow = {
   id: ContextCategoryId;
@@ -12,6 +13,10 @@ export type ContextComposition = {
   estimated: boolean;
   rows: ContextRow[];
 };
+
+export const compactsAutomatically = ({ config }: Pick<State, 'config'>): boolean => (
+  Object.keys(config).length > 0 && config.compaction?.auto !== false
+);
 
 const TRUSTED_OVERSHOOT = 1.15;
 
@@ -42,29 +47,19 @@ export const composeContext = (report: SessionContextReport): ContextComposition
   };
 };
 
-type ContextMapTile = {
-  ids: ContextCategoryId[];
-  tokens: number;
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-};
+export type TileBox = { left: number; top: number; width: number; height: number };
+export type ContextMapTile = TileBox & { ids: ContextCategoryId[]; tokens: number };
 
 const SLIVER = 0.018;
 const MAP_WIDTH = 480;
-const MAP_HEIGHT = 96;
+const MAP_HEIGHT = 144;
 
-export const layoutMap = (rows: readonly ContextRow[]): ContextMapTile[] => {
-  const total = rows.reduce((sum, row) => sum + row.tokens, 0);
+export const layoutTiles = <T extends { tokens: number }>(entries: readonly T[]): Array<T & TileBox> => {
+  const total = entries.reduce((sum, entry) => sum + entry.tokens, 0);
   if (total <= 0) return [];
+  const pending = [...entries].sort((a, b) => b.tokens - a.tokens);
 
-  const slivers = rows.filter((row) => row.tokens / total < SLIVER);
-  const pending = rows.filter((row) => row.tokens / total >= SLIVER).map((row) => ({ ids: [row.id], tokens: row.tokens }));
-  if (slivers.length > 0) pending.push({ ids: slivers.map((row) => row.id), tokens: slivers.reduce((sum, row) => sum + row.tokens, 0) });
-  pending.sort((a, b) => b.tokens - a.tokens);
-
-  const tiles: ContextMapTile[] = [];
+  const tiles: Array<T & TileBox> = [];
   let [x, y, width, height, rest] = [0, 0, MAP_WIDTH, MAP_HEIGHT, total];
   while (pending.length > 0) {
     const side = Math.min(width, height);
@@ -106,6 +101,14 @@ export const layoutMap = (rows: readonly ContextRow[]): ContextMapTile[] => {
     rest -= stripTokens;
   }
   return tiles;
+};
+
+export const layoutMap = (rows: readonly ContextRow[]): ContextMapTile[] => {
+  const total = rows.reduce((sum, row) => sum + row.tokens, 0);
+  const slivers = rows.filter((row) => row.tokens / total < SLIVER);
+  const blocks = rows.filter((row) => row.tokens / total >= SLIVER).map((row) => ({ ids: [row.id], tokens: row.tokens }));
+  if (slivers.length > 0) blocks.push({ ids: slivers.map((row) => row.id), tokens: slivers.reduce((sum, row) => sum + row.tokens, 0) });
+  return layoutTiles(blocks);
 };
 
 export type ContextRequestBar = {

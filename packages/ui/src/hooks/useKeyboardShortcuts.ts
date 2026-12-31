@@ -4,16 +4,17 @@ import { isSidebarOnFiles, isTreeInSidebar } from '@/lib/workspace/fileTreePlace
 import { stopCurrentOperation } from '@/sync/prompt-take-back';
 import { isSharedPagesSurfaceShown } from '@/components/chat/sharePages/sharedPagesShown';
 import { isVimEditorEventTarget } from '@/lib/editorFocus';
-import { isTerminalAltGraphText } from '@/lib/ghostty/keyboardOwnership';
+import { isTerminalAltGraphText, isTerminalMacAppShortcut } from '@/lib/ghostty/keyboardOwnership';
 import { getTerminalFocusOwner, isTerminalEventTarget } from '@/lib/terminalFocus';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import { activateAdjacentSessionTab, activateSessionTabByIndex, closeSessionTabAndActivateNeighbour } from '@/lib/sessionTabs';
+import { activateAdjacentSessionTab, activateSessionTabByIndex, closeSessionTabAndActivateNeighbour, reopenClosedSessionTab } from '@/lib/sessionTabs';
 import { navigateSessionHistory } from '@/lib/sessionNavigationHistory';
 import { useSelectionStore } from '@/sync/selection-store';
 import { normalizeContextPanelDirectoryKey, useUIStore } from '@/stores/useUIStore';
 import { guardGuestPageLeave } from '@/lib/guests/page-dirty';
 import { toggleExpandedContextZone } from '@/lib/workspace/toggleExpandedZone';
+import { togglePanel, toggleSessionSidebar } from '@/lib/workspace/togglePanel';
 import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { useCurrentSessionActivity } from '@/hooks/useSessionActivity';
 import { useKeybinds } from '@/hooks/useKeybind';
@@ -83,9 +84,10 @@ const dropdownTargetSelector = [
   '[data-radix-popper-content-wrapper]',
 ].join(',');
 
-function hasOverlayOpen(): boolean {
+function hasOverlayOpen({ besidesHome = false } = {}): boolean {
   const state = useUIStore.getState();
-  return state.isCommandPaletteOpen
+  return (state.isHomeOpen && !besidesHome)
+    || state.isCommandPaletteOpen
     || state.isFileContentSearchOpen
     || state.isHelpDialogOpen
     || state.isProjectActionsDialogOpen
@@ -185,7 +187,7 @@ export const useKeyboardShortcuts = () => {
 
   const toggleTerminalSurface = () => {
     if (!effectiveDirectory) return;
-    useUIStore.getState().openContextSurface(normalizeContextPanelDirectoryKey(effectiveDirectory), 'terminal');
+    togglePanel(effectiveDirectory, 'terminal');
   };
 
   const togglePanelTab = (surfaceId: ContextSurfaceId): boolean => {
@@ -195,7 +197,7 @@ export const useKeyboardShortcuts = () => {
     const surface = shownContextSurfaces({ directory: effectiveDirectory, childStores, hiddenSurfaces: [], tabs })
       .find((candidate) => candidate.id === surfaceId);
     if (!surface) return false;
-    state.openContextSurface(normalizeContextPanelDirectoryKey(effectiveDirectory), surface.mode);
+    togglePanel(effectiveDirectory, surface.mode);
     return true;
   };
 
@@ -221,7 +223,7 @@ export const useKeyboardShortcuts = () => {
     toggle_source_board: () => {
       const state = useUIStore.getState();
       if (state.isMobile || isVSCodeRuntime()) return false;
-      state.setSourceBoardOpen(!state.isSourceBoardOpen);
+      state.setSourceBoardOpen(state.isHomeOpen || !state.isSourceBoardOpen);
     },
     open_session_list: () => {
       const state = useUIStore.getState();
@@ -229,6 +231,7 @@ export const useKeyboardShortcuts = () => {
         state.setSessionSwitcherOpen(true);
         return;
       }
+      state.setHomeOpen(false);
       if (state.isSidebarOpen) {
         if (isSidebarOnFiles(state)) flushSync(() => state.setSidebarView('sessions'));
         window.dispatchEvent(new CustomEvent('openchamber:sidebar-session-search'));
@@ -277,6 +280,10 @@ export const useKeyboardShortcuts = () => {
         closeSessionTabAndActivateNeighbour(currentSessionId);
       }
     },
+    reopen_session_tab: () => {
+      if (isVSCodeRuntime() || !useUIStore.getState().sessionTabsEnabled) return false;
+      return reopenClosedSessionTab() ? undefined : false;
+    },
     new_chat: () => {
       guardGuestPageLeave(() => {
         useUIStore.getState().setSessionSwitcherOpen(false);
@@ -321,17 +328,20 @@ export const useKeyboardShortcuts = () => {
     toggle_sidebar: () => {
       const state = useUIStore.getState();
       if (state.isMobile) state.setSessionSwitcherOpen(!state.isSessionSwitcherOpen);
-      else state.toggleSidebar();
+      else toggleSessionSidebar();
     },
     toggle_sidebar_files: () => {
       const state = useUIStore.getState();
       if (isVSCodeRuntime() || !isTreeInSidebar(state)) return false;
-      state.toggleSidebarFiles();
+      const showsBeneathHome = state.isHomeOpen && state.isSidebarOpen && isSidebarOnFiles(state);
+      state.setHomeOpen(false);
+      if (!showsBeneathHome) state.toggleSidebarFiles();
     },
     next_waiting_session: () => {
       const sessions = useSessionUIStore.getState();
       const next = nextWaitingSession(useProjectSwitcherStore.getState().status.needs, sessions.currentSessionId);
       if (!next) return false;
+      useUIStore.getState().setHomeOpen(false);
       const session = useGlobalSessionsStore.getState().entityById.get(next);
       void sessions.setCurrentSession(next, session ? resolveGlobalSessionDirectory(session) : null);
     },
@@ -432,6 +442,14 @@ export const useKeyboardShortcuts = () => {
       const handler = shortcutRegistry.get(actionId);
       return handler ? handler(event) !== false : false;
     };
+    const switchSessionTab = (event: KeyboardEvent): boolean => {
+      const digit = resolveShortcutEventDigit(event);
+      if (digit === null || digit === '0' || event.repeat || isVSCodeRuntime() || !canUseDigitShortcut(event)) return false;
+      const { sessionTabsEnabled, shortcutOverrides: overrides } = useUIStore.getState();
+      return sessionTabsEnabled
+        && eventMatchesShortcutPrefix(event, getEffectiveShortcutPrefix('switch_session_tab', overrides), heldKeysRef.current)
+        && activateSessionTabByIndex(Number(digit) - 1);
+    };
     const terminalZoomKeyCodes = new Set<string>();
     const terminalSelectionKeys = terminalSelectionKeysRef.current;
     const getBinding = (actionId: ShortcutActionId) => getEffectiveShortcutCombo(
@@ -465,6 +483,14 @@ export const useKeyboardShortcuts = () => {
       if (actionId && invokeRegistered(actionId, event)) {
         event.preventDefault();
         event.stopPropagation();
+        return;
+      }
+      if (
+        owner === 'main' && isTerminalMacAppShortcut(event) && !event.defaultPrevented
+        && !shortcutRegistry.isSuspended() && !hasActiveSelectionToolbar()
+        && switchSessionTab(event)
+      ) {
+        event.preventDefault();
         return;
       }
       if (terminalSelectionEligible) {
@@ -612,39 +638,21 @@ export const useKeyboardShortcuts = () => {
           const target = visibleSurfaces[switchSurfaceDigit - 1];
           if (target) {
             event.preventDefault();
-            state.openContextSurface(directory, target.mode);
+            togglePanel(directory, target.mode);
             return;
           }
         }
       }
 
-      const sessionTabDigit = rawDigit !== null && rawDigit !== '0' ? Number(rawDigit) : null;
-      if (
-        sessionTabDigit !== null
-        && !event.repeat
-        && !isVSCodeRuntime()
-        && canUseDigitShortcut(event)
-        && useUIStore.getState().sessionTabsEnabled
-        && eventMatchesShortcutPrefix(
-          event,
-          getEffectiveShortcutPrefix('switch_session_tab', useUIStore.getState().shortcutOverrides),
-          heldKeysRef.current,
-        )
-        && activateSessionTabByIndex(sessionTabDigit - 1)
-      ) {
+      if (switchSessionTab(event) || dispatcher.dispatch(event)) {
         event.preventDefault();
         return;
       }
-
-      if (dispatcher.dispatch(event)) {
-        event.preventDefault();
-        return;
-      }
-      if (!useUIStore.getState().isMobile && !hasOverlayOpen()) inputRedirect.redirectKey(event);
+      if (!useUIStore.getState().isMobile && !hasOverlayOpen({ besidesHome: true })) inputRedirect.redirectKey(event);
     };
     const handlePaste = (event: ClipboardEvent) => {
       const allowComposerFallback = !useUIStore.getState().isMobile
-        && !hasOverlayOpen()
+        && !hasOverlayOpen({ besidesHome: true })
         && !hasActiveSelectionToolbar();
       inputRedirect.redirectPaste(event, allowComposerFallback);
     };

@@ -131,6 +131,35 @@ async function createPageFitFixture() {
       frame.remove();
       return [first, last];
     };
+
+    // Never gives the frame more than the cap, as full screen does, then fades
+    // a button, adds a row and counts the transitions still running.
+    (window as unknown as {
+      transitionsInCappedFrame: (html: string, cap: number) => Promise<number>;
+    }).transitionsInCappedFrame = async (html, cap) => {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'border:0;display:block;width:720px;height:48px';
+      const listen = (event: MessageEvent) => {
+        const message = event.source === frame.contentWindow ? readHtmlRenderFrameMessage(event) : null;
+        if (message?.kind === 'size' || message?.kind === 'try-size') frame.style.height = Math.min(cap, message.height) + 'px';
+      };
+      window.addEventListener('message', listen);
+      frame.srcdoc = buildHtmlRenderDocument(html, theme as never, { contained: true });
+      document.body.append(frame);
+      for (let waited = 0; waited < 4000 && frame.clientHeight !== cap; waited += 50) await pause(50);
+      await pause(300);
+      const page = frame.contentDocument;
+      const button = page?.querySelector('button');
+      if (!page || !button) throw new Error('the frame has no button');
+      button.style.opacity = '0';
+      await pause(100);
+      button.insertAdjacentHTML('afterend', '<div class="item"></div>');
+      await pause(300);
+      const running = page.getAnimations().length;
+      window.removeEventListener('message', listen);
+      frame.remove();
+      return running;
+    };
   `);
   return { fixture, ...await serveFixture({ root: fixture }) };
 }
@@ -220,9 +249,19 @@ async function assertPageFits(client, url) {
   const halfFrame = await settle(shellPage('aside{overflow:auto;max-height:50vh}', LIST));
   if (!halfFrame.settled || halfFrame.height > 100) wrong.push(`max-height:50vh list: ${JSON.stringify(halfFrame)}`);
   // Content sized to the frame with a transition: measuring again each time the
-  // transition ended grew the frame without end.
-  const easing = await settle(shellPage(`${FLEX_SHELL}.x{min-height:100vh;transition:all .3s}`, '<div class="app"><header></header><div class="row"><main><div class="x"></div></main></div></div>'));
-  if (!easing.settled || easing.height > 100) wrong.push(`frame-sized content with a transition: ${JSON.stringify(easing)}`);
+  // transition ended grew the frame without end. So did a measurement taken
+  // partway through one, which a negative delay makes certain.
+  for (const transition of ['all .3s', 'all .3s linear -60ms', 'all 2s linear -200ms', 'all .3s linear -60ms!important']) {
+    const easing = await settle(shellPage(`${FLEX_SHELL}.x{min-height:100vh;transition:${transition}}`, '<div class="app"><header></header><div class="row"><main><div class="x"></div></main></div></div>'));
+    if (!easing.settled || easing.height !== 92) wrong.push(`frame-sized content with transition ${transition}: ${JSON.stringify(easing)}`);
+  }
+  // A screen that eases to its own height still shows all of its content.
+  const easingShell = await settle(shellPage(`${FLEX_SHELL}.app{transition:all .3s linear -60ms}`));
+  if (!easingShell.settled || easingShell.height !== 428) wrong.push(`shell with a transition on its height: ${JSON.stringify(easingShell)}`);
+  // Full screen caps the frame, so a try there may never end. The page's own
+  // transitions still run, also when the page is measured again meanwhile.
+  const running = await evaluate(`window.transitionsInCappedFrame(${JSON.stringify(shellPage('.app{height:100vh;overflow:auto}button{transition:opacity 60s}', `<div class="app"><button>Send</button>${'<div class="item"></div>'.repeat(30)}</div>`))}, 500)`);
+  if (running !== 1) wrong.push(`transitions running in a capped frame: expected 1, got ${running}`);
   // Content always taller than its box, on a page that never stops changing,
   // must not pass for content still arriving: that grew the frame to its limit.
   const restless = await settle(shellPage(FLEX_SHELL, '<div class="app"><header></header><div class="row"><main><div style="height:150%"></div></main></div></div><script>setInterval(()=>{const mark=document.createElement("i");document.body.append(mark);mark.remove()},16)</script>'));

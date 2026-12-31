@@ -3,6 +3,7 @@ import { removalSafety } from './create-command-lock.js';
 import { registerGitStatusBatchRoute, type NonRepositoryStatus } from './status-batch.js';
 import { registerGitRangeRoutes } from './range-routes.js';
 import { registerGitIndexWriteRoutes } from './index-write-routes.js';
+import { hasEmptyBody, readCancelOptions } from './network-operation-body.js';
 import { isPlainObject, isString } from '../shared/guards.js';
 import { whileReachable } from '../directory-reachability/while-reachable.js';
 import { DIRECTORY_UNREACHABLE } from '../directory-reachability/index.js';
@@ -274,8 +275,6 @@ export function registerGitRoutes(app: Application, {
     const id = fieldsOf(req.params)?.id;
     return isString(id) && NETWORK_OPERATION_ID.test(id) ? id : null;
   };
-  const hasEmptyBody = (req: Request) => req.body === undefined
-    || Boolean(req.body && Object.getPrototypeOf(req.body) === Object.prototype && Object.keys(req.body).length === 0);
   app.post('/api/git/managed-ssh-credentials', async (req, res) => {
     const input = fieldsOf(req.body);
     const keys = input?.operation === 'import' ? ['operation', 'candidateId', 'expectedFingerprint', 'confirmed'] : ['operation'];
@@ -527,10 +526,11 @@ export function registerGitRoutes(app: Application, {
 
   app.post('/api/git/network-operations/:id/cancel', async (req, res) => {
     const id = operationId(req);
-    if (!id || !hasEmptyBody(req)) return res.status(400).json({ error: 'Invalid Git network operation request', code: 'INVALID_REQUEST' });
+    const options = readCancelOptions(req);
+    if (!id || !options) return res.status(400).json({ error: 'Invalid Git network operation request', code: 'INVALID_REQUEST' });
     if (!networkOperations) return res.status(501).json({ error: 'Git network operations are unavailable', code: 'RUNTIME_UNSUPPORTED' });
     try {
-      return res.json(await networkOperations.cancel(id));
+      return res.json(await networkOperations.cancel(id, options));
     } catch (error) {
       return sendNetworkOperationError(req, res, error);
     }

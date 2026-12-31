@@ -8,12 +8,12 @@ import { arrangeForSwitcher, type SessionSidebarBlock } from '../sessionSidebarB
 
 type BlockSources = Omit<Parameters<typeof buildSidebarBlocks>[0], 'names' | 'pages'>;
 
-export const useSidebarBlocks = ({ sections, computers, membership, chatGroups, entriesById, focusPending, pages, hubName, panel, oneProject, orderedSections, quietProjectIds }: BlockSources & {
+export const useSidebarBlocks = ({ sections, computers, membership, chatGroups, entriesById, focusPending, pages, hubName, panel, namesPlace, oneProject, quietProjectIds }: BlockSources & {
   pages: readonly { id: string; open: boolean }[];
   hubName: string | undefined;
   panel: SwitcherPanel | undefined;
+  namesPlace: boolean;
   oneProject: boolean;
-  orderedSections: readonly ProjectSection[];
   quietProjectIds: ReadonlySet<string>;
 }): readonly SessionSidebarBlock[] => {
   const { t } = useI18n();
@@ -30,9 +30,8 @@ export const useSidebarBlocks = ({ sections, computers, membership, chatGroups, 
     },
   }), [chatGroups, computers, entriesById, focusPending, hubName, membership, pageStates, sections, t]);
   return React.useMemo(() => (panel ? arrangeForSwitcher(blocks, {
-    panel, oneProject, orderedProjectIds: orderedSections.map((section) => section.project.id),
-    quiet: { name: t('sessions.sidebar.switcher.quietProjects'), projectIds: quietProjectIds },
-  }) : blocks), [blocks, oneProject, orderedSections, panel, quietProjectIds, t]);
+    panel, namesPlace, oneProject, quiet: { name: t('sessions.sidebar.switcher.quietProjects'), projectIds: quietProjectIds },
+  }) : blocks), [blocks, namesPlace, oneProject, panel, quietProjectIds, t]);
 };
 
 export const pickSingleProject = (sections: readonly ProjectSection[], wantedIds: readonly (string | null)[]): string | null => (

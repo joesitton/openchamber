@@ -7,7 +7,6 @@ export type ScrollShadowOrientation = "vertical" | "horizontal";
 type UseScrollShadowOptions = {
   orientation?: ScrollShadowOrientation;
   hideTopShadow?: boolean;
-  hideBottomShadow?: boolean;
   observeMutations?: boolean;
 };
 
@@ -51,7 +50,6 @@ export const useScrollShadow = (
   {
     orientation = "vertical",
     hideTopShadow = false,
-    hideBottomShadow = false,
     observeMutations = true,
   }: UseScrollShadowOptions = {},
 ): void => {
@@ -70,16 +68,12 @@ export const useScrollShadow = (
       orientation === "vertical"
         ? el.scrollTop > SUBPIXEL_TOLERANCE
         : Math.abs(el.scrollLeft) > SUBPIXEL_TOLERANCE;
-    let hasAfter =
+    const hasAfter =
       orientation === "vertical"
         ? el.scrollHeight - (el.scrollTop + el.clientHeight) > SUBPIXEL_TOLERANCE
         : el.scrollWidth - (Math.abs(el.scrollLeft) + el.clientWidth) > SUBPIXEL_TOLERANCE;
 
     const effectiveHasBefore = hideTopShadow && orientation === "vertical" ? false : hasBefore;
-
-    if (hideBottomShadow && orientation === "vertical") {
-      hasAfter = false;
-    }
 
     if (
       !appliedRef.current.initialized
@@ -95,7 +89,7 @@ export const useScrollShadow = (
       );
       appliedRef.current = { initialized: true, before: effectiveHasBefore, after: hasAfter };
     }
-  }, [elementRef, hideTopShadow, hideBottomShadow, orientation]);
+  }, [elementRef, hideTopShadow, orientation]);
 
   React.useEffect(() => {
     const el = elementRef.current;

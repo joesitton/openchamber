@@ -81,6 +81,7 @@ import { leadI18n } from './lead.i18n';
 import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
+import { homeI18n } from './home.i18n';
 import { overviewI18n } from './overview.i18n';
 import { isolatedSpacesI18n } from './isolated-spaces.i18n';
 import { sourceBoardI18n } from './source-board.i18n';
@@ -99,6 +100,8 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
+import { chatScenesI18n } from './chat-scenes.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -330,6 +333,7 @@ export const dict: Record<I18nKey, string> = {
   ...squadI18n['zh-TW'],
   ...syncedItemsI18n['zh-TW'],
   ...omniSearchI18n['zh-TW'],
+  ...homeI18n['zh-TW'],
   ...overviewI18n['zh-TW'],
   ...isolatedSpacesI18n['zh-TW'],
   ...sourceBoardI18n['zh-TW'],
@@ -348,6 +352,8 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['zh-TW'],
   ...gitRepositoriesI18n['zh-TW'],
   ...contextWindowI18n['zh-TW'],
+  ...chatViewPillI18n['zh-TW'],
+  ...chatScenesI18n['zh-TW'],
   ...usageHistoryI18n['zh-TW'],
   ...markdownOutlineI18n['zh-TW'],
   ...markdownGithubI18n['zh-TW'],
@@ -811,6 +817,17 @@ export const dict: Record<I18nKey, string> = {
   'header.sessionTabs.stripAria': '開啟的會話',
   'header.sessionTabs.closeTab': '關閉分頁',
   'header.sessionTabs.closeOtherTabs': '關閉其他分頁',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': '重新開啟已關閉的分頁',
+  'header.sessionTabs.all': '所有分頁',
+  'header.sessionTabs.search': '搜尋分頁',
+  'header.sessionTabs.noMatch': '沒有符合的分頁',
+  'header.sessionTabs.hiddenWaiting': '等待回覆：{titles}',
+  'header.sessionTabs.group.waiting': '等待回覆',
+  'header.sessionTabs.group.unread': '已完成，未讀',
+  'header.sessionTabs.group.working': '進行中',
+  'header.sessionTabs.group.quiet': '無活動',
+  'header.sessionTabs.group.closed': '最近關閉',
+  'header.sessionTabs.peek.loadFailed': '無法載入最後幾則訊息。',
   'sessions.switcher.empty': '沒有最近會話',
   'sessions.switcher.draftTitle': '新會話',
   'sessions.sidebar.updateCheck.errorTitle': '檢查更新失敗',
@@ -1283,6 +1300,9 @@ export const dict: Record<I18nKey, string> = {
   'gitView.sync.commitOrStashTooltip': '同步前請先提交或 Stash 你的變更',
   'gitView.sync.moreActionsAria': '更多同步操作',
   'gitView.sync.noRemoteTooltip': '未設定遠端',
+  'gitView.sync.remotesLoading': '正在載入遠端…',
+  'gitView.sync.remotesFailed': '無法讀取遠端',
+  'gitView.sync.upstreamNotConfigured': '此分支的上游不在任何已設定的遠端中',
   'gitView.sync.pull': 'Pull',
   'gitView.sync.pullRebase': 'Pull (Rebase)',
   'gitView.sync.push': 'Push',

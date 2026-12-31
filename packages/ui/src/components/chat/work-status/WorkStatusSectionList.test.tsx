@@ -108,7 +108,7 @@ test('a source section stays through the closing fade and resets at once on a se
   const root = createRoot(container);
   const renderList = (sessionId: string, visible: boolean) => act(async () => root.render(
     <I18nProvider><RuntimeAPIContext.Provider value={runtimeAPIs}><SyncProvider sdk={sdk} directory="/repo">
-      <WorkStatusSectionList sessionId={sessionId} directory="/repo" repositoryEnabled={false} layout={layout} visible={visible} />
+      <WorkStatusSectionList sessionId={sessionId} directory="/repo" layout={layout} visible={visible} />
     </SyncProvider></RuntimeAPIContext.Provider></I18nProvider>,
   ));
   const headerControl = (label: string) => Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes(label)) ?? null;

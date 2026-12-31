@@ -71,6 +71,7 @@ import {
   type UsageModelGroups,
 } from './parsers';
 import { PET_FIELDS } from './petFields';
+import { CHAT_SCENE_FIELDS } from './chatSceneFields';
 import { CHANGES_VIEW_FIELDS } from './changesViewFields';
 import { REFERENCE_PREVIEW_DISPLAY_FIELDS } from './referencePreviewDisplayFields';
 import { SESSION_COST_FIELDS } from './sessionCostFields';
@@ -379,6 +380,7 @@ export const SETTINGS_REGISTRY = {
   ...REFERENCE_PREVIEW_DISPLAY_FIELDS,
   ...CHANGES_VIEW_FIELDS,
   ...PET_FIELDS,
+  ...CHAT_SCENE_FIELDS,
   gitmojiEnabled: field({ scope: 'profile', parse: parseBoolean }),
   defaultFileViewerPreview: field({ scope: 'profile', parse: parseBoolean }),
   directoryShowHidden: field({
@@ -411,6 +413,8 @@ export const SETTINGS_REGISTRY = {
   sessionTabsEnabled: field({ scope: 'profile', surfaces: ['web', 'desktop', 'vscode'], parse: parseBoolean, ui: uiStore('sessionTabsEnabled', (v) => useUIStore.getState().setSessionTabsEnabled(v)) }),
   sessionTabsPerWorkspace: field({ scope: 'profile', surfaces: ['web', 'desktop'], parse: parseBoolean, ui: uiStore('sessionTabsPerWorkspace', (v) => useUIStore.getState().setSessionTabsPerWorkspace(v)) }),
   sessionTabsForStartedSessions: field({ scope: 'profile', surfaces: ['web', 'desktop'], parse: parseBoolean, ui: uiStore('sessionTabsForStartedSessions', (v) => useUIStore.getState().setSessionTabsForStartedSessions(v)) }),
+  sessionTabPeekEnabled: field({ scope: 'profile', surfaces: ['web', 'desktop'], parse: parseBoolean, ui: uiStore('sessionTabPeekEnabled', (v) => useUIStore.getState().setSessionTabPeekEnabled(v)) }),
+  sessionTabsInSidebar: field({ scope: 'profile', surfaces: ['web', 'desktop'], parse: parseBoolean, ui: uiStore('sessionTabsInSidebar', (v) => useUIStore.getState().setSessionTabsInSidebar(v)) }),
   allowPromptingSubagentSessions: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('allowPromptingSubagentSessions', (v) => useUIStore.getState().setAllowPromptingSubagentSessions(v)) }),
 
   inputSpellcheckEnabled: field({ scope: 'profile', parse: parseBoolean, ui: uiStore('inputSpellcheckEnabled', (v) => useUIStore.getState().setInputSpellcheckEnabled(v)) }),
@@ -642,6 +646,7 @@ export const LOCAL_DEVICE_KEYS = [
   'alwaysShowScrollbars',
   'mobileKeepScreenAwake',
   'questionsInChat',
+  'lastOpenEditsMode',
   'agentMemoryViewedAt',
   'lastSelectedModelOrigin',
 ] as const;

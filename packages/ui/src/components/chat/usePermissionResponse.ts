@@ -69,13 +69,15 @@ export const usePermissionResponse = (
     const card = { id: permission.id, sessionId: permission.sessionID, column, actionsRef };
     activePermissionCards.push(card);
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (useUIStore.getState().isOverviewOpen) return;
+      const { isHomeOpen, isOverviewOpen } = useUIStore.getState();
+      if (isOverviewOpen && !isHomeOpen) return;
       if (event.target instanceof Element && event.target.matches('[data-permission-deny-reason]')) return;
       const target = columnOfEvent(event);
       let owner: typeof card | undefined;
       let focused: typeof card | undefined;
       for (const entry of activePermissionCards) {
-        if (entry.column !== target) continue;
+        const isReachable = isHomeOpen ? entry.actionsRef.current?.closest('[data-home-page]') : entry.column === target;
+        if (!isReachable) continue;
         owner = entry;
         if (event.target instanceof Node && entry.actionsRef.current?.contains(event.target)) focused = entry;
       }
@@ -83,7 +85,7 @@ export const usePermissionResponse = (
       if (owner !== card) return;
       if (isChatActionUnavailable()) return;
       const response = permissionShortcutReply(event, canSave, useUIStore.getState().shortcutOverrides);
-      if (!response || document.querySelector('[data-overview-page]')) return;
+      if (!response || (!isHomeOpen && document.querySelector('[data-overview-page]'))) return;
       event.preventDefault();
       event.stopPropagation();
       void respondRef.current(response);

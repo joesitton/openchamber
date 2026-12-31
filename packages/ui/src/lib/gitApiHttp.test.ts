@@ -1204,6 +1204,22 @@ describe('gitApiHttp network operations', () => {
     }
   });
 
+  test('a cancel says when it may only drop a plan that has not started', async () => {
+    installWindowMock();
+    const bodies: Array<string | undefined> = [];
+    globalThis.fetch = Object.assign(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push(init?.body?.toString());
+      return Response.json(networkOperation('running'));
+    }, previousFetch);
+    try {
+      await cancelNetworkOperation('operation-one');
+      await cancelNetworkOperation('operation-one', null, { onlyIfPlanned: true });
+      expect(bodies).toEqual([undefined, '{"onlyIfPlanned":true}']);
+    } finally {
+      restoreMocks();
+    }
+  });
+
   test('does not invalidate status after a failed execute response', async () => {
     installWindowMock();
     let statusRequestCount = 0;

@@ -81,6 +81,7 @@ import { leadI18n } from './lead.i18n';
 import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
+import { homeI18n } from './home.i18n';
 import { overviewI18n } from './overview.i18n';
 import { isolatedSpacesI18n } from './isolated-spaces.i18n';
 import { sourceBoardI18n } from './source-board.i18n';
@@ -99,6 +100,8 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
+import { chatScenesI18n } from './chat-scenes.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -330,6 +333,7 @@ export const dict: LocaleDictionary = {
   ...squadI18n.fr,
   ...syncedItemsI18n.fr,
   ...omniSearchI18n.fr,
+  ...homeI18n.fr,
   ...overviewI18n.fr,
   ...isolatedSpacesI18n.fr,
   ...sourceBoardI18n.fr,
@@ -348,6 +352,8 @@ export const dict: LocaleDictionary = {
   ...diffReviewedI18n['fr'],
   ...gitRepositoriesI18n['fr'],
   ...contextWindowI18n['fr'],
+  ...chatViewPillI18n['fr'],
+  ...chatScenesI18n['fr'],
   ...usageHistoryI18n['fr'],
   ...markdownOutlineI18n['fr'],
   ...markdownGithubI18n['fr'],
@@ -672,6 +678,17 @@ export const dict: LocaleDictionary = {
   'header.sourceControl.accountsTitle': 'Comptes {provider}',
   'header.sessionTabs.closeTab': 'Fermer l\'onglet',
   'header.sessionTabs.closeOtherTabs': 'Fermer les autres onglets',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'Rouvrir l\'onglet fermé',
+  'header.sessionTabs.all': 'Tous les onglets',
+  'header.sessionTabs.search': 'Rechercher un onglet',
+  'header.sessionTabs.noMatch': 'Aucun onglet correspondant',
+  'header.sessionTabs.hiddenWaiting': 'Attend une réponse : {titles}',
+  'header.sessionTabs.group.waiting': 'Attend une réponse',
+  'header.sessionTabs.group.unread': 'Terminé, non lu',
+  'header.sessionTabs.group.working': 'En cours',
+  'header.sessionTabs.group.quiet': 'Au repos',
+  'header.sessionTabs.group.closed': 'Fermés récemment',
+  'header.sessionTabs.peek.loadFailed': 'Impossible de charger les derniers messages.',
   'sessions.switcher.empty': 'Aucune session récente',
   'sessions.switcher.draftTitle': 'Nouvelle session',
   'sessions.sidebar.updateCheck.errorTitle': 'Échec de la vérification des mises à jour',
@@ -1137,6 +1154,9 @@ export const dict: LocaleDictionary = {
   'gitView.sync.commitOrStashTooltip': 'Commitez ou mettez vos modifications en stash avant la synchronisation',
   'gitView.sync.moreActionsAria': 'Plus d\'actions de synchronisation',
   'gitView.sync.noRemoteTooltip': 'Aucun dépôt distant n’est configuré',
+  'gitView.sync.remotesLoading': 'Chargement des dépôts distants…',
+  'gitView.sync.remotesFailed': 'Impossible de lire les dépôts distants',
+  'gitView.sync.upstreamNotConfigured': 'L’upstream de cette branche ne se trouve sur aucun dépôt distant configuré',
   'gitView.sync.pull': 'Pull',
   'gitView.sync.pullRebase': 'Tirer (rebase)',
   'gitView.sync.push': 'Pousser',

@@ -80,6 +80,7 @@ import { leadI18n } from './lead.i18n';
 import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
+import { homeI18n } from './home.i18n';
 import { overviewI18n } from './overview.i18n';
 import { isolatedSpacesI18n } from './isolated-spaces.i18n';
 import { sourceBoardI18n } from './source-board.i18n';
@@ -98,6 +99,8 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
+import { chatScenesI18n } from './chat-scenes.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -663,6 +666,17 @@ export const dict = {
   'header.sourceControl.accountsTitle': 'חשבונות {provider}',
   'header.sessionTabs.closeTab': 'סגור כרטיסייה',
   'header.sessionTabs.closeOtherTabs': 'סגור כרטיסיות אחרות',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'פתח מחדש כרטיסייה שנסגרה',
+  'header.sessionTabs.all': 'כל הכרטיסיות',
+  'header.sessionTabs.search': 'חיפוש כרטיסיות',
+  'header.sessionTabs.noMatch': 'אין כרטיסייה תואמת',
+  'header.sessionTabs.hiddenWaiting': 'ממתין לתשובה: {titles}',
+  'header.sessionTabs.group.waiting': 'ממתין לתשובה',
+  'header.sessionTabs.group.unread': 'הסתיים, לא נקרא',
+  'header.sessionTabs.group.working': 'בעבודה',
+  'header.sessionTabs.group.quiet': 'ללא פעילות',
+  'header.sessionTabs.group.closed': 'נסגרו לאחרונה',
+  'header.sessionTabs.peek.loadFailed': 'לא ניתן לטעון את ההודעות האחרונות.',
   'sessions.switcher.empty': 'אין הפעלות אחרונות',
   'sessions.switcher.draftTitle': 'הפעלה חדשה',
   'sessions.sidebar.updateCheck.errorTitle': 'לא ניתן היה לבדוק אם יש עדכונים',
@@ -1135,6 +1149,9 @@ export const dict = {
   'gitView.sync.commitOrStashTooltip': 'יש לבצע קומיט או לשמור ב-stash את השינויים לפני הסנכרון',
   'gitView.sync.moreActionsAria': 'פעולות סנכרון נוספות',
   'gitView.sync.noRemoteTooltip': 'לא הוגדרו מאגרים מרוחקים',
+  'gitView.sync.remotesLoading': 'המאגרים המרוחקים נטענים…',
+  'gitView.sync.remotesFailed': 'לא ניתן היה לקרוא את המאגרים המרוחקים',
+  'gitView.sync.upstreamNotConfigured': 'ענף ה-upstream של הענף הזה לא נמצא באף מאגר מרוחק מוגדר',
   'gitView.sync.pull': 'משוך (pull)',
   'gitView.sync.pullRebase': 'משוך (rebase)',
   'gitView.sync.push': 'דחוף (push)',
@@ -3711,6 +3728,7 @@ export const dict = {
   ...squadI18n.he,
   ...syncedItemsI18n.he,
   ...omniSearchI18n.he,
+  ...homeI18n.he,
   ...overviewI18n.he,
   ...isolatedSpacesI18n.he,
   ...sourceBoardI18n.he,
@@ -3729,6 +3747,8 @@ export const dict = {
   ...diffReviewedI18n['he'],
   ...gitRepositoriesI18n['he'],
   ...contextWindowI18n['he'],
+  ...chatViewPillI18n['he'],
+  ...chatScenesI18n['he'],
   ...usageHistoryI18n['he'],
   ...markdownOutlineI18n['he'],
   ...markdownGithubI18n['he'],

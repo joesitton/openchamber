@@ -29,9 +29,11 @@ import { updateDesktopSettings } from '@/lib/persistence';
 import { useKeybinds } from '@/hooks/useKeybind';
 import { useSessionProjectViewState } from './sidebar/projects/useSessionProjectViewState';
 import { useProjectRepoStatus } from './sidebar/projects/useProjectRepoStatus';
+import { createSidebarProjectsReader } from './sidebar/projects/sidebarProjects';
 import { ProjectEditDialog } from '@/components/layout/ProjectEditDialog';
 import { UpdateDialog } from '@/components/ui/UpdateDialog';
-import { SidebarHeader } from './sidebar/shell/SidebarHeader';
+import { SidebarTop } from './sidebar/shell/SidebarTop';
+import { SidebarTabsView } from './sidebar/switcher/SidebarTabsView';
 import { SwitcherLayout } from './sidebar/switcher/SwitcherLayout';
 import { ProjectSwitcherRow } from './sidebar/switcher/ProjectSwitcher';
 import { useProjectSwitcher } from './sidebar/switcher/projectSwitcherState';
@@ -158,11 +160,13 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
   const homeDirectory = useDirectoryStore((state) => state.homeDirectory);
 
   const projects = useProjectsStore((state) => state.projects);
+  const [readSidebarProjects] = React.useState(createSidebarProjectsReader);
+  const normalizedProjects = React.useMemo(() => readSidebarProjects(projects), [projects, readSidebarProjects]);
   const activeProjectId = useProjectsStore((state) => state.activeProjectId);
   const removeProject = useProjectsStore((state) => state.removeProject);
   const setActiveProjectIdOnly = useProjectsStore((state) => state.setActiveProjectIdOnly);
   const updateProjectMeta = useProjectsStore((state) => state.updateProjectMeta);
-  const reorderProjects = useProjectsStore((state) => state.reorderProjects);
+  const moveProject = useProjectsStore((state) => state.moveProject);
 
   const setSettingsDialogOpen = useUIStore((state) => state.setSettingsDialogOpen);
   const setSessionSwitcherOpen = useUIStore((state) => state.setSessionSwitcherOpen);
@@ -187,8 +191,8 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
   const openNewSessionDraft = useSessionUIStore((state) => state.openNewSessionDraft);
   const vscodeApi = React.useContext(RuntimeAPIContext)?.vscode;
   const knownSessionDirectories = React.useMemo(
-    () => buildKnownSessionDirectories(projects, availableWorktreesByProject, { includeWorktrees: !isVSCode }),
-    [availableWorktreesByProject, isVSCode, projects],
+    () => buildKnownSessionDirectories(normalizedProjects, availableWorktreesByProject, { includeWorktrees: !isVSCode }),
+    [availableWorktreesByProject, isVSCode, normalizedProjects],
   );
   const openNewSessionDraftFromTree = React.useCallback<typeof openNewSessionDraft>((options) => {
     if (vscodeApi && sidebarOpensVSCodeSessionTabs()) {
@@ -392,6 +396,11 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
     setNewWorktreeDialogOpen(true, project);
   }, [setNewWorktreeDialogOpen]);
 
+  const openWorktreesPage = React.useCallback((projectId: string) => {
+    if (mobileVariant) setSessionSwitcherOpen(false);
+    setWorktreesPageProjectId(projectId);
+  }, [mobileVariant, setSessionSwitcherOpen, setWorktreesPageProjectId]);
+
   const handleOpenUpdateDialog = React.useCallback(() => {
     const current = useUpdateStore.getState();
     if ((current.available && current.info) || current.idlePhase === 'waiting' || current.idlePhase === 'counting') {
@@ -425,26 +434,6 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
     updateStore.idlePhase === 'waiting' || updateStore.idlePhase === 'counting';
 
 
-  const normalizedProjects = React.useMemo(() => {
-    return projects.flatMap((project) => {
-      const normalizedPath = normalizePath(project.path);
-      if (!normalizedPath) return [];
-      return [{
-        id: project.id,
-        path: project.path,
-        label: project.label,
-        normalizedPath,
-        icon: project.icon ?? undefined,
-        color: project.color ?? undefined,
-        iconImage: project.iconImage ?? undefined,
-        iconBackground: project.iconBackground ?? undefined,
-        addedAt: project.addedAt,
-        lastOpenedAt: project.lastOpenedAt,
-        sidebarCollapsed: project.sidebarCollapsed,
-      }];
-    });
-  }, [projects]);
-
   const machineProjects = useMachineProjects(normalizedProjects);
   const sidebarProjects = React.useMemo(() => [...normalizedProjects, ...machineProjects], [machineProjects, normalizedProjects]);
   const normalizedProjectPaths = React.useMemo(
@@ -469,6 +458,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
 
   const showArchivedSessions = useSessionDisplayStore((state) => state.showArchivedSessions);
   const switcher = useProjectSwitcher(!isVSCode && !mobileVariant);
+  const columnRef = React.useRef<HTMLDivElement | null>(null);
   const projectSortOrder = useSessionDisplayStore(resolveProjectSortOrder);
   const manualProjectOrder = useProjectsStore((state) => state.manualProjectOrder);
 
@@ -520,7 +510,8 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
     () => [...sortProjectsByOrder(normalizedProjects, projectSortOrder, manualProjectOrder), ...machineProjects],
     [machineProjects, normalizedProjects, projectSortOrder, manualProjectOrder],
   );
-  const projectView = useSessionProjectViewState({ isVSCode, projects: sortedProjects });
+  const foldableProjects = React.useMemo(() => [...projects, ...machineProjects], [machineProjects, projects]);
+  const projectView = useSessionProjectViewState({ isVSCode, projects: foldableProjects });
 
   useKeybinds({
     collapse_sessions_all: () => {
@@ -606,7 +597,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
   const headerActionIconClass = 'h-4 w-4';
 
   const worktreeRefreshDependencies = React.useMemo(() => ({
-    projects,
+    projects: normalizedProjects,
     getCurrentProjects: () => useProjectsStore.getState().projects,
     rawWorktreesByProjectRef,
     getPublishedWorktreesByProject: () => useSessionUIStore.getState().availableWorktreesByProject,
@@ -623,18 +614,18 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
     },
     getRuntimeKey,
     now: () => Date.now(),
-  }), [projects]);
+  }), [normalizedProjects]);
 
   const handleSessionWorktreeMenuLoad = React.useCallback((args: StartSessionWorktreeMenuLoadArgs) => {
     const resolvedProject: ProjectRef | null = resolveSessionWorktreeMenuProject(args, {
-      projects,
+      projects: normalizedProjects,
       resolveProject: resolveProjectRef,
     });
     return startSessionWorktreeMenuLoad(args, {
       ...worktreeRefreshDependencies,
       projectRootBranch: resolvedProject ? (projectRootBranches.get(resolvedProject.id) ?? null) : null,
     });
-  }, [projectRootBranches, projects, worktreeRefreshDependencies]);
+  }, [normalizedProjects, projectRootBranches, worktreeRefreshDependencies]);
   React.useEffect(() => publishSessionWorktreeMenuLoader(handleSessionWorktreeMenuLoad), [handleSessionWorktreeMenuLoad]);
 
   useWorktreeTopologyEvents({
@@ -692,13 +683,10 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
         setSessionSwitcherOpen,
         openNewSessionDraft: openNewSessionDraftFromTree,
         openNewWorktreeDialog,
-        openWorktreesPage: (projectId) => {
-          if (mobileVariant) setSessionSwitcherOpen(false);
-          setWorktreesPageProjectId(projectId);
-        },
+        openWorktreesPage,
         openProjectEditDialog: setEditingProjectDialogId,
         removeProject,
-        reorderProjects,
+        moveProject,
         startSessionWorktreeMenuLoad: handleSessionWorktreeMenuLoad,
         initialActiveSessionByProject,
         persistActiveSessionByProject,
@@ -711,6 +699,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
   return (
     <TooltipProvider delay={400} closeDelay={0} timeout={300}>
     <div
+      ref={columnRef}
       className={cn(
         'relative flex h-full flex-col text-foreground overflow-x-hidden',
         mobileVariant ? '' : 'bg-transparent',
@@ -721,7 +710,8 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
         footer={{ onOpenSettings: handleOpenSettings, onOpenUpdate: handleOpenUpdateDialog, showRuntimeButtons: !isVSCode, showUpdateButton: showSidebarUpdateButton }}
       >
       <SidebarViews files={filesView} showsFiles={showsFiles}>
-      <SidebarHeader
+      <SidebarTop
+        columnRef={columnRef}
         projectSwitcher={switcher !== 'off'}
         hideDirectoryControls={hideDirectoryControls}
         showProjectDisplayControls={!isVSCode}
@@ -743,7 +733,7 @@ const SessionSidebarComponent: React.FC<SessionSidebarProps> = ({
       />
       {switcher === 'row' && !(filesView && showsFiles) ? <ProjectSwitcherRow /> : null}
 
-      {collection}
+      <SidebarTabsView isSearching={hasSessionSearchQuery}>{collection}</SidebarTabsView>
       </SidebarViews>
       </SwitcherLayout>
 

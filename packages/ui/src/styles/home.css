@@ -1,0 +1,435 @@
+[data-home-page] {
+  --home-page-surface: var(--surface-background);
+  --home-surface: color-mix(in srgb, var(--foreground) 4%, var(--background));
+  --home-edge: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.home-header {
+  display: flex;
+  height: 4rem;
+  flex: none;
+  align-items: baseline;
+  gap: 0.875rem;
+  /* The close button stands over the panel's edge and the view switch ends where the cards end. */
+  --home-side: max(0px, calc((100% - 131.75rem) / 2));
+  --home-stage: min(110rem, calc(100% - 21.75rem));
+  padding-inline:
+    max(calc(var(--home-side) + 1.5rem), var(--oc-titlebar-start-inset, 0px))
+    max(calc(var(--home-side) + 1.5rem + max(1rem, calc((var(--home-stage) - 96rem) / 2))), var(--oc-titlebar-end-inset, 0px));
+  line-height: 4rem;
+}
+
+/* The panel and the cards form one group in the middle of the window, so a wide window leaves its space outside them. */
+.home-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  justify-content: center;
+  padding-inline: 1.5rem;
+}
+
+.home-stage {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  max-width: 110rem;
+  flex: 1;
+}
+
+.home-panel {
+  display: flex;
+  width: 18.75rem;
+  flex: none;
+  flex-direction: column;
+  overflow: hidden;
+  margin-block-end: 1rem;
+  border: 1px solid var(--home-edge);
+  border-radius: 0.875rem;
+  background: var(--home-surface);
+}
+
+/* Without room for both, the cards stay: Overview lists the recent sessions too. */
+@media (width < 80rem) {
+  .home-header {
+    --home-stage: calc(100% - 3rem);
+  }
+
+  .home-panel {
+    display: none;
+  }
+}
+
+.home-event {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex: none;
+  flex-direction: column;
+  gap: 0.125rem;
+  border-radius: 0.625rem;
+  padding: 0.5rem 0.625rem 0.75rem 1.5rem;
+  outline: none;
+  text-align: start;
+}
+
+[dir='rtl'] .home-event {
+  padding-inline: 1.5rem 0.625rem;
+}
+
+.home-event:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.home-event[aria-current='true'] {
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+
+/* The line joins one dot to the next. */
+.home-event::before {
+  position: absolute;
+  inset-block: 1.25rem -0.5rem;
+  inset-inline-start: 0.6875rem;
+  width: 1px;
+  background: var(--home-edge);
+  content: '';
+}
+
+.home-event:last-child::before {
+  display: none;
+}
+
+.home-event-dot {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.5rem;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999px;
+}
+
+.home-recent {
+  display: flex;
+  width: 100%;
+  flex: none;
+  flex-direction: column;
+  gap: 0.125rem;
+  border-radius: 0.625rem;
+  padding: 0.5rem 0.625rem 0.625rem;
+  outline: none;
+  text-align: start;
+}
+
+.home-recent:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.home-recent[aria-current='true'] {
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+
+/* A sent task leaves the message box as a spark and becomes its card. */
+.home-spark {
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin: -0.3125rem 0 0 -0.3125rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status-info) 40%, #fff);
+  box-shadow: 0 0 14px 4px color-mix(in srgb, var(--status-info) 60%, transparent);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* The message box takes the width of the cards above it. */
+.home-column.home-box {
+  max-width: 74rem;
+  flex: none;
+  padding-block-start: 0.5rem;
+}
+
+:is(.home-box, .home-chat) .chat-input-column {
+  width: 100%;
+  max-width: none;
+  padding-inline: 0;
+}
+
+.home-chat .chat-message-column {
+  width: 100%;
+}
+
+/* The overview, the row of cards and the opened chat share one centred column, so nothing changes sides between them. */
+.home-column {
+  width: 100%;
+  max-width: 98rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.home-level {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+/* Columns follow from the window alone, so nobody moves sideways when an agent joins. */
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.75rem), 1fr));
+  gap: 0.75rem;
+}
+
+/* One agent takes the whole column, two take half each and from three on every card is a third, or wider and out of view. */
+.home-row-frame {
+  --home-gutter: max(1rem, calc((100% - 96rem) / 2));
+  position: relative;
+  height: 100%;
+}
+
+/* Cards leave the column through the empty space beside it and fade out there. At rest nothing is under these. */
+.home-row-frame::before,
+.home-row-frame::after {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--home-gutter);
+  background: linear-gradient(to right, var(--background) 25%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.home-row-frame::after {
+  inset-inline: auto 0;
+  background: linear-gradient(to left, var(--background) 25%, transparent);
+}
+
+[dir='rtl'] .home-row-frame::before {
+  background: linear-gradient(to left, var(--background) 25%, transparent);
+}
+
+[dir='rtl'] .home-row-frame::after {
+  background: linear-gradient(to right, var(--background) 25%, transparent);
+}
+
+.home-row {
+  --home-shown: 1;
+  display: grid;
+  height: 100%;
+  grid-auto-columns: max(min(100%, 26rem), calc((100% - (var(--home-shown) - 1) * 0.75rem) / var(--home-shown)));
+  grid-auto-flow: column;
+  grid-template-rows: 100%;
+  gap: 0.75rem;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  padding: 0 var(--home-gutter);
+}
+
+.home-row[data-count='2'] {
+  --home-shown: 2;
+}
+
+.home-row[data-count='3'] {
+  --home-shown: 3;
+}
+
+.home-card,
+.home-wide,
+.home-chat {
+  --session-card-edge: var(--home-edge);
+  /* The chat stacks its stuck message above its text. Menus opened from the card belong above both. */
+  isolation: isolate;
+}
+
+.home-card,
+.home-wide {
+  overflow: hidden;
+}
+
+.home-card,
+.home-wide,
+.home-chat-frame {
+  border-radius: 0.875rem;
+  background: var(--home-surface);
+}
+
+/* The chat inside backs its stuck message and fades in the colour of the card. The message box keeps its own. */
+.home-wide > *,
+.home-chat > * {
+  --background: var(--home-surface);
+  --surface-background: var(--home-surface);
+}
+
+/* A page drawn in a card's chat lies on the card, which is opaque already: it takes no canvas of its own, which /btw sets inline in the colour of the app's page. */
+.home-wide iframe {
+  background-color: transparent !important;
+}
+
+.home-chat [data-composer-slot] {
+  --background: var(--home-page-surface);
+  --surface-background: var(--home-page-surface);
+}
+
+/* The keyboard's place in the row shows on the whole card, as on a small card, not as a box around its title. */
+.home-wide:has(.session-card-head [data-home-item]:focus-visible)::after {
+  border: 1.5px solid color-mix(in srgb, var(--foreground) 60%, transparent);
+}
+
+/* The fullest card just fits: task, message and a question of two lines, which are four lines of text. */
+.home-card {
+  height: calc(8.75rem + 4 * round(1.45 * var(--text-ui-label), 1px));
+  transition: scale 160ms var(--oc-ease-out);
+}
+
+.home-card .session-card-question-text {
+  -webkit-line-clamp: 2;
+}
+
+.home-card .session-card-reply {
+  -webkit-line-clamp: 3;
+}
+
+.home-wide {
+  height: 100%;
+  cursor: pointer;
+}
+
+/* Each part of a wide card stacks within itself, so the chat's stuck message stays under the card's light and outline. */
+.home-wide > * {
+  isolation: isolate;
+}
+
+.home-wide > .session-card-head,
+.home-chat .session-card-head {
+  height: 4rem;
+}
+
+/* One layer over the whole card lights it at once, so nothing inside changes colour on its own or at its own pace. */
+.home-card[data-lit]::before,
+.home-wide[data-lit]::before,
+[data-home-page]:not(:has([data-home-item]:focus-visible)) :is(.home-card, .home-wide):hover::before {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--foreground) 2.5%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.home-card:active {
+  scale: 0.985;
+}
+
+/* The card ends above the message box: its steps, its footer, a gap, then the box. */
+.home-chat {
+  --home-gap: 2.25rem;
+  --home-steps: 0rem;
+  --home-under: calc(2.25rem + var(--home-steps) + var(--home-gap));
+  width: 100%;
+  max-width: 72rem;
+  height: 100%;
+  margin-inline: auto;
+}
+
+.home-chat-frame {
+  position: absolute;
+  z-index: -1;
+}
+
+.home-chat-frame,
+.session-card.home-chat::after {
+  inset: 0 0 calc(var(--home-box-height, 9rem) + var(--home-gap));
+  border-radius: 0.875rem;
+}
+
+.home-chat-under {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--home-box-height, 9rem);
+  height: var(--home-under);
+}
+
+/* Room for both steps from the first one on, so the conversation moves once. */
+.home-chat:has(> .home-chat-under > .session-card-steps) {
+  --home-steps: calc(1rem + 2 * round(1.45 * var(--text-ui-label), 1px));
+}
+
+.home-chat-under > .session-card-steps {
+  height: var(--home-steps);
+}
+
+.home-chat [data-composer-slot] {
+  margin-block-start: var(--home-under);
+}
+
+.home-chat .oc-composer-riders {
+  bottom: calc(100% + var(--home-under));
+}
+
+/* A question stands in the card, right above its footer. */
+.home-chat [data-floating-panel-root] {
+  margin-block-end: calc(var(--home-under) + 0.5rem);
+  padding-inline: 0.75rem;
+}
+
+/* Between views every card in sight turns into its next form. Those beneath an opened chat have no name, because a name may exist once. */
+[data-home-morph='all'] .home-level:not([inert]) :is(.home-card, .home-wide),
+[data-home-morph='one'] .home-level:not([inert]) :is(.home-card, .home-wide)[data-home-morphs],
+[data-home-morph] .home-chat {
+  view-transition-class: home;
+  view-transition-name: var(--home-morph);
+}
+
+/* Between Overview and Cards the cards move inside their area's own layer, which cuts them off at its edges: none flies over the panel or the message box. */
+[data-home-morph='all'] .home-views {
+  view-transition-name: home-views;
+  view-transition-group: contain;
+}
+
+:root[data-home-morph]::view-transition-group-children(home-views) {
+  overflow: clip;
+}
+
+/* The message box is one and the same in every view: it takes no part in the morph and stays where it is. */
+[data-home-morph] .home-level:not([inert]) .home-box,
+[data-home-morph] .home-chat [data-composer-slot] {
+  view-transition-name: home-box;
+}
+
+:root[data-home-morph]::view-transition-group(home-box),
+:root[data-home-morph]::view-transition-new(home-box) {
+  animation: none;
+}
+
+:root[data-home-morph]::view-transition-old(home-box) {
+  display: none;
+}
+
+:root[data-home-morph]::view-transition-group(.home) {
+  overflow: clip;
+  border-radius: 0.875rem;
+  animation-duration: 240ms;
+  animation-timing-function: var(--oc-ease-out);
+}
+
+:root[data-home-morph]::view-transition-old(.home),
+:root[data-home-morph]::view-transition-new(.home) {
+  height: 100%;
+  object-fit: none;
+  object-position: 0 0;
+}
+
+:root[data-home-morph]::view-transition-old(root),
+:root[data-home-morph]::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-card,
+  .home-wide {
+    transition: none;
+  }
+}

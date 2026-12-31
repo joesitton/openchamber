@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import type { SidebarPage } from '../pages/useSidebarPages';
 import { keepRowInList, ROW_DRAG_AUTO_SCROLL, ROW_SORT_TRANSITION, useRowDragSensors } from '../rowDrag';
-import { deleteSidebarPinList, saveSidebarPageOrder } from './sectionActions';
+import { deleteSidebarPinList, saveSidebarPageOrder, setSidebarPageAtTop } from './sectionActions';
 
 const LIST_MODIFIERS = [keepRowInList];
 
@@ -49,18 +49,43 @@ export const SortableRow: React.FC<{ id: string; className?: string; children: R
   );
 };
 
-export const ShownRow: React.FC<{ icon: React.ReactNode; label: string; shown: boolean; onChange: (shown: boolean) => void }> = ({ icon, label, shown, onChange }) => {
+const PagePlace: React.FC<{ id: string; name: string; restLabel: string }> = ({ id, name, restLabel }) => {
+  const { t } = useI18n();
+  const atTop = useSessionDisplayStore((state) => state.topPages.includes(id));
+  const choice = (top: boolean, label: string) => (
+    <button
+      type="button"
+      aria-pressed={atTop === top}
+      onClick={() => { if (atTop !== top) setSidebarPageAtTop(id, top); }}
+      className={cn(
+        'inline-flex h-5 items-center rounded px-1.5 typography-micro oc-control-focus outline-none',
+        atTop === top ? 'oc-tile-inset text-foreground' : 'text-muted-foreground hover:text-foreground',
+      )}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <span role="group" aria-label={t('sessions.sidebar.pages.placeAria', { name })} className="oc-tile inline-flex shrink-0 rounded">
+      {choice(true, t('sessions.sidebar.pages.top'))}
+      {choice(false, restLabel)}
+    </span>
+  );
+};
+
+export const ShownRow: React.FC<{ icon: React.ReactNode; label: string; shown: boolean; onChange: (shown: boolean) => void; extra?: React.ReactNode }> = ({ icon, label, shown, onChange, extra }) => {
   const { t } = useI18n();
   return (
     <div className="flex min-h-7 items-center gap-1.5 py-0.5 ps-2 pe-1">
       <span className="inline-flex size-3.5 shrink-0 items-center justify-center text-muted-foreground">{icon}</span>
       <span className={cn('min-w-0 flex-1 truncate typography-ui-label', shown ? 'text-foreground' : 'text-muted-foreground')} dir="auto">{label}</span>
+      {extra}
       <Switch size="sm" checked={shown} onCheckedChange={onChange} aria-label={t('sessions.sidebar.sections.show', { name: label })} />
     </div>
   );
 };
 
-export const PageRows: React.FC<{ pages: readonly SidebarPage[]; isShown: (id: string) => boolean; setShown: (id: string, shown: boolean) => void }> = ({ pages, isShown, setShown }) => {
+export const PageRows: React.FC<{ pages: readonly SidebarPage[]; restLabel: string; isShown: (id: string) => boolean; setShown: (id: string, shown: boolean) => void }> = ({ pages, restLabel, isShown, setShown }) => {
   const ids = pages.map((page) => page.id);
   return (
     <SortableList ids={ids} onReorder={(from, to) => saveSidebarPageOrder(arrayMove(ids, from, to))}>
@@ -71,6 +96,7 @@ export const PageRows: React.FC<{ pages: readonly SidebarPage[]; isShown: (id: s
             label={page.label}
             shown={isShown(page.id)}
             onChange={(shown) => setShown(page.id, shown)}
+            extra={<PagePlace id={page.id} name={page.label} restLabel={restLabel} />}
           />
         </SortableRow>
       ))}
@@ -123,25 +149,51 @@ export const FlatListRow: React.FC = () => {
   );
 };
 
+const BatchSizeRow: React.FC<{ label: string; name?: string; size: number; onChange: (size: number) => void }> = ({ label, name = label, size, onChange }) => (
+  <div className="flex min-h-8 items-center gap-2 ps-2 pe-1">
+    <span className="min-w-0 flex-1 truncate typography-ui-label text-foreground">{label}</span>
+    <NumberInput
+      aria-label={name}
+      value={size}
+      min={SIDEBAR_SESSION_BATCH_MIN}
+      max={SIDEBAR_SESSION_BATCH_MAX}
+      containerClassName="h-7 w-24"
+      deferExternalValueWhileFocused
+      onValueChange={onChange}
+    />
+  </div>
+);
+
+const saveBatchSize = (size: number): void => {
+  useSessionDisplayStore.getState().setSessionBatchSize(size);
+  void updateDesktopSettings({ sidebarSessionBatchSize: useSessionDisplayStore.getState().sessionBatchSize ?? size });
+};
+
+const saveProjectBatchSize = (size: number): void => {
+  useSessionDisplayStore.getState().setProjectSessionBatchSize(size);
+  void updateDesktopSettings({ sidebarProjectSessionBatchSize: useSessionDisplayStore.getState().projectSessionBatchSize ?? size });
+};
+
 export const SessionBatchSizeRow: React.FC = () => {
   const { t } = useI18n();
   const size = useSessionDisplayStore((state) => state.sessionBatchSize) ?? SIDEBAR_SESSION_BATCH_DEFAULT;
-  const label = t('sessions.sidebar.sections.batchSize');
+  return <BatchSizeRow label={t('sessions.sidebar.sections.batchSize')} size={size} onChange={saveBatchSize} />;
+};
+
+export const SwitcherBatchSizeRows: React.FC = () => {
+  const { t } = useI18n();
+  const size = useSessionDisplayStore((state) => state.sessionBatchSize) ?? SIDEBAR_SESSION_BATCH_DEFAULT;
+  const chosenProjectSize = useSessionDisplayStore((state) => state.projectSessionBatchSize);
+  const heading = t('sessions.sidebar.sections.batchSize');
+  const all = t('sessions.sidebar.header.projectDisplay.all');
+  const project = t('sessions.sidebar.panel.selectedProject');
   return (
-    <div className="flex items-center gap-2 ps-2 pe-1">
-      <span className="min-w-0 flex-1 truncate typography-ui-label text-foreground">{label}</span>
-      <NumberInput
-        aria-label={label}
-        value={size}
-        min={SIDEBAR_SESSION_BATCH_MIN}
-        max={SIDEBAR_SESSION_BATCH_MAX}
-        containerClassName="h-7 w-24"
-        deferExternalValueWhileFocused
-        onValueChange={(next) => {
-          useSessionDisplayStore.getState().setSessionBatchSize(next);
-          void updateDesktopSettings({ sidebarSessionBatchSize: useSessionDisplayStore.getState().sessionBatchSize ?? next });
-        }}
-      />
-    </div>
+    <>
+      <BatchSizeRow label={all} name={`${heading}: ${all}`} size={size} onChange={(next) => {
+        if (chosenProjectSize === null) saveProjectBatchSize(size);
+        saveBatchSize(next);
+      }} />
+      <BatchSizeRow label={project} name={`${heading}: ${project}`} size={chosenProjectSize ?? size} onChange={saveProjectBatchSize} />
+    </>
   );
 };

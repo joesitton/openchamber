@@ -21,6 +21,9 @@ const chatEnumSettingsSchema = z.object({
     'wisp', 'ghost', 'droplet', 'cloud',
   ]).optional().catch(undefined),
   mainPetCoat: z.enum(['first', 'second', 'third']).optional().catch(undefined),
+  chatScene: z.enum(['off', 'snow', 'rain', 'gravity', 'galaxy', 'aurora', 'constellations', 'fireflies', 'leaves']).optional().catch(undefined),
+  chatSceneStrength: z.enum(['softer', 'soft', 'normal']).optional().catch(undefined),
+  chatSceneDensity: z.enum(['sparse', 'normal', 'dense']).optional().catch(undefined),
 });
 
 export type ChatEnumSettings = Partial<z.infer<typeof chatEnumSettingsSchema>>;
@@ -40,5 +43,8 @@ export const sanitizeChatEnumSettings = (candidate: SettingsDocument): ChatEnumS
   if (parsed.petSet !== undefined) result.petSet = parsed.petSet;
   if (parsed.mainPetKind !== undefined) result.mainPetKind = parsed.mainPetKind;
   if (parsed.mainPetCoat !== undefined) result.mainPetCoat = parsed.mainPetCoat;
+  if (parsed.chatScene !== undefined) result.chatScene = parsed.chatScene;
+  if (parsed.chatSceneStrength !== undefined) result.chatSceneStrength = parsed.chatSceneStrength;
+  if (parsed.chatSceneDensity !== undefined) result.chatSceneDensity = parsed.chatSceneDensity;
   return result;
 };

@@ -5,6 +5,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { shouldSubmitEnter } from '@/components/chat/composer/keyboardPolicy';
+import { useProjectSwitcherStore } from '@/components/session/sidebar/switcher/projectSwitcherState';
 import { ThemeSystemProvider } from '@/contexts/ThemeSystemContext';
 import { setContextActionForwarder } from '@/lib/contextWindow/routing';
 import { useContextWindowStore } from '@/lib/contextWindow/store';
@@ -16,7 +17,9 @@ import { opencodeClient } from '@/lib/opencode/client';
 import { shortcutRegistry } from '@/lib/shortcuts';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
+import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useInlineCommentDraftStore } from '@/stores/useInlineCommentDraftStore';
+import { GLOBAL_SESSION_TAB_SCOPE, useSessionTabsStore } from '@/stores/useSessionTabsStore';
 import { useSourceControlAuthStore } from '@/stores/useSourceControlAuthStore';
 import { useInputStore } from '@/sync/input-store';
 import { useSelectionStore } from '@/sync/selection-store';
@@ -712,6 +715,98 @@ test('Terminal and expand act on the panel of a chat draft without a project', a
     useSessionUIStore.setState(previousSession, true);
     useUIStore.setState(previousUI, true);
     useDirectoryStore.setState(previousDirectory, true);
+  }
+});
+
+test('from Home the sidebar files and next waiting session shortcuts close Home and show their target', async () => {
+  const previousUI = useUIStore.getState();
+  const previousDirectory = useDirectoryStore.getState();
+  const previousSession = useSessionUIStore.getState();
+  const previousSwitcher = useProjectSwitcherStore.getState();
+  const opened: string[] = [];
+  try {
+    useDirectoryStore.setState({ currentDirectory: directory });
+    useUIStore.setState({ isMobile: false, shortcutOverrides: {}, contextPanelByDirectory: {}, fileTreeSide: 'sidebar' });
+    await withShortcutsMounted(async () => {
+      const invoke = async (id: 'toggle_sidebar_files' | 'next_waiting_session') => {
+        await act(async () => { shortcutRegistry.invoke(id); });
+      };
+      for (const sidebarView of ['sessions', 'files'] as const) {
+        await act(async () => useUIStore.setState({ isHomeOpen: true, isSidebarOpen: true, sidebarView }));
+        await invoke('toggle_sidebar_files');
+        expect(useUIStore.getState().isHomeOpen).toBe(false);
+        expect(useUIStore.getState().sidebarView).toBe('files');
+      }
+      await invoke('toggle_sidebar_files');
+      expect(useUIStore.getState().sidebarView).toBe('sessions');
+
+      await act(async () => {
+        useUIStore.setState({ isHomeOpen: true });
+        useSessionUIStore.setState({ currentSessionId: null, setCurrentSession: async (id) => { if (id) opened.push(id); } });
+        useProjectSwitcherStore.setState({ status: { ...previousSwitcher.status, needs: [] } });
+      });
+      await invoke('next_waiting_session');
+      expect(useUIStore.getState().isHomeOpen).toBe(true);
+      await act(async () => useProjectSwitcherStore.setState({ status: { ...previousSwitcher.status, needs: ['ses_waiting'] } }));
+      await invoke('next_waiting_session');
+      expect(useUIStore.getState().isHomeOpen).toBe(false);
+      expect(opened).toEqual(['ses_waiting']);
+    });
+  } finally {
+    useProjectSwitcherStore.setState(previousSwitcher, true);
+    useSessionUIStore.setState(previousSession, true);
+    useUIStore.setState(previousUI, true);
+    useDirectoryStore.setState(previousDirectory, true);
+  }
+});
+
+test('on macOS Cmd+number switches tabs from the message box and a focused terminal, and Ctrl+number stays with the shell', async () => {
+  const previousUI = useUIStore.getState();
+  const previousSession = useSessionUIStore.getState();
+  const previousTabs = useSessionTabsStore.getState();
+  const opened: string[] = [];
+  const tab = (id: string) => ({
+    id, projectID: 'project', title: id, cost: 0, directory, time: { created: 1, updated: 1 },
+    tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+  });
+  try {
+    await withShortcutsMounted(async () => {
+      Object.defineProperty(window.navigator, 'platform', { configurable: true, value: 'MacIntel' });
+      Object.defineProperty(window.navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' });
+      await act(async () => {
+        useUIStore.setState({ isMobile: false, shortcutOverrides: {}, sessionTabsEnabled: true, sessionTabsPerWorkspace: false });
+        useGlobalSessionsStore.getState().upsertSessions([tab('tab-1'), tab('tab-2')]);
+        useSessionTabsStore.setState({ tabIds: ['tab-1', 'tab-2'], previewTabId: null, scope: GLOBAL_SESSION_TAB_SCOPE, sets: {} });
+        useSessionUIStore.setState({ currentSessionId: 'tab-1', setCurrentSession: async (id) => { if (id) opened.push(id); } });
+      });
+      const composer = document.createElement('textarea');
+      const terminal = document.createElement('div');
+      terminal.dataset.terminalOwner = 'main';
+      const input = document.createElement('textarea');
+      terminal.append(input);
+      document.body.append(composer, terminal);
+      const press = async (target: HTMLElement, init: KeyboardEventInit) => {
+        target.focus();
+        const event = new KeyboardEvent('keydown', { key: '2', code: 'Digit2', bubbles: true, cancelable: true, ...init });
+        await act(async () => { target.dispatchEvent(event); });
+        return event.defaultPrevented;
+      };
+
+      expect(await press(composer, { metaKey: true })).toBe(true);
+      expect(await press(input, { metaKey: true })).toBe(true);
+      expect(opened).toEqual(['tab-2', 'tab-2']);
+
+      expect(await press(input, { ctrlKey: true })).toBe(false);
+      expect(await press(input, {})).toBe(false);
+      expect(await press(input, { metaKey: true, key: '9', code: 'Digit9' })).toBe(false);
+      terminal.dataset.terminalOwner = 'surface:guest';
+      expect(await press(input, { metaKey: true })).toBe(false);
+      expect(opened).toHaveLength(2);
+    });
+  } finally {
+    useSessionTabsStore.setState(previousTabs, true);
+    useSessionUIStore.setState(previousSession, true);
+    useUIStore.setState(previousUI, true);
   }
 });
 

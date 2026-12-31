@@ -19,8 +19,10 @@ with its named pin lists. How the rows are drawn stays with the row model
 - `workFacts.ts`, `useSidebarLiveFacts.ts`: what a filter is matched against.
 - `sectionActions.ts`: the editor's device-only state (`useSidebarSectionsUiStore`)
   and every write of sections, visibility and pin lists.
-- `SidebarSectionsManager.tsx`: the manager and the editor, a popover beside the
-  sidebar opened from the header's Customize sections button. It loads on its
+- `SidebarSectionsManager.tsx`: the manager and the editor, a popover 8px in from
+  the top and side of the content beside the sidebar, whatever rows the sidebar
+  starts with. It is opened from the header's Customize sections button, or with the project
+  switcher on from the display menu's Customize sidebar. It loads on its
   first open. Its rows
   drag anywhere but their controls, as the sidebar's do (`../rowDrag.ts`); in
   the sidebar a section drags by its caption
@@ -29,6 +31,8 @@ with its named pin lists. How the rows are drawn stays with the row model
   number for every limited list: the manager is where sections are arranged,
   and a number field reads badly in a menu or far away in Settings. A limit
   per section was rejected as more controls for a need one number covers.
+  `SwitcherPanel` has two, for All projects and for a selected project: the
+  first wants a few sessions each, the second many (2026-12-29).
 - `SwitcherPanel.tsx`: what the popover holds while the project switcher is on:
   Pinned, Chats and each page to show or hide, the project groups with the
   other projects' place among them, sections of a named pin list, and the batch
@@ -183,6 +187,11 @@ with its named pin lists. How the rows are drawn stays with the row model
   a new built-in page or a newly installed extension, shows after the page it
   follows by default (`pages/sidebarPageOrder.ts`), so it appears and never
   goes missing. With every page hidden, Pages draws nothing.
+- Each page row also says where the page sits: at the top of the sidebar, above
+  the search, or with the other pages (the footer icons with the project row,
+  the strip, or the Pages section). The pages at the top are `sidebarTopPages`,
+  a list of page ids saved like the hidden pages; it starts as Home alone. A
+  hidden page shows in neither place, and hiding Pages hides the top rows too.
 - Sections, pin lists and hidden sections belong to the instance they came
   from (`sectionsOwner` in the display store, stamped by every write). The local
   copy is a startup cache: switching to another instance, or starting on one,

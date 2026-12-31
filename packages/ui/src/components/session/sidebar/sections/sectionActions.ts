@@ -18,6 +18,7 @@ import {
   type SidebarSectionEntry,
   type SwitcherFilter,
 } from '@/lib/sidebarSections';
+import { useSidebarListsTabs } from '@/lib/sessionTabsPlace';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { nextSidebarPageOrder } from '../pages/sidebarPageOrder';
 
@@ -62,8 +63,8 @@ export const useSidebarSectionsView = () => {
 
 export const useSwitcherFilter = (): SwitcherFilter | null => {
   const filter = useSidebarSectionsUiStore((state) => state.focus?.filter ?? null);
-  const showsPinned = useSessionDisplayStore((state) => state.showPinnedSection);
-  return filter === 'active' || (filter === 'pinned' && showsPinned) ? filter : null;
+  const listsTabs = useSidebarListsTabs();
+  return filter === 'active' || (filter === 'tabs' && listsTabs) ? filter : null;
 };
 
 export const openSectionsManager = (): void => useSidebarSectionsUiStore.setState({ managerOpen: true });
@@ -75,6 +76,9 @@ export const updateSectionDraft = (draft: CustomSidebarSection): void => useSide
 export const focusSidebarSection = (filter: SidebarFocusFilter): void => useSidebarSectionsUiStore.setState({ focus: { filter } });
 export const clearSidebarFocus = (): void => {
   if (useSidebarSectionsUiStore.getState().focus) useSidebarSectionsUiStore.setState({ focus: null });
+};
+export const leaveSidebarTabs = (): void => {
+  if (useSidebarSectionsUiStore.getState().focus?.filter === 'tabs') clearSidebarFocus();
 };
 subscribeRuntimeEndpointChanged(({ runtimeKey, previousRuntimeKey }) => {
   if (runtimeKey !== previousRuntimeKey) clearSidebarFocus();
@@ -116,6 +120,12 @@ export const setSidebarPageHidden = (id: string, hidden: boolean): void => {
   const next = hidden ? [...store.hiddenPages, id] : store.hiddenPages.filter((entry) => entry !== id);
   store.setHiddenPages(next);
   void updateDesktopSettings({ sidebarHiddenPages: useSessionDisplayStore.getState().hiddenPages });
+};
+
+export const setSidebarPageAtTop = (id: string, top: boolean): void => {
+  const store = useSessionDisplayStore.getState();
+  store.setTopPages(top ? [...store.topPages, id] : store.topPages.filter((entry) => entry !== id));
+  void updateDesktopSettings({ sidebarTopPages: useSessionDisplayStore.getState().topPages });
 };
 
 export const setSwitcherPageShown = (id: string, shown: boolean, pageIds: readonly string[]): void => {

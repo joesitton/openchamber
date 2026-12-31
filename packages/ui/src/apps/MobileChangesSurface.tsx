@@ -101,6 +101,7 @@ import { PendingGitOperationError } from '@/lib/source-control/git-operation-rec
 import { useGitPublishChooser } from '@/components/views/git/useGitPublishChooser';
 import { PublishDialog } from '@/components/views/git/PublishDialog';
 import { useCommitBox, usePerRepository } from '@/components/views/git/useCommitBox';
+import { useRepositoryRemotes } from '@/components/views/git/useRepositoryRemotes';
 import { useMobileWorkingChanges, type MobileChangesRepository } from './useMobileWorkingChanges';
 import { useCommitCelebration } from '@/components/views/git/useCommitCelebration';
 import { LIST_ROUTE, useMobileChangesNavigation, type MobileChangesInitialDiff } from '@/hooks/useMobileChangesNavigation';
@@ -120,7 +121,6 @@ const FULL_CONTEXT_DIFF_LINES = 1_000_000;
 const NO_FILES: GitStatus['files'] = [];
 const sameSubject = (subject: string): string => subject;
 const COMMIT_LOG_COUNT = 25;
-const NO_REMOTES: GitRemote[] = [];
 const NO_REVERTING_PATHS: ReadonlySet<string> = new Set();
 
 const diffCacheKey = (path: string, staged: boolean): string => staged ? `${path}\u0000staged` : path;
@@ -253,7 +253,7 @@ export const MobileChangesPane: React.FC<MobileChangesPaneProps> = ({ rootDirect
   const syncAction = syncActionIn(currentDirectory);
   const commitCelebration = useCommitCelebration();
   const [visibleChangePaths, setVisibleChangePaths] = React.useState<string[]>([]);
-  const [remotesIn, setRemotesIn] = usePerRepository<GitRemote[]>();
+  const { remotes, remotesRead, refreshRemotes } = useRepositoryRemotes(currentDirectory, git, visible);
   const [diffLoadError, setDiffLoadError] = React.useState<string | null>(null);
   const [unavailablePath, setUnavailablePath] = React.useState<{ key: string; reason: 'nested_repository' | 'untracked_directory' } | null>(null);
   const repositoryDirectories = React.useMemo(
@@ -288,7 +288,7 @@ export const MobileChangesPane: React.FC<MobileChangesPaneProps> = ({ rootDirect
   const [diffRetryNonce, setDiffRetryNonce] = React.useState(0);
   const contributorDestination = useContributorDestinationChooser();
   const publishChooser = useGitPublishChooser({ directory: currentDirectory, branch: status?.current, chooseContributor: contributorDestination.choose });
-  const operationRecovery = useGitOperationRecovery(currentDirectory, git, sourceControl);
+  const operationRecovery = useGitOperationRecovery(currentDirectory, git, sourceControl, { onTransferEnded: () => void refreshAfterGitAction({ force: true }) });
   const [pendingDirtySwitchBranch, setPendingDirtySwitchBranch] = React.useState<string | null>(null);
   const [conflictDialogOpen, setConflictDialogOpen] = React.useState(false);
   const [conflict, setConflict] = React.useState<{ directory: string; files: string[]; operation: 'merge' | 'rebase' }>({ directory: '', files: [], operation: 'rebase' });
@@ -606,11 +606,6 @@ export const MobileChangesPane: React.FC<MobileChangesPaneProps> = ({ rootDirect
     }
   }, [currentBranch, currentDirectory, git, refreshStatusAndBranches, t]);
 
-  const refreshRemotes = React.useCallback(async () => {
-    if (!currentDirectory) return;
-    setRemotesIn(currentDirectory, await git.getRemotes(currentDirectory).catch(() => []));
-  }, [currentDirectory, git, setRemotesIn]);
-
   const refreshAfterGitAction = React.useCallback(async (options?: { force?: boolean }) => {
     if (!currentDirectory) return;
     void Promise.allSettled([fetchBranches(currentDirectory, git), refreshRemotes()]);
@@ -622,10 +617,6 @@ export const MobileChangesPane: React.FC<MobileChangesPaneProps> = ({ rootDirect
     setActiveDirectory(currentDirectory);
     void ensureAll(currentDirectory, git);
   }, [currentDirectory, ensureAll, git, setActiveDirectory, visible]);
-
-  React.useEffect(() => {
-    if (visible) void refreshRemotes();
-  }, [refreshRemotes, visible]);
 
   React.useEffect(() => {
     if (!visible || mode !== 'working' || !currentDirectory || changeEntries.length === 0) return;
@@ -1212,15 +1203,17 @@ export const MobileChangesPane: React.FC<MobileChangesPaneProps> = ({ rootDirect
           />
           <GitPanelSyncActions
             syncAction={operationRecovery.entry?.executing ? syncAction : null}
-            remotes={remotesIn(currentDirectory) ?? NO_REMOTES}
+            remotes={remotes}
+            remotesRead={remotesRead}
+            onRefreshRemotes={refreshRemotes}
             onFetch={(remote) => void handleSyncAction('fetch', remote)}
             onPull={(remote) => void handleSyncAction('pull', remote)}
-            onSync={(remote) => void handleSyncAction('sync', remote)}
+            onSync={() => void handleSyncAction('sync')}
             onPublish={() => void handleSyncAction('publish')}
             onChooseSyncTargets={() => void handleSyncAction('sync', undefined, true)}
             currentBranch={status?.current}
             hasTracking={Boolean(status?.tracking)}
-            disabled={isLoadingStatus || operationRecovery.blocked}
+            disabled={isLoadingStatus} blockedReason={operationRecovery.blockedReason}
             aheadCount={status?.ahead ?? 0}
             behindCount={status?.behind ?? 0}
             trackingRemoteName={status?.tracking?.split('/')[0]}

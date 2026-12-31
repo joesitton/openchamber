@@ -6,6 +6,7 @@ import { cn, formatDirectoryName } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { isOperatorChildSession } from '@/lib/sessionOperatorChild';
 import { useProjectsStore } from '@/stores/useProjectsStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { useProjectFolderMissing } from '@/components/session/sidebar/projects/useProjectFolderMissing';
 import { isSessionDirectoryAdmitted } from '@/sync/session-admission-rule';
 import { useSelectedNestedSessionFolder } from '@/sync/session-admission';
@@ -26,6 +27,8 @@ import { ShownSessionProvider } from './ShownSessionProvider';
 import { composerRadius } from '../composer/input/useComposerPreferences';
 import { MessageSelectionBar } from '../messageSelection/MessageSelectionBar';
 import { useChatColumnActions } from '../chatColumnSession';
+import { ComposerRepositoryLine } from '../composer/ui/ComposerRepositoryLine';
+import { useChatSurfaceMode } from '../useChatSurfaceMode';
 import { ReadOnlyPromptBanner } from './ReadOnlyPromptBanner';
 import { ReadOnlySessionRows } from './ReadOnlySessionRows';
 import { FolderGoneMoveButton } from '../SessionFolderMissingRow';
@@ -88,10 +91,12 @@ const ReadOnlyComposer: React.FC<{
     hideReturnToParent: boolean;
     sessionStatusType: string;
     recordingSlot: string;
-}> = ({ sessionId, directory, spaceArchiveName, hideReturnToParent, sessionStatusType, recordingSlot }) => {
+    isMobile: boolean;
+}> = ({ sessionId, directory, spaceArchiveName, hideReturnToParent, sessionStatusType, recordingSlot, isMobile }) => {
     const { t } = useI18n();
     const recording = useSlotComposerRecording(recordingSlot);
     const { pinned } = useChatColumnActions();
+    const surface = useChatSurfaceMode();
     const session = usePromptSession(sessionId, directory);
     const projects = useProjectsStore((state) => state.projects);
     const worktrees = useSessionUIStore((state) => state.availableWorktreesByProject);
@@ -102,6 +107,7 @@ const ReadOnlyComposer: React.FC<{
     const folderMissing = useProjectFolderMissing(outsideFolder && !folderGone && !nodeIdOfLocation(outsideFolder) ? outsideFolder : undefined) || folderGone;
     const goneMachine = useNodeMark(nodeIdOfLocation(outsideFolder))?.name || t('sessions.sidebar.group.machine');
     const awaitsDelete = useSessionAwaitsDelete(sessionId);
+    const repositoryBelow = !pinned && !isMobile && surface === 'default' && spaceArchiveName === null && !folderMissing;
     const sessionText = awaitsDelete ? t('sessions.sidebar.session.delete.success') : outsideFolder
         ? (folderMissing && nodeIdOfLocation(outsideFolder)
             ? t('chat.container.readOnlyFolderMissingBannerOnMachine', { name: formatDirectoryName(outsideFolder), machine: goneMachine })
@@ -123,7 +129,8 @@ const ReadOnlyComposer: React.FC<{
                 action={spaceArchiveName === null && outsideFolder && folderMissing
                     ? <FolderGoneMoveButton sessionId={sessionId} directory={outsideFolder} busy={sessionStatusType !== 'idle'} />
                     : null}
-                topRows={<ReadOnlySessionRows sessionId={sessionId} directory={directory} folderInBanner={outsideFolder !== null} archivedSpace={spaceArchiveName !== null} hideReturnToParent={hideReturnToParent} />}
+                topRows={<ReadOnlySessionRows sessionId={sessionId} directory={directory} folderInBanner={outsideFolder !== null} archivedSpace={spaceArchiveName !== null} hideReturnToParent={hideReturnToParent} branchBelow={repositoryBelow} />}
+                below={repositoryBelow && sessionId ? <ComposerRepositoryLine sessionId={sessionId} directory={ownDirectory ?? directory ?? null} /> : null}
                 leading={recording ? (
                     <DictationStatusControls
                         view={recording.view}
@@ -191,6 +198,7 @@ export const ComposerSlot: React.FC<{
     const { pinned } = useChatColumnActions();
     const paneClosing = React.useContext(ZoneClosingContext);
     const present = !pinned || active || paneClosing;
+    const homeHasComposer = useUIStore((state) => state.isHomeOpen) && !pinned;
     const showConnectionNotice = useChatActionUnavailable() && active && !pinned;
     const keepComposerMounted = useSlotHasComposerRecording(recordingSlot);
     const voice = React.useContext(ConversationContext);
@@ -251,9 +259,10 @@ export const ComposerSlot: React.FC<{
                     hideReturnToParent={hideReturnToParent}
                     sessionStatusType={sessionStatusType}
                     recordingSlot={recordingSlot}
+                    isMobile={isMobile}
                 />
             ) : null}
-            {present && (!promptReadOnly || keepComposerMounted) ? (
+            {present && ((!promptReadOnly && !homeHasComposer) || keepComposerMounted) ? (
                 <ComposerRecordingSlotContext.Provider value={recordingSlot}>
                     <ComposerPromptReadOnlyContext.Provider value={promptReadOnly}>
                         <div className={promptReadOnly ? 'hidden' : 'contents'}>

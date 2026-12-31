@@ -194,7 +194,10 @@ describe('settings helpers', () => {
     const changes = helpers.sanitizeSettingsUpdate({
       sidebarPageOrder: ['stats', longGuest, 'stats', '', null, 'archive'],
       sidebarHiddenPages: ['guest:voice', 7],
+      sidebarTopPages: ['home', 'archive', 'home', 3],
     });
+    expect(changes.sidebarTopPages).toEqual(['home', 'archive']);
+    expect(helpers.sanitizeSettingsUpdate({ sidebarTopPages: [] }).sidebarTopPages).toEqual([]);
     expect(changes.sidebarPageOrder).toEqual(['stats', longGuest, 'archive']);
     expect(changes.sidebarHiddenPages).toEqual(['guest:voice']);
     let stored = JSON.parse(JSON.stringify(helpers.mergePersistedSettings({}, changes)));
@@ -203,6 +206,7 @@ describe('settings helpers', () => {
     const reloaded = helpers.formatSettingsResponse(stored);
     expect(reloaded.sidebarPageOrder).toEqual(['stats', longGuest, 'archive']);
     expect(reloaded.sidebarHiddenPages).toEqual(['guest:voice']);
+    expect(reloaded.sidebarTopPages).toEqual(['home', 'archive']);
   });
   it('preserves loose settings values and rejects unreadable usage group entries', () => {
     const helpers = createTestHelpers();
@@ -393,6 +397,15 @@ describe('settings helpers', () => {
     expect(helpers.sanitizeSettingsUpdate({ openEditsWhileWorking: true })).toEqual({ openEditsWhileWorking: 'always' });
     expect(helpers.sanitizeSettingsUpdate({ openEditsWhileWorking: false })).toEqual({ openEditsWhileWorking: 'off' });
     expect(helpers.sanitizeSettingsUpdate({ openEditsWhileWorking: 'sometimes' })).toEqual({});
+  });
+
+  it('accepts a known chat scene and strength', () => {
+    const helpers = createTestHelpers();
+
+    const chosen = { chatScene: 'aurora', chatSceneStrength: 'softer', chatSceneDensity: 'dense' };
+    expect(helpers.sanitizeSettingsUpdate(chosen)).toEqual(chosen);
+    expect(helpers.sanitizeSettingsUpdate({ chatScene: 'off' })).toEqual({ chatScene: 'off' });
+    expect(helpers.sanitizeSettingsUpdate({ chatScene: 'lava', chatSceneStrength: 'strong', chatSceneDensity: 11 })).toEqual({});
   });
 
   it('accepts only booleans for wide chat layout', () => {
@@ -1189,18 +1202,18 @@ describe('settings registry gate', () => {
     managedRemoteTunnelSelectedPresetId: 'a', managedRemoteTunnelPresetTokens: { a: 'token' },
     sidebarSections: [{ kind: 'builtin', id: 'pages' }, { kind: 'builtin', id: 'chats' }, { kind: 'custom', id: 's1', name: 'Clients', grouping: 'project', filter: { projectIds: ['p', `path_${'L1VzZXJzL3Rlc3R1c2Vy'.repeat(4)}`], folders: ['f1'] }, claims: true, hideWhenEmpty: false }],
     sidebarPinLists: [{ id: 'l1', name: 'Release' }], sidebarHiddenSections: ['s1'],
-    sidebarPageOrder: ['stats', `guest:${'x'.repeat(64)}`, 'overview'], sidebarHiddenPages: ['guest:voice'],
-    sidebarProjectSwitcher: 'strip', sidebarProjectDisplayMode: 'all', sidebarViewMode: 'timeline', sidebarListSessionGrouping: 'time', sidebarGrouping: 'time', sidebarKeepWorkInPlace: true, sidebarKeepPinnedInPlace: false, sidebarSplitByComputer: true, sidebarSessionBatchSize: 12, sidebarProjectSortOrder: 'manual',
+    sidebarPageOrder: ['stats', `guest:${'x'.repeat(64)}`, 'overview'], sidebarHiddenPages: ['guest:voice'], sidebarTopPages: ['home'],
+    sidebarProjectSwitcher: 'strip', sidebarProjectDisplayMode: 'all', sidebarViewMode: 'timeline', sidebarListSessionGrouping: 'time', sidebarGrouping: 'time', sidebarKeepWorkInPlace: true, sidebarKeepPinnedInPlace: false, sidebarSplitByComputer: true, sidebarSessionBatchSize: 12, sidebarProjectSessionBatchSize: 30, sidebarFlatList: true, sidebarProjectSortOrder: 'manual',
     workStatusPanelEnabled: true, workStatusHiddenSections: ['mcp'], workStatusHiddenSectionsExplicit: true, workStatusSectionOrder: ['mcp', 'session'], workStatusSectionOrderExplicit: true,
     showReasoningTraces: true, collapsibleThinkingBlocks: true, expandReasoningWhileStreaming: true, showTextJustificationActivity: true,
     chatRenderMode: 'live', activityRenderMode: 'summary', mermaidRenderingMode: 'svg', userMessageRenderingMode: 'markdown', collapsibleUserMessages: true,
-    stickyUserHeader: true, promptNavigatorEnabled: true, chatWidth: 'wider', petsEnabled: false, petSize: 'large', petPosition: 'left', petSet: 'elementals', mainPetKind: 'cat', mainPetCoat: 'second', wideChatLayoutEnabled: true, showSplitAssistantMessageActions: true, showToolFileIcons: true,
+    stickyUserHeader: true, promptNavigatorEnabled: true, chatWidth: 'wider', petsEnabled: false, petSize: 'large', petPosition: 'left', petSet: 'elementals', mainPetKind: 'cat', mainPetCoat: 'second', chatScene: 'snow', chatSceneStrength: 'soft', chatSceneDensity: 'dense', wideChatLayoutEnabled: true, showSplitAssistantMessageActions: true, showToolFileIcons: true,
     selectionApprovalText: 'Agreed.',
     selectionQuickReplies: [{ icon: 'thumb-up', prompt: 'Agreed.' }],
     codeBlockLineWrap: true, tableCellWrap: true, copyMessagesAsPlainText: true, imageExportTarget: 'both', showTurnChangedFiles: true, mcpSwitchRuntimeOnly: true, keepEarlierReplies: true, keepStepNotes: true, expandAllSteps: true, openEditsWhileWorking: 'auto', toolJsonViewMode: 'raw',
     timeFormatPreference: '24h', weekStartPreference: 'monday', messageStreamTransport: 'ws', diffLayoutPreference: 'inline', diffWrapLines: true, diffHideWhitespace: true, referencePreviewNewestFirst: true, referencePreviewCollapseDescription: false,
     gitChangesViewMode: 'tree', gitChangesViewModeExplicit: true, gitmojiEnabled: true, defaultFileViewerPreview: true, directoryShowHidden: true, filesViewShowGitignored: true,
-    fileEditorProgram: 'neovim', fileEditorKeymap: 'vim', fileEditorVimMappings: 'inoremap jk <Esc>', autoSaveEnabled: true, fileEditorWrapLines: false, fileEditorLineBlame: true, confirmFileTreeMove: false, layoutAnimations: false, sidebarEdgePeekEnabled: false, openLinksInBrowserPanel: true, liveBrowserTabLimit: 8, agentBrowserSharesLogins: true, openTrackerLinksOnBoard: true, fileTreeSide: 'sidebar', autoCreateWorktree: true, sessionTabsEnabled: true, sessionTabsPerWorkspace: true, sessionTabsForStartedSessions: true, sidebarFlatList: true,
+    fileEditorProgram: 'neovim', fileEditorKeymap: 'vim', fileEditorVimMappings: 'inoremap jk <Esc>', autoSaveEnabled: true, fileEditorWrapLines: false, fileEditorLineBlame: true, confirmFileTreeMove: false, layoutAnimations: false, sidebarEdgePeekEnabled: false, openLinksInBrowserPanel: true, liveBrowserTabLimit: 8, agentBrowserSharesLogins: true, openTrackerLinksOnBoard: true, fileTreeSide: 'sidebar', autoCreateWorktree: true, sessionTabsEnabled: true, sessionTabsPerWorkspace: true, sessionTabsForStartedSessions: true, sessionTabPeekEnabled: false, sessionTabsInSidebar: true, sidebarFlatList: true,
     allowPromptingSubagentSessions: true, inputSpellcheckEnabled: true, enterToSend: true, enterToSendConfigured: true, mobileReturnKeySends: true,
     largeTextPasteBehavior: 'attach', documentAttachBehavior: 'save', attachmentSaveMode: 'all', snippetPickerEnabled: false, keepModelOnAgentSwitch: true, followUpBehavior: 'steer', queueModeEnabled: true, inputHistoryScope: 'global', inputHistoryLimit: 40,
     draftStarters: [{ type: 'command', name: 'plan-feature' }], draftStartersVisible: true, draftStartersCraftGoalAdded: true, draftStartersScheduleTaskAdded: true,

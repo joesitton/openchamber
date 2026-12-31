@@ -5,6 +5,7 @@ import { Icon } from '@/components/icon/Icon';
 import { Button } from '@/components/ui/button';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { useContextWindowLimits } from '@/hooks/useContextWindowLimits';
+import { useMagicContext } from '@/hooks/useMagicContext';
 import { useSessionContextReport } from '@/hooks/useSessionContextReport';
 import { useI18n } from '@/lib/i18n';
 import { formatMoney } from '@/lib/money';
@@ -19,14 +20,16 @@ import { messagesBefore } from '@/sync/message-ordering';
 import { isUnechoedOptimistic } from '@/sync/optimistic';
 import { resolveSessionRevertMessageID } from '@/sync/session-revert-resolver';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import { useSession, useSessionMessagesSelector } from '@/sync/sync-context';
+import { useDirectorySync, useSession, useSessionMessagesSelector } from '@/sync/sync-context';
 import type { State } from '@/sync/types';
 import { ContextContents, ContextRail, ContextRequests } from './ContextContents';
 import { ContextPanelHeaderToolbar } from './contextPanelHeaderSlot';
 import { useInContextPanelHeader } from './contextPanelHeaderSlotContext';
 import { ContextRawMessages } from './ContextRawMessages';
-import { composeContext } from './contextComposition';
+import { compactsAutomatically, composeContext } from './contextComposition';
 import { formatNumber } from './contextFormat';
+import { ContextReveal } from './ContextReveal';
+import { ContextTrims } from './ContextTrims';
 
 const UNKNOWN = '—';
 
@@ -66,7 +69,7 @@ const Fold: React.FC<{ title: string; children: () => React.ReactNode }> = ({ ti
         <span>{title}</span>
         <Icon name="arrow-right-s" className={cn('size-4 text-muted-foreground oc-chevron-turn', open && 'rotate-90 rtl:-rotate-90')} />
       </button>
-      {open ? <div id={bodyId}>{children()}</div> : null}
+      <ContextReveal open={open} id={bodyId}>{children()}</ContextReveal>
     </section>
   );
 };
@@ -134,7 +137,15 @@ const ContextOverview: React.FC<{ sessionId: string; directory: string | undefin
   const measured = usage?.state === 'measured' ? usage : null;
   const sessionModelKey = findSessionModelKey(session);
   const sameModel = measured !== null || sessionModelKey === null || sessionModelKey === report?.modelKey;
-  const trigger = sameModel ? report?.compactionTrigger ?? null : null;
+  const autoCompacts = useDirectorySync(compactsAutomatically, directory);
+  const trigger = sameModel && autoCompacts ? report?.compactionTrigger ?? null : null;
+  const { context: magicContext, failed: trimsFailed } = useMagicContext(sessionId, directory, report);
+  const trimLimit = sameModel ? magicContext?.limit ?? null : null;
+  const trimLeft = trimLimit !== null && measured ? trimLimit - measured.totalTokens : 0;
+  const ticks = [
+    { at: trigger, label: t('contextComposition.compactionTick', { tokens: formatCompactNumber(trigger ?? 0) }), color: 'var(--muted-foreground)' },
+    { at: trimLimit, label: t('contextComposition.trims.limit', { tokens: formatCompactNumber(trimLimit ?? 0) }), color: 'var(--status-warning)' },
+  ].flatMap(({ at, label, color }) => (at !== null && at < contextLimit ? [{ percent: (at / contextLimit) * 100, label, color }] : []));
   const status = usage?.state === 'compacted'
     ? t('contextUsage.compacted.description')
     : reading.cacheHit !== null ? t('chat.workStatus.replyCacheShort', { value: `${reading.cacheHit.toFixed(1)}%` }) : '';
@@ -155,10 +166,17 @@ const ContextOverview: React.FC<{ sessionId: string; directory: string | undefin
           rows={composition?.rows ?? []}
           total={composition?.total ?? 0}
           usedPercent={usedPercent}
-          tickPercent={trigger !== null && trigger < contextLimit ? (trigger / contextLimit) * 100 : null}
-          tickLabel={trigger !== null ? t('contextComposition.compactionTick', { tokens: formatCompactNumber(trigger) }) : ''}
+          ticks={ticks}
           label={`${t('contextSidebar.section.context')}: ${usage ? usedLabel : UNKNOWN}`}
         />
+        {trimLimit !== null ? (
+          <div className="mt-2.5 flex items-center gap-1.5 typography-micro tabular-nums text-muted-foreground">
+            <span aria-hidden className="h-2.5 w-[1.5px] shrink-0 rounded-full bg-status-warning" />
+            {trimLeft > 0
+              ? t('contextComposition.trims.limitLeft', { tokens: formatCompactNumber(trimLimit), left: formatCompactNumber(trimLeft) })
+              : t('contextComposition.trims.limit', { tokens: formatCompactNumber(trimLimit) })}
+          </div>
+        ) : null}
         <div className="mt-2.5 flex justify-between gap-3 typography-micro tabular-nums text-muted-foreground">
           <span>{status}</span>
           <span className="shrink-0">{t('contextUsage.tooltip.cost', { cost: formatMoney(cost) })}</span>
@@ -174,7 +192,14 @@ const ContextOverview: React.FC<{ sessionId: string; directory: string | undefin
           <Button variant="outline" size="xs" onClick={retry}>{t('contextPanel.preview.actions.retry')}</Button>
         </div>
       ) : null}
-      {composition && composition.rows.length > 0 ? <ContextContents composition={composition} /> : null}
+      {composition && directory && composition.rows.length > 0 ? <ContextContents composition={composition} sessionId={sessionId} directory={directory} /> : null}
+      {trimsFailed ? (
+        <p role="status" className="mt-5 flex items-start gap-1.5 typography-micro text-muted-foreground">
+          <Icon name="alert" className="mt-px size-3.5 shrink-0 text-status-warning" />
+          {t('contextComposition.trims.failed')}
+        </p>
+      ) : null}
+      {report && magicContext && directory ? <ContextTrims report={report} context={magicContext} sessionId={sessionId} directory={directory} /> : null}
       {report ? <ContextRequests requests={report.requests} numbered={report.allRequests} limit={contextLimit} /> : null}
 
       <div className="h-3" />

@@ -42,7 +42,8 @@ import { OverviewAnswer, OverviewAnswerButton } from './OverviewAnswer';
 import { dismissibleWaits, SIGNAL_KEY, VETO_KEY, WAITING_KEY } from './overviewReasons';
 import { markOverviewSessionsDone, removeOverviewWorktree, type OverviewRemoveOutcome, type OverviewWorktreeTarget } from './overviewActions';
 import { ACTIVITY_KEY } from './overviewActivityLabels';
-import { answerableFields, useAskedText, useHeldRows, withOpenRow, useOverviewAnswering, useOverviewData, useOverviewReviewRequests, type OverviewAsk, type OverviewData, type OverviewWorktree } from './useOverviewData';
+import { answerableFields, useAskedText, useHeldRows, withOpenRow, useOverviewAnswering, useOverviewData, useOverviewReviewRequests, type OverviewData, type OverviewWorktree } from './useOverviewData';
+import type { OverviewAsk } from './useSessionSignals';
 import { revealPanelQuestion } from '@/lib/workflows/panel';
 import { openQuestionOf, openTriggeredRun, useTriggeredRunsAskingYou } from '@/lib/workflows/triggered';
 

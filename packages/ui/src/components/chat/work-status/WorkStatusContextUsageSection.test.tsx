@@ -4,9 +4,12 @@ import { Window } from 'happy-dom';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nProvider } from '@/lib/i18n';
+import * as magicContext from '@/lib/magicContext';
+import type { MagicContext } from '@/lib/magicContext';
 import type { Message, Session } from '@/lib/opencode/model';
 import * as contextReport from '@/lib/opencode/session-context-report';
 import type { ContextCategoryId, SessionContextReport } from '@/lib/opencode/session-context-report';
+import { useSessionWarmingStore } from '@/stores/useSessionWarmingStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { ChildStoreManager } from '@/sync/child-store';
 import { SessionMessageLoader } from '@/sync/session-message-loader';
@@ -40,8 +43,8 @@ let container: HTMLElement;
 let system: SyncSystem;
 let restoreGlobals: () => void;
 let read: ReturnType<typeof spyOn<typeof contextReport, 'readSessionContextReport'>>;
+let readTrims: ReturnType<typeof spyOn<typeof magicContext, 'readMagicContext'>>;
 const previousExpanded = useUIStore.getState().workStatusExpandedSections;
-const previousOpen = useUIStore.getState().openContextOverview;
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -74,6 +77,7 @@ beforeEach(() => {
     currentDirectory: { get: () => directory, subscribe: () => () => {} },
   };
   read = spyOn(contextReport, 'readSessionContextReport').mockResolvedValue(report);
+  readTrims = spyOn(magicContext, 'readMagicContext').mockResolvedValue(null);
   useUIStore.setState({ workStatusExpandedSections: {} });
   container = document.createElement('div');
   document.body.append(container);
@@ -84,7 +88,9 @@ afterEach(async () => {
   await act(async () => root.unmount());
   jest.useRealTimers();
   read.mockRestore();
-  useUIStore.setState({ workStatusExpandedSections: previousExpanded, openContextOverview: previousOpen });
+  readTrims.mockRestore();
+  useUIStore.setState({ workStatusExpandedSections: previousExpanded });
+  useSessionWarmingStore.getState().reset();
   system.messageLoader.dispose();
   system.childStores.disposeAll();
   await browser.happyDOM.close();
@@ -128,6 +134,55 @@ test('folded it shows the reading, opened it adds the largest parts and sums the
   expect(container.textContent).not.toContain('Messages');
 });
 
+const trimsAt = (limit: number) => readTrims.mockResolvedValue({ limit, trims: [] });
+const fillWidth = () => container.querySelector<HTMLElement>('[aria-hidden] > .flex')?.style.width;
+const amber = () => container.querySelector('[style*="--status-warning"]')?.textContent;
+
+test('with Magic Context the bar fills toward the next trim and the heading names both sizes', async () => {
+  trimsAt(100_000);
+  await render('trims', [measured]);
+  expect(container.textContent).toContain('40K / 100K · $1.5');
+  expect(container.textContent).not.toContain('20.0%');
+  expect(fillWidth()).toBe('40%');
+  expect(amber()).toBeUndefined();
+});
+
+test('a chat a little past its trim size stays calm, and well past it the size turns amber', async () => {
+  trimsAt(39_000);
+  await render('due', [measured]);
+  expect(container.textContent).toContain('40K / 39K');
+  expect(amber()).toBeUndefined();
+  trimsAt(30_000);
+  await render('overdue', [measured]);
+  expect(amber()).toBe('40K');
+  expect(fillWidth()).toBe('100%');
+});
+
+test('a trim size beyond the window keeps the share of the window', async () => {
+  trimsAt(5_000_000);
+  await render('beyond', [measured]);
+  expect(container.textContent).toContain('20.0% · $1.5');
+});
+
+test("another chat never shows this chat's trim size, and coming back shows it at once", async () => {
+  trimsAt(100_000);
+  await render('leaves', [measured]);
+  readTrims.mockReturnValue(new Promise<MagicContext>(() => undefined));
+  await render('arrives', [measured]);
+  expect(container.textContent).toContain('20.0% · $1.5');
+  await render('leaves', [measured]);
+  expect(container.textContent).toContain('40K / 100K');
+});
+
+test('clicking the sizes opens the section, although they carry a tooltip', async () => {
+  trimsAt(100_000);
+  await render('points', [measured]);
+  const sizes = [...container.querySelectorAll<HTMLElement>('[data-work-status-heading] span[id]')].at(-1);
+  if (!sizes) throw new Error('Expected the sizes');
+  await act(async () => sizes.click());
+  expect(heading()?.getAttribute('aria-expanded')).toBe('true');
+});
+
 test('folded it keeps the cache hit and the cost split under the heading', async () => {
   await render('split', [measured], [{ ...session, id: 'split-child', cost: 0.25, parentID: 'split' }]);
   expect(heading()?.getAttribute('aria-expanded')).toBe('false');
@@ -154,13 +209,13 @@ test('open, it keeps its height on a session switch until the new sizes arrive',
   expect(card()?.style.height).toBe('');
 });
 
-test('its panel button opens the Context panel without unfolding the section', async () => {
-  const opened: string[] = [];
-  useUIStore.setState({ openContextOverview: (target) => { opened.push(target); } });
-  await render('opens', [measured]);
-  await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Open context panel"]')?.click());
-  expect(opened).toEqual([directory]);
-  expect(heading()?.getAttribute('aria-expanded')).toBe('false');
+test('its heading carries only the keep-warm switch beside the title', async () => {
+  const headingButtons = () => [...container.querySelectorAll('[data-work-status-heading] button:not([aria-expanded])')]
+    .map((button) => button.getAttribute('aria-label'));
+  await render('buttons', [measured]);
+  expect(headingButtons()).toEqual([]);
+  await act(async () => useSessionWarmingStore.setState({ enabled: true }));
+  expect(headingButtons()).toEqual(['Keep this session warm']);
 });
 
 test('nothing shows before the first reply, and a compaction shows a dash without sizes', async () => {

@@ -6,7 +6,7 @@ import { isVSCodeRuntime } from '@/lib/desktop';
 import { useI18n } from '@/lib/i18n';
 import { canResumeWorkflowRun, groupWorkflowAgentsByPhase, isWorkflowRunOpen, type WorkflowAgent, type WorkflowRun } from '@/lib/workflows/model';
 import { openWorkflowRunInPanel } from '@/lib/workflows/panel';
-import { useSessionWorkflowRuns } from '@/lib/workflows/store';
+import { useSessionWorkflowRuns, useSessionWorkflowRunsPending } from '@/lib/workflows/store';
 import { shouldFoldRows, useListFold } from './listFold';
 import { WorkStatusCollapsibleSection, WorkStatusFoldRow, WorkStatusRow, WorkStatusRowAction, WorkStatusValue } from './WorkStatusPrimitives';
 import { useReportWorkStatusPresence } from './presenceContext';
@@ -65,7 +65,8 @@ export const WorkStatusWorkflowsSection: React.FC<Props> = ({ sessionId, directo
 
   const [foldOpen, toggleFold] = useListFold(sessionId);
 
-  useReportWorkStatusPresence('workflows', runs.length > 0);
+  const runsPending = useSessionWorkflowRunsPending(sessionId);
+  useReportWorkStatusPresence('workflows', runs.length > 0, runsPending);
   if (runs.length === 0) return null;
 
   const newestFirst = runs.slice().reverse();

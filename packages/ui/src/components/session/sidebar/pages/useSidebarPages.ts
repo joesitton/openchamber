@@ -12,10 +12,11 @@ import { useSourceBoardChoice, useSourceBoardStore } from '@/stores/useSourceBoa
 import { useUIStore } from '@/stores/useUIStore';
 import { orderSidebarPages } from './sidebarPageOrder';
 
-type BuiltinPageId = 'overview' | 'source-board' | 'scheduled' | 'archive' | 'stats' | 'integrations';
+type BuiltinPageId = 'home' | 'overview' | 'source-board' | 'scheduled' | 'archive' | 'stats' | 'integrations';
 
 function builtinPageIcon(id: BuiltinPageId): IconName {
   switch (id) {
+    case 'home': return 'home';
     case 'overview': return 'compass-3';
     case 'source-board': return 'git-pull-request';
     case 'scheduled': return 'calendar-schedule';
@@ -35,15 +36,18 @@ export type SidebarPage = {
   shortcut: ShortcutActionId | null;
 };
 
-export const useSidebarPages = (enabled: boolean): readonly SidebarPage[] => {
+const usePlacedSidebarPages = (enabled: boolean, atTop: boolean): readonly SidebarPage[] => {
   const pages = useArrangedSidebarPages(enabled);
   const hiddenPages = useSessionDisplayStore((state) => state.hiddenPages);
+  const topPages = useSessionDisplayStore((state) => state.topPages);
   return React.useMemo(() => {
-    if (hiddenPages.length === 0) return pages;
     const hidden = new Set(hiddenPages);
-    return pages.filter((page) => !hidden.has(page.id));
-  }, [hiddenPages, pages]);
+    const top = new Set(topPages);
+    return pages.filter((page) => !hidden.has(page.id) && top.has(page.id) === atTop);
+  }, [atTop, hiddenPages, pages, topPages]);
 };
+
+export const useSidebarPages = (enabled: boolean): readonly SidebarPage[] => usePlacedSidebarPages(enabled, false);
 
 const PROJECT_PAGE_IDS: ReadonlySet<string> = new Set<BuiltinPageId>(['source-board', 'scheduled', 'archive', 'stats']);
 
@@ -60,39 +64,29 @@ const openPageOfProject = (pageId: string, projectId: string): void => {
   }
 };
 
-export type SidebarProjectPage = Pick<SidebarPage, 'id' | 'label' | 'icon'> & {
-  isOpenFor: (projectId: string) => boolean;
-  toggleFor: (projectId: string) => void;
+export const useSwitcherPageButtons = (): readonly SidebarPage[] => useProjectPages(usePagesWhenShown(true, false));
+
+export const useTopSidebarPages = (enabled: boolean, ofSwitcherProject: boolean): readonly SidebarPage[] => {
+  const pages = usePagesWhenShown(enabled, true);
+  const scoped = useProjectPages(pages);
+  return ofSwitcherProject ? scoped : pages;
 };
 
-export const useSwitcherPages = (enabled: boolean): { global: readonly SidebarPage[]; project: readonly SidebarProjectPage[] } => {
+const usePagesWhenShown = (enabled: boolean, atTop: boolean): readonly SidebarPage[] => {
   const hidden = useSessionDisplayStore((state) => state.hiddenSections.includes('pages'));
-  const pages = useSidebarPages(enabled && !hidden);
+  return usePlacedSidebarPages(enabled && !hidden, atTop);
+};
+
+const useProjectPages = (pages: readonly SidebarPage[]): readonly SidebarPage[] => {
   const boardProjectId = useSourceBoardChoice().projectId;
   const pageProjectId = useUIStore((state) => state.pageProject.id);
-  return React.useMemo(() => ({
-    global: pages.filter((page) => !PROJECT_PAGE_IDS.has(page.id)),
-    project: pages.filter((page) => PROJECT_PAGE_IDS.has(page.id)).map((page): SidebarProjectPage => {
-      const isOpenFor = (projectId: string) => page.open && projectId === (page.id === 'source-board' ? boardProjectId : pageProjectId);
-      return {
-        id: page.id, label: page.label, icon: page.icon, isOpenFor,
-        toggleFor: (projectId) => { if (isOpenFor(projectId)) page.toggle(); else openPageOfProject(page.id, projectId); },
-      };
-    }),
-  }), [boardProjectId, pageProjectId, pages]);
-};
-
-export const useSwitcherPageButtons = (): readonly SidebarPage[] => {
-  const hidden = useSessionDisplayStore((state) => state.hiddenSections.includes('pages'));
-  const pages = useSidebarPages(!hidden);
-  const { project: projectPages } = useSwitcherPages(true);
   const place = useSessionDisplayStore((state) => state.switcherProjectId);
   const projectId = useProjectsStore((state) => state.projects.find((project) => project.id === place)?.id);
   return React.useMemo(() => pages.map((page) => {
-    const projectPage = projectId === undefined ? undefined : projectPages.find((entry) => entry.id === page.id);
-    if (!projectPage || projectId === undefined) return page;
-    return { ...page, open: projectPage.isOpenFor(projectId), toggle: () => projectPage.toggleFor(projectId) };
-  }), [pages, projectId, projectPages]);
+    if (projectId === undefined || !PROJECT_PAGE_IDS.has(page.id)) return page;
+    const open = page.open && projectId === (page.id === 'source-board' ? boardProjectId : pageProjectId);
+    return { ...page, open, toggle: open ? page.toggle : () => openPageOfProject(page.id, projectId) };
+  }), [boardProjectId, pageProjectId, pages, projectId]);
 };
 
 export const useArrangedSidebarPages = (enabled: boolean): readonly SidebarPage[] => {
@@ -103,6 +97,7 @@ export const useArrangedSidebarPages = (enabled: boolean): readonly SidebarPage[
 
 const useAvailableSidebarPages = (enabled: boolean): readonly SidebarPage[] => {
   const { t } = useI18n();
+  const isHomeOpen = useUIStore((state) => state.isHomeOpen);
   const overviewAvailable = useUIStore((state) => state.overviewFeatureAvailable);
   const isOverviewOpen = useUIStore((state) => state.isOverviewOpen);
   const isSourceBoardOpen = useUIStore((state) => state.isSourceBoardOpen);
@@ -120,7 +115,7 @@ const useAvailableSidebarPages = (enabled: boolean): readonly SidebarPage[] => {
     const builtin = (id: BuiltinPageId, label: string, open: boolean, set: (open: boolean) => void, shortcut: ShortcutActionId | null = null): SidebarPage => (
       { id, label, icon: builtinPageIcon(id), iconSrc: null, open, toggle: () => set(!open), shortcut }
     );
-    const pages: SidebarPage[] = [];
+    const pages = [builtin('home', t('home.title'), isHomeOpen, (open) => ui().setHomeOpen(open), 'toggle_home')];
     if (overviewAvailable) {
       pages.push(builtin('overview', t('overview.title'), isOverviewOpen, (open) => ui().setOverviewOpen(open), 'open_overview'));
     }
@@ -146,5 +141,5 @@ const useAvailableSidebarPages = (enabled: boolean): readonly SidebarPage[] => {
       });
     }
     return pages;
-  }, [enabled, enterpriseMode, guestPages, isArchiveOpen, isIntegrationsCatalogOpen, isOverviewOpen, isScheduledOpen, isSourceBoardOpen, isUsageOpen, openGuestPageId, overviewAvailable, t]);
+  }, [enabled, enterpriseMode, guestPages, isArchiveOpen, isHomeOpen, isIntegrationsCatalogOpen, isOverviewOpen, isScheduledOpen, isSourceBoardOpen, isUsageOpen, openGuestPageId, overviewAvailable, t]);
 };

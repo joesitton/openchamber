@@ -6,6 +6,7 @@ import type { GitAPI, RuntimeAPIs } from '@/lib/api/types';
 import { registerRuntimeAPIs } from '@/contexts/runtimeAPIRegistry';
 import { RuntimeAPIContext } from '@/contexts/runtimeAPIContext';
 import { I18nProvider } from '@/lib/i18n';
+import { dict } from '@/lib/i18n/messages/en';
 import { WORK_STATUS_SECTION_IDS } from '@/components/chat/work-status/sections';
 import { useSessionTodosStore } from '@/stores/useSessionTodosStore';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
@@ -13,7 +14,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { ChildStoreManager } from '@/sync/child-store';
 import { SessionMessageLoader } from '@/sync/session-message-loader';
-import { SyncRuntimeContext, type SyncRuntime } from '@/sync/sync-runtime-context';
+import { SyncContext, SyncRuntimeContext, type SyncSystem } from '@/sync/sync-runtime-context';
 import { OpenCode } from '@opencode/client';
 
 let MobileStatusPane: typeof import('./MobileStatusPane').MobileStatusPane;
@@ -33,7 +34,7 @@ const runtimeApis: RuntimeAPIs = {
 };
 
 let dom: Window;
-let runtime: SyncRuntime;
+let runtime: SyncSystem;
 let root: Root;
 let globals: Map<string, PropertyDescriptor | undefined>;
 let previousUI: ReturnType<typeof useUIStore.getState>;
@@ -43,9 +44,9 @@ let previousDirectory: ReturnType<typeof useDirectoryStore.getState>;
 const settle = () => act(async () => { for (let i = 0; i < 5; i += 1) await Promise.resolve(); });
 const render = async (visible: boolean, sectionsDialogOpen = false) => {
   await act(async () => root.render(
-    <RuntimeAPIContext.Provider value={runtimeApis}><I18nProvider><SyncRuntimeContext.Provider value={runtime}>
+    <RuntimeAPIContext.Provider value={runtimeApis}><I18nProvider><SyncRuntimeContext.Provider value={runtime}><SyncContext.Provider value={runtime}>
       <MobileStatusPane visible={visible} onLeave={() => {}} sectionsDialogOpen={sectionsDialogOpen} onSectionsDialogOpenChange={() => {}} />
-    </SyncRuntimeContext.Provider></I18nProvider></RuntimeAPIContext.Provider>,
+    </SyncContext.Provider></SyncRuntimeContext.Provider></I18nProvider></RuntimeAPIContext.Provider>,
   ));
   await settle();
 };
@@ -76,7 +77,7 @@ beforeEach(async () => {
   const childStores = new ChildStoreManager();
   const runtimeKey = 'mobile-status-tasks-test';
   runtime = {
-    childStores, runtimeKey,
+    childStores, runtimeKey, directory: DIR,
     sdk: OpenCode.make({ baseUrl: 'https://mobile-status.test', fetch: async () => { throw new Error('not used'); } }),
     messageLoader: new SessionMessageLoader(childStores, {
       sdk: { getSessionMessages: async () => { throw new Error('not used'); } },
@@ -133,6 +134,20 @@ test('with Tasks the only enabled section, Status finds them again after the tod
     expect(reads.length).toBe(1);
     await render(true);
     expect(reads.length).toBe(2);
+  } finally {
+    fetchSpy.mockRestore();
+  }
+});
+
+test('Status says there is nothing to show when its sections are empty, also after reopening', async () => {
+  useSessionTodosStore.setState({ entries: { [ID]: { directory: DIR, state: 'ready', todos: [], revision: 1, failures: 0 } } });
+  const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ revision: 1, state: 'ready', todos: [] }));
+  try {
+    await render(true);
+    expect(document.body.textContent).toContain(dict['chat.workStatus.mobileEmpty']);
+    await render(false);
+    await render(true);
+    expect(document.body.textContent).toContain(dict['chat.workStatus.mobileEmpty']);
   } finally {
     fetchSpy.mockRestore();
   }

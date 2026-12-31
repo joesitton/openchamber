@@ -57,6 +57,7 @@ export const createWorkspaceActions: UIStoreSlice<
   | 'setMessageQueueExpanded'
   | 'setWorkStatusScrollTop'
   | 'setWorkStatusPanelEnabled'
+  | 'setWorkStatusShownDraftId'
   | 'setWorkStatusPanelVisible'
   | 'setWorkStatusPanelFits'
   | 'setWorkStatusOverlayOpen'
@@ -410,6 +411,10 @@ export const createWorkspaceActions: UIStoreSlice<
 
   setWorkStatusPanelEnabled: (enabled) => {
     set({ workStatusPanelEnabled: enabled });
+  },
+
+  setWorkStatusShownDraftId: (draftId) => {
+    set({ workStatusShownDraftId: draftId });
   },
 
   setWorkStatusPanelVisible: (visible) => {

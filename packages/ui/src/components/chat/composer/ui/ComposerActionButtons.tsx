@@ -103,6 +103,7 @@ export const ComposerActionButtons = React.memo(function ComposerActionButtons(p
                 onPrimaryAction();
             }}
             className={cn(actionSlotClass, isMobile && mobileSendTarget)}
+            data-composer-send
             aria-label={sendText}
         >
             <span className={discClass} data-idle={sendEnabled ? undefined : ''}>

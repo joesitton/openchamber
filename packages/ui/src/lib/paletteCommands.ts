@@ -22,6 +22,7 @@ import { selectSmallModelAvailability, useSmallModelStore } from '@/stores/useSm
 import { selectSafetyNetAvailable, useRoutingStore } from '@/stores/useRoutingStore';
 import { resolveEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
 import { selectGoalCheckAvailable } from '@/hooks/useSessionGoal';
+import { togglePanel } from '@/lib/workspace/togglePanel';
 import { machineProjectInView } from '@/lib/worktrees/machineProjectInView';
 import { useUIStore } from '@/stores/useUIStore';
 
@@ -40,13 +41,15 @@ export const openNewWorktreeDialog: PaletteCommand = () => {
 export const showContextUsage: PaletteCommand = () => {
   const directory = resolveEffectiveDirectory();
   if (!directory) return false;
-  useUIStore.getState().openContextOverview(directory);
+  const ui = useUIStore.getState();
+  ui.setHomeOpen(false);
+  ui.openContextOverview(directory);
 };
 
 export const toggleContextTab: PaletteCommand = () => {
   const directory = resolveEffectiveDirectory();
   if (!directory) return false;
-  useUIStore.getState().openContextSurface(directory, 'context');
+  togglePanel(directory, 'context');
 };
 
 export const showDiagnosticTimeline: PaletteCommand = () => {
@@ -56,6 +59,12 @@ export const showDiagnosticTimeline: PaletteCommand = () => {
 export const openOverview: PaletteCommand = () => {
   if (!useUIStore.getState().overviewFeatureAvailable) return false;
   useUIStore.getState().setOverviewOpen(true);
+};
+
+export const toggleHome: PaletteCommand = () => {
+  const ui = useUIStore.getState();
+  if (ui.isMobile) return false;
+  ui.setHomeOpen(!ui.isHomeOpen);
 };
 
 export const reloadUi: PaletteCommand = () => {
@@ -76,9 +85,8 @@ export const toggleReasoningTraces: PaletteCommand = () => {
 const openProjectNotesTab = (tab: 'notes' | 'todos'): boolean => {
   const directory = resolveEffectiveDirectory();
   if (!directory) return false;
-  const ui = useUIStore.getState();
-  ui.setProjectContextTab(tab);
-  ui.openContextSurface(directory, 'notes');
+  useUIStore.getState().setProjectContextTab(tab);
+  togglePanel(directory, 'notes');
   return true;
 };
 

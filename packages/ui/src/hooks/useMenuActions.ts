@@ -5,9 +5,10 @@ import { readOrderedActiveSessions, stepSession } from '@/lib/sessionListOrder';
 import { resolveGlobalSessionDirectory } from '@/stores/useGlobalSessionsStore';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
-import { normalizeContextPanelDirectoryKey, useUIStore } from '@/stores/useUIStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { guardGuestPageLeave } from '@/lib/guests/page-dirty';
 import { toggleExpandedContextZone } from '@/lib/workspace/toggleExpandedZone';
+import { togglePanel, toggleRailPanel, toggleSessionSidebar } from '@/lib/workspace/togglePanel';
 import { useUpdateStore } from '@/stores/useUpdateStore';
 import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { resolveEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
@@ -103,7 +104,6 @@ export const useMenuActions = (
   const toggleCommandPalette = useUIStore((s) => s.toggleCommandPalette);
   const setCommandPaletteOpen = useUIStore((s) => s.setCommandPaletteOpen);
   const toggleHelpDialog = useUIStore((s) => s.toggleHelpDialog);
-  const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const setSessionSwitcherOpen = useUIStore((s) => s.setSessionSwitcherOpen);
   const setSettingsDialogOpen = useUIStore((s) => s.setSettingsDialogOpen);
   const setAboutDialogOpen = useUIStore((s) => s.setAboutDialogOpen);
@@ -216,28 +216,28 @@ export const useMenuActions = (
         case 'toggle-right-sidebar': {
           const directory = resolveEffectiveDirectory();
           if (!directory) break;
-          useUIStore.getState().toggleContextPanel(normalizeContextPanelDirectoryKey(directory));
+          toggleRailPanel(directory);
           break;
         }
 
         case 'open-right-sidebar-git': {
           const directory = resolveEffectiveDirectory();
           if (!directory) break;
-          useUIStore.getState().openContextSurface(normalizeContextPanelDirectoryKey(directory), 'git');
+          togglePanel(directory, 'git');
           break;
         }
 
         case 'open-right-sidebar-files': {
           const directory = resolveEffectiveDirectory();
           if (!directory) break;
-          useUIStore.getState().openContextSurface(normalizeContextPanelDirectoryKey(directory), 'file');
+          togglePanel(directory, 'file');
           break;
         }
 
         case 'toggle-terminal': {
           const directory = resolveEffectiveDirectory();
           if (!directory) break;
-          useUIStore.getState().openContextSurface(normalizeContextPanelDirectoryKey(directory), 'terminal');
+          togglePanel(directory, 'terminal');
           break;
         }
 
@@ -271,7 +271,7 @@ export const useMenuActions = (
           break;
 
         case 'toggle-sidebar':
-          toggleSidebar();
+          toggleSessionSidebar();
           break;
 
         case 'toggle-memory-debug':
@@ -328,7 +328,6 @@ export const useMenuActions = (
       t,
       toggleCommandPalette,
       toggleHelpDialog,
-      toggleSidebar,
     ]
   );
 

@@ -158,8 +158,8 @@ A new kind needs an entry in `PET_SETS`, three coats, a body, a failed ending,
 a hat fit, a name in every locale and a place in the server's list
 (`settings-chat-enums.ts`). Only the server's list fails no check when it
 misses a kind: it then drops the pick without a word. A saved main pet whose
-kind was removed becomes the default when settings load (`mergeSaved` in
-`stores/ui/persistence.ts`).
+kind was removed becomes the default when settings load (`mergeWithForkFields`
+in `stores/ui/forkFields.ts`).
 
 A swarm's verifier wears a hat (`model/hat.ts`), fitted to each kind.
 

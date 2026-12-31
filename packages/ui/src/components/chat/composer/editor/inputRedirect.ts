@@ -58,9 +58,11 @@ function placeComposerCaret(target: EventTarget | null, event: MouseEvent): void
     view.dispatch({ selection: { anchor: position } });
 }
 
-function hasFloatingLayer(): boolean {
+const HOME_PAGE_SELECTOR = '[data-home-page]';
+
+function hasFloatingLayer({ besidesHome = false } = {}): boolean {
     for (const layer of document.querySelectorAll(FLOATING_LAYER_SELECTOR)) {
-        if (layer.getClientRects().length > 0) return true;
+        if (layer.getClientRects().length > 0 && !(besidesHome && layer.matches(HOME_PAGE_SELECTOR))) return true;
     }
     return false;
 }
@@ -78,11 +80,12 @@ function isOpenTarget(event: Event): boolean {
     if (event.defaultPrevented) return false;
     const target = eventTarget(event);
     if (isElement(target) && takesInputItself(target)) return false;
-    return !hasFloatingLayer();
+    return !hasFloatingLayer({ besidesHome: true });
 }
 
 function isOnScreen(editor: HTMLElement | null): editor is HTMLElement {
-    return Boolean(editor && editor.getClientRects().length > 0);
+    if (!editor || editor.getClientRects().length === 0 || editor.closest('[inert]')) return false;
+    return document.querySelector(HOME_PAGE_SELECTOR)?.contains(editor) ?? true;
 }
 
 export type ComposerInputRedirect = {

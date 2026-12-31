@@ -284,7 +284,9 @@ admitted transcript directory (never bootstrapping an unadmitted or missing
 (such as a pinned side-chat origin session), and hides branch labels for chat
 directories, archived spaces, outside/missing-folder banners, and detached
 `HEAD` so stale worktree metadata cannot contradict live git status or folder
-warnings.
+warnings. In the main chat on desktop and in VS Code the repository line stands
+under the banner as it does under the composer (not for an archived space or a
+missing folder), and the metadata row leaves its branch out (`branchBelow`).
 
 The composer's top rows render inside the box and inside the mobile pill, so
 the surface stays one shape. Top to bottom: the session's folder being gone
@@ -673,7 +675,7 @@ padding the visible band at rest is about 104px. A row appearing inside the
 composer (suggestion, "looks done") or a few lines of
 text grow into the band without moving the transcript; persistent session strips
 (`data-composer-persistent-rows`, such as background commands, waits, PR watch,
-goals, or queued messages) add to the resting height instead, so sending while one
+goals, or queued messages) and the repository line under the box add to the resting height instead, so sending while one
 is open never triggers a 600 ms tail-spacer jump; growth past 88px
 (`FLOATING_COMPOSER_GROWTH_ALLOWANCE_PX`) pushes the transcript and keeps
 about 16px between the last row and the composer. Pets standing on the
@@ -724,6 +726,9 @@ floating. There the end fade is longer instead (`--scroll-shadow-end-size`):
 it starts just above the box and runs to the scroller's bottom edge, so rows
 under the box and beside a box narrower than the transcript (wide layout)
 thin out gradually instead of running into the window's edge.
+The repository line under the box (`ui/ComposerRepositoryLine.tsx`) relies on
+that fade to stay readable. A chat scene turns the fade off, so there the line
+gets a solid fill of its own (`design-system.css`).
 The variable is written straight to the DOM, so composer growth never
 re-renders the timeline: the list's own footer observer extends the content
 and the scroll hook's pinned-end observer keeps a reader on the end. The
@@ -1914,6 +1919,10 @@ command can leave the queue untouched and delivery can take only part of it.
   draft. Two orderings are load-bearing: the debounced write is skipped once
   while a draft is being restored, and a deleted draft's empty signature is
   recorded before a queued write could resurrect it.
+  Two mounted composers can hold the same draft, such as the main chat and the
+  chat opened in Home. Each save tells the others (`writeChatDraftForAll`), and
+  one that still shows the text that was replaced takes the new text. One with
+  its own unsaved edits keeps them, and the last save wins.
   When the open new-session draft changes its project or worktree, its
   identity changes while `newSessionDraft.draftId` stays the same
   (`ChatInput` passes the id). A session moved to another directory (the
@@ -2296,7 +2305,10 @@ its submodules' links already read through it.
   adds one with the first typed character (`editor/linkEnd.ts`), so punctuation
   keeps its spacing when nothing is typed. Typed punctuation stays against the
   link until a word follows it directly, as in `.NET`; the space then goes
-  before the punctuation.
+  before the punctuation. The citation of an attached file and the mention of
+  a file dropped from Files follow the same rule (`buildSeparatedInsertion`).
+  A change to text before the link moves the remembered end with it, so
+  renaming an earlier chip keeps the rule for the last one.
   A click on the chip opens the item in the Tracker; an extension's item goes
   back to its extension. A shared page opens its preview when ready and
   shows its PIN or current status at the chip otherwise. An attached page's

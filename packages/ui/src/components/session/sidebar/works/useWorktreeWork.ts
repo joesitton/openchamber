@@ -24,6 +24,7 @@ import { markSessionRead } from '@/sync/notification-store';
 import { canSessionBeUnread, isSessionUnread, markSessionUnread } from '@/sync/session-unread';
 import { useCollapsedSessionActivityState } from '../sessions/collapsedActivityState';
 import { machineProjectLabelAt } from '../list/machineProjects';
+import { useRightSlotStore } from '@/components/layout/rightSlot';
 import { useGroupRefs } from '../projects/useGroupRefs';
 import type { SessionGroup } from '../types';
 import { formatProjectLabel, isPathWithinProject, normalizePath } from '../utils';
@@ -112,6 +113,9 @@ export function useWorktreeWork({ group, projectId, collapsed, soleSession, onNa
   const isCurrent = current !== null && !chatCovered;
   const soleHighlighted = useHighlightedSession((id) => id !== null && id === soleSession?.id);
   const selected = isCurrent && (collapsed || soleHighlighted || (current !== CURRENT_SESSION && !openDraftHasRow));
+  const showsSideSession = useRightSlotStore(({ sideSessionId }) => sideSessionId !== null && (
+    collapsed ? sessions.some((session) => session.id === sideSessionId) : sideSessionId === soleSession?.id
+  )) && !selected;
   const [finishing, setFinishing] = React.useState(false);
 
   const candidates = group.navigationSessions ?? group.listedSessions ?? group.sessions;
@@ -279,6 +283,7 @@ export function useWorktreeWork({ group, projectId, collapsed, soleSession, onNa
     project,
     projectLabel,
     refs,
+    showsSideSession,
     sessionWorkEnabled,
     inWork,
     selected,

@@ -137,8 +137,10 @@ function lookRules(theme: Theme, look: ThemeStateVariant & { background?: Partia
     ]]);
   }
   if (variables.length > 0) rules.push(['', variables]);
+  const chatFill = look.parts?.chat?.background;
+  if (chatFill) rules.push(['', [`--oc-chat-fill: color-mix(in srgb, ${opaqueColor(chatFill)} ${(colorAlpha(chatFill) ?? 1) * 100}%, var(--background));`]]);
   const customCanvas = paintsBackdrop(look.background) || look.parts?.chat?.background;
-  if (customCanvas) rules.push(['.chat-scroll-fade', ['display: none !important;']]);
+  if (customCanvas) rules.push(['.chat-scroll-fade--end', ['display: none !important;']]);
   if (customCanvas || colorAlpha((look.colors ?? theme.colors).surface.background) !== 1) {
     rules.push(['.oc-chat-frame', ['--oc-transcript-fill: transparent;']]);
   }
@@ -160,7 +162,7 @@ export function themeLookCss(theme: Theme, generate: (theme: Theme) => string): 
   if (themes.includes(theme)) {
     const activeTab = '.session-tabs-scroll [role="tab"][aria-selected="true"]';
     blocks.push(`:root [data-left-sidebar] [data-session-row-box].oc-selected,
-:root ${activeTab} {
+:root :where([data-left-sidebar]) ${activeTab} {
   background-color: color-mix(in srgb, var(--surface-foreground) ${theme.metadata.variant === 'light' ? '7%' : '13%'}, transparent);
   background-image: none;
 }`);

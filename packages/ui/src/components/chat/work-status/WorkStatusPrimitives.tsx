@@ -19,7 +19,7 @@ const CARD_CLASS = 'oc-tile flex flex-col rounded-xl p-1 *:shrink-0 [&:not(:firs
 
 const HEADING_CLASS = 'text-[0.8125rem] font-medium text-[var(--oc-text-intermediate)]';
 const TOUCH_HEADING_CLASS = 'typography-meta font-medium text-[var(--oc-text-intermediate)]';
-const HEADING_HOVER_CLASS = 'group-has-[>[aria-expanded]:hover]/section:text-foreground';
+const HEADING_HOVER_CLASS = 'group-has-[>[aria-expanded]:hover]/section:text-foreground group-has-[[data-section-summary]:hover]/section:text-foreground';
 const CHEVRON_CLASS = cn('shrink-0 text-muted-foreground oc-chevron-turn', HEADING_HOVER_CLASS);
 const SUMMARY_CLASS = 'min-w-0 max-w-[60%] truncate text-end tabular-nums';
 const WHOLE_SUMMARY_CLASS = 'ms-auto shrink-0 whitespace-nowrap text-end tabular-nums';
@@ -95,6 +95,7 @@ export const WorkStatusCollapsibleSection: React.FC<{
   iconNode?: React.ReactNode;
   iconColor?: string;
   summary?: React.ReactNode;
+  summaryTooltip?: React.ReactNode;
   wrapSummary?: boolean;
   titleAction?: React.ReactNode;
   action?: React.ReactNode;
@@ -103,7 +104,7 @@ export const WorkStatusCollapsibleSection: React.FC<{
   collapsedContent?: React.ReactNode;
   hold?: boolean;
   children: React.ReactNode;
-}> = ({ id, title, icon, iconNode, iconColor, summary, wrapSummary = false, titleAction, action, actionLayout = 'inline', defaultExpanded = false, collapsedContent, hold = false, children }) => {
+}> = ({ id, title, icon, iconNode, iconColor, summary, summaryTooltip, wrapSummary = false, titleAction, action, actionLayout = 'inline', defaultExpanded = false, collapsedContent, hold = false, children }) => {
   const titleId = React.useId();
   const summaryId = React.useId();
   const stored = useUIStore(
@@ -116,6 +117,8 @@ export const WorkStatusCollapsibleSection: React.FC<{
   const toggle = () => setExpandedInStore(id, !expanded);
   const touchHeld = useHeldHeightRef(touch && hold);
   if (!touch) {
+    const summaryClass = cn(wrapSummary ? WHOLE_SUMMARY_CLASS : SUMMARY_CLASS, SUMMARY_DESKTOP_CLASS);
+    const plainSummary = hasSummary ? <span id={summaryId} dir="auto" className={summaryClass}>{summary}</span> : null;
     return (
       <WorkStatusCard label={title} sectionId={id} hold={hold}>
         <div data-work-status-heading className={cn('flex items-center gap-1', actionLayout === 'inline' && (wrapSummary ? 'min-h-7' : 'h-7'))}>
@@ -141,9 +144,11 @@ export const WorkStatusCollapsibleSection: React.FC<{
                 </span>
               ) : null}
               <span className="flex-1" />
-              {hasSummary ? (
-                <span id={summaryId} dir="auto" className={cn(wrapSummary ? WHOLE_SUMMARY_CLASS : SUMMARY_CLASS, SUMMARY_DESKTOP_CLASS)}>{summary}</span>
-              ) : null}
+              {hasSummary && summaryTooltip ? (
+                <HoverTooltip label={summaryTooltip} sideOffset={4}>
+                  <span id={summaryId} data-section-summary dir="auto" onClick={toggle} className={cn(summaryClass, 'pointer-events-auto cursor-pointer select-none')}>{summary}</span>
+                </HoverTooltip>
+              ) : plainSummary}
             </div>
           </div>
           {actionLayout === 'inline' ? action : null}

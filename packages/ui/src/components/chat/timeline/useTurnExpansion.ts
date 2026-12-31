@@ -3,48 +3,53 @@ import React from 'react';
 import { deepExpansionKey } from '../lib/turns/timelineRows';
 import type { ToggleTurnActivity } from './types';
 
-const TURN_EXPANSION_CACHE_MAX = 4000;
-const turnExpansionCache = new Map<string, boolean>();
+const TURN_EXPANSION_MAX = 4000;
 
-const writeTurnExpansionCache = (turnId: string, expanded: boolean): void => {
-    turnExpansionCache.delete(turnId);
-    turnExpansionCache.set(turnId, expanded);
-    if (turnExpansionCache.size > TURN_EXPANSION_CACHE_MAX) {
-        const oldest = turnExpansionCache.keys().next().value;
-        if (oldest !== undefined) turnExpansionCache.delete(oldest);
+let turnExpansion = new Map<string, boolean>();
+const listeners = new Set<() => void>();
+
+const subscribe = (listener: () => void): (() => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+};
+const read = (): Map<string, boolean> => turnExpansion;
+
+const change = (edit: (next: Map<string, boolean>) => void): void => {
+    const next = new Map(turnExpansion);
+    edit(next);
+    while (next.size > TURN_EXPANSION_MAX) {
+        const oldest = next.keys().next().value;
+        if (oldest === undefined) break;
+        next.delete(oldest);
     }
+    turnExpansion = next;
+    for (const listener of listeners) listener();
 };
 
-export const useTurnExpansion = () => {
-    const [turnExpansion, setTurnExpansion] = React.useState<Map<string, boolean>>(() => new Map(turnExpansionCache));
-
-    const toggleTurnActivity = React.useCallback<ToggleTurnActivity>((key, options) => {
-        setTurnExpansion((previous) => {
-            const deepKey = deepExpansionKey(key);
-            const wasDeep = previous.get(key) === true && previous.get(deepKey) === true;
-            const expanded = options?.deep ? !wasDeep : options?.open ?? previous.get(key) !== true;
-            const next = new Map(previous).set(key, expanded);
-            writeTurnExpansionCache(key, expanded);
-            if (expanded && options?.deep) {
-                next.set(deepKey, true);
-                writeTurnExpansionCache(deepKey, true);
-            } else if (!expanded) {
-                next.delete(deepKey);
-                turnExpansionCache.delete(deepKey);
-            }
-            return next;
-        });
-    }, []);
-
-    const turnExpansionRef = React.useRef(turnExpansion);
-    turnExpansionRef.current = turnExpansion;
-
-    const expandTurnActivity = React.useCallback((turnId: string): boolean => {
-        if (turnExpansionRef.current.get(turnId) === true) return false;
-        writeTurnExpansionCache(turnId, true);
-        setTurnExpansion((previous) => new Map(previous).set(turnId, true));
-        return true;
-    }, []);
-
-    return { turnExpansion, toggleTurnActivity, expandTurnActivity };
+const write = (next: Map<string, boolean>, key: string, expanded: boolean): void => {
+    next.delete(key);
+    next.set(key, expanded);
 };
+
+const toggleTurnActivity: ToggleTurnActivity = (key, options) => {
+    const deepKey = deepExpansionKey(key);
+    const wasDeep = turnExpansion.get(key) === true && turnExpansion.get(deepKey) === true;
+    const expanded = options?.deep ? !wasDeep : options?.open ?? turnExpansion.get(key) !== true;
+    change((next) => {
+        write(next, key, expanded);
+        if (expanded && options?.deep) write(next, deepKey, true);
+        else if (!expanded) next.delete(deepKey);
+    });
+};
+
+const expandTurnActivity = (turnId: string): boolean => {
+    if (turnExpansion.get(turnId) === true) return false;
+    change((next) => write(next, turnId, true));
+    return true;
+};
+
+export const useTurnExpansion = () => ({
+    turnExpansion: React.useSyncExternalStore(subscribe, read, read),
+    toggleTurnActivity,
+    expandTurnActivity,
+});

@@ -98,6 +98,9 @@ export const isNotifiableSettingsKey = (key: string) => {
 
 const isPerSurfaceSettingsKey = (key: string) => registry.fields[key]?.perSurface === true;
 
+const RETIRED_PREFERENCE_KEYS = new Set(['streamingSmoothFollowEnabled', 'streamingAutoFollowEnabled', 'showLiveActivityPreview', 'savePastedImagesAsFiles']);
+const isForeignPreferenceKey = (key: string) => !Object.hasOwn(registry.fields, key) && !RETIRED_PREFERENCE_KEYS.has(key);
+
 const SETTINGS_SURFACES = Object.freeze(['web', 'desktop', 'vscode', 'mobile']);
 
 const isSettingsSurface = (value: string): value is SettingsSurface => SETTINGS_SURFACES.includes(value);
@@ -214,6 +217,7 @@ export const buildPreferencesFields = (previousFields: PreferenceFields, documen
     }
   }
   for (const [key, previous] of Object.entries(previousFields)) {
+    if (isForeignPreferenceKey(key)) fields[key] = previous;
     if (key in fields || !isPerSurfaceSettingsKey(key)) continue;
     const visibleToWriter = 'value' in previous || Boolean(surface && previous.surfaces?.[surface]);
     if (!visibleToWriter) fields[key] = previous;

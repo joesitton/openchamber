@@ -14,21 +14,26 @@ import type { GitRemote } from '@/lib/gitApi';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { ButtonTooltip } from '@/components/ui/action-toolbar';
+import type { GitBlockedReason } from './useGitOperationRecovery';
+import type { RemotesRead } from './useRepositoryRemotes';
 
 type SyncAction = 'fetch' | 'pull' | 'sync' | 'publish' | null;
 
 interface SyncActionsProps {
   syncAction: SyncAction;
   remotes: GitRemote[];
+  remotesRead: RemotesRead;
+  onRefreshRemotes: () => Promise<void>;
   onFetch: (remote: GitRemote) => void;
   onPull: (remote: GitRemote) => void;
-  onSync: (remote: GitRemote) => void;
+  onSync: () => void;
   onPublish: () => void;
   onChooseSyncTargets: () => void;
   currentBranch?: string;
   hasTracking?: boolean;
   onRemoveRemote?: (remote: GitRemote) => void;
   disabled: boolean;
+  blockedReason?: GitBlockedReason | null;
   removingRemoteName?: string | null;
   iconOnly?: boolean;
   aheadCount?: number;
@@ -41,7 +46,9 @@ interface SyncActionsProps {
 
 export const SyncActions: React.FC<SyncActionsProps> = ({
   syncAction,
-  remotes = [],
+  remotes,
+  remotesRead,
+  onRefreshRemotes,
   onFetch,
   onPull,
   onSync,
@@ -51,6 +58,7 @@ export const SyncActions: React.FC<SyncActionsProps> = ({
   hasTracking = false,
   onRemoveRemote,
   disabled,
+  blockedReason = null,
   removingRemoteName = null,
   aheadCount = 0,
   behindCount = 0,
@@ -66,8 +74,9 @@ export const SyncActions: React.FC<SyncActionsProps> = ({
   const blocksRebaseSync = behindCount > 0 && hasUncommittedChanges;
   const detached = !currentBranch || currentBranch === 'HEAD';
   const publish = !hasTracking;
-  const isPrimaryDisabled = disabled || syncAction !== null || isRemovingRemote || detached || (!publish && blocksRebaseSync);
-  const isDropdownDisabled = disabled || syncAction !== null || isRemovingRemote || remotes.length === 0;
+  const isBusy = disabled || blockedReason !== null || syncAction !== null || isRemovingRemote;
+  const isPrimaryDisabled = isBusy || detached || (!publish && blocksRebaseSync);
+  const isDropdownDisabled = isBusy || (remotesRead === 'ready' && remotes.length === 0);
   const isPullDisabled = !trackingRemote || hasUncommittedChanges;
   const isPushDisabled = detached || (hasTracking && aheadCount === 0);
   const hasKnownSyncWork = aheadCount > 0 || behindCount > 0;
@@ -78,28 +87,38 @@ export const SyncActions: React.FC<SyncActionsProps> = ({
     behindCount > 0 ? `↓${behindCount}` : null,
     aheadCount > 0 ? `↑${aheadCount}` : null,
   ].filter(Boolean).join(' ');
-  const tooltipLabel = detached ? t('gitView.publish.detached') : publish ? publishLabel : blocksRebaseSync
+  const tooltipLabel = blockedReason === 'running'
+    ? t('contextTooltips.git.transferRunning')
+    : blockedReason === 'unknown'
+    ? t('gitView.operation.unknownHint')
+    : blockedReason
+    ? t(`gitView.operation.recovery.${blockedReason}`)
+    : detached ? t('gitView.publish.detached') : publish ? publishLabel : blocksRebaseSync
     ? t('gitView.sync.commitOrStashTooltip')
-    : trackingRemote
+    : trackingRemote || remotesRead === 'loading'
     ? hasKnownSyncWork
       ? t('gitView.sync.syncChangesTooltip', { ahead: aheadCount, behind: behindCount })
       : t('gitView.sync.syncChanges')
-    : t('gitView.sync.noRemoteTooltip');
+    : remotesRead === 'failed'
+    ? t('gitView.sync.remotesFailed')
+    : remotes.length === 0
+    ? t('gitView.sync.noRemoteTooltip')
+    : t('gitView.sync.upstreamNotConfigured');
 
   const handleSync = () => {
     if (publish) { onPublish(); return; }
-    if (!trackingRemote) {
+    if (remotesRead === 'ready' && !trackingRemote) {
       onChooseSyncTargets();
       return;
     }
-    onSync(trackingRemote);
+    onSync();
   };
 
   return (
     <div className="inline-flex items-center gap-px">
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="inline-flex" tabIndex={blocksRebaseSync || detached ? 0 : undefined}>
+          <span className="inline-flex" tabIndex={blocksRebaseSync || detached || blockedReason ? 0 : undefined}>
             <Button
               variant="secondary"
               size="sm"
@@ -127,7 +146,7 @@ export const SyncActions: React.FC<SyncActionsProps> = ({
         <TooltipContent sideOffset={8}>{tooltipLabel}</TooltipContent>
       </Tooltip>
 
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={(open) => { if (open && remotesRead === 'failed') void onRefreshRemotes(); }}>
         <ButtonTooltip label={t('gitView.sync.moreActionsAria')} side="bottom">
           <DropdownMenuTrigger asChild>
             <Button
@@ -207,6 +226,15 @@ export const SyncActions: React.FC<SyncActionsProps> = ({
               </div>
             </DropdownMenuItem>
           ))}
+          {remotesRead === 'loading' ? (
+            <div role="status" className="px-2 py-1.5 typography-meta text-muted-foreground">{t('gitView.sync.remotesLoading')}</div>
+          ) : null}
+          {remotesRead === 'failed' ? (
+            <DropdownMenuItem closeOnClick={false} onSelect={() => void onRefreshRemotes()}>
+              <span className="min-w-0 flex-1">{t('gitView.sync.remotesFailed')}</span>
+              <span className="text-primary">{t('gitView.empty.retryDiscovery')}</span>
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

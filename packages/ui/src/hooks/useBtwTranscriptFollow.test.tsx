@@ -48,6 +48,7 @@ const createTranscript = () => {
     scroller.appendChild(row);
     let contentHeight = VIEWPORT;
     let top = 0;
+    let engineTop: number | null = null;
     Object.defineProperties(scroller, {
         clientHeight: { configurable: true, get: () => VIEWPORT },
         scrollHeight: { configurable: true, get: () => contentHeight },
@@ -62,7 +63,7 @@ const createTranscript = () => {
     const list: TimelineListHandle = {
         getState: () => ({
             data: [],
-            scroll: top,
+            scroll: engineTop ?? top,
             scrollLength: VIEWPORT,
             contentLength: contentHeight,
             positionAtIndex: () => undefined,
@@ -88,6 +89,14 @@ const createTranscript = () => {
         grow: (by: number) => {
             contentHeight += by;
             for (const listener of listeners) listener(contentHeight);
+        },
+        /** Rows are measured again: the browser clamps the position, the engine still believes it is at the end, and the scroll event comes later. */
+        relayout: (height: number) => {
+            contentHeight = height;
+            top = Math.min(top, height - VIEWPORT);
+            engineTop = height - VIEWPORT;
+            for (const listener of listeners) listener(contentHeight);
+            engineTop = null;
         },
         /** The reader scrolls; the browser fires the scroll event. */
         scrollTo: (value: number) => {
@@ -140,6 +149,38 @@ test('growth never releases following without a reader gesture', async () => {
         await act(async () => { transcript.scroller.dispatchEvent(new Event('scroll')); });
     }
     expect(transcript.scroller.scrollTop).toBe(transcript.end());
+    expect(current().endPinningReleased).toBe(false);
+});
+
+test('content that collapses and is measured again does not count as the reader scrolling up', async () => {
+    const transcript = createTranscript();
+    const current = await mount(transcript.list);
+    await act(async () => { transcript.grow(600); });
+
+    transcript.relayout(VIEWPORT);
+    transcript.relayout(VIEWPORT + 500);
+    await act(async () => { transcript.scroller.dispatchEvent(new Event('scroll')); });
+    expect(current().endPinningReleased).toBe(false);
+    expect(transcript.scroller.scrollTop).toBe(transcript.end());
+});
+
+test('a wheel up counts as the reader scrolling even when content shrinks at the same time', async () => {
+    const transcript = createTranscript();
+    const current = await mount(transcript.list);
+    await act(async () => { transcript.grow(600); });
+
+    await act(async () => {
+        transcript.scroller.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: -100 }));
+        transcript.relayout(VIEWPORT + 550);
+        transcript.scrollTo(transcript.end() - 100);
+    });
+    expect(current().endPinningReleased).toBe(true);
+    expect(transcript.scroller.scrollTop).toBe(transcript.end() - 100);
+
+    await act(async () => { current().resume(); });
+    transcript.relayout(VIEWPORT);
+    transcript.relayout(VIEWPORT + 500);
+    await act(async () => { transcript.scroller.dispatchEvent(new Event('scroll')); });
     expect(current().endPinningReleased).toBe(false);
 });
 

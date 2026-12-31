@@ -62,7 +62,9 @@ const main = async () => {
     fs.chmodSync(outputBinary, 0o755);
   }
 
-  if (process.platform === 'win32' && targetArchitecture.node !== process.arch) {
+  // Apple silicon runs Intel binaries through Rosetta. No other host runs another architecture's.
+  const hostRunsTarget = targetArchitecture.node === process.arch || (process.platform === 'darwin' && process.arch === 'arm64');
+  if (!hostRunsTarget) {
     console.log(`[electron] prepared ripgrep (@vscode/${packageName}@${version}, not run on this ${process.arch} host): ${outputBinary}`);
     return;
   }

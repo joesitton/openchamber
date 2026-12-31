@@ -1,0 +1,1 @@
+export const HEADING_HOVER_CLASS = 'isolate before:pointer-events-none before:absolute before:inset-y-0 before:inset-s-2.5 before:inset-e-2 before:-z-10 before:rounded-md hover:before:bg-interactive-hover/60';

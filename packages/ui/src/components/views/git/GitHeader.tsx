@@ -14,6 +14,8 @@ import { BranchSelector } from './BranchSelector';
 import { NestedRepoPicker } from './NestedRepoPicker';
 import { WorktreeBranchDisplay } from './WorktreeBranchDisplay';
 import { SyncActions } from './SyncActions';
+import type { GitBlockedReason } from './useGitOperationRecovery';
+import type { RemotesRead } from './useRepositoryRemotes';
 import { hasUncommittedTrackedChanges } from './changeStatus';
 import type {
   GitStatus,
@@ -56,11 +58,13 @@ interface GitHeaderProps {
   remoteBranches: string[];
   branchInfo: Record<string, { ahead?: number; behind?: number }> | undefined;
   syncAction: SyncAction;
-  operationBlocked?: boolean;
+  operationBlocked?: GitBlockedReason | null;
   remotes: GitRemote[];
+  remotesRead: RemotesRead;
+  onRefreshRemotes: () => Promise<void>;
   onFetch: (remote: GitRemote) => void;
   onPull: (remote: GitRemote) => void;
-  onSync: (remote: GitRemote) => void;
+  onSync: () => void;
   onPublish: () => void;
   onChooseSyncTargets: () => void;
   onRemoveRemote: (remote: GitRemote) => void;
@@ -324,8 +328,10 @@ const GitHeaderBody: React.FC<GitHeaderProps> = ({
   remoteBranches,
   branchInfo,
   syncAction,
-  operationBlocked = false,
+  operationBlocked = null,
   remotes,
+  remotesRead,
+  onRefreshRemotes,
   onFetch,
   onPull,
   onSync,
@@ -561,6 +567,8 @@ const GitHeaderBody: React.FC<GitHeaderProps> = ({
     <SyncActions
       syncAction={syncAction}
       remotes={remotes}
+      remotesRead={remotesRead}
+      onRefreshRemotes={onRefreshRemotes}
       onFetch={onFetch}
       onPull={onPull}
       onSync={onSync}
@@ -570,7 +578,8 @@ const GitHeaderBody: React.FC<GitHeaderProps> = ({
       hasTracking={Boolean(status.tracking)}
       onRemoveRemote={onRemoveRemote}
       removingRemoteName={removingRemoteName}
-      disabled={!status || operationBlocked}
+      disabled={!status}
+      blockedReason={operationBlocked}
       iconOnly={true}
 
       aheadCount={status.ahead}

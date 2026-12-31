@@ -120,6 +120,20 @@ describe('TitlebarLeftControls', () => {
     expect(overlay!.style.maxWidth).toBe('');
   });
 
+  test('the Files button opens the tree, also from a closed sidebar, and goes back to sessions', async () => {
+    useUIStore.setState({ fileTreeSide: 'sidebar', isSidebarOpen: false, sidebarView: 'sessions' });
+    await renderControls();
+    const button = document.querySelector<HTMLButtonElement>('button[aria-label="Files"]')!;
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+
+    await act(async () => button.click());
+    expect(useUIStore.getState()).toMatchObject({ isSidebarOpen: true, sidebarView: 'files' });
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+
+    await act(async () => button.click());
+    expect(useUIStore.getState()).toMatchObject({ isSidebarOpen: true, sidebarView: 'sessions' });
+  });
+
   for (const platform of ['linux', 'win32', undefined]) test(`sends no header height to a ${platform ?? 'unidentified'} shell`, async () => {
     const commands: string[] = [];
     Object.assign(browser, {

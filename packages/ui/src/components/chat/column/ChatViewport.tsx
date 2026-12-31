@@ -14,6 +14,7 @@ import {
 } from '@/components/chat/composer/state/composerTailInset';
 import { registerComposerInsetReader } from '@/components/chat/composer/state/composerInsetReaders';
 import { SessionErrorNotice } from '@/components/chat/SessionErrorNotice';
+import { ChatViewPill } from '../components/ChatViewPill';
 import { PromptNavigatorRail } from '../components/PromptNavigatorRail';
 import type { TimelineListHandle } from '@/hooks/useChatTimelineScroll';
 import { OverlayScrollbar } from '@/components/ui/OverlayScrollbar';
@@ -39,6 +40,7 @@ type ChatViewportProps = {
     currentSessionKey: string;
     isDesktopExpandedInput: boolean;
     isMobile: boolean;
+    topFade: boolean;
     formsInChat: boolean;
     tableExpansion: boolean;
     floatingComposer: boolean;
@@ -70,6 +72,8 @@ type ChatViewportProps = {
     railActiveTurnId: string | null;
     onSelectTurn: (turnId: string) => void;
     showPromptNavigator: boolean;
+    viewPill: 'shown' | 'hidden' | null;
+    belowWorkStatusButton: boolean;
     canLoadEarlierPrompts: boolean;
     isLoadingOlderPrompts: boolean;
     onLoadEarlierPrompts: () => void;
@@ -83,6 +87,7 @@ export const ChatViewport = React.memo(({
     currentSessionKey,
     isDesktopExpandedInput,
     isMobile,
+    topFade,
     formsInChat,
     tableExpansion,
     floatingComposer,
@@ -114,6 +119,8 @@ export const ChatViewport = React.memo(({
     railActiveTurnId,
     onSelectTurn,
     showPromptNavigator,
+    viewPill,
+    belowWorkStatusButton,
     canLoadEarlierPrompts,
     isLoadingOlderPrompts,
     onLoadEarlierPrompts,
@@ -128,6 +135,7 @@ export const ChatViewport = React.memo(({
         registerList(list, currentSessionKey);
     }, [currentSessionKey, registerList]);
     const showingTranscript = placeholder === undefined;
+    const hasNavigator = showPromptNavigator && promptTurnIds.length >= 3;
     const desktop = isDesktopShell();
     const transcriptVisible = showingTranscript && !(desktop && isDesktopExpandedInput);
     const focusScrollContainer = React.useCallback((event: React.MouseEvent<HTMLElement>) => {
@@ -143,7 +151,7 @@ export const ChatViewport = React.memo(({
     }, [scrollRef]);
 
     const listHeader = React.useMemo(() => (
-        <div className="flex h-12 justify-center pt-3 pb-1">
+        <div className="flex h-20 justify-center pt-11 pb-1">
             {showLoadOlderButton ? (
                 <Button
                     variant="secondary"
@@ -255,7 +263,7 @@ export const ChatViewport = React.memo(({
                             </ChatColumnSessionContext.Provider>
                         </ChatTranscriptContext.Provider>
                     </KeepAlive>
-                    <div aria-hidden="true" className="chat-scroll-fade chat-scroll-fade--top" />
+                    {topFade ? <div aria-hidden="true" className="chat-scroll-fade chat-scroll-fade--top" /> : null}
                     <div
                         aria-hidden="true"
                         className="chat-scroll-fade chat-scroll-fade--end"
@@ -270,8 +278,10 @@ export const ChatViewport = React.memo(({
                         observeMutations={false}
                         onThumbDragStart={onScrollbarDrag}
                     />
-                    {showPromptNavigator && promptTurnIds.length >= 3 ? (
+                    {viewPill ? <ChatViewPill hidden={viewPill === 'hidden'} belowWorkStatusButton={belowWorkStatusButton} belowNavigator={hasNavigator} /> : null}
+                    {hasNavigator ? (
                         <PromptNavigatorRail
+                            belowWorkStatusButton={belowWorkStatusButton}
                             sessionId={currentSessionId}
                             directory={directory}
                             turnIds={promptTurnIds}
@@ -293,6 +303,7 @@ export const ChatViewport = React.memo(({
         && prev.currentSessionKey === next.currentSessionKey
         && prev.isDesktopExpandedInput === next.isDesktopExpandedInput
         && prev.isMobile === next.isMobile
+        && prev.topFade === next.topFade
         && prev.formsInChat === next.formsInChat
         && prev.tableExpansion === next.tableExpansion
         && prev.floatingComposer === next.floatingComposer
@@ -320,6 +331,8 @@ export const ChatViewport = React.memo(({
         && prev.railActiveTurnId === next.railActiveTurnId
         && prev.onSelectTurn === next.onSelectTurn
         && prev.showPromptNavigator === next.showPromptNavigator
+        && prev.viewPill === next.viewPill
+        && prev.belowWorkStatusButton === next.belowWorkStatusButton
         && prev.canLoadEarlierPrompts === next.canLoadEarlierPrompts
         && prev.isLoadingOlderPrompts === next.isLoadingOlderPrompts
         && prev.onLoadEarlierPrompts === next.onLoadEarlierPrompts;

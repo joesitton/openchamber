@@ -40,9 +40,8 @@ import {
 } from '@/lib/workspace/zones';
 import { useFilesViewTabsStore } from '@/stores/useFilesViewTabsStore';
 import { normalizeContextPanelDirectoryKey, useUIStore, type PendingDiffScope } from '@/stores/useUIStore';
-import { markSessionViewed } from '@/sync/notification-store';
 import { useSessionUnreadReply } from '@/sync/session-unread';
-import { setExternallyViewedSession } from '@/sync/sync-context';
+import { useMarkChatViewed } from '@/hooks/useMarkChatViewed';
 import { ContextPanelHeaderSlotProvider } from './contextPanelHeaderSlot';
 import { getSessionIDFromDedupeKey } from './contextPanelSessionTitles';
 import { SharedPageBody } from '@/components/chat/sharePages/inbox/SharedPageBody';
@@ -54,6 +53,7 @@ import { startZoneDragGesture } from './zoneDrag';
 import { ZoneSurfaceDragContext } from './zoneSurfaceDragContext';
 import { useZoneHostsStore } from './zoneHosts';
 import { useRightSlotStore } from './rightSlot';
+import { usePublishSideSession } from '@/hooks/usePublishSideSession';
 import { useOpenUntilSettled, useOpenWhenSettled } from '@/hooks/useOpenUntilSettled';
 import { useMountedSideChat } from '@/hooks/useMountedSideChat';
 import { useTrueFor } from '@/hooks/useTrueFor';
@@ -249,6 +249,7 @@ export const ContextSurfacePanes: React.FC = () => {
 
   const chatActiveTab = chatZone.isOpen && chatZone.activeTab?.mode === 'chat' ? chatZone.activeTab : null;
   const activeChatSessionID = chatActiveTab ? getSessionIDFromDedupeKey(chatActiveTab.dedupeKey) : null;
+  usePublishSideSession(activeChatSessionID);
   const activeChatDirectory = React.useMemo(() => {
     const own = chatActiveTab?.targetDirectory ? normalizeContextPanelDirectoryKey(chatActiveTab.targetDirectory) : '';
     return own || directoryKey || null;
@@ -284,35 +285,7 @@ export const ContextSurfacePanes: React.FC = () => {
   const saveSideChatPlaceRef = React.useRef<(() => void) | null>(null);
   const saveSideChatPlace = React.useCallback(() => saveSideChatPlaceRef.current?.(), []);
 
-  React.useEffect(() => {
-    if (!activeChatDirectory || !activeChatSessionID || typeof window === 'undefined') {
-      return;
-    }
-
-    const markActiveChatViewed = () => {
-      if (document.visibilityState === 'hidden' || !document.hasFocus()) {
-        setExternallyViewedSession(activeChatDirectory, activeChatSessionID, false);
-        return;
-      }
-
-      markSessionViewed(activeChatSessionID);
-      setExternallyViewedSession(activeChatDirectory, activeChatSessionID, true);
-    };
-
-    markActiveChatViewed();
-    const interval = window.setInterval(markActiveChatViewed, 10_000);
-    window.addEventListener('focus', markActiveChatViewed);
-    window.addEventListener('blur', markActiveChatViewed);
-    document.addEventListener('visibilitychange', markActiveChatViewed);
-
-    return () => {
-      window.clearInterval(interval);
-      window.removeEventListener('focus', markActiveChatViewed);
-      window.removeEventListener('blur', markActiveChatViewed);
-      document.removeEventListener('visibilitychange', markActiveChatViewed);
-      setExternallyViewedSession(activeChatDirectory, activeChatSessionID, false);
-    };
-  }, [activeChatDirectory, activeChatSessionID]);
+  useMarkChatViewed(activeChatSessionID, activeChatDirectory);
 
   const gitTabIsGit = gitZone.activeTab?.mode === 'git';
   const gitTabTargetPath = gitZone.activeTab?.targetPath;

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useUIStore } from '@/stores/useUIStore';
 import { streamPerfCount, streamPerfMark } from '@/stores/utils/streamDebug';
+import { useChatViewOption } from './chatViewOptions';
 import type { StreamPhase } from './message/types';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import type { ChatMessageEntry } from './lib/turns/types';
@@ -17,7 +18,7 @@ import { useTimelineRowIndexes } from './timeline/useTimelineRowIndexes';
 import { useFoldMotion } from '@/hooks/useFoldMotion';
 import { useScrollHoverPause } from '@/hooks/useScrollHoverPause';
 import { useUnattendedTitles } from '@/hooks/useUnattendedTitles';
-import { useWidthAtLeast } from '@/hooks/useWidthAtLeast';
+import { useWideEnoughForEdits } from '@/hooks/useWideEnoughForEdits';
 import { findUnreadReplyRow } from './lib/turns/unreadReply';
 import { toggleFromShown } from './lib/turns/stepExpansion';
 import { useMessageListHandle } from './timeline/useMessageListHandle';
@@ -41,9 +42,6 @@ import type {
 } from './timeline/types';
 
 export type { MessageListHandle } from './timeline/types';
-
-const OPEN_EDITS_MIN_CHAT_WIDTH = 560;
-const CLOSE_EDITS_BELOW_CHAT_WIDTH = 520;
 
 interface MessageListProps {
     sessionKey: string;
@@ -94,9 +92,9 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
     streamPerfMark('react.message_list_render');
     streamPerfCount('ui.message_list.render');
     const showTurnChangedFiles = useUIStore((state) => state.showTurnChangedFiles);
-    const showReasoningTraces = useUIStore((state) => state.showReasoningTraces);
+    const showReasoningTraces = useChatViewOption('showReasoningTraces');
     const collapsibleThinkingBlocks = useUIStore((state) => state.collapsibleThinkingBlocks);
-    const stickyUserHeaderSetting = useUIStore((state) => state.stickyUserHeader);
+    const stickyUserHeaderSetting = useChatViewOption('stickyUserHeader');
     const stickyUserHeader = stickyUserHeaderProp ?? stickyUserHeaderSetting;
     const reviewTransferDirection = useGlobalSessionsStore((state) => {
         return state.reviewTransferBySessionId.get(sessionKey) ?? null;
@@ -115,7 +113,7 @@ const MessageList = React.forwardRef<MessageListHandle, MessageListProps>(({
         directory,
         retryOverlay,
     );
-    const [measureWidth, wideEnoughForEdits] = useWidthAtLeast<HTMLDivElement>(OPEN_EDITS_MIN_CHAT_WIDTH, CLOSE_EDITS_BELOW_CHAT_WIDTH);
+    const [measureWidth, wideEnoughForEdits] = useWideEnoughForEdits();
     const { allEntries, trailingStreamingEntry, rows, stickyRowIndices, unreadSince, expandedTurns } = useTimelineRows(sessionKey, displayMessages, {
         showTurnChangedFiles,
         showReasoningTraces,

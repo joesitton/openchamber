@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Session } from '@/lib/opencode/model';
 import { movedToOf } from '@/lib/locations/machine-work-api';
+import { parseMetadata } from '@/lib/metadataParse';
 import { getCurrentSessionAssist } from '@/lib/sessionAssistMetadata';
 import { isDoneSuggested, isSessionInWork, isWaitingOnYou } from '@/lib/sessionWorkMetadata';
 import type { PrVisualSummary } from '@/stores/useGitHubPrStatusStore';
@@ -37,7 +38,11 @@ export type OverviewSessionRow =
 
 const kindSchema = z.object({ openchamber: z.object({ kind: z.string() }) });
 
-const sessionKind = (session: Session): string | null => kindSchema.safeParse(session.metadata).data?.openchamber.kind ?? null;
+const sessionKind = (session: Session): string | null => parseMetadata(kindSchema, session.metadata).data?.openchamber.kind ?? null;
+
+export const isListedConversation = (session: Session): boolean => (
+  !session.parentID && session.time.archived === undefined && sessionKind(session) !== 'btw' && !movedToOf(session.metadata, session.id)
+);
 
 const blockedReason = (prs: readonly PrVisualSummary[]): { reason: 'checks' | 'conflict'; pr: PrVisualSummary } | null => {
   const blocked = prs.find((pr) => pr.visualState === 'blocked');
@@ -71,7 +76,7 @@ export function classifyOverviewSession(
 ): OverviewSessionRow | null {
   const { session } = facts;
   const kind = sessionKind(session);
-  if (session.parentID || session.time.archived !== undefined || kind === 'btw' || movedToOf(session.metadata, session.id)) return null;
+  if (!isListedConversation(session)) return null;
 
   if (facts.blocking) return { section: 'waiting', session, reason: facts.blocking, pr: null };
   if (facts.activity) return { section: 'running', session, activity: facts.activity };

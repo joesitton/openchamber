@@ -32,15 +32,16 @@ import { WindowsWindowControls } from '@/components/desktop/WindowsWindowControl
 import { useDeviceInfo, useTabletStandalonePwaRuntime } from '@/lib/device';
 import { cn } from '@/lib/utils';
 import { useKeybinds } from '@/hooks/useKeybind';
-import { HeaderWorkStatusButton } from './HeaderWorkStatusButton';
 
 import { nodeIdOfLocation, spaceIdOfLocation } from '@/lib/locations/location';
 import { useDraftRemoteTarget } from '@/lib/locations/useDraftRemoteTarget';
 import { panelContentDirectory } from '@/lib/spaces/space-creation-requests';
 import { HeaderPlaceMark } from '@/components/session/spaces/HeaderPlaceMark';
 import { SessionSwitcherDropdown } from '@/components/session/SessionSwitcherDropdown';
+import { useSessionTabsPlace } from '@/lib/sessionTabsPlace';
+import { SidebarSessionTabs } from './SidebarSessionTabs';
+import { SessionTabCloseItems } from './SessionTabCloseItems';
 import { SessionTabsStrip, type SessionTabMenuArgs } from './SessionTabsStrip';
-import { SessionMenuItemHint } from '@/components/session/SessionMenuItemHint';
 import { MoveSessionDialog } from '@/components/session/MoveSessionDialog';
 import { HeaderSessionActionsMenuItems } from './HeaderSessionActionsMenuItems';
 import { dropdownSessionMenuSlots } from '@/components/session/sidebar/sessions/sessionMenuSlots';
@@ -61,7 +62,6 @@ import { useMultiRunTitle } from '@/lib/multirun/useMultiRuns';
 import { titlebarControlsWidthReaderRef } from './titlebarControlsWidth';
 import { useLayoutAnimationMs } from '@/hooks/useLayoutAnimationMs';
 import { SIDEBAR_SPACER_SPRING } from '@/lib/motion/panelSpring';
-import { findWorktreeHoldingDirectory } from '@/lib/worktrees/worktreePaths';
 
 const normalize = (value: string): string => {
   if (!value) return '';
@@ -83,7 +83,7 @@ export const Header: React.FC = () => {
   const { t, direction } = useI18n();
   const isSidebarOpen = useUIStore((state) => state.isSidebarOpen);
   const layoutAnimationMs = useLayoutAnimationMs();
-  const sessionTabsEnabled = useUIStore((state) => state.sessionTabsEnabled);
+  const tabsPlace = useSessionTabsPlace();
 
   const isNewSessionDraftOpen = useSessionUIStore((state) => Boolean(state.newSessionDraft?.open));
   const currentSessionId = useSessionUIStore((state) => state.currentSessionId);
@@ -162,7 +162,6 @@ export const Header: React.FC = () => {
 
   const isVSCode = React.useMemo(() => isVSCodeRuntime(), []);
   const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
-  const workStatusPanelVisible = useUIStore((state) => state.workStatusPanelVisible);
 
 
 
@@ -241,10 +240,6 @@ export const Header: React.FC = () => {
     if (!currentSessionId) return '';
     return state.worktreeMetadata.get(currentSessionId)?.path ?? '';
   });
-  const currentSessionWorktreeBranch = useSessionUIStore((state) => {
-    if (!currentSessionId) return null;
-    return state.worktreeMetadata.get(currentSessionId)?.branch?.trim() ?? null;
-  });
 
   const worktreeAttachment = useSessionWorktreeStore((state) =>
     currentSessionId ? state.getAttachment(currentSessionId) : undefined
@@ -294,31 +289,13 @@ export const Header: React.FC = () => {
     return worktreeDirectory || sessionDirectory || (panelContentDirectory(draftSpace, draftDirectory) ?? '');
   }, [draftDirectory, draftSpace, sessionDirectory, worktreeDirectory]);
 
-  const catalogWorktreeBranch = useSessionUIStore((state) => {
-    const candidateDirectory = normalize(worktreeDirectory || sessionDirectory || '');
-    if (!candidateDirectory) {
-      return null;
-    }
-
-    for (const worktrees of state.availableWorktreesByProject.values()) {
-      const match = findWorktreeHoldingDirectory(worktrees, candidateDirectory);
-      const branch = match?.branch?.trim();
-      if (branch) {
-        return branch;
-      }
-    }
-
-    return null;
-  });
-
-  const gitBranchForDirectory = useGitBranchLabel(openDirectory || null);
-  const currentBranchLabel = gitBranchForDirectory || currentSessionWorktreeBranch || catalogWorktreeBranch;
+  const draftBranchLabel = useGitBranchLabel(isNewSessionDraftOpen ? openDirectory || null : null);
   const isChatContext = isNewSessionDraftOpen
     ? draftTarget === 'chat'
     : isChatDirectoryForHome(sessionDirectory || selectedSessionDirectory, homeDirectory);
 
-  const showHeaderMetaRow = !isChatContext && !workStatusPanelVisible
-    && Boolean(activeProjectLabel || currentBranchLabel || spaceIdOfLocation(openDirectory) || nodeIdOfLocation(openDirectory) || (!isNewSessionDraftOpen && worktreeBadgeKind));
+  const showHeaderMetaRow = !isChatContext
+    && Boolean(activeProjectLabel || draftBranchLabel || spaceIdOfLocation(openDirectory) || nodeIdOfLocation(openDirectory) || (!isNewSessionDraftOpen && worktreeBadgeKind));
 
 
 
@@ -353,6 +330,12 @@ export const Header: React.FC = () => {
     setHeaderSessionTitleDraft(currentSession?.title?.trim() || currentSessionTitle);
     setIsRenamingHeaderSession(true);
   }, [currentSession?.title, currentSessionId, currentSessionTitle]);
+
+  const startPendingRename = (menuOpen: boolean) => {
+    if (menuOpen || !currentSessionId || pendingHeaderRenameRef.current !== currentSessionId) return;
+    pendingHeaderRenameRef.current = null;
+    beginHeaderSessionRename();
+  };
 
   const beginHeaderSessionRenameRef = React.useRef(beginHeaderSessionRename);
   beginHeaderSessionRenameRef.current = beginHeaderSessionRename;
@@ -702,21 +685,16 @@ export const Header: React.FC = () => {
   }, []);
   const exportSession = sessionExport.requestExport;
 
-  const renderSessionTabMenu = React.useCallback(({ session, open, isActive, select, closeOtherTabs, components }: SessionTabMenuArgs) => {
-    const { Item, Separator } = components;
+  const renderSessionTabMenu = React.useCallback(({ session, open, select, closeTab, closeOtherTabs, components }: SessionTabMenuArgs) => {
     return (
       <>
-        <SessionMenuItemHint hint={t('sessions.sidebar.session.menuHint.closeOtherTabs')}>
-          <Item onClick={closeOtherTabs} className="[&>svg]:me-1">
-            <Icon name="close-circle" className="me-1 h-4 w-4" />{t('header.sessionTabs.closeOtherTabs')}
-          </Item>
-        </SessionMenuItemHint>
-        <Separator />
+        <SessionTabCloseItems closeTab={closeTab} closeOtherTabs={closeOtherTabs} components={components} />
+        <components.Separator />
         <HeaderSessionActionsMenuItems
           sessionId={session.id}
           open={open}
           slots={components}
-          onRename={() => { if (!isActive) select(); pendingHeaderRenameRef.current = session.id; }}
+          onRename={() => { select(); pendingHeaderRenameRef.current = session.id; }}
           onExport={exportSession}
           onMoveSession={requestSessionMove}
           onArchive={() => void runHeaderRetentionAction('archive', session.id)}
@@ -724,7 +702,7 @@ export const Header: React.FC = () => {
         />
       </>
     );
-  }, [exportSession, requestSessionMove, runHeaderRetentionAction, t]);
+  }, [exportSession, requestSessionMove, runHeaderRetentionAction]);
 
   const renderDesktop = () => (
     <div
@@ -749,7 +727,7 @@ export const Header: React.FC = () => {
         className="app-region-no-drag shrink-0 self-stretch transition-[width] motion-reduce:transition-none"
         style={{ width: headerControlsSpacerWidth, transitionDuration: layoutAnimationMs > 0 ? `${SIDEBAR_SPACER_SPRING.durationMs}ms` : '0ms', transitionTimingFunction: SIDEBAR_SPACER_SPRING.easing }}
       />
-      <div className="flex min-w-0 flex-1 items-center">
+      <div className="flex min-w-0 flex-1 items-center self-stretch">
         {activeSurfaceHeader ? (
           <>
           <Tooltip>
@@ -777,7 +755,7 @@ export const Header: React.FC = () => {
             ) : null}
           </div>
           </>
-        ) : (isVSCode || !sessionTabsEnabled) ? (
+        ) : tabsPlace !== 'top' ? (
           <div className="app-region-no-drag me-3 flex min-w-0 max-w-full items-center gap-0.5 py-0.5 -my-0.5 text-start">
             {isCurrentSessionAiRenaming ? <Icon name="loader-4" className="me-1 size-3 shrink-0 animate-spin text-primary" aria-label={t('sessions.aiRename.generating')} /> : null}
             {!isSidebarOpen ? (
@@ -847,7 +825,7 @@ export const Header: React.FC = () => {
                     : 'typography-micro text-[0.65625rem] text-muted-foreground',
                 )}>
                   {activeProjectLabel ? <span dir="auto" className="truncate">{activeProjectLabel}</span> : null}
-                  <HeaderPlaceMark directory={openDirectory || null} branch={currentBranchLabel} draft={isNewSessionDraftOpen} />
+                  <HeaderPlaceMark directory={openDirectory || null} branch={draftBranchLabel} draft={isNewSessionDraftOpen} />
                   {!isNewSessionDraftOpen && worktreeBadgeKind ? (
                     <span className={cn(
                       "inline-flex min-w-0 items-center gap-0.5",
@@ -868,12 +846,7 @@ export const Header: React.FC = () => {
                 <DropdownMenu
                   open={isHeaderSessionMenuOpen}
                   onOpenChange={setIsHeaderSessionMenuOpen}
-                  onOpenChangeComplete={(open) => {
-                    if (!open && pendingHeaderRenameRef.current && pendingHeaderRenameRef.current === currentSessionId) {
-                      pendingHeaderRenameRef.current = null;
-                      beginHeaderSessionRename();
-                    }
-                  }}
+                  onOpenChangeComplete={startPendingRename}
                 >
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="xs" className="h-[1.125rem] w-6 px-0 text-muted-foreground hover:text-foreground" aria-label={t('header.sessionActions.openAria')}>
@@ -902,12 +875,7 @@ export const Header: React.FC = () => {
               renderMenu={renderSessionTabMenu}
               suppressActiveTabControls={isRenamingHeaderSession}
               menuReturnsFocus={() => !headerRenameOpenRef.current}
-              onMenuOpenChangeComplete={(open) => {
-                if (!open && pendingHeaderRenameRef.current && pendingHeaderRenameRef.current === currentSessionId) {
-                  pendingHeaderRenameRef.current = null;
-                  beginHeaderSessionRename();
-                }
-              }}
+              onMenuOpenChangeComplete={startPendingRename}
             >
             <div className="flex min-w-0 flex-col justify-center">
               {isRenamingHeaderSession ? (
@@ -957,7 +925,7 @@ export const Header: React.FC = () => {
           </div>
         )}
 
-        {activeSurfaceHeader || isVSCode || !sessionTabsEnabled ? <div className="flex-1" /> : null}
+        {activeSurfaceHeader || tabsPlace !== 'top' ? <div className="flex-1" /> : null}
 
         <div className="flex shrink-0 items-center gap-2">
           {!isVSCode && !activeSurfaceHeader ? (
@@ -983,8 +951,6 @@ export const Header: React.FC = () => {
               </TooltipContent>
             </Tooltip>
           ) : null}
-          {!isVSCode ? <HeaderWorkStatusButton available={!isMobile} showsTasks={!activeSurfaceHeader} /> : null}
-
           <WindowsWindowControls visible={endEdgeOwnedByInWindowControls} position={windowControlsSide} />
         </div>
       </div>
@@ -1002,6 +968,7 @@ export const Header: React.FC = () => {
       >
         {renderDesktop()}
       </header>
+      {tabsPlace === 'sidebar' ? <SidebarSessionTabs openTitle={currentSessionTitle} renderMenu={renderSessionTabMenu} menuReturnsFocus={() => !headerRenameOpenRef.current} onMenuOpenChangeComplete={startPendingRename} /> : null}
       {moveSessionTarget ? (
         <MoveSessionDialog
           open

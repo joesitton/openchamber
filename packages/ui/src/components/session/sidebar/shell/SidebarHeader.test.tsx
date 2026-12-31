@@ -42,6 +42,7 @@ const { useUIStore } = await import('@/stores/useUIStore');
 type HeaderProps = React.ComponentProps<typeof SidebarHeader>;
 
 const baseProps: HeaderProps = {
+  columnRef: { current: null },
   hideDirectoryControls: false,
   showProjectDisplayControls: true,
   showSectionControls: true,
@@ -141,6 +142,18 @@ describe('SidebarHeader', () => {
     expect(items).not.toContain('Show other machines');
     for (const page of ['Issues and PRs', 'Scheduled tasks', 'Archive', 'Stats', 'Overview']) expect(items).not.toContain(page);
     expect(items.some((item) => item?.startsWith('Customize sections'))).toBe(false);
+  });
+
+  test('with the project switcher on there is one button, and its menu opens Customize sidebar', async () => {
+    await render(<SidebarHeader {...baseProps} projectSwitcher />);
+    expect(buttonLabels()).toEqual(['Display mode']);
+    await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="Display mode"]')?.click());
+    const customize = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === 'Customize sidebar');
+    await act(async () => {
+      customize?.click();
+      expect(useSidebarSectionsUiStore.getState().managerOpen).toBe(true);
+      closeSectionsManager();
+    });
   });
 
   test('worktree sessions are grouped until the display menu ungroups them, and worktree naming stays a separate choice', async () => {

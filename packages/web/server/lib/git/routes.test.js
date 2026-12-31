@@ -1390,7 +1390,10 @@ describe('git network operation routes', () => {
     await getRoute('POST', '/api/git/network-operations/:id/cancel')({ params: { id: 'git_one' }, body: {} }, cancelled);
     expect(cancelled.body).toMatchObject({ state: 'cancelled', error: { code: 'CANCELLED' } });
     expect(networkOperations.execute).toHaveBeenCalledWith('git_one');
-    expect(networkOperations.cancel).toHaveBeenCalledWith('git_one');
+    expect(networkOperations.cancel).toHaveBeenLastCalledWith('git_one', { onlyIfPlanned: false });
+
+    await getRoute('POST', '/api/git/network-operations/:id/cancel')({ params: { id: 'git_one' }, body: { onlyIfPlanned: true } }, createMockResponse());
+    expect(networkOperations.cancel).toHaveBeenLastCalledWith('git_one', { onlyIfPlanned: true });
   });
 
   it('issues exact contributor destination selections through the network service', async () => {
@@ -1533,9 +1536,11 @@ describe('git network operation routes', () => {
     await getRoute('POST', '/api/git/network-operations/:id/execute')({ params: { id: '../secret' }, body: {} }, invalidId);
     expect(invalidId.statusCode).toBe(400);
 
-    const invalidBody = createMockResponse();
-    await getRoute('POST', '/api/git/network-operations/:id/cancel')({ params: { id: 'git_one' }, body: { retry: true } }, invalidBody);
-    expect(invalidBody.statusCode).toBe(400);
+    for (const body of [{ retry: true }, { onlyIfPlanned: 'yes' }, { onlyIfPlanned: true, retry: true }]) {
+      const invalidBody = createMockResponse();
+      await getRoute('POST', '/api/git/network-operations/:id/cancel')({ params: { id: 'git_one' }, body }, invalidBody);
+      expect(invalidBody.statusCode).toBe(400);
+    }
     expect(networkOperations.execute).not.toHaveBeenCalled();
     expect(networkOperations.cancel).not.toHaveBeenCalled();
   });

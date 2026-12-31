@@ -48,6 +48,7 @@ import { useSessionFoldersStore } from "@/stores/useSessionFoldersStore"
 import { readGlobalSessionLineage } from "@/stores/sessionLineage"
 import { isRestorableOnItsOwn } from "./session-restore-rule"
 import { useConfigStore } from "@/stores/useConfigStore"
+import { showForkedSession } from "./show-forked-session"
 import { waitForOpenCodeStartup } from "./opencode-startup-gate"
 import { getAllSyncSessionMap, getDirectoryState, registerSessionDirectory } from "./sync-refs"
 import { useGlobalSessionStatusStore } from "./global-session-status"
@@ -2434,9 +2435,7 @@ async function openForkedSession(store: DirectoryStoreApi, sourceSessionId: stri
     store.setState({ session: sessions, ...sessionMutationPatch(store.getState(), forkedSession.id, false) })
   }
   await inheritForkState(sourceSessionId, forkedSession, directory, expectedRuntimeKey, isCurrent)
-  if (!isCurrent()) return false
-  useSessionUIStore.getState().setCurrentSession(forkedSession.id, directory)
-  return true
+  return isCurrent() && showForkedSession(forkedSession.id, directory)
 }
 
 async function inheritForkState(sourceSessionId: string, forkedSession: Session, directory: string | null | undefined, expectedRuntimeKey: string, isCurrent: () => boolean) {

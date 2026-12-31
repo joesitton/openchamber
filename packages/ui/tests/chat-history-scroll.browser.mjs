@@ -450,6 +450,50 @@ function App() {
         await frames(10);
         return { before: Math.round(before), shift: Math.round(referenceTop() - before) };
     };
+    // Rows above the reader change by part of a pixel, as opening edits does.
+    // scrollTop takes whole device pixels, and text and icons round a leftover
+    // fraction differently, so the reader's row has to keep its exact place.
+    window.runFractionScenario = () => fractionScenario().catch(error => ({ error: String(error) }));
+    const fractionScenario = async () => {
+        await frames(40);
+        const scroller = list.getScrollableNode();
+        scroller.scrollTop = scroller.scrollHeight;
+        await frames(10);
+        scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -500, bubbles: true }));
+        scroller.scrollTop = Math.round(scroller.scrollHeight / 2);
+        await new Promise(resolve => setTimeout(resolve, 400));
+        await frames(5);
+        const viewTop = () => scroller.getBoundingClientRect().top;
+        const rows = [...scroller.querySelectorAll('[data-turn-row]')];
+        const topIndex = rows.findIndex(node => node.getBoundingClientRect().bottom > viewTop() + 1);
+        const reference = rows[topIndex + 1].dataset.turnRow;
+        const above = rows[topIndex - 1].dataset.turnRow;
+        const read = () => scroller.querySelector('[data-turn-row="' + reference + '"]').getBoundingClientRect().top - viewTop();
+        const before = read();
+        const shifts = [];
+        const change = async by => {
+            heights.set(above, heights.get(above) + by);
+            paintHeights();
+            await frames(4);
+            shifts.push(Math.round((read() - before) * 1000) / 1000);
+        };
+        for (const by of [34.6, -0.3, -0.3, 120.45, -34.6, 0.2, -120.05]) await change(by);
+        // The reader's own scroll still moves the row by exactly the scroll.
+        scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, bubbles: true }));
+        scroller.scrollTop += 40;
+        await frames(4);
+        const scrolled = Math.round((read() - before + 40) * 1000) / 1000;
+        scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: 1, bubbles: true }));
+        scroller.scrollTop += 1;
+        await frames(4);
+        const nudged = Math.round((read() - before + 41) * 1000) / 1000;
+        // A second click on the button brings the remembered row back.
+        const anchor = { messageId: '', rowKey: reference, offsetTop: 200.3 };
+        handleRef.current.alignViewportAnchor(anchor);
+        await frames(4);
+        const restored = Math.round((read() - 200.3) * 1000) / 1000;
+        return { shifts, scrolled, nudged, restored, maxShift: Math.max(...shifts.map(Math.abs)) };
+    };
     // A session opens at a held row (an unread reply, a remembered place, a
     // message link) and rows above it take their real height meanwhile. The
     // hold and the list both correct for that growth: one of them has to.
@@ -555,6 +599,20 @@ try {
     await client.send('Page.enable');
     const exceptions = [];
     client.on('Runtime.exceptionThrown', event => exceptions.push(event.exceptionDetails));
+    {
+        const loaded = client.once('Page.loadEventFired');
+        await client.send('Page.navigate', { url: `${origin}?period=1&step=0&touch=false` });
+        await loaded;
+        for (let attempt = 0; attempt < 100 && !(await evaluateValue(client, 'typeof window.runFractionScenario === "function"')); attempt++) await wait(100);
+        const fraction = await evaluateValue(client, 'window.runFractionScenario()');
+        console.log(JSON.stringify({ fraction: true, ...fraction }));
+        assert.deepEqual(exceptions, [], 'No browser runtime errors');
+        assert.equal(fraction.error, undefined, 'The fraction scenario ran');
+        assert.ok(fraction.maxShift <= 0.05, `Part-pixel changes above the reader moved their row by ${fraction.maxShift}px`);
+        assert.ok(Math.abs(fraction.scrolled) <= 0.05, `A 40 px scroll was off by ${fraction.scrolled}px`);
+        assert.ok(Math.abs(fraction.nudged) <= 0.05, `A 1 px scroll was off by ${fraction.nudged}px`);
+        assert.ok(Math.abs(fraction.restored) <= 0.05, `The remembered row came back ${fraction.restored}px away`);
+    }
     for (const mode of modes) for (const [period, step] of heightProfiles) for (const moveWhileLoading of [false, true]) {
         const loaded = client.once('Page.loadEventFired');
         await client.send('Page.navigate', {

@@ -150,7 +150,8 @@ describe('Neovim availability', () => {
     fs.writeFileSync(file, 'one\n');
     const swapFolder = path.join(folder, 'XDG_STATE_HOME', 'nvim', 'swap');
     fs.mkdirSync(swapFolder, { recursive: true });
-    const left = spawnSync(nvim, ['--headless', '--clean', '-c', `set directory=${swapFolder}//`, '-c', 'call setline(1, "lost")', '-c', 'preserve', '-c', 'call v:lua.vim.uv.kill(getpid(), "sigkill")', file]);
+    // Without env, Neovim gets the folders of the test before on Linux: afterEach replaces process.env.
+    const left = spawnSync(nvim, ['--headless', '--clean', '-c', `set directory=${swapFolder}//`, '-c', 'call setline(1, "lost")', '-c', 'preserve', '-c', 'call v:lua.vim.uv.kill(getpid(), "sigkill")', file], { env: process.env });
     expect(left.signal).toBe('SIGKILL');
     expect(fs.readdirSync(swapFolder)).toHaveLength(1);
     await startServer();
@@ -191,6 +192,12 @@ describe.skipIf(!nvim)('Neovim session', () => {
   const insertMine = async () => {
     await type('ggOmine\u001b');
     await waitFor(screen, (text) => text.includes('mine') && /\b1,4\b/.test(text), 'normal mode');
+  };
+
+  // Keys and file requests reach Neovim on separate connections, so wait until it ran the command.
+  const throwOn = async (events) => {
+    await type(`:execute 'autocmd ${events} * throw "no"' | set statusline=plugin\\ ready\\ %l,%c\r`);
+    await waitFor(screen, (text) => text.includes('plugin ready'), 'the plugin');
   };
 
   it('follows the terminal size although the client offers to report it as input', async () => {
@@ -363,7 +370,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
   });
 
   it('reports a file Neovim could not open', async () => {
-    await type(':autocmd BufReadPre * throw "no"\r');
+    await throwOn('BufReadPre');
     const opened = await open(b);
     const failed = await waitFor(state, (current) => current.failedOpen?.id === opened.body.openId, 'the failure');
     expect(failed.failedOpen.error).not.toBe('');
@@ -372,7 +379,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
   });
 
   it('shows a file that did open although a plugin threw while it loaded', async () => {
-    await type(':autocmd BufReadPost,BufEnter * throw "no"\r');
+    await throwOn('BufReadPost,BufEnter');
     const opened = await open(b);
     const shown = await waitFor(state, (current) => current.path === b || current.failedOpen?.id === opened.body.openId, 'the opened file');
     expect(shown).toMatchObject({ path: b, failedOpen: null });
@@ -386,7 +393,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
     await unsaved((files) => files.length === 1, 'unsaved text');
     await open(b);
     await waitFor(state, (current) => current.path === b, 'the opened file');
-    await type(':autocmd BufReadPost,BufEnter * throw "no"\r');
+    await throwOn('BufReadPost,BufEnter');
     fs.renameSync(a, moved);
     expect(await command({ t: 'move', path: a, to: moved })).toMatchObject({ status: 200 });
     expect((await unsaved((files) => files[0]?.path === moved, 'the new name')).unsaved).toEqual([{ path: moved, conflict: false }]);
@@ -423,10 +430,7 @@ describe.skipIf(!nvim)('Neovim session', () => {
       await insertMine();
       await unsaved((files) => files.length === 1, 'unsaved text');
     }
-    if (plugin) {
-      await type(`:execute 'autocmd ${plugin} * throw "no"' | set statusline=plugin\\ ready\r`);
-      await waitFor(screen, (shown) => shown.includes('plugin ready'), 'the plugin');
-    }
+    if (plugin) await throwOn(plugin);
     fs.renameSync(a, moved);
     expect(await command({ t: 'move', path: a, to: moved })).toMatchObject({ status: 200 });
     if (text === 'saved') await insertMine();

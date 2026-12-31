@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Window } from 'happy-dom';
-import type { RuntimeAPIs } from '@/lib/api/types';
+import type { GitStatus, RuntimeAPIs } from '@/lib/api/types';
 import type { Session } from '@/lib/opencode/model';
 import { AUTO_MODEL_ID, AUTO_PROVIDER_ID } from '@/lib/routing/autoModel';
 import type { EditorView as CodeMirrorView } from '@codemirror/view';
@@ -116,6 +116,7 @@ const sdk = OpenCode.make({
 // source-control object's identity; no runtime API method is invoked.
 const runtimeAPIs = { runtime: { platform: 'web', isDesktop: false, isVSCode: false }, sourceControl: {} } as RuntimeAPIs;
 
+const { createWebAPIs } = await import('../../../../../web/src/api/index');
 const { useSessionUIStore } = await import('@/sync/session-ui-store');
 const { useProjectsStore } = await import('@/stores/useProjectsStore');
 useProjectsStore.setState({ projects: [{ id: 'project', path: '/workspace' }] });
@@ -334,6 +335,71 @@ test('a streaming session updating its record does not re-render the composer', 
   });
   expect(run.rendersByComponent.get('ChatInputComponent') ?? 0).toBe(0);
   expect(run.rendersByComponent.get('ComposerEditor') ?? 0).toBe(0);
+});
+
+const branchStatus: GitStatus = { current: 'main', tracking: null, ahead: 0, behind: 0, files: [], isClean: true };
+const branchAPIs: RuntimeAPIs = {
+  ...runtimeAPIs, git: { ...createWebAPIs().git, checkIsGitRepository: async () => true, getGitStatus: async () => branchStatus },
+};
+
+const showsBranchLine = async ({ pinned = false, isMobile = false, promptReadOnly = false }) => {
+  useDirectoryStore.setState({ currentDirectory: '/workspace' });
+  useSessionUIStore.setState({
+    currentSessionId: 'ses_typing', currentSessionDirectory: '/workspace',
+    newSessionDraft: { ...useSessionUIStore.getState().newSessionDraft, open: false },
+  });
+  const { ComposerSlot } = await import('../column/ComposerSlot');
+  const { useGitStore } = await import('@/stores/useGitStore');
+  useGitStore.getState().resetForRuntimeSwitch(getRuntimeKey());
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const ignore = () => {};
+  try {
+    await act(async () => {
+      root.render(
+        <RuntimeAPIContext.Provider value={branchAPIs}>
+          <ThemeSystemProvider>
+            <I18nProvider>
+              <SyncProvider sdk={sdk} directory="/workspace">
+                <ChatColumnSessionContext.Provider value={{ sessionId: 'ses_typing', directory: '/workspace' }}>
+                  <ChatColumnActionsContext.Provider value={{ pinned, openSession: ignore, openTimelineDialog: ignore, focusInput: ignore }}>
+                    <ComposerSlot
+                      attachComposerSlot={ignore} floatingComposer isDesktopExpandedInput={false} draftLayoutVisible={false}
+                      useCompactDraftLayout={false} draftPresentationExiting={false} showRiders={false} showScrollToBottom={false}
+                      sessionIsWorking={false} onResumeToLatest={ignore} userOwnsScroll={false} onStatusOverlayNode={ignore}
+                      promptReadOnly={promptReadOnly} messageSelectionActive={false} currentSessionId="ses_typing" directory="/workspace"
+                      isMobile={isMobile} spaceArchiveName={null} hideReturnToParent={false} sessionStatusType="idle" active onScreen
+                      scrollToBottomOnSend={ignore}
+                    />
+                  </ChatColumnActionsContext.Provider>
+                </ChatColumnSessionContext.Provider>
+              </SyncProvider>
+            </I18nProvider>
+          </ThemeSystemProvider>
+        </RuntimeAPIContext.Provider>,
+      );
+    });
+    await flushFrames();
+    return {
+      composer: container.querySelector('.cm-content') !== null,
+      line: container.querySelector('[data-composer-repository]')?.textContent ?? null,
+    };
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+};
+
+test('the main chat has the branch line under its composer and a side chat has none', async () => {
+  expect(await showsBranchLine({})).toEqual({ composer: true, line: 'main' });
+  expect(await showsBranchLine({ pinned: true })).toEqual({ composer: true, line: null });
+});
+
+test('a read-only main chat keeps the branch line, a read-only side chat and the phone have none', async () => {
+  expect(await showsBranchLine({ promptReadOnly: true })).toEqual({ composer: false, line: 'main' });
+  expect(await showsBranchLine({ promptReadOnly: true, pinned: true })).toEqual({ composer: false, line: null });
+  expect(await showsBranchLine({ promptReadOnly: true, isMobile: true })).toEqual({ composer: false, line: null });
 });
 
 test('the column ignores streaming timestamps and respects a legacy move pointer', async () => {
@@ -708,6 +774,43 @@ test('Escape closes the history search and returns focus to the composer', async
     await unmountComposer(composer);
   }
 });
+
+for (const [holder, attribute, keepsOnSession, keepsOnDraft] of [
+  ['the open All tabs list', 'data-holds-typing', true, true],
+  ['a rename form', 'data-session-rename-form', true, false],
+  ['any other field', 'data-other', false, false],
+] as const) {
+  test(`typing in ${holder} ${keepsOnSession ? 'survives' : 'yields to'} a session switch and ${keepsOnDraft ? 'survives' : 'yields to'} a new draft`, async () => {
+    const { newSessionDraft } = useSessionUIStore.getState();
+    useSessionUIStore.setState({ newSessionDraft: { ...newSessionDraft, open: false } });
+    const composer = await mountComposer('');
+    const holding = document.createElement('div');
+    holding.setAttribute(attribute, 'true');
+    const field = document.createElement('input');
+    holding.append(field);
+    document.body.append(holding);
+    try {
+      field.focus();
+      await act(async () => { useSessionUIStore.setState({ currentSessionId: 'ses_typing' }); });
+      await flushFrames();
+      expect(document.activeElement === field).toBe(keepsOnSession);
+
+      field.focus();
+      await act(async () => {
+        useSessionUIStore.setState({
+          currentSessionId: null, currentSessionDirectory: null,
+          newSessionDraft: { ...newSessionDraft, open: true, target: 'project', directoryOverride: '/workspace' },
+        });
+      });
+      await flushFrames();
+      expect(document.activeElement === field).toBe(keepsOnDraft);
+    } finally {
+      holding.remove();
+      await unmountComposer(composer);
+      useSessionUIStore.setState({ newSessionDraft });
+    }
+  });
+}
 
 test('reopening the history search before the closing focus frame runs keeps the new search focused', async () => {
   const composer = await mountComposer('draft text');

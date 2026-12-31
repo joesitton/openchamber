@@ -81,6 +81,7 @@ import { leadI18n } from './lead.i18n';
 import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
+import { homeI18n } from './home.i18n';
 import { overviewI18n } from './overview.i18n';
 import { isolatedSpacesI18n } from './isolated-spaces.i18n';
 import { sourceBoardI18n } from './source-board.i18n';
@@ -99,6 +100,8 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
+import { chatScenesI18n } from './chat-scenes.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -330,6 +333,7 @@ export const dict: Record<I18nKey, string> = {
   ...squadI18n['zh-CN'],
   ...syncedItemsI18n['zh-CN'],
   ...omniSearchI18n['zh-CN'],
+  ...homeI18n['zh-CN'],
   ...overviewI18n['zh-CN'],
   ...isolatedSpacesI18n['zh-CN'],
   ...sourceBoardI18n['zh-CN'],
@@ -348,6 +352,8 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['zh-CN'],
   ...gitRepositoriesI18n['zh-CN'],
   ...contextWindowI18n['zh-CN'],
+  ...chatViewPillI18n['zh-CN'],
+  ...chatScenesI18n['zh-CN'],
   ...usageHistoryI18n['zh-CN'],
   ...markdownOutlineI18n['zh-CN'],
   ...markdownGithubI18n['zh-CN'],
@@ -791,6 +797,17 @@ export const dict: Record<I18nKey, string> = {
   'header.sourceControl.accountsTitle': '{provider} 账户',
   'header.sessionTabs.closeTab': '关闭标签页',
   'header.sessionTabs.closeOtherTabs': '关闭其他标签页',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': '重新打开已关闭的标签页',
+  'header.sessionTabs.all': '所有标签页',
+  'header.sessionTabs.search': '搜索标签页',
+  'header.sessionTabs.noMatch': '没有匹配的标签页',
+  'header.sessionTabs.hiddenWaiting': '等待回答：{titles}',
+  'header.sessionTabs.group.waiting': '等待回答',
+  'header.sessionTabs.group.unread': '已完成，未读',
+  'header.sessionTabs.group.working': '进行中',
+  'header.sessionTabs.group.quiet': '无活动',
+  'header.sessionTabs.group.closed': '最近关闭',
+  'header.sessionTabs.peek.loadFailed': '无法加载最后几条消息。',
   'sessions.switcher.empty': '没有最近会话',
   'sessions.switcher.draftTitle': '新会话',
   'sessions.sidebar.updateCheck.errorTitle': '检查更新失败',
@@ -1264,6 +1281,9 @@ export const dict: Record<I18nKey, string> = {
   'gitView.sync.commitOrStashTooltip': '同步前请先提交或储藏你的更改',
   'gitView.sync.moreActionsAria': '更多同步操作',
   'gitView.sync.noRemoteTooltip': '未配置远程',
+  'gitView.sync.remotesLoading': '正在加载远程…',
+  'gitView.sync.remotesFailed': '无法读取远程',
+  'gitView.sync.upstreamNotConfigured': '此分支的上游不在任何已配置的远程中',
   'gitView.sync.pull': '拉取',
   'gitView.sync.pullRebase': '拉取（变基）',
   'gitView.sync.push': '推送',

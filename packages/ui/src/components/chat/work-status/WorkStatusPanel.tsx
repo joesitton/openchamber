@@ -1,5 +1,4 @@
 import React from 'react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { DockedPanelSurfaceContext } from '@/hooks/usePageColors';
@@ -19,12 +18,12 @@ import { getWorkStatusPanelPresentation, isWorkStatusSectionVisible } from './se
 import { useLoadSessionTodos } from './useLoadSessionTodos';
 import { useWorkStatusSectionLayout } from './useWorkStatusSectionLayout';
 import { WorkStatusPresenceProvider } from './presence';
+import { useWorkStatusPresence } from './useWorkStatusPresence';
 import { Icon } from '@/components/icon/Icon';
 
 type Props = {
   sessionId: string | null;
   directory: string | null;
-  repositoryEnabled?: boolean;
   visible: boolean;
   reserved?: boolean;
   besidePanel?: boolean;
@@ -34,7 +33,7 @@ type Props = {
 const PANEL_TRANSITION_EASING = LAYOUT_ANIMATION_EASING;
 const WORK_STATUS_SPRING = springCss({ duration: panelSpringDuration(WORK_STATUS_COLUMN_WIDTH), bounce: 0 });
 
-export const WorkStatusPanel: React.FC<Props> = ({ sessionId, directory, visible, reserved = false, besidePanel = false, repositoryEnabled = true, overlay = false }) => {
+export const WorkStatusPanel: React.FC<Props> = ({ sessionId, directory, visible, reserved = false, besidePanel = false, overlay = false }) => {
   const { t, direction } = useI18n();
   const baseTransitionMs = useLayoutAnimationMs();
   const panelTransitionMs = baseTransitionMs > 0 ? (overlay ? baseTransitionMs : WORK_STATUS_SPRING.durationMs) : 0;
@@ -49,28 +48,27 @@ export const WorkStatusPanel: React.FC<Props> = ({ sessionId, directory, visible
     directory,
     sectionsDialogOpen || (visible && isWorkStatusSectionVisible(sectionLayout.hiddenSections, 'tasks')),
   );
-  const [renderedSections, setRenderedSections] = React.useState(1);
   const frameRef = React.useRef<number | null>(null);
 
   const [contentMounted, setContentMounted] = React.useState(visible);
+  const listMounted = contentMounted && !allSectionsHidden;
+  const { hasCards, onPresenceChange } = useWorkStatusPresence(listMounted);
   const { interactive, showEmptyState } = getWorkStatusPanelPresentation({
     visible,
     contentMounted,
-    renderedSections,
+    hasCards,
     allSectionsHidden,
   });
   React.useEffect(() => {
     if (visible) {
       setContentMounted(true);
-      setRenderedSections((count) => Math.max(count, 1));
       return undefined;
     }
     const timer = window.setTimeout(() => setContentMounted(false), panelTransitionMs);
     return () => window.clearTimeout(timer);
   }, [panelTransitionMs, visible]);
 
-  const empty = contentMounted && renderedSections === 0 && !allSectionsHidden;
-  const wantsColumn = !overlay && reserved && !empty;
+  const wantsColumn = !overlay && reserved && hasCards;
   const wantsColumnBesidePanel = wantsColumn && besidePanel;
   React.useLayoutEffect(() => {
     if (overlay) return undefined;
@@ -164,54 +162,37 @@ export const WorkStatusPanel: React.FC<Props> = ({ sessionId, directory, visible
           transitionTimingFunction: PANEL_TRANSITION_EASING,
         } : { width: WORK_STATUS_COLUMN_WIDTH }}
       >
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            aria-label={t('chat.workStatus.sections.open')}
-            onClick={() => setSectionsDialogOpen(true)}
-            className={cn('absolute z-10 inline-flex h-6 items-center rounded px-1 text-muted-foreground transition-colors hover:text-foreground', overlay ? 'inset-e-3 top-3.5' : 'inset-e-4 top-[1.0625rem]')}
-          >
-            <Icon name="list-settings" className="size-[0.8125rem]" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}>{t('chat.workStatus.sections.open')}</TooltipContent>
-      </Tooltip>
-
       {contentMounted ? (
-      <WorkStatusPresenceProvider onChange={setRenderedSections}>
+      <>
       <ScrollShadow
         ref={restore}
         onScroll={handleScroll}
         size={24}
         surface={overlay ? undefined : 'var(--background)'}
-        className={cn('oc-hide-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden [&>section:first-child>:first-child]:pe-7', overlay ? 'p-2' : 'p-3')}
+        className={cn('oc-hide-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden', overlay ? 'p-2' : 'p-3')}
       >
-        <WorkStatusSectionList
-          sessionId={sessionId}
-          directory={directory}
-          repositoryEnabled={repositoryEnabled}
-          layout={sectionLayout}
-          visible={visible}
-        />
-      </ScrollShadow>
-      {overlay ? null : <ScrollShadowBands surface="var(--background)" size={24} />}
-      </WorkStatusPresenceProvider>
-      ) : null}
-
-      {showEmptyState ? (
-        <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
-          <span className="text-sm text-muted-foreground">{t('chat.workStatus.sections.allHidden')}</span>
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => setSectionsDialogOpen(true)}
-            className="mt-2"
-          >
+        {listMounted ? (
+          <WorkStatusPresenceProvider onChange={onPresenceChange}>
+            <WorkStatusSectionList
+              sessionId={sessionId}
+              directory={directory}
+              layout={sectionLayout}
+              visible={visible}
+            />
+          </WorkStatusPresenceProvider>
+        ) : null}
+        <div className={showEmptyState ? 'flex flex-col items-center gap-2 px-4 py-5 text-center' : 'mt-1 flex justify-end'}>
+          {showEmptyState ? <span className="text-sm text-muted-foreground">{t('chat.workStatus.sections.allHidden')}</span> : null}
+          <Button variant="ghost" size={showEmptyState ? 'xs' : 'sm'} className="font-normal" onClick={() => setSectionsDialogOpen(true)}>
+            {showEmptyState ? null : <Icon name="list-settings" className="size-[0.8125rem]" />}
             {t('chat.workStatus.sections.open')}
           </Button>
         </div>
+      </ScrollShadow>
+      {overlay ? null : <ScrollShadowBands surface="var(--background)" size={24} />}
+      </>
       ) : null}
+
       </div>
       </DockedPanelSurfaceContext.Provider>
 

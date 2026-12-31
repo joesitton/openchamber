@@ -258,7 +258,6 @@ export const ContextPanelRail: React.FC = () => {
   const directoryKey = effectiveDirectory ? normalizeContextPanelDirectoryKey(effectiveDirectory) : '';
 
   const panelState = useUIStore((state) => (directoryKey ? state.contextPanelByDirectory[directoryKey] : undefined));
-  const workStatusPanelVisible = useUIStore((state) => state.workStatusPanelVisible);
   const contextRailOrder = useUIStore((state) => state.contextRailOrder);
   const contextRailHiddenSurfaces = useUIStore((state) => state.contextRailHiddenSurfaces);
   const setContextRailOrder = useUIStore((state) => state.setContextRailOrder);
@@ -388,7 +387,7 @@ export const ContextPanelRail: React.FC = () => {
     });
   }, [contextRailHiddenSurfaces, contextRailOrder, guestSurfaces, lead, receivedPagesShown, repositoryProvider, screenWidth, sourceControlConnected, subagentsShown, tabs, trackerDescriptor, workflowsShown]);
   useSharedContextPanels(directoryKey, surfaces);
-  const showsGitBadge = !workStatusPanelVisible && surfaces.some((surface) => surface.id === 'git');
+  const showsGitBadge = surfaces.some((surface) => surface.id === 'git');
   const repositories = useProjectRepositories(gitRoot, { visible: showsGitBadge, background: true });
   const changedFilesCount = showsGitBadge ? countChangedFiles(repositories) : 0;
   const { gitDirectory } = repositories;

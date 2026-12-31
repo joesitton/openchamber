@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { EMPTY_SIDEBAR_SECTION_FILTER, type SidebarSectionEntry } from '@/lib/sidebarSections';
 import type { SessionSidebarActivityKey, SessionSidebarRow } from '../sessionSidebarRowModel';
-import { sectionIdOfRow } from './sectionDrag';
+import { sectionIdOfRow, sectionSortGroup } from './sectionDrag';
 
 const activity = (activityKey: SessionSidebarActivityKey): SessionSidebarRow => ({ kind: 'activity-header', key: `activity:${activityKey}:header`, estimateSize: 34, activityKey, collapsed: false });
 const caption = (key: 'projects' | `section:${string}`): SessionSidebarRow => ({ kind: 'caption', key: `caption:${key}`, estimateSize: 34, caption: key, collapsed: false });
@@ -21,4 +22,17 @@ describe('sectionIdOfRow', () => {
   test('other rows open no section', () => {
     expect(sectionIdOfRow({ kind: 'empty', key: 'e', estimateSize: 28, emptyKind: 'section' })).toBeNull();
   });
+});
+
+const pinList: SidebarSectionEntry = { kind: 'custom', id: 'release', name: 'Release', grouping: 'time', filter: { ...EMPTY_SIDEBAR_SECTION_FILTER, pins: ['release'] }, claims: true, hideWhenEmpty: false };
+const clients: SidebarSectionEntry = { ...pinList, id: 'clients', name: 'Clients', grouping: 'project', filter: { ...EMPTY_SIDEBAR_SECTION_FILTER, projectIds: ['one'] } };
+const pinned: SidebarSectionEntry = { kind: 'builtin', id: 'pinned' };
+const projects: SidebarSectionEntry = { kind: 'builtin', id: 'projects' };
+
+test('sections that lead the list reorder among themselves, and with every section where they do not lead', () => {
+  const groups = (pinsLead: boolean) => [pinned, pinList, clients, projects].map((entry) => sectionSortGroup(entry, pinsLead));
+  const [pins, , others] = groups(true);
+  expect(pins).not.toBe(others);
+  expect(groups(true)).toEqual([pins, pins, others, others]);
+  expect(new Set(groups(false)).size).toBe(1);
 });

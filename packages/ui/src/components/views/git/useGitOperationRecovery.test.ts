@@ -1,7 +1,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, test } from 'bun:test';
-import type { GitNetworkOperation, GitNetworkOperationPlan } from '@/lib/api/types';
+import type { GitNetworkOperation, GitNetworkOperationPlan, GitNetworkOperationRequest } from '@/lib/api/types';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { useGitOperationRecovery } from './useGitOperationRecovery';
 import { createGitOperationRecoveryOwner } from '@/lib/source-control/git-operation-recovery';
@@ -19,7 +19,13 @@ const plan: GitNetworkOperationPlan = {
 const cleanups: Array<() => void> = [];
 afterEach(() => { for (const cleanup of cleanups.splice(0).reverse()) cleanup(); });
 
-const mount = async (saved = new Map<string, string>(), existingOwner?: ReturnType<typeof createGitOperationRecoveryOwner>, initial: { offline?: boolean; operation?: GitNetworkOperation } = {}) => {
+const mount = async (saved = new Map<string, string>(), existingOwner?: ReturnType<typeof createGitOperationRecoveryOwner>, initial: { offline?: boolean; operation?: GitNetworkOperation; startsBeforeCancel?: boolean; onTransferEnded?: () => void } = {}) => {
+  const queuedFollows = new Set<() => void>();
+  const scheduleFollow = (_ms: number, run: () => void) => {
+    const fire = () => { queuedFollows.delete(fire); run(); };
+    queuedFollows.add(fire);
+    return () => { queuedFollows.delete(fire); };
+  };
   let failWrite = false;
   const owner = existingOwner ?? createGitOperationRecoveryOwner(() => ({
     getItem: (key) => saved.get(key) ?? null,
@@ -57,8 +63,10 @@ const mount = async (saved = new Map<string, string>(), existingOwner?: ReturnTy
       if (offline) throw new TypeError('offline');
       return operations.get(id) ?? operation;
     },
-    cancelNetworkOperation: async (id: string): Promise<GitNetworkOperation> => {
-      calls.push(`cancel:${id}`);
+    cancelNetworkOperation: async (id: string, _directory?: string | null, options?: { onlyIfPlanned?: boolean }): Promise<GitNetworkOperation> => {
+      calls.push(`${options?.onlyIfPlanned ? 'cancel-if-planned' : 'cancel'}:${id}`);
+      if (initial.startsBeforeCancel) operation = { ...plan, state: 'running', completedSteps: ['validated'] };
+      if (options?.onlyIfPlanned && operation.state !== 'planned') return operation;
       operation = { ...plan, state: 'cancelled', error: { code: 'CANCELLED', message: 'Cancelled' } };
       return operation;
     },
@@ -69,7 +77,7 @@ const mount = async (saved = new Map<string, string>(), existingOwner?: ReturnTy
       return { status: 'missing', revision: 0, binding: null, repository: { repositoryId, configRevision: 'config-a', bare: false, remotes: [] } };
     },
   };
-  const Probe = () => { recovery = useGitOperationRecovery(directory, git, sourceControl, { owner }); return null; };
+  const Probe = () => { recovery = useGitOperationRecovery(directory, git, sourceControl, { owner, scheduleFollow, onTransferEnded: initial.onTransferEnded }); return null; };
   const render = () => act(() => { root.render(React.createElement(Probe)); });
   render();
   const settle = async () => {
@@ -92,6 +100,7 @@ const mount = async (saved = new Map<string, string>(), existingOwner?: ReturnTy
     }
   });
   return {
+    queuedFollows,
     get recovery() { if (!recovery) throw new Error('Probe did not render'); return recovery; },
     start: () => {
       const result = React.createRef<ReturnType<Recovery['start']>>();
@@ -296,6 +305,112 @@ describe('mounted Git action recovery', () => {
     await act(async () => { await fixture.recovery.refresh(); });
     expect(fixture.recovery.entry?.reads.map((read) => read.operation.state)).toEqual(['succeeded', 'succeeded']);
     expect(fixture.recovery.blocked).toBe(false);
+  });
+
+  test('a plan that never ran is cancelled on return instead of blocking Sync', async () => {
+    const first = await mount();
+    first.unmount();
+    await first.owner.remember(getRuntimeKey(), plan);
+    const reopened = await mount(first.saved);
+    expect(reopened.initialCalls).toContain('cancel-if-planned:git_original');
+    expect(reopened.owner.getSnapshot().references).toEqual([]);
+    expect(reopened.recovery.blocked).toBe(false);
+    expect(reopened.recovery.blockedReason).toBeNull();
+    expect(reopened.recovery.entry?.reads ?? []).toEqual([]);
+  });
+
+  test('a plan this page is still about to run is left alone', async () => {
+    const first = await mount();
+    first.unmount();
+    const request: GitNetworkOperationRequest = { operation: 'push', directory: '/repo', repositoryId: 'repo-a', bindingRevision: 1, configRevision: 'config-a',
+      remote: { name: 'origin', endpoint: { displayUrl: 'https://example.com/repo.git', fingerprint: 'endpoint' } },
+      sourceRef: 'refs/heads/main', destinationRef: 'refs/heads/main', transportMode: 'system' };
+    await first.owner.plan({ planNetworkOperation: async () => plan }, request, getRuntimeKey(), () => true);
+    const reopened = await mount(first.saved, first.owner);
+    expect(reopened.initialCalls.filter((call) => call.startsWith('cancel'))).toEqual([]);
+    expect(reopened.recovery.blocked).toBe(true);
+    expect(reopened.recovery.blockedReason).toBe('running');
+  });
+
+  test('a transfer found running is followed until it ends, then the repository is read again', async () => {
+    const first = await mount();
+    first.unmount();
+    await first.owner.remember(getRuntimeKey(), plan);
+    let ends = 0;
+    let markEnded = () => {};
+    const ended = new Promise<void>((resolve) => { markEnded = resolve; });
+    const reopened = await mount(first.saved, undefined, {
+      operation: { ...plan, state: 'running', completedSteps: ['validated'] },
+      onTransferEnded: () => { ends += 1; markEnded(); },
+    });
+    expect(reopened.recovery.blockedReason).toBe('running');
+    expect(reopened.queuedFollows.size).toBe(1);
+    reopened.setOperation({ ...plan, state: 'succeeded', completedSteps: ['validated', 'transferred'] });
+    await act(async () => { for (const run of [...reopened.queuedFollows]) run(); await ended; });
+    expect(reopened.recovery.blocked).toBe(false);
+    expect(ends).toBe(1);
+    expect(reopened.queuedFollows.size).toBe(0);
+  });
+
+  test('a plan another tab starts just before this one drops it keeps running and is followed', async () => {
+    const first = await mount();
+    first.unmount();
+    await first.owner.remember(getRuntimeKey(), plan);
+    const duplicate = await mount(first.saved, undefined, { startsBeforeCancel: true });
+    expect(duplicate.recovery.entry?.reads.map((read) => read.operation.state)).toEqual(['running']);
+    expect(duplicate.recovery.blockedReason).toBe('running');
+    expect(duplicate.queuedFollows.size).toBe(1);
+  });
+
+  for (const ending of [
+    { ...plan, state: 'succeeded', completedSteps: ['validated', 'transferred'] },
+    { ...plan, state: 'outcome-unknown', completedSteps: ['validated'], error: { code: 'OUTCOME_UNKNOWN', message: 'Unknown' } },
+  ] satisfies GitNetworkOperation[]) {
+    test(`the repository is read again once when a transfer ends as ${ending.state}, however the view learns it`, async () => {
+      const first = await mount();
+      first.unmount();
+      await first.owner.remember(getRuntimeKey(), plan);
+      const saved = new Map(first.saved);
+
+      let ends = 0;
+      const onTransferEnded = () => { ends += 1; };
+      const alreadyOver = await mount(new Map(saved), undefined, { operation: ending, onTransferEnded });
+      expect(ends).toBe(1);
+      await alreadyOver.online();
+      expect(ends).toBe(1);
+      alreadyOver.unmount();
+
+      for (const learn of ['follow', 'online'] as const) {
+        ends = 0;
+        let markEnded = () => {};
+        const ended = new Promise<void>((resolve) => { markEnded = resolve; });
+        const view = await mount(new Map(saved), undefined, {
+          operation: { ...plan, state: 'running', completedSteps: ['validated'] }, onTransferEnded: () => { ends += 1; markEnded(); },
+        });
+        expect(ends).toBe(0);
+        view.setOperation(ending);
+        if (learn === 'online') await view.online();
+        else await act(async () => { for (const run of [...view.queuedFollows]) run(); });
+        await act(async () => { await ended; });
+        await view.settle();
+        expect(ends).toBe(1);
+        expect(view.queuedFollows.size).toBe(0);
+        view.unmount();
+      }
+    });
+  }
+
+  test('Check again leaves the refresh to its caller instead of reading the repository twice', async () => {
+    const first = await mount();
+    first.unmount();
+    await first.owner.remember(getRuntimeKey(), plan);
+    const refreshes: string[] = [];
+    const view = await mount(first.saved, undefined, {
+      operation: { ...plan, state: 'running', completedSteps: ['validated'] }, onTransferEnded: () => { refreshes.push('ended'); },
+    });
+    view.setOperation({ ...plan, state: 'succeeded', completedSteps: ['validated', 'transferred'] });
+    await act(async () => { await view.recovery.refresh(async () => { refreshes.push('caller'); }); });
+    expect(refreshes).toEqual(['caller']);
   });
 
   test('Check again runs what follows it only while the server it read from is still the current one', async () => {

@@ -7,7 +7,7 @@ import type { RenderedPageAsk } from '@/lib/opencode/tools';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useGuestsStore } from '@/lib/guests/store';
 import { answerRenderedPage } from '@/lib/renderPageAnswer';
-import { pageAnswerSummary, uiBlockAnswerData, type UiBlockAnswer } from '../../uiBlocks/answer';
+import { answerIsButtonAlone, pageAnswerSummary, uiBlockAnswerData, type UiBlockAnswer, type UiBlockAnswerData } from '../../uiBlocks/answer';
 import type { UiBlockHost } from '../../uiBlocks/UiBlock';
 import { useUiBlockComponent } from '../../uiBlocks/useUiBlockComponent';
 import { DeclinePageButton } from './DeclinePageButton';
@@ -19,6 +19,7 @@ export function UiPageFrame({ part, source, ask }: { part: ToolPart; source: str
     const { t } = useI18n();
     const UiBlock = useUiBlockComponent();
     const [sentSummary, setSentSummary] = React.useState<string | null>(null);
+    const [sentData, setSentData] = React.useState<UiBlockAnswerData | null>(null);
     const [submitting, setSubmitting] = React.useState(false);
     const { sessionID, callID } = part;
     const [decline, sendDecline, declineConfirmDialog] = usePageDecline(
@@ -40,6 +41,7 @@ export function UiPageFrame({ part, source, ask }: { part: ToolPart; source: str
         try {
             await answerRenderedPage({ sessionId: sessionID, callId: callID, summary, data: answer.data });
             setSentSummary(summary);
+            setSentData(answer.data);
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             toast.error(t('chat.htmlRender.answerFailed'), { description: message });
@@ -80,7 +82,10 @@ export function UiPageFrame({ part, source, ask }: { part: ToolPart; source: str
         if (blocking) dispatchPageWaiting(blockRef.current);
     }, [blocking]);
 
-    const status = (inControls: boolean) => (
+    const answeredData = host.answered ?? sentData;
+    const buttonSaysIt = answeredData !== null && answerIsButtonAlone(answeredData) && UiBlock !== null && !failed
+        && !('undelivered' in ask && ask.undelivered);
+    const status = (inControls: boolean) => (buttonSaysIt ? (inControls ? <div className="min-h-8" /> : null) :
         <PageAskStatus
             ask={decline === 'declined' && ask.kind === 'waiting' ? { kind: 'declined' } : ask}
             answeredSummary={ask.kind === 'answered' ? ask.summary : sentSummary ?? undefined}

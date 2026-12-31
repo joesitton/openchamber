@@ -15,8 +15,10 @@ import { setSessionWorkState } from '@/sync/session-actions';
 import { settleRunningOperatorChildren } from '@/sync/operator-children-done';
 import { useHighlightedSession } from '@/sync/session-select';
 import { useSessionUIStore } from '@/sync/session-ui-store';
+import { useRightSlotStore } from '@/components/layout/rightSlot';
 import type { SessionNode } from '../types';
 import { normalizePath } from '../utils';
+import { collectHiddenRowSessionIds } from './sessionNodeItemUtils';
 
 const collectRunWorkSessions = (laneNodes: readonly SessionNode[]): Session[] => {
   const sessions: Session[] = [];
@@ -37,6 +39,10 @@ export function useRunWork(run: MultiRunSummary, laneNodes: readonly SessionNode
   const showsMember = useHighlightedSession((id) => id !== null && run.memberIds.includes(id));
   const chatCovered = useUIStore(isChatCoveredByPage);
   const isActive = overviewKey === run.key || (!chatCovered && showsMember);
+  const showsSideSession = useRightSlotStore(({ sideSessionId }) => sideSessionId !== null && (
+    run.memberIds.includes(sideSessionId)
+    || laneNodes.some((node) => node.session.id === sideSessionId || collectHiddenRowSessionIds(node, false, true).has(sideSessionId))
+  )) && !isActive;
   const sessionWorkEnabled = useUIStore((state) => state.sessionWorkEnabled);
   const workSessions = React.useMemo(() => collectRunWorkSessions(laneNodes), [laneNodes]);
   const inWorkSessions = React.useMemo(() => workSessions.filter(isSessionInWork), [workSessions]);
@@ -107,5 +113,5 @@ export function useRunWork(run: MultiRunSummary, laneNodes: readonly SessionNode
     }
   };
 
-  return { isActive, sessionWorkEnabled, inWork, busy, open, openOverview, toggleWork, rename, archive };
+  return { isActive, showsSideSession, sessionWorkEnabled, inWork, busy, open, openOverview, toggleWork, rename, archive };
 }

@@ -76,7 +76,7 @@ The column binds one shown session to its transcript, composer, navigation, load
 - News lists entries after the user's last own message in the loaded transcript, including a digest reply. When no own message is loaded every entry shows.
 - A digest stored in the earlier shape (`needsYou`, `now`, plain `news` strings) reads into the same model in `lib/sessionLead.ts`: a question becomes a card titled with its text and the id `q-` plus the FNV-1a hash of that text in base 36, a line becomes track `s-<n>` counted from 1, and news take the digest's `updatedAt`. The server derives the same ids, so `lead.answered` matches on both sides.
 
-- Transcript edge fades track the scroller. Dragging its overlay scrollbar transfers ownership from automatic follow to the reader.
+- The transcript's top fade is always on, except with the sticky user header, whose message it would dim; the list header keeps the first row clear of it. Dragging the transcript's overlay scrollbar transfers ownership from automatic follow to the reader.
 - `ChatTranscriptContext` marks the main transcript as eligible for settled assistant table expansion. Each table finds its own nearest chat scroller in the DOM, so retained timelines never measure against the currently selected session's scroller. Pinned columns mount the same viewport with the context off, so their tables keep the message-width layout and controls; the context is also absent from Btw transcripts and other Markdown surfaces.
 
 ## Decisions
@@ -227,6 +227,41 @@ The scroll hook needs history loading while the timeline controller needs scroll
 ### Why jump between turns and not smooth-scroll across virtual rows
 
 Virtualized row remounts can cancel a long smooth scroll before its target. Prompt navigation uses an immediate jump; synthetic turns select the preceding real prompt to keep the rail stable, and its mark requires 3 real prompts because shorter rails look like a stray dash. Mini chat omits the navigator panel because it is too narrow.
+
+### Why the view pill stays mounted while it is hidden
+
+`ChatViewPill` is a round button whose menu holds live edits, the other view
+settings and, outside VS Code, the chat scene (`../scenes/DOCUMENTATION.md`). Its icon takes the theme's main color while live edits are open. It shows in the main chat only: the settings apply to
+every chat, and phones and the mini chat have no room for it. Chat search and
+the Work Status overlay cover its corner, so it hides under them, but it also
+owns the `toggle_live_edits` shortcut and measures the chat's width for Auto,
+and both have to work then.
+
+It stands under the prompt navigator, a circle of the same size and surface
+(`chatCornerButton.styles.ts`), and takes the navigator's place while a chat has
+too few prompts for one. Both stand in the margin past the message column, so
+they do not cover the text; a chat with no margin keeps them inside the column.
+The open prompt list lies over both. `.oc-chat-corner-end` in
+`styles/typography.css` places them.
+
+The Work Status button (`ChatWorkStatusButton`) stands above both, and they move
+down one place for it. It sits outside `ChatViewport`, whose content is not drawn
+on a new-session draft, where the button still has to open the card. It hides
+under chat search, the Work Status overlay and the expanded composer, but stays
+mounted there because it owns the `toggle_work_status` shortcut. VS Code keeps
+its own button in the header; side chats and the mini chat have no Work Status.
+
+### Why a view setting remembers the row being read
+
+The list keeps the reader's row in place through a change that keeps the row.
+Closing live edits or all steps can remove it and leave a chat so short that its
+end is the nearest place. `useViewOptionPlace` reads the row in a store
+listener, which runs before React draws the change, and aligns to it when the
+same view comes back. A wheel, touch, press or scroll key in between drops it.
+The row is found by its key: found by message, a folded step would be opened
+and stay open. The way back can pass through the list's temporary end, which
+starts end-following again while a turn runs, so the reader takes the viewport
+once more when the row has settled.
 
 ### Why a published lead reply opens a separate exchange
 

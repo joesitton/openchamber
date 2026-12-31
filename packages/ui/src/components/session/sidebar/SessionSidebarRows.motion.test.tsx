@@ -5,12 +5,12 @@ import { Window } from 'happy-dom';
 import type { Session } from '@/lib/opencode/model';
 import type { ProjectSection } from './projects/sessionProjectRender';
 import { SessionSidebarRows } from './SessionSidebarRows';
-import { buildSessionSidebarRowModel } from './sessionSidebarRowModel';
+import { buildSessionSidebarRowModel, QUIET_PROJECTS_KEY } from './sessionSidebarRowModel';
 
 const ROW = 32;
 const VIEWPORT = 20 * ROW;
 
-const model = (collapsedProjects: ReadonlySet<string>) => {
+const model = (collapsedProjects: ReadonlySet<string>, overrides: Partial<Parameters<typeof buildSessionSidebarRowModel>[0]> = {}) => {
   const sections: ProjectSection[] = ['a', 'b'].map((id) => ({
     project: { id, normalizedPath: `/${id}` },
     groups: [{
@@ -29,6 +29,7 @@ const model = (collapsedProjects: ReadonlySet<string>) => {
     expandedParents: new Set(), visibleCountByContainer: new Map([['a:main', 100], ['b:main', 100]]), pinnedSessionIds: new Set(), sessionOrderIndex: new Map(),
     groupStatusByKey: new Map(), folderAuthorityByOwner: new Map(), sessionOwnerById: new Map(),
     activeProjectId: 'a', singleProjectMode: false, singleProjectId: null, showOnlyMainWorkspace: false, hideDirectoryControls: false,
+    ...overrides,
   });
 };
 const OPEN = model(new Set());
@@ -145,6 +146,50 @@ describe('SessionSidebarRows header motion', () => {
     await toggle(CLOSED, OPEN);
     await scrollTo(VIEWPORT);
     expectSettledViewport();
+  });
+
+  test('opening Quiet projects at the end of the list scrolls them into view as part of the motion', async () => {
+    const quiet = (open: boolean) => model(new Set(['b']), {
+      blocks: [{ kind: 'projects', excludedProjectIds: new Set(['b']) }, { kind: 'quiet-projects', name: 'Quiet', projectIds: new Set(['b']) }],
+      collapsedActivities: new Set(open ? [QUIET_PROJECTS_KEY] : []),
+    });
+    await render(quiet(false));
+    const list = scroller.querySelector<HTMLElement>('[data-sidebar-virtual-ready]');
+    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, get: () => Number.parseFloat(list?.style.height ?? '') });
+    const closedEnd = scroller.scrollHeight - VIEWPORT;
+    await scrollTo(closedEnd);
+    await render(quiet(true));
+    const opened = scroller.scrollHeight - closedEnd - VIEWPORT;
+    expect(opened).toBeGreaterThan(0);
+    expect(scroller.scrollTop).toBe(closedEnd + opened);
+    const moving = scroller.querySelector('[data-sidebar-virtual-rows]');
+    expect(moving && running.has(moving)).toBe(true);
+    // The see-through window cuts rows out behind the header on the list itself, so that one stays put.
+    expect(list && running.has(list)).toBe(false);
+    // The scroll event of that move must not end the motion it belongs to.
+    await scrollTo(scroller.scrollTop);
+    expect(moving && running.has(moving)).toBe(true);
+  });
+
+  test('starting and settling the motion draws no resting row again', async () => {
+    const drawn = new Map<string, number>();
+    function CountedRow({ label }: { label: string }) {
+      drawn.set(label, (drawn.get(label) ?? 0) + 1);
+      return <span>{label}</span>;
+    }
+    const renderRow = (row: (typeof OPEN)['rows'][number]) => <CountedRow label={row.key} />;
+    const draw = (next: typeof OPEN) => act(async () => root.render(
+      <SessionSidebarRows model={next} scrollElement={scroller} pinnedRowIndexes={noPins} renderRow={renderRow} onFirstVisibleIndexChange={ignoreFirstVisible} />,
+    ));
+    await draw(OPEN);
+    drawn.clear();
+    await draw(CLOSED);
+    expect(running.size).toBeGreaterThan(0);
+    await scrollTo(ROW);
+    expect(running.size).toBe(0);
+    const resting = [...scroller.querySelectorAll<HTMLElement>('[data-sidebar-row-key]')].flatMap((element) => element.dataset.sidebarRowKey ?? []);
+    expect(resting.length).toBeGreaterThan(0);
+    expect(resting.filter((key) => (drawn.get(key) ?? 0) > 1)).toEqual([]);
   });
 
   test('a scroll event that moves nothing keeps the motion', async () => {

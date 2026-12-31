@@ -23,7 +23,7 @@ import { createBindingStore } from '../source-control/binding-storage.js';
 import { createSourceControlAuditStore } from '../source-control/audit-storage.js';
 import { createProviderDescriptors } from '../source-control/provider-descriptors.js';
 import { giteaDescriptor } from '../gitea/descriptor.js';
-import { resolveRepositoryIdentity } from '../source-control/repository-identity.js';
+import { createPrivateRepositoryIdentityResolver, resolveRepositoryIdentity } from '../source-control/repository-identity.js';
 
 const SHA = 'a'.repeat(40);
 const ENDPOINT = 'https://example.com/owner/repository.git';
@@ -36,6 +36,10 @@ const CLONE_CREDENTIAL = {
   status: 'valid',
   secret: 'clone-secret',
 };
+// Every asked-for ref exists at SHA, and HEAD is on `checkedOut`.
+const branchRefsOn = (checkedOut = 'refs/heads/published') => async (_directory, refs) => ({
+  checkedOut, commits: new Map(refs.map((ref) => [ref, SHA])),
+});
 const temporaryDirectories = [];
 const execFileAsync = promisify(execFile);
 const LFS_FILTER_CONFIG = 'filter.lfs.clean\ngit-lfs clean -- %f\0';
@@ -189,7 +193,7 @@ const setup = ({ mode = 'managed', transport = 'https', credentialId = 'opaque-c
   if (mode === 'managed') authority.credentialId = credentialId;
   const validateGitTransportContext = vi.fn(async (input) => authorityFor?.(input, authority) ?? authority);
   const resolveRef = vi.fn(async () => SHA);
-  const resolveSymbolicRef = vi.fn(async () => 'refs/heads/published');
+  const readBranchRefs = vi.fn(branchRefsOn());
   const credential = transport === 'ssh'
     ? { mode: 'managed', transport: 'ssh', key: { privateKeyPath: keyPath, sourcePath: '/keys/source', fingerprint: `SHA256:${'a'.repeat(43)}`, cleanup: vi.fn() } }
     : {
@@ -211,7 +215,7 @@ const setup = ({ mode = 'managed', transport = 'https', credentialId = 'opaque-c
     }
     return response ?? (call.args.includes('^filter\\..*\\.(process|smudge|clean|required)$')
       || call.args.includes(OWN_CONFIG_PATTERN)
-      || call.args.includes('HEAD:.gitmodules') || call.args.includes('ls-tree') || call.args.includes('ls-files') || call.args.includes('rev-list')
+      || call.args.includes('HEAD:.gitmodules') || call.args.includes('ls-tree') || call.args.includes('ls-files') || call.args.includes('diff-tree') || call.args.includes('rev-list')
       ? { code: 0 } : undefined);
   });
   const service = createNetworkOperations({
@@ -219,7 +223,7 @@ const setup = ({ mode = 'managed', transport = 'https', credentialId = 'opaque-c
     validateManagedSshCredential,
     resolveSourceControlAccount,
     resolveRef,
-    resolveSymbolicRef,
+    readBranchRefs,
     credentialResolver,
     credentialBroker,
     runtimeIdentity: { id: 'runtime_one', platform: 'web' },
@@ -242,7 +246,7 @@ const setup = ({ mode = 'managed', transport = 'https', credentialId = 'opaque-c
     trustedDirectoriesConfig,
     sourceControlProviders,
   });
-  return { service, authority, validateGitTransportContext, resolveRef, resolveSymbolicRef, credentialResolver, credentialBroker, ...spawned };
+  return { service, authority, validateGitTransportContext, resolveRef, readBranchRefs, credentialResolver, credentialBroker, ...spawned };
 };
 
 const createLfsPublicationFixture = async ({ transport = 'https', timeoutMs, ordinary = false } = {}) => {
@@ -880,7 +884,7 @@ describe('Git network operations', () => {
       '--', ENDPOINT, '+refs/heads/*:refs/remotes/publish/*',
     ]);
     expect(operation.resolveRef).not.toHaveBeenCalled();
-    expect(operation.resolveSymbolicRef).not.toHaveBeenCalled();
+    expect(operation.readBranchRefs).not.toHaveBeenCalled();
     expect(auditStore.plan.mock.calls[0][0].target).toEqual({
       kind: 'git-network', operation: 'fetch', fetchScope: 'remote', force: true,
       remotes: [{ role: 'operation', name: 'publish', endpointFingerprint: fingerprintRemoteUrl(ENDPOINT) }],
@@ -1338,7 +1342,7 @@ describe('Git network operations', () => {
     const service = createNetworkOperations({
       validateGitTransportContext: async () => authority,
       resolveRef: async () => SHA,
-      resolveSymbolicRef: async () => 'refs/heads/published',
+      readBranchRefs: branchRefsOn(),
       credentialResolver: {
         resolve: async () => ({
           mode: 'managed',
@@ -1452,7 +1456,7 @@ describe('Git network operations', () => {
     const service = createNetworkOperations({
       validateGitTransportContext: async () => authority,
       resolveRef: async () => SHA,
-      resolveSymbolicRef: async () => 'refs/heads/published',
+      readBranchRefs: branchRefsOn(),
       credentialResolver: {
         resolve: async () => ({
           mode: 'managed', transport: 'https', username: 'oauth2', password: 'managed-secret',
@@ -1550,7 +1554,7 @@ process.exit(safe ? 0 : 1);
     const service = createNetworkOperations({
       validateGitTransportContext: vi.fn(async () => authority),
       resolveRef: async () => SHA,
-      resolveSymbolicRef: async () => 'refs/heads/published',
+      readBranchRefs: branchRefsOn(),
       credentialResolver: { resolve: async () => ({
         mode: 'managed', transport: 'https', username: 'oauth2', password: 'managed-secret',
         allowedEndpoint: { protocol: 'https', host: 'example.com', port: 443, path: 'owner/repository.git' },
@@ -3827,6 +3831,222 @@ process.exit(safe ? 0 : 1);
     expect(calls.some((args) => args.includes('push'))).toBe(false);
   });
 
+  // Runs one System sync with real Git; only the transfers are replaced.
+  const countSystemSync = async ({ files = 0, localCommit = false } = {}) => {
+    const { directory, env, git } = await createLocalRepository();
+    await Promise.all(Array.from({ length: files }, (_, index) => fs.writeFile(path.join(directory, `file-${index}.txt`), `${index}\n`)));
+    if (files) {
+      await git('add', '.');
+      await git('commit', '-m', 'files');
+    }
+    const remoteHead = await git('rev-parse', 'HEAD');
+    if (localCommit) {
+      await fs.writeFile(path.join(directory, 'local.txt'), 'local\n');
+      await git('add', '.');
+      await git('commit', '-m', 'local');
+    }
+    const calls = [];
+    const validateGitTransportContext = vi.fn(async () => ({ endpoint: ENDPOINT, endpointFingerprint: fingerprintRemoteUrl(ENDPOINT),
+      transportMode: 'system', transportRevision: 'one' }));
+    const operations = createNetworkOperations({
+      validateGitTransportContext,
+      credentialResolver: { resolve: vi.fn() },
+      inheritedEnv: env,
+      runtimeIdentity: { id: 'fixture', platform: 'web' },
+      spawnImpl: (binary, args, options) => {
+        const transfer = args.findIndex((arg) => arg === 'fetch' || arg === 'push');
+        calls.push({ args, authorityReads: validateGitTransportContext.mock.calls.length });
+        if (transfer < 0) return spawn(binary, args, options);
+        const replacement = args[transfer] === 'fetch'
+          ? ['update-ref', args.at(-1).split(':')[1], remoteHead] : ['rev-parse', 'HEAD'];
+        return spawn(binary, [...args.slice(0, transfer), ...replacement], options);
+      },
+    });
+    const remote = { name: 'origin', endpoint: { displayUrl: ENDPOINT, fingerprint: fingerprintRemoteUrl(ENDPOINT) } };
+    const plan = await operations.plan(syncRequest({
+      directory,
+      fetch: { remote, sourceRef: 'refs/heads/published', destinationRef: 'refs/remotes/origin/published', transportMode: 'system' },
+      push: { remote, sourceRef: 'refs/heads/published', destinationRef: 'refs/heads/published', transportMode: 'system' },
+    }));
+    calls.length = 0;
+    validateGitTransportContext.mockClear();
+    const result = await operations.execute(plan.operationId);
+    expect(result, JSON.stringify(result)).toMatchObject({ state: 'succeeded' });
+    return calls;
+  };
+
+  it('starts no more Git processes for a sync in a large repository than in a small one', async () => {
+    const small = await countSystemSync();
+    const large = await countSystemSync({ files: 2_500 });
+    expect(large.length).toBe(small.length);
+  }, 60_000);
+
+  // Every program start can cost a quarter of a second under endpoint security software, so the
+  // number of Git processes decides how long a Sync takes. The authority check here is the real one.
+  it('plans and runs a pull-only System sync, authority checks included, within its Git process budget', async () => {
+    const { parent, directory, env, git } = await createLocalRepository();
+    await git('remote', 'add', 'origin', ENDPOINT);
+    await git('checkout', '-b', 'incoming');
+    await fs.writeFile(path.join(directory, 'incoming.txt'), 'incoming\n');
+    await git('add', '.');
+    await git('commit', '-m', 'incoming');
+    const remoteHead = await git('rev-parse', 'HEAD');
+    await git('checkout', 'published');
+    const resolveRepository = createPrivateRepositoryIdentityResolver();
+    const binding = createBindingService({
+      store: createBindingStore({ filePath: path.join(parent, 'bindings.json') }), resolveRepository, resolveTransportRepository: resolveRepository,
+    });
+    const { repositoryId, configRevision } = await resolveRepository(directory);
+    const spawned = [];
+    const operations = createNetworkOperations({
+      validateGitTransportContext: binding.validateGitTransportContext,
+      credentialResolver: { resolve: vi.fn() },
+      inheritedEnv: env,
+      runtimeIdentity: { id: 'fixture', platform: 'web' },
+      spawnImpl: (binary, args, options) => {
+        spawned.push(args);
+        const transfer = args.indexOf('fetch');
+        if (transfer >= 0) return spawn(binary, [...args.slice(0, transfer), 'update-ref', args.at(-1).split(':')[1], remoteHead], options);
+        return spawn(binary, args, options);
+      },
+    });
+    // Git itself records each process the authority reads start; `env` above has no trace.
+    const trace = path.join(parent, 'trace.json');
+    vi.stubEnv('GIT_TRACE2_EVENT', trace);
+    const processes = async () => {
+      const authority = (await fs.readFile(trace, 'utf8')).split('\n').filter((line) => line.includes('"event":"start"')).length;
+      return { authority, total: authority + spawned.length };
+    };
+    try {
+      const remote = { name: 'origin', endpoint: { displayUrl: ENDPOINT, fingerprint: fingerprintRemoteUrl(ENDPOINT) } };
+      const plan = await operations.plan(syncRequest({
+        directory, repositoryId, configRevision, bindingRevision: 0,
+        fetch: { remote, sourceRef: 'refs/heads/published', destinationRef: 'refs/remotes/origin/published', transportMode: 'system' },
+        push: { remote, sourceRef: 'refs/heads/published', destinationRef: 'refs/heads/published', transportMode: 'system' },
+      }));
+      const planned = await processes();
+      const result = await operations.execute(plan.operationId);
+      const executed = await processes();
+      expect(result, JSON.stringify(result)).toMatchObject({ state: 'succeeded', stepResults: [
+        { step: 'fetch', status: 'succeeded' }, { step: 'pull', status: 'succeeded' }, { step: 'push', status: 'skipped' },
+      ] });
+      expect(await git('rev-parse', 'HEAD')).toBe(remoteHead);
+      // One authority read to plan, one before the fetch and one before the rebase, four processes each.
+      expect({ planned, executed }).toEqual({ planned: { authority: 4, total: 5 }, executed: { authority: 12, total: 27 } });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  }, 60_000);
+
+  it('pulls the commit an annotated tag points at', async () => {
+    const { directory, env, git } = await createLocalRepository();
+    await git('checkout', '-b', 'incoming');
+    await fs.writeFile(path.join(directory, 'incoming.txt'), 'incoming\n');
+    await git('add', '.');
+    await git('commit', '-m', 'incoming');
+    const commit = await git('rev-parse', 'HEAD');
+    await git('tag', '-a', 'release', '-m', 'release');
+    const tag = await git('rev-parse', 'refs/tags/release');
+    await git('checkout', 'published');
+    const calls = [];
+    const operations = createNetworkOperations({
+      validateGitTransportContext: async () => ({ endpoint: ENDPOINT, endpointFingerprint: fingerprintRemoteUrl(ENDPOINT),
+        transportMode: 'system', transportRevision: 'one' }),
+      credentialResolver: { resolve: vi.fn() },
+      inheritedEnv: env,
+      runtimeIdentity: { id: 'fixture', platform: 'web' },
+      spawnImpl: (binary, args, options) => {
+        calls.push(args);
+        const transfer = args.indexOf('fetch');
+        if (transfer >= 0) return spawn(binary, [...args.slice(0, transfer), 'update-ref', args.at(-1).split(':')[1], tag], options);
+        return spawn(binary, args, options);
+      },
+    });
+    const plan = await operations.plan(request('pull', { directory, sourceRef: 'refs/tags/release', transportMode: 'system' }));
+    const result = await operations.execute(plan.operationId);
+    expect(result, JSON.stringify(result)).toMatchObject({ state: 'succeeded' });
+    expect(await git('rev-parse', 'HEAD')).toBe(commit);
+    const rebase = calls.find((args) => args.includes('rebase'));
+    expect(rebase).toContain(commit);
+    expect(rebase).not.toContain(tag);
+  }, 20_000);
+
+  // A System sync over real Git. The fixture configures no LFS filter, so a sync that finds
+  // an LFS file stops with `client-missing`, which proves discovery saw the file.
+  const syncWithLfs = async (prepare) => {
+    const { directory, env, git } = await createLocalRepository();
+    env.GIT_LITERAL_PATHSPECS = '1';
+    const pointer = `version https://git-lfs.github.com/spec/v1\noid sha256:${'d'.repeat(64)}\nsize 12\n`;
+    const commit = async (files) => {
+      for (const [name, content] of Object.entries(files)) await fs.writeFile(path.join(directory, name), content);
+      await git('add', '.');
+      await git('commit', '-m', 'change');
+      return git('rev-parse', 'HEAD');
+    };
+    const remoteHead = await prepare({ git, commit, pointer });
+    const operations = createNetworkOperations({
+      validateGitTransportContext: async () => ({ endpoint: ENDPOINT, endpointFingerprint: fingerprintRemoteUrl(ENDPOINT),
+        transportMode: 'system', transportRevision: 'one' }),
+      credentialResolver: { resolve: vi.fn() },
+      inheritedEnv: env,
+      runtimeIdentity: { id: 'fixture', platform: 'web' },
+      spawnImpl: (binary, args, options) => {
+        const transfer = args.indexOf('fetch');
+        if (transfer >= 0) return spawn(binary, [...args.slice(0, transfer), 'update-ref', args.at(-1).split(':')[1], remoteHead], options);
+        return spawn(binary, args, options);
+      },
+    });
+    const remote = { name: 'origin', endpoint: { displayUrl: ENDPOINT, fingerprint: fingerprintRemoteUrl(ENDPOINT) } };
+    const plan = await operations.plan(syncRequest({
+      directory,
+      fetch: { remote, sourceRef: 'refs/heads/published', destinationRef: 'refs/remotes/origin/published', transportMode: 'system' },
+      push: { remote, sourceRef: 'refs/heads/published', destinationRef: 'refs/heads/published', transportMode: 'system' },
+    }));
+    return operations.execute(plan.operationId);
+  };
+  const attributes = '*.bin filter=lfs diff=lfs merge=lfs -text\n';
+  const incoming = async (git, change) => {
+    await git('checkout', '-b', 'incoming');
+    const head = await change();
+    await git('checkout', 'published');
+    return head;
+  };
+
+  it.each([
+    ['LFS files left as pointers when the pull moves nothing', ({ commit, pointer }) => commit({ '.gitattributes': attributes, 'asset.bin': pointer })],
+    ['an incoming LFS file', async ({ git, commit, pointer }) => {
+      await commit({ '.gitattributes': attributes });
+      return incoming(git, () => commit({ 'asset.bin': pointer }));
+    }],
+    ['an unchanged file that an incoming .gitattributes puts under LFS', async ({ git, commit, pointer }) => {
+      await commit({ 'asset.bin': pointer });
+      return incoming(git, () => commit({ '.gitattributes': attributes }));
+    }],
+    ['an incoming pointer without attributes', ({ git, commit, pointer }) => incoming(git, () => commit({ 'asset.bin': pointer }))],
+  ])('sync still finds %s', async (_label, prepare) => {
+    const result = await syncWithLfs(prepare);
+    expect(result, JSON.stringify(result)).toMatchObject({
+      state: 'partial', hydration: { status: 'client-missing', lfs: [{ path: '.', status: 'client-missing' }] },
+    });
+  }, 20_000);
+
+  it('sync needs no LFS when only ordinary files arrive or are deleted', async () => {
+    const result = await syncWithLfs(async ({ git, commit }) => {
+      await commit({ 'old.txt': 'old\n' });
+      return incoming(git, async () => {
+        await git('rm', 'old.txt');
+        return commit({ 'new.txt': 'new\n' });
+      });
+    });
+    expect(result, JSON.stringify(result)).toMatchObject({ state: 'succeeded', hydration: { status: 'not-needed' } });
+  }, 20_000);
+
+  it('checks System authority once before the fetch, once before the rebase and once before the push', async () => {
+    const calls = await countSystemSync({ localCommit: true });
+    const readsBefore = (command) => calls.find(({ args }) => args.includes(command)).authorityReads;
+    expect([readsBefore('fetch'), readsBefore('rebase'), readsBefore('push')]).toEqual([1, 2, 3]);
+  }, 20_000);
+
   it.each(['smudge', 'process'])('prevents managed sync %s filters and hooks from contacting a network listener', async (filter) => {
     const { parent, directory, env, git } = await createLocalRepository();
     await git('checkout', '-b', 'incoming');
@@ -4822,7 +5042,7 @@ process.exit(safe ? 0 : 1);
   it('rejects a changed pull HEAD before fetch', async () => {
     const setupValue = setup();
     const plan = await setupValue.service.plan(request('pull'));
-    setupValue.resolveSymbolicRef.mockResolvedValueOnce('refs/heads/other');
+    setupValue.readBranchRefs.mockImplementationOnce(branchRefsOn('refs/heads/other'));
 
     await expect(setupValue.service.execute(plan.operationId)).resolves.toMatchObject({
       state: 'conflicted', error: { code: 'STALE_CONFIG' },

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useScrollToMachineCheckout } from '@/hooks/useMachineCheckoutNavigation';
 import { useSidebarRowSlide } from '@/hooks/useSidebarRowSlide';
 import { defaultRangeExtractor, measureElement, useVirtualizer, type VirtualItem, type Virtualizer } from '@tanstack/react-virtual';
-import type { SessionSidebarRow, SessionSidebarRowModel } from './sessionSidebarRowModel';
+import { QUIET_PROJECTS_KEY, type SessionSidebarRow, type SessionSidebarRowModel } from './sessionSidebarRowModel';
 import { SessionTreeGuides } from './sessions/SessionTreeGuides';
 import { UnderMachineContext } from './works/underMachine';
 import { SESSION_TREE_BASE_PADDING_PX } from './sessions/sessionTreeGeometry';
@@ -41,16 +41,34 @@ type DisclosureMotion = {
   from: number;
   to: number;
   slidingIndexes: readonly number[];
+  restingScrollTop: number;
 };
 
 const prefersReducedMotion = (): boolean =>
   globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
+type RenderRow = (row: SessionSidebarRow) => React.ReactNode;
+
+const RowContent = React.memo(function RowContent({ row, renderRow, guideSlotStartPx }: {
+  row: SessionSidebarRow;
+  renderRow: RenderRow;
+  guideSlotStartPx: number;
+}) {
+  return <UnderMachineContext.Provider value={row.underMachine === true}>
+    {row.treeGuides
+      ? <div className="relative flow-root">
+        {renderRow(row)}
+        <SessionTreeGuides guides={row.treeGuides} slotStartPx={guideSlotStartPx} />
+      </div>
+      : renderRow(row)}
+  </UnderMachineContext.Provider>;
+});
+
 type Props = {
   model: SessionSidebarRowModel;
   scrollElement: HTMLElement | null;
   pinnedRowIndexes: ReadonlySet<number>;
-  renderRow: (row: SessionSidebarRow, index: number) => React.ReactNode;
+  renderRow: RenderRow;
   onFirstVisibleIndexChange: (index: number) => void;
   guideSlotStartPx?: number;
   scrollRequest?: { index: number; id: number } | null;
@@ -167,12 +185,18 @@ export function SessionSidebarRows({
       }
       return;
     }
-    if (reducedMotion) return;
     const before = last.measurements;
     const after = virtualizer.measurementsCache;
     const headerBefore = before[disclosure.previousHeaderIndex];
     const headerAfter = after[disclosure.nextHeaderIndex];
     if (!headerBefore || !headerAfter) return;
+    const header = rows[disclosure.nextHeaderIndex];
+    if (disclosure.opened && header.kind === 'caption' && header.caption === QUIET_PROJECTS_KEY) {
+      const headerAtTop = headerAfter.start - (getStickyHeaderHeight?.(scrollElement) ?? 0);
+      const reveal = Math.min(scrollElement.scrollHeight - scrollElement.clientHeight, headerAtTop);
+      if (reveal > scrollElement.scrollTop) scrollElement.scrollTop = reveal;
+    }
+    if (reducedMotion) return;
     const shift = headerAfter.start - headerBefore.start;
     const followingBefore = disclosure.opened ? before[disclosure.previousHeaderIndex + 1] : before[disclosure.blockEnd];
     const followingIndex = disclosure.opened ? disclosure.blockEnd : disclosure.nextHeaderIndex + 1;
@@ -180,8 +204,9 @@ export function SessionSidebarRows({
     const from = (followingBefore?.start ?? headerBefore.end) + shift;
     const to = followingAfter?.start ?? headerAfter.end;
 
-    const top = scrollElement.scrollTop;
-    const bottom = scrollElement.scrollTop + scrollElement.clientHeight;
+    const restingScrollTop = renderedScrollTop + shift;
+    const top = Math.min(scrollElement.scrollTop, restingScrollTop);
+    const bottom = Math.max(scrollElement.scrollTop, restingScrollTop) + scrollElement.clientHeight;
     const revealKeys = new Set<string>();
     const ghosts: GhostRow[] = [];
     const slidingIndexes: number[] = [];
@@ -198,8 +223,8 @@ export function SessionSidebarRows({
       }
     }
     motionIdRef.current += 1;
-    setMotion({ id: motionIdRef.current, revealKeys, ghosts, followingIndex, from, to, slidingIndexes });
-  }, [rows, scrollElement, virtualizer, heldRowRef, listKey, search, startSlide]);
+    setMotion({ id: motionIdRef.current, revealKeys, ghosts, followingIndex, from, to, slidingIndexes, restingScrollTop });
+  }, [rows, scrollElement, virtualizer, heldRowRef, listKey, search, startSlide, renderedScrollTop, getStickyHeaderHeight]);
 
   React.useLayoutEffect(() => {
     const last = lastLayoutRef.current;
@@ -238,6 +263,8 @@ export function SessionSidebarRows({
     const timing: KeyframeAnimationOptions = { duration: ROW_DISCLOSURE_MS, easing: ROW_DISCLOSURE_EASING };
     const distance = motion.from - motion.to;
     const animations: Animation[] = [];
+    const scrolled = scrollElement.scrollTop - motion.restingScrollTop;
+    if (scrolled !== 0) animations.push(container.animate([{ transform: `translateY(${scrolled}px)` }, { transform: 'translateY(0px)' }], timing));
     for (const element of container.children) {
       if (!(element instanceof HTMLElement)) continue;
       const key = element.dataset.sidebarRowKey ?? '';
@@ -271,15 +298,8 @@ export function SessionSidebarRows({
     };
   }, [motion, scrollElement]);
 
-  const renderRowWithGuides = (row: SessionSidebarRow, index: number): React.ReactNode => (
-    <UnderMachineContext.Provider value={row.underMachine === true}>
-      {row.treeGuides
-        ? <div className="relative flow-root">
-          {renderRow(row, index)}
-          <SessionTreeGuides guides={row.treeGuides} slotStartPx={guideSlotStartPx} />
-        </div>
-        : renderRow(row, index)}
-    </UnderMachineContext.Provider>
+  const rowContent = (row: SessionSidebarRow): React.ReactNode => (
+    <RowContent row={row} renderRow={renderRow} guideSlotStartPx={guideSlotStartPx} />
   );
 
   if (!scrollElement) {
@@ -289,14 +309,14 @@ export function SessionSidebarRows({
     return <div data-sidebar-virtual-pending="true">
       {indexes.map((index) => {
         const row = rows[index];
-        return row ? <div key={row.key} className={sectionWrapperClass(row, rows[index + 1], projectDivider)}>{renderRowWithGuides(row, index)}</div> : null;
+        return row ? <div key={row.key} className={sectionWrapperClass(row, rows[index + 1], projectDivider)}>{rowContent(row)}</div> : null;
       })}
       {estimatedTotal > renderedHeight ? <div aria-hidden="true" style={{ height: estimatedTotal - renderedHeight }} /> : null}
     </div>;
   }
 
   const ghostsEnd = motion?.ghosts.reduce((end, ghost) => Math.max(end, ghost.end), 0) ?? 0;
-  return <div ref={containerRef} data-sidebar-virtual-ready="true" style={{ height: Math.max(totalSize, ghostsEnd), position: 'relative' }}>
+  return <div data-sidebar-virtual-ready="true" style={{ height: Math.max(totalSize, ghostsEnd), position: 'relative' }}><div ref={containerRef} data-sidebar-virtual-rows="true" className="relative">
     {motion?.ghosts.map((ghost) => <div
       key={ghost.row.key}
       aria-hidden="true"
@@ -314,7 +334,7 @@ export function SessionSidebarRows({
         transform: `translateY(${ghost.start}px)`,
       }}
     >
-      {renderRowWithGuides(ghost.row, -1)}
+      {rowContent(ghost.row)}
     </div>)}
     {virtualItems.map((item) => {
       const row = rows[item.index];
@@ -334,8 +354,8 @@ export function SessionSidebarRows({
           transform: `translateY(${item.start}px)`,
         }}
       >
-        {renderRowWithGuides(row, item.index)}
+        {rowContent(row)}
       </div>;
     })}
-  </div>;
+  </div></div>;
 }

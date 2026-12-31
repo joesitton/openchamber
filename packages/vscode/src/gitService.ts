@@ -17,7 +17,7 @@ import { assertPathReachable, directoryExists, realpathOf } from '../../web/serv
 import { isContributorForkGitDirectory } from '../../web/server/lib/git/contributor-provenance-storage.js';
 import { readProjectStartCommand } from '../../web/server/lib/opencode/project-start-command.js';
 import * as gitFileCommands from './gitFileCommands';
-import { parseGitRemoteListing, type GitRemote } from './gitRemoteListing';
+import { remotesFromGit, type GitRemote } from './gitRemoteListing';
 import { recordWorktreeBranchParent } from './worktreeBranchParent';
 import {
   parseRawBranchListing,
@@ -2590,11 +2590,7 @@ export async function getGitLog(directory: string, { maxCount }: { maxCount: num
 }
 
 export async function getRemotes(directory: string): Promise<GitRemote[]> {
-  const result = await execGit(['remote', '-v'], directory);
-  if (result.exitCode !== 0) {
-    return [];
-  }
-  return parseGitRemoteListing(result.stdout);
+  return remotesFromGit(await execGit(['remote', '-v'], directory, { LC_ALL: 'C' }));
 }
 
 export async function removeRemote(directory: string, remote: string): Promise<{ success: boolean }> {

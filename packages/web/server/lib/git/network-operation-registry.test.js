@@ -97,6 +97,57 @@ describe('Git network operation registry', () => {
     expect(cancelChild).toHaveBeenCalledWith(query);
   });
 
+  it('cancels only a plan that has not started when asked to, and never stops a running one', async () => {
+    const cancelChild = vi.fn();
+    const registry = createNetworkOperationRegistry({ cancelChild });
+    registry.register(plans('git_unstarted'));
+    registry.register(plans('git_running'));
+    const gate = deferred();
+    const running = registry.start('git_running', async (_plan, controls) => {
+      controls.attachChild({ kill: vi.fn() });
+      await gate.promise;
+      return { state: 'succeeded' };
+    });
+    await Promise.resolve();
+
+    expect(registry.cancel('git_unstarted', { onlyIfPlanned: true })).toMatchObject({ state: 'cancelled' });
+    expect(registry.cancel('git_running', { onlyIfPlanned: true })).toMatchObject({ state: 'running' });
+    expect(registry.isCancellationRequested('git_running')).toBe(false);
+    expect(cancelChild).not.toHaveBeenCalled();
+    gate.resolve();
+    await expect(running).resolves.toMatchObject({ state: 'succeeded' });
+  });
+
+  it('leaves an operation alone while its start is still being saved', async () => {
+    const saving = deferred();
+    const reachedSave = deferred();
+    const store = {
+      recover: vi.fn(async () => []),
+      read: vi.fn(async () => null),
+      claim: vi.fn(async (snapshot) => snapshot),
+      update: vi.fn(async (_id, input) => {
+        if (input.snapshot.state === 'running') { reachedSave.resolve(); await saving.promise; }
+        return input.snapshot;
+      }),
+    };
+    const registry = createNetworkOperationRegistry({ store });
+    await registry.register({
+      internalPlan: { operationId: 'git_saving', target: { operation: 'fetch' } },
+      publicPlan: {
+        operationId: 'git_saving',
+        runtimeIdentity: { id: 'server_one', platform: 'web' },
+        transport: { mode: 'anonymous', verification: { status: 'anonymous' } },
+        target: { operation: 'fetch' },
+      },
+    });
+    const running = registry.start('git_saving', async () => ({ state: 'succeeded' }));
+    await reachedSave.promise;
+
+    await expect(registry.cancel('git_saving', { onlyIfPlanned: true })).resolves.toMatchObject({ state: 'planned' });
+    saving.resolve();
+    await expect(running).resolves.toMatchObject({ state: 'succeeded' });
+  });
+
   it('cancels a planned operation without starting it', () => {
     const registry = createNetworkOperationRegistry();
     registry.register(plans('git_one'));

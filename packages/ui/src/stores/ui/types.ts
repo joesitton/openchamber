@@ -12,6 +12,7 @@ import type { MobileWorkspaceTab } from '@/lib/mobileWorkspaceTabs';
 import type { ContextSurfaceSizes, ContextZone, ContextZonePlacement, MovedZoneViews, RailDock } from '@/lib/workspace/zones';
 import type { FileTreeSide, SidebarView } from '@/lib/workspace/fileTreePlace';
 import type { PetCoat, PetKind, PetSet } from '@/components/chat/pets/petState';
+import type { ChatScene, ChatSceneDensity, ChatSceneStrength } from '@/components/chat/scenes/sceneIds';
 import type { WorkStatusPanelSectionId } from '@/components/chat/work-status/sections';
 import type { CommentLocationRequest } from '@/lib/commentLocation';
 import type { UpstreamKey } from '@/lib/locations/location';
@@ -160,6 +161,7 @@ export interface UIStore {
   messageQueueExpanded: boolean;
   workStatusScrollTop: number;
   workStatusPanelEnabled: boolean;
+  workStatusShownDraftId: number | null;
   workStatusPanelVisible: boolean;
   workStatusPanelFits: boolean;
   workStatusOverlayOpen: boolean;
@@ -193,6 +195,7 @@ export interface UIStore {
   isUsageStatsPageOpen: boolean;
   isSourceBoardOpen: boolean;
   isOverviewOpen: boolean;
+  isHomeOpen: boolean;
   openGuestPageId: string | null;
   worktreesPageProjectId: string | null;
   spacesPageProjectId: string | null;
@@ -335,6 +338,8 @@ export interface UIStore {
   sessionTabsEnabled: boolean;
   sessionTabsPerWorkspace: boolean;
   sessionTabsForStartedSessions: boolean;
+  sessionTabPeekEnabled: boolean;
+  sessionTabsInSidebar: boolean;
   showOpenCodeUpdateNotifications: boolean;
   agentControlToolEnabled: boolean;
   agentScheduleToolEnabled: boolean;
@@ -381,6 +386,9 @@ export interface UIStore {
   petSet: PetSet;
   mainPetKind: PetKind;
   mainPetCoat: PetCoat;
+  chatScene: ChatScene;
+  chatSceneStrength: ChatSceneStrength;
+  chatSceneDensity: ChatSceneDensity;
   codeBlockLineWrap: boolean;
   tableCellWrap: boolean;
   copyMessagesAsPlainText: boolean;
@@ -392,6 +400,7 @@ export interface UIStore {
   keepStepNotes: boolean;
   expandAllSteps: boolean;
   openEditsWhileWorking: OpenEditsMode;
+  lastOpenEditsMode: Exclude<OpenEditsMode, 'off'>;
   timeFormatPreference: TimeFormatPreference;
   weekStartPreference: WeekStartPreference;
   desktopWindowControlsPosition: DesktopWindowControlsPosition;
@@ -468,6 +477,7 @@ export interface UIStore {
   setMessageQueueExpanded: (expanded: boolean) => void;
   setWorkStatusScrollTop: (scrollTop: number) => void;
   setWorkStatusPanelEnabled: (enabled: boolean) => void;
+  setWorkStatusShownDraftId: (draftId: number | null) => void;
   setWorkStatusPanelVisible: (visible: boolean) => void;
   setWorkStatusPanelFits: (fits: boolean) => void;
   setWorkStatusOverlayOpen: (open: boolean) => void;
@@ -507,6 +517,7 @@ export interface UIStore {
   setUsageStatsPageOpen: (open: boolean, projectId?: string) => void;
   setSourceBoardOpen: (open: boolean) => void;
   setOverviewOpen: (open: boolean) => void;
+  setHomeOpen: (open: boolean) => void;
   setOpenGuestPage: (id: string | null) => void;
   forceCloseGuestPage: (expectedId?: string) => void;
   setWorktreesPageProjectId: (projectId: string | null) => void;
@@ -633,6 +644,8 @@ export interface UIStore {
   setSessionTabsEnabled: (value: boolean) => void;
   setSessionTabsPerWorkspace: (value: boolean) => void;
   setSessionTabsForStartedSessions: (value: boolean) => void;
+  setSessionTabPeekEnabled: (value: boolean) => void;
+  setSessionTabsInSidebar: (value: boolean) => void;
   setSuppressMobilePushWhileDesktopActive: (value: boolean) => void;
   setNotifyOnSubtasks: (value: boolean) => void;
   setDockBadgeEnabled: (value: boolean) => void;

@@ -170,10 +170,10 @@ export const SidebarSectionsManager: React.FC<{
       }}
     >
       <Popover.Portal>
-        <Popover.Positioner anchor={anchor} side="inline-end" align="start" sideOffset={8} collisionPadding={8} className="z-50">
+        <Popover.Positioner anchor={anchor} side="inline-end" align="start" sideOffset={8} alignOffset={8} collisionPadding={8} className="z-50">
           <Popover.Popup
             aria-label={t(switcherOn ? 'sessions.sidebar.panel.title' : 'sessions.sidebar.sections.title')}
-            className={cn(SECTIONS_PANEL_CLASS, 'flex max-h-[min(40rem,calc(100vh-4rem))] w-[26rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden')}
+            className={cn(SECTIONS_PANEL_CLASS, 'flex max-h-[min(40rem,calc(100vh-4rem))] w-[26rem] max-w-[var(--available-width)] flex-col overflow-hidden')}
             initialFocus={false}
           >
             {view}
@@ -324,7 +324,7 @@ const PageList: React.FC = () => {
         </Button>
         <span className="typography-ui-label font-medium text-foreground">{t('sessions.sidebar.activity.pagesTitle')}</span>
       </div>
-      <PageRows pages={pages} isShown={(id) => !hiddenPages.includes(id)} setShown={(id, shown) => setSidebarPageHidden(id, !shown)} />
+      <PageRows pages={pages} restLabel={t('sessions.sidebar.activity.pagesTitle')} isShown={(id) => !hiddenPages.includes(id)} setShown={(id, shown) => setSidebarPageHidden(id, !shown)} />
       <p className="typography-micro text-muted-foreground">{t('sessions.sidebar.sections.orderHint')}</p>
     </ScrollableOverlay>
   );

@@ -33,7 +33,7 @@ export function useGitHeaderActions(sources: GitHeaderActionSources) {
   return {
     onFetch: useStableCallback((remote: GitRemote) => void runSyncAction('fetch', remote)),
     onPull: useStableCallback((remote: GitRemote) => void runSyncAction('pull', remote)),
-    onSync: useStableCallback((remote: GitRemote) => void runSyncAction('sync', remote)),
+    onSync: useStableCallback(() => void runSyncAction('sync')),
     onPublish: useStableCallback(() => void runSyncAction('publish')),
     onChooseSyncTargets: useStableCallback(() => void runSyncAction('sync', undefined, true)),
     onRemoveRemote: useStableCallback(sources.removeRemote),

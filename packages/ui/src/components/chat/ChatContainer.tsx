@@ -10,15 +10,16 @@ import { isCachedTranscriptRecord } from '@/sync/transcript-cache';
 import ChatEmptyState from './ChatEmptyState';
 import { type MessageListHandle } from './MessageList';
 import { PauseClock } from '@/components/ui/pause-clock';
-import { useScrollShadow } from '@/components/ui/useScrollShadow';
 import { useMobileCommentComposerOwner } from './composer/comment/MobileCommentComposerContext';
 import { ChatQuoteHighlightLayer } from './message/ChatQuoteHighlightLayer';
 import { useChatSurfaceMode } from './useChatSurfaceMode';
+import { useChatViewOption } from './chatViewOptions';
 import { useDeviceInfo } from '@/lib/device';
 import { useI18n } from '@/lib/i18n';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { SEMANTIC_TYPOGRAPHY, VSCODE_TYPOGRAPHY, getChatLineHeightStyle, getScaledTypographyStyle } from '@/lib/typography';
 import { ChatSearchBar } from './search/ChatSearchBar';
+import { ChatWorkStatusButton } from './components/ChatWorkStatusButton';
 import { WorkStatusPanel } from './work-status/WorkStatusPanel';
 import { TimelineDialog } from './TimelineDialog';
 import { FormDockModeContext, resolveFormDockMode, resolveFormsInChat } from './formsInChat';
@@ -51,6 +52,7 @@ import { useColumnTimelineScroll } from './column/useColumnTimelineScroll';
 import { useColumnTurnNavigation } from './column/useColumnTurnNavigation';
 import { useComposerPresentation } from './column/useComposerPresentation';
 import { useStatusOverlayHeight } from './column/useStatusOverlayHeight';
+import { useViewOptionPlace } from '@/hooks/useViewOptionPlace';
 import { useWorkStatusPlacement } from './column/useWorkStatusPlacement';
 
 type ChatContainerProps = {
@@ -106,7 +108,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     const mobileCommentComposer = useMobileCommentComposerOwner();
 
     const isExpandedInput = useUIStore((state) => (pinned ? false : state.isExpandedInput));
-    const stickyUserHeader = useUIStore((state) => state.stickyUserHeader);
+    const stickyUserHeader = useChatViewOption('stickyUserHeader');
     const questionsInChat = useUIStore((state) => state.questionsInChat);
     const chatFontSize = useUIStore((state) => state.chatFontSize);
     const chatLineHeight = useUIStore((state) => state.chatLineHeight);
@@ -182,7 +184,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     const useCompactDraftLayout = isMobile || isVSCode || chatSurfaceMode === 'mini-chat';
     const {
         attachColumnRoot,
-        isManagedChatContext,
         workStatusDirectory,
         workStatusPanelMountable,
         showWorkStatusPanel,
@@ -250,6 +251,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     });
     React.useImperativeHandle(savePlaceRef, () => captureOutgoingPosition, [captureOutgoingPosition]);
     const { chatRootRef, chatSearch, messageSearchEnabled, closeChatSearch } = useChatSearch({ active, currentSessionId });
+    useViewOptionPlace({ sessionKey: currentSessionKey, columnRef: chatRootRef, scrollNode, userOwnsScroll, takeViewport, messageListRef });
     const leadView = useLeadView(currentSessionId, effectiveSessionDirectory);
     const revealPinnedRef = React.useRef<(messageId: string) => void>(() => {});
     revealPinnedRef.current = (messageId) => {
@@ -349,12 +351,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
         clearMaterializedDraftSession,
         working: sessionIsWorking && !projection?.background,
     });
-    const scrollNodeRef = React.useMemo(() => ({ current: scrollNode }), [scrollNode]);
-    useScrollShadow(scrollNodeRef, {
-        observeMutations: false,
-        hideTopShadow: isMobile && stickyUserHeader,
-        hideBottomShadow: floatingComposer,
-    });
 
     if (!currentSessionId && !draftOpen) {
         if (autoOpenDraft && !initError) {
@@ -390,6 +386,8 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
         transcriptShown: sessionPlaceholder === undefined && !isDesktopExpandedInput,
     });
 
+    const hasWorkStatusButton = workStatusPanelMountable && !isVSCode;
+    const cornerCovered = chatSearch.open || showWorkStatusOverlay;
     const sessionSurface = (
         <ChatViewport
             placeholder={sessionPlaceholder}
@@ -397,6 +395,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
             currentSessionKey={currentSessionKey ?? currentSessionId ?? ''}
             isDesktopExpandedInput={isDesktopExpandedInput}
             isMobile={isMobile}
+            topFade={!stickyUserHeader}
             formsInChat={formsInChat}
             tableExpansion={!pinned}
             floatingComposer={floatingComposer}
@@ -428,6 +427,8 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
             railActiveTurnId={railActiveTurnId}
             onSelectTurn={handlePromptNavigatorSelect}
             showPromptNavigator={showPromptNavigator}
+            viewPill={pinned || isMobile || chatSurfaceMode === 'mini-chat' ? null : cornerCovered ? 'hidden' : 'shown'}
+            belowWorkStatusButton={hasWorkStatusButton}
             canLoadEarlierPrompts={canLoadEarlierPrompts}
             isLoadingOlderPrompts={timelineController.isLoadingOlder}
             onLoadEarlierPrompts={handleLoadOlderClick}
@@ -481,6 +482,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                             onReveal={revealPinnedMessage}
                         />
                     ) : null}
+                    {hasWorkStatusButton ? <ChatWorkStatusButton hidden={cornerCovered || isDesktopExpandedInput} /> : null}
                     <LivePartsVisible.Provider value={visible}>
                         <PauseClock paused={!onScreen}>{sessionSurface}</PauseClock>
                     </LivePartsVisible.Provider>
@@ -533,7 +535,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                             visible={showWorkStatusOverlay}
                             sessionId={currentSessionId ?? null}
                             directory={workStatusDirectory ?? null}
-                            repositoryEnabled={!isManagedChatContext}
                         />
                     ) : null}
 
@@ -556,7 +557,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                     besidePanel={workStatusRoomyBesidePanel}
                     sessionId={currentSessionId ?? null}
                     directory={workStatusDirectory ?? null}
-                    repositoryEnabled={!isManagedChatContext}
                 />,
                 workStatusHost,
             ) : null}

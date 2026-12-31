@@ -5,6 +5,7 @@ import { Window } from 'happy-dom';
 import { OpenCode } from '@opencode/client';
 import type { Message, Metadata, Session, ToolPart } from '@/lib/opencode/model';
 import { opencodeClient } from '@/lib/opencode/client';
+import { usePeekedSessionMessages } from '@/hooks/usePeekedSessionMessages';
 import { useToolContentCompletion } from '@/hooks/useToolContentCompletion';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { SyncProvider, useDirectorySync, useParentSession, useSessionMessageRecords } from './sync-context';
@@ -198,6 +199,29 @@ test('a chat mounted before it is shown reads its messages once and follows only
   expect(container.textContent).toBe('msg_1,msg_2,msg_3');
   await act(async () => root.render(<SyncProvider sdk={sdk} directory={directory}><Waiting shown /></SyncProvider>));
   expect(container.textContent).toBe('msg_1,msg_2,msg_3,msg_4');
+});
+
+test('a transcript shown outside the chat closes a step the server left running in a stopped turn', async () => {
+  const open: Message = { id: 'msg_2', sessionID: ID, role: 'assistant', time: { created: 2 }, modelID: 'model', providerID: 'provider', agent: 'build' };
+  const running: ToolPart = { ...shell, state: { status: 'running', input: { command: 'ls' }, time: { start: 2 } } };
+  const read = spyOn(opencodeClient, 'getSessionMessages').mockResolvedValue({
+    items: [{ info: { id: 'msg_9', sessionID: ID, role: 'idle', time: { created: 9 }, outcome: 'interrupted' }, parts: [] }, { info: open, parts: [running] }, { info: first, parts: [] }],
+    cursor: {},
+  });
+  const detail = spyOn(opencodeClient, 'getSession').mockResolvedValue(active());
+  const Peeked = () => {
+    const { records } = usePeekedSessionMessages(ID, directory);
+    return <p>{records.flatMap(({ parts }) => parts).map((part) => (part.type === 'tool' ? part.state.status : '')).join('')}</p>;
+  };
+  // Connecting repairs loaded sessions too, so it has to be over before the transcript shows.
+  await act(async () => root.render(<SyncProvider sdk={sdk} directory={directory}>{null}</SyncProvider>));
+  await settle();
+  await act(async () => root.render(<SyncProvider sdk={sdk} directory={directory}><Peeked /></SyncProvider>));
+  await settle();
+  expect(read).toHaveBeenCalled();
+  expect(container.textContent).toBe('error');
+  read.mockRestore();
+  detail.mockRestore();
 });
 
 describe('a staged revert of an archived session', () => {

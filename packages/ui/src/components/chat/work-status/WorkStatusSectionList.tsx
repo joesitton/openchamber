@@ -1,8 +1,9 @@
 import React from 'react';
 
-import { WorkStatusGoalRow } from './WorkStatusGoalRow';
+import { isChatDirectoryPath } from '@/lib/chatDirectories';
+import { WorkStatusGoalSection } from './WorkStatusGoalSection';
 import { WorkStatusSettleKeyContext } from './settleContext';
-import { WorkStatusPrimaryGroup } from './WorkStatusPrimaryGroup';
+import { WorkStatusRepositorySection } from './WorkStatusRepositorySection';
 import { WorkStatusUsageSection } from './WorkStatusUsageSection';
 import { WorkStatusTelemetrySection } from './WorkStatusTelemetrySection';
 import { WorkStatusSubagentsSection } from './WorkStatusSubagentsSection';
@@ -23,15 +24,16 @@ import type { WorkStatusSectionLayout } from './useWorkStatusSectionLayout';
 export const WorkStatusSectionList: React.FC<{
   sessionId: string | null;
   directory: string | null;
-  repositoryEnabled: boolean;
   layout: WorkStatusSectionLayout;
   visible?: boolean;
-}> = ({ sessionId, directory, repositoryEnabled, layout, visible = true }) => {
+}> = ({ sessionId, directory, layout, visible = true }) => {
   const { extensionSections, sectionOrder, hiddenSections } = layout;
   const sectionVisible = (id: Parameters<typeof isWorkStatusSectionVisible>[1]) => isWorkStatusSectionVisible(hiddenSections, id);
   useSessionRecordDemand(sessionId, visible && sectionVisible('contextSources'));
 
-  const secondarySections = {
+  const sections = {
+    session: <WorkStatusGoalSection sessionId={sessionId} directory={directory} />,
+    repository: isChatDirectoryPath(directory) ? null : <WorkStatusRepositorySection sessionId={sessionId} directory={directory} />,
     context: <WorkStatusContextUsageSection sessionId={sessionId} directory={directory} visible={visible} />,
     recap: <WorkStatusRecapSection sessionId={sessionId} directory={directory} />,
     usage: <GuestMachine nodeId={nodeIdOfLocation(directory)}><WorkStatusUsageSection visible={visible} directory={directory} /></GuestMachine>,
@@ -42,36 +44,19 @@ export const WorkStatusSectionList: React.FC<{
     mcp: <WorkStatusMcpSection sessionId={sessionId} directory={directory} />,
     pinned: <WorkStatusPinnedSection sessionId={sessionId} directory={directory} />,
     contextSources: <WorkStatusContextSection sessionId={sessionId} directory={directory} visible={visible} />,
-  } satisfies Record<Exclude<WorkStatusSectionId, 'session' | 'repository'>, React.ReactNode>;
-
-  const showRepository = repositoryEnabled && sectionVisible('repository');
-  const visibleOrder = sectionOrder.filter((id) => sectionVisible(id));
-  const sessionAt = visibleOrder.indexOf('session');
-  const repositoryAt = visibleOrder.indexOf('repository');
-  const mergedAt = showRepository && sessionAt !== -1 && repositoryAt !== -1 && Math.abs(sessionAt - repositoryAt) === 1
-    ? (sessionAt < repositoryAt ? 'session' : 'repository')
-    : null;
+  } satisfies Record<WorkStatusSectionId, React.ReactNode>;
 
   return (
     <WorkStatusSettleKeyContext.Provider value={visible ? sessionId ?? '' : null}>
-      <WorkStatusPrimaryGroup
-        sessionId={sessionId}
-        directory={directory}
-        showSession={sectionVisible('session')}
-        showRepository={showRepository}
-        mergedAt={mergedAt}
-        goalRow={<WorkStatusGoalRow sessionId={sessionId} directory={directory} />}
-      >
-        {(primary) => sectionOrder.map((id) => {
-          if (!sectionVisible(id)) return null;
-          if (isExtensionSectionId(id)) {
-            const guest = extensionSections.byId.get(id);
-            if (!guest) return null;
-            return <WorkStatusExtensionSection key={id} guest={guest} directory={directory} sessionId={sessionId} />;
-          }
-          return <React.Fragment key={id}>{id === 'session' || id === 'repository' ? primary[id] : secondarySections[id]}</React.Fragment>;
-        })}
-      </WorkStatusPrimaryGroup>
+      {sectionOrder.map((id) => {
+        if (!sectionVisible(id)) return null;
+        if (isExtensionSectionId(id)) {
+          const guest = extensionSections.byId.get(id);
+          if (!guest) return null;
+          return <WorkStatusExtensionSection key={id} guest={guest} directory={directory} sessionId={sessionId} />;
+        }
+        return <React.Fragment key={id}>{sections[id]}</React.Fragment>;
+      })}
     </WorkStatusSettleKeyContext.Provider>
   );
 };

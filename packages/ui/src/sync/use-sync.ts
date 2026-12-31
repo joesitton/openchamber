@@ -3,6 +3,7 @@ import type { Message, Part, Session } from "@/lib/opencode/model"
 import { opencodeClient } from "@/lib/opencode/client"
 import { Binary } from "./binary"
 import { upsertSessionRecord } from "./session-records"
+import { trackSessionRecordRead } from "./session-record-reads"
 import { adoptSessionMove, reconcileExternallyDeletedSession } from "./session-actions"
 import { resolveSessionReadDirectory, type SessionReadDirectorySources } from "./session-read-directory"
 import { withAdmittedLineage } from "./session-admission"
@@ -191,7 +192,7 @@ export function useSync() {
               .then(() => resyncBlockingRequestsForDirectory(targetDirectory, targetStore, [sessionID], { quiet: true }))
             : Promise.resolve(),
           shouldFetchSession
-            ? (async () => {
+            ? trackSessionRecordRead(sessionID, async () => {
                 try {
                   const readDirectory = nodeId ? upstreamRootDirectory(`node:${nodeId}`) : targetDirectory
                   const session = await retry(() => opencodeClient.getSession(sessionID, readDirectory))
@@ -219,7 +220,7 @@ export function useSync() {
                 } catch (e) {
                   console.error("[sync] failed to fetch session", sessionID, e)
                 }
-              })()
+              })
             : Promise.resolve(),
           shouldLoadMessages
             ? (async () => {

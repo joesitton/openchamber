@@ -66,6 +66,8 @@ export const createPreferenceActions: UIStoreSlice<
   | 'setSessionTabsEnabled'
   | 'setSessionTabsPerWorkspace'
   | 'setSessionTabsForStartedSessions'
+  | 'setSessionTabPeekEnabled'
+  | 'setSessionTabsInSidebar'
   | 'setAlwaysShowScrollbars'
   | 'setMobileKeepScreenAwake'
   | 'setQuestionsInChat'
@@ -369,6 +371,14 @@ export const createPreferenceActions: UIStoreSlice<
     set({ sessionTabsForStartedSessions: value });
   },
 
+  setSessionTabPeekEnabled: (value) => {
+    set({ sessionTabPeekEnabled: value });
+  },
+
+  setSessionTabsInSidebar: (value) => {
+    set({ sessionTabsInSidebar: value });
+  },
+
   setAlwaysShowScrollbars: (value) => {
     set({ alwaysShowScrollbars: value });
   },
@@ -450,7 +460,10 @@ export const createPreferenceActions: UIStoreSlice<
   },
 
   setOpenEditsWhileWorking: (value) => {
-    set({ openEditsWhileWorking: value });
+    set((state) => ({
+      openEditsWhileWorking: value,
+      lastOpenEditsMode: value !== 'off' ? value : state.openEditsWhileWorking !== 'off' ? state.openEditsWhileWorking : state.lastOpenEditsMode,
+    }));
   },
 
   setShowTurnChangedFiles: (value) => {

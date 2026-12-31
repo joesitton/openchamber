@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { Window } from 'happy-dom';
 
-import { composerTailInsetFor, recordComposerSlotHeight, resolveComposerTailInset, settleWorkingTailInset, workingTailInset } from './composerTailInset';
+import { composerTailInsetFor, measurePersistentRows, recordComposerSlotHeight, resolveComposerTailInset, settleWorkingTailInset, workingTailInset } from './composerTailInset';
 
 describe('resolveComposerTailInset', () => {
     test('a resting composer reserves its height plus the gap', () => {
@@ -63,6 +64,49 @@ describe('recordComposerSlotHeight', () => {
         expect(recordComposerSlotHeight(column, 162, false)).toEqual({ tailInset: 194, grown: true });
         expect(recordComposerSlotHeight(column, 110, false).grown).toBe(false);
         expect(recordComposerSlotHeight(column, 114)).toEqual({ tailInset: 194, grown: false });
+    });
+});
+
+describe('measurePersistentRows', () => {
+    const browser = new Window();
+    beforeAll(() => {
+        Object.assign(globalThis, {
+            document: browser.document, DOMRect: browser.DOMRect, getComputedStyle: browser.getComputedStyle.bind(browser),
+        });
+    });
+    afterAll(() => {
+        for (const name of ['document', 'DOMRect', 'getComputedStyle']) Reflect.deleteProperty(globalThis, name);
+    });
+    const slotWith = (rows: { height: number; margins: string }[]) => {
+        const slot = document.createElement('div');
+        for (const { height, margins } of rows) {
+            const row = document.createElement('div');
+            row.setAttribute('data-composer-persistent-rows', '');
+            row.style.margin = margins;
+            row.getBoundingClientRect = () => new DOMRect(0, 0, 100, height);
+            slot.append(row);
+        }
+        document.body.append(slot);
+        return slot;
+    };
+
+    test('every persistent row counts, with its margins', () => {
+        expect(measurePersistentRows(slotWith([]))).toBe(0);
+        expect(measurePersistentRows(slotWith([{ height: 32, margins: '0px' }, { height: 22, margins: '4px 0px -8px' }]))).toBe(50);
+        // A hidden composer keeps its rows' margins but takes no room.
+        expect(measurePersistentRows(slotWith([{ height: 0, margins: '4px 0px -8px' }]))).toBe(0);
+    });
+
+    test('going from a chat without the branch line to one with it does not jump on send', () => {
+        // SAFETY: the column is only a WeakMap key here, so any object stands in for it.
+        const column = {} as HTMLElement;
+        recordComposerSlotHeight(column, 128);
+        const line = measurePersistentRows(slotWith([{ height: 22, margins: '4px 0px -8px' }]));
+        const { tailInset } = recordComposerSlotHeight(column, 146, true, line);
+        expect(workingTailInset(column, tailInset, 146, true)).toBe(226);
+        settleWorkingTailInset(column);
+        expect(workingTailInset(column, tailInset, 146, true)).toBe(226);
+        expect(workingTailInset(column, tailInset, 146, false)).toBe(226);
     });
 });
 

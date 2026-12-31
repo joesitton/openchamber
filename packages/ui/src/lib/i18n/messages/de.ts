@@ -80,6 +80,7 @@ import { leadI18n } from './lead.i18n';
 import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
+import { homeI18n } from './home.i18n';
 import { overviewI18n } from './overview.i18n';
 import { isolatedSpacesI18n } from './isolated-spaces.i18n';
 import { sourceBoardI18n } from './source-board.i18n';
@@ -98,6 +99,8 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
+import { chatScenesI18n } from './chat-scenes.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -329,6 +332,7 @@ export const dict = {
   ...squadI18n.de,
   ...syncedItemsI18n.de,
   ...omniSearchI18n.de,
+  ...homeI18n.de,
   ...overviewI18n.de,
   ...isolatedSpacesI18n.de,
   ...sourceBoardI18n.de,
@@ -347,6 +351,8 @@ export const dict = {
   ...diffReviewedI18n['de'],
   ...gitRepositoriesI18n['de'],
   ...contextWindowI18n['de'],
+  ...chatViewPillI18n['de'],
+  ...chatScenesI18n['de'],
   ...usageHistoryI18n['de'],
   ...markdownOutlineI18n['de'],
   ...markdownGithubI18n['de'],
@@ -722,6 +728,17 @@ export const dict = {
   'header.sourceControl.accountsTitle': '{provider}-Konten',
   'header.sessionTabs.closeTab': 'Tab schließen',
   'header.sessionTabs.closeOtherTabs': 'Andere Tabs schließen',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'Geschlossenen Tab wieder öffnen',
+  'header.sessionTabs.all': 'Alle Tabs',
+  'header.sessionTabs.search': 'Tabs durchsuchen',
+  'header.sessionTabs.noMatch': 'Kein passender Tab',
+  'header.sessionTabs.hiddenWaiting': 'Braucht Antwort: {titles}',
+  'header.sessionTabs.group.waiting': 'Braucht Antwort',
+  'header.sessionTabs.group.unread': 'Fertig, ungelesen',
+  'header.sessionTabs.group.working': 'In Arbeit',
+  'header.sessionTabs.group.quiet': 'Ruhig',
+  'header.sessionTabs.group.closed': 'Kürzlich geschlossen',
+  'header.sessionTabs.peek.loadFailed': 'Die letzten Nachrichten konnten nicht geladen werden.',
   'sessions.switcher.empty': 'Keine kürzlichen Sitzungen',
   'sessions.switcher.draftTitle': 'Neue Sitzung',
   'sessions.sidebar.updateCheck.errorTitle': 'Fehler beim Prüfen auf Aktualisierungen',
@@ -1171,6 +1188,9 @@ export const dict = {
   'gitView.sync.commitOrStashTooltip': 'Committen oder Stapeln Sie Ihre Änderungen vor der Synchronisation',
   'gitView.sync.moreActionsAria': 'Weitere Synchronisationsaktionen',
   'gitView.sync.noRemoteTooltip': 'Keine Remotes konfiguriert',
+  'gitView.sync.remotesLoading': 'Remotes werden geladen…',
+  'gitView.sync.remotesFailed': 'Remotes konnten nicht gelesen werden',
+  'gitView.sync.upstreamNotConfigured': 'Der Upstream dieses Branches liegt auf keinem konfigurierten Remote',
   'gitView.sync.pull': 'Herunterziehen',
   'gitView.sync.pullRebase': 'Pull (Rebase)',
   'gitView.sync.push': 'Hochladen',

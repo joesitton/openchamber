@@ -1,6 +1,7 @@
 import React from 'react';
 import {
     forgetComposerSlot,
+    measurePersistentRows,
     recordComposerSlotHeight,
     workingTailInset,
 } from '@/components/chat/composer/state/composerTailInset';
@@ -10,6 +11,7 @@ import {
 } from '@/components/chat/composer/state/composerInsetReaders';
 import { useComposerWorkingReserve } from '@/hooks/useComposerWorkingReserve';
 import { readMotionVariable } from '@/lib/motion/useSizeMorph';
+import { useChatSurfaceMode } from '../useChatSurfaceMode';
 
 const DRAFT_EXIT_DURATION_MS = 120;
 const COMPOSER_MOVE_DURATION_MS = 180;
@@ -47,7 +49,8 @@ export const useComposerPresentation = ({
     const draftPresentationExiting = draftExitAnimating
         || (previousDraftOpenRef.current && !draftOpen && shouldAnimateDraftTransition);
     const draftLayoutVisible = draftOpen || draftPresentationExiting;
-    const floatingComposer = !draftLayoutVisible && !isDesktopExpandedInput;
+    const isUnderCard = useChatSurfaceMode() === 'home';
+    const floatingComposer = !draftLayoutVisible && !isDesktopExpandedInput && !isUnderCard;
     const workingRef = React.useRef(working);
     workingRef.current = working;
     const publishSlotRef = React.useRef<(() => void) | null>(null);
@@ -57,10 +60,6 @@ export const useComposerPresentation = ({
         if (!floatingComposer || !slot || !column || !globalThis.ResizeObserver) return;
         let cachedHeight: number | null = null;
         let cachedPersistentHeight = 0;
-        const measurePersistentHeight = () => {
-            const node = slot.querySelector<HTMLElement>('[data-composer-persistent-rows]');
-            return node ? Math.round(node.getBoundingClientRect().height) : 0;
-        };
         const standingPets = () => [...slot.querySelectorAll<HTMLElement>('[data-pets-stand]')];
         const isOverTranscript = (node: HTMLElement) => !node.querySelector('[data-agent-pets="beside"]');
         const measurePetsHeight = () => Math.round(Math.max(0, ...standingPets()
@@ -74,7 +73,7 @@ export const useComposerPresentation = ({
             publishComposerInsets(column, { inset: height, tailInset: workingTailInset(column, tailInset, height, workingRef.current) });
         };
         const measureAndApply = () => {
-            applyHeight(Math.round(slot.getBoundingClientRect().height), measurePersistentHeight());
+            applyHeight(Math.round(slot.getBoundingClientRect().height), measurePersistentRows(slot));
         };
         publishSlotRef.current = () => {
             if (cachedHeight !== null) applyHeight(cachedHeight, cachedPersistentHeight);
@@ -83,7 +82,7 @@ export const useComposerPresentation = ({
         const observer = new ResizeObserver((entries) => {
             const entry = entries[entries.length - 1];
             const boxHeight = entry?.borderBoxSize?.[0]?.blockSize;
-            applyHeight(Math.round(boxHeight !== undefined ? boxHeight : slot.getBoundingClientRect().height), measurePersistentHeight());
+            applyHeight(Math.round(boxHeight !== undefined ? boxHeight : slot.getBoundingClientRect().height), measurePersistentRows(slot));
         });
         const petsObserver = new ResizeObserver(() => publishSlotRef.current?.());
         const watchPets = () => {

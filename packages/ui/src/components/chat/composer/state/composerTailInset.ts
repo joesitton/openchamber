@@ -15,6 +15,17 @@ export const resolveComposerTailInset = (restingHeight: number, height: number, 
     petsHeight > 0 ? height + petsHeight + THINKING_BUBBLE_CLEARANCE_PX : 0,
 );
 
+export const measurePersistentRows = (slot: HTMLElement): number => {
+    let total = 0;
+    for (const row of slot.querySelectorAll<HTMLElement>('[data-composer-persistent-rows]')) {
+        const { height } = row.getBoundingClientRect();
+        if (height === 0) continue;
+        const { marginTop, marginBottom } = getComputedStyle(row);
+        total += height + (parseFloat(marginTop) || 0) + (parseFloat(marginBottom) || 0);
+    }
+    return Math.round(total);
+};
+
 export const recordComposerSlotHeight = (column: HTMLElement, height: number, composer = true, persistentHeight = 0, petsHeight = 0) => {
     const persistent = Math.max(0, persistentHeight);
     const previous = restingHeights.get(column);

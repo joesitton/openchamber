@@ -28,7 +28,7 @@ beforeEach(async () => {
     matchMedia: (query: string) => query === motion.media ? motion : dom.matchMedia(query),
     Node: dom.Node, Element: dom.Element, HTMLElement: dom.HTMLElement,
     Event: dom.Event, CustomEvent: dom.CustomEvent, MouseEvent: dom.MouseEvent, KeyboardEvent: dom.KeyboardEvent,
-    MutationObserver: dom.MutationObserver, ResizeObserver: dom.ResizeObserver,
+    MutationObserver: dom.MutationObserver, ResizeObserver: dom.ResizeObserver, DOMRect: dom.DOMRect,
     getComputedStyle: dom.getComputedStyle.bind(dom),
     requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
     cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
@@ -161,6 +161,158 @@ test('the active title stays still during and after renaming a waiting tab', asy
   await renderStrip(false);
   expect(dimmed('other')).toEqual([]);
   expect(tab('other').querySelector('[data-progress-glyph="permission"]')).not.toBeNull();
+});
+
+const placeRect = (element: Element, rect: () => { left: number; right: number }) => {
+  element.getBoundingClientRect = () => {
+    const { left, right } = rect();
+    return { left, right, width: right - left, x: left, y: 0, top: 0, bottom: 40, height: 40, toJSON: () => null };
+  };
+};
+
+const installResizes = () => {
+  const observers = new Set<{ targets: Set<Element>; run: () => void }>();
+  class ManualResizeObserver {
+    private readonly entry: { targets: Set<Element>; run: () => void };
+    constructor(callback: ResizeObserverCallback) {
+      this.entry = { targets: new Set(), run: () => callback([], this) };
+      observers.add(this.entry);
+    }
+    observe(element: Element) { this.entry.targets.add(element); }
+    unobserve(element: Element) { this.entry.targets.delete(element); }
+    disconnect() { observers.delete(this.entry); }
+  }
+  globalThis.ResizeObserver = ManualResizeObserver;
+  return (element: Element) => act(async () => {
+    for (const { targets, run } of [...observers]) if (targets.has(element)) run();
+  });
+};
+
+test('the tab bar ends at the chat, whichever part of the layout moved', async () => {
+  const resize = installResizes();
+  const area = document.createElement('div');
+  area.innerHTML = '<div data-workspace-chat="true"><div class="oc-chat-frame"></div></div>';
+  area.setAttribute('data-chat-area', 'true');
+  document.body.append(area);
+  const column = area.querySelector('[data-workspace-chat]')!;
+  const chat = area.querySelector('.oc-chat-frame')!;
+  let chatRect = { left: 280, right: 1350 };
+  placeRect(chat, () => chatRect);
+  await renderStrip();
+  const bar = host.querySelector<HTMLElement>('[role="tablist"]')!;
+  placeRect(bar, () => ({ left: 300, right: 1300 }));
+
+  for (const [moved, right] of [[column, 720], [chat, 800], [area, 900], [bar, 1000]] as const) {
+    chatRect = { left: 280, right };
+    await resize(moved);
+    expect([bar.style.paddingLeft, bar.style.paddingRight]).toEqual(['0px', `${1300 - right}px`]);
+  }
+  chatRect = { left: 900, right: 1350 };
+  await resize(area);
+  expect([bar.style.paddingLeft, bar.style.paddingRight]).toEqual(['600px', '0px']);
+});
+
+test('a shrinking tab bar keeps the open tab in view, unless the user scrolled away from it', async () => {
+  const resize = installResizes();
+  await renderStrip();
+  const strip = host.querySelector<HTMLElement>('.session-tabs-joined')!;
+  let width = 800;
+  let scrolled = 0;
+  Object.defineProperty(strip, 'clientWidth', { configurable: true, get: () => width });
+  Object.defineProperty(strip, 'scrollLeft', { configurable: true, get: () => scrolled, set: (value: number) => { scrolled = value; } });
+  placeRect(strip, () => ({ left: 0, right: width }));
+  placeRect(tab('other'), () => ({ left: 500 - scrolled, right: 676 - scrolled }));
+  await resize(strip);
+
+  width = 400;
+  await resize(strip);
+  expect(500 - scrolled).toBeGreaterThanOrEqual(0);
+  expect(676 - scrolled).toBeLessThanOrEqual(400);
+
+  scrolled = 900;
+  width = 390;
+  await resize(strip);
+  expect(scrolled).toBe(900);
+});
+
+test('All tabs lists the tabs that need the user first and closes one without closing the list', async () => {
+  const { useSessionTabsStore } = await import('@/stores/useSessionTabsStore');
+  await renderStrip();
+  await act(async () => useSessionTabsStore.setState({ tabIds: ['other', 'waiting'] }));
+  await setPending([['waiting', { permissions: [permission] }]]);
+  await act(async () => { host.querySelector<HTMLElement>('[aria-label="All tabs"]')?.click(); });
+  const rows = () => [...document.querySelectorAll<HTMLElement>('[data-slot="command-item"]')];
+  expect(rows()).toHaveLength(2);
+  expect(rows()[0].textContent).toContain('Title waiting');
+  expect(rows()[0].querySelector('[title="Permission required"]')).not.toBeNull();
+  expect(rows()[1].textContent).toContain('Title other');
+
+  await act(async () => { rows()[0].querySelector<HTMLElement>('[aria-label="Close tab"]')?.click(); });
+  expect(useSessionTabsStore.getState().tabIds).toEqual(['other']);
+  expect(rows()[0].textContent).toContain('Title other');
+  const { useSessionUIStore } = await import('@/sync/session-ui-store');
+  expect(useSessionUIStore.getState().currentSessionId).toBe('other');
+  expect(rows().map((row) => [row.dataset.value, row.dataset.selected])).toEqual([['other', 'true'], ['waiting', 'false']]);
+});
+
+test('closing the highlighted row in All tabs highlights the row beside it', async () => {
+  const { useSessionTabsStore } = await import('@/stores/useSessionTabsStore');
+  const { useGlobalSessionsStore } = await import('@/stores/useGlobalSessionsStore');
+  const [base] = useGlobalSessionsStore.getState().activeSessions;
+  const ids = ['a', 'b', 'c', 'd'];
+  useGlobalSessionsStore.setState((state) => ({
+    activeSessions: [...state.activeSessions, ...ids.map((id) => ({ ...base, id, title: `Title ${id}` }))],
+  }));
+  await renderStrip();
+  await act(async () => useSessionTabsStore.setState({ tabIds: ['other', ...ids] }));
+  await act(async () => { host.querySelector<HTMLElement>('[aria-label="All tabs"]')?.click(); });
+  const row = (id: string) => document.querySelector<HTMLElement>(`[data-slot="command-item"][data-value="${id}"]`)!;
+  const highlighted = () => document.querySelector<HTMLElement>('[data-slot="command-item"][data-selected="true"]')?.dataset.value;
+  const close = async (id: string) => {
+    await act(async () => { row(id).dispatchEvent(new Event('pointermove', { bubbles: true })); });
+    expect(highlighted()).toBe(id);
+    await act(async () => { row(id).querySelector<HTMLElement>('[aria-label="Close tab"]')?.click(); });
+  };
+
+  await close('b');
+  expect(highlighted()).toBe('c');
+  await close('d');
+  expect(highlighted()).toBe('c');
+});
+
+test('All tabs keeps typing in its search while it is open and gives it up when a tab is picked', async () => {
+  const { isTypingHeldElsewhere } = await import('@/components/chat/composer/input/isTypingHeldElsewhere');
+  await renderStrip();
+  await act(async () => { host.querySelector<HTMLElement>('[aria-label="All tabs"]')?.click(); });
+  const search = document.querySelector<HTMLElement>('[data-slot="command-input"]')!;
+  const rows = () => [...document.querySelectorAll<HTMLElement>('[data-slot="command-item"]')];
+  await act(async () => { search.focus(); });
+  await act(async () => { rows().find((row) => row.dataset.value === 'other')?.querySelector<HTMLElement>('[aria-label="Close tab"]')?.click(); });
+  expect(isTypingHeldElsewhere()).toBe(true);
+
+  await act(async () => { rows().find((row) => row.dataset.value === 'waiting')?.click(); });
+  expect(isTypingHeldElsewhere()).toBe(false);
+});
+
+test('Close tab in the menu closes that tab and opens its neighbour when it was open', async () => {
+  const { useSessionTabsStore } = await import('@/stores/useSessionTabsStore');
+  const { useSessionUIStore } = await import('@/sync/session-ui-store');
+  const { SessionTabCloseItems } = await import('./SessionTabCloseItems');
+  const { setCurrentSession } = useSessionUIStore.getState();
+  const opened: Array<string | null> = [];
+  useSessionUIStore.setState({ setCurrentSession: (id) => { opened.push(id); } });
+  try {
+    await renderStrip(false, (args) => <SessionTabCloseItems {...args} />);
+    const trigger = host.querySelector<HTMLElement>('[data-session-tab="other"] [role="tab"]');
+    await act(async () => { trigger?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); });
+    await second();
+    const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((entry) => entry.textContent === 'Close tab');
+    await act(async () => { item?.click(); });
+    expect(useSessionTabsStore.getState().tabIds).toEqual(['waiting']);
+    expect(opened).toEqual(['waiting']);
+  } finally {
+    useSessionUIStore.setState({ setCurrentSession });
+  }
 });
 
 test('Close other tabs leaves the tabs of another server alone', async () => {

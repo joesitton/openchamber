@@ -1,5 +1,6 @@
 import React from 'react';
 import { ThemeBackdrop } from './ThemeBackdrop';
+import { ChatSceneLayer } from '@/components/chat/scenes/ChatSceneLayer';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { SidebarTopBar } from './SidebarTopBar';
@@ -25,6 +26,7 @@ import { GuestHosts } from './GuestHosts';
 import { PluginPane } from './PluginPane';
 import { useOpenGuestPage } from '@/hooks/useGuestSurfaces';
 import { resetGuestPageDirtyForRuntimeSwitch } from '@/lib/guests/page-dirty';
+import { isHomeDraftChange } from '@/lib/home/homeDraft';
 import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { SessionSidebar } from '@/components/session/SessionSidebar';
@@ -71,6 +73,7 @@ const loadIntegrationsCatalogView = () => import('@/components/views/Integration
 const loadUsageStatsView = () => import('@/components/views/usage/UsageStatsView').then((m) => m.UsageStatsView);
 const loadSourceBoardView = () => import('@/components/sourceBoard/SourceBoardView').then((m) => m.SourceBoardView);
 const loadOverviewView = () => import('@/components/overview/OverviewView').then((m) => m.OverviewView);
+const loadHomeView = () => import('@/components/home/HomeView').then((m) => m.HomeView);
 const loadWorktreesView = () => import('@/components/views/WorktreesView').then((m) => m.WorktreesView);
 const loadSpacesView = () => import('@/components/views/SpacesView').then((m) => m.SpacesView);
 const loadSpaceAccessDialog = () => import('@/components/session/spaces/SpaceAccessDialog').then((m) => m.SpaceAccessDialog);
@@ -133,6 +136,7 @@ export const MainLayout: React.FC = () => {
     const pageOpened = useUIStore((state) => state.pageProject.opened);
     const isSourceBoardOpen = useUIStore((state) => state.isSourceBoardOpen);
     const isOverviewOpen = useUIStore((state) => state.isOverviewOpen);
+    const isHomeOpen = useUIStore((state) => state.isHomeOpen);
     const worktreesPageProjectId = useUIStore((state) => state.worktreesPageProjectId);
     const isSpacesPageOpen = useUIStore((state) => state.isolatedSpacesEnabled && state.spacesPageProjectId !== null);
     const isCommandPaletteOpen = useUIStore((state) => state.isCommandPaletteOpen);
@@ -174,13 +178,15 @@ export const MainLayout: React.FC = () => {
         const unsubscribeSession = useSessionUIStore.subscribe((state, prev) => {
             const sessionSelected = Boolean(state.currentSessionId) && state.currentSessionId !== prev.currentSessionId;
             const draftOpened = Boolean(state.newSessionDraft?.open) && state.newSessionDraft !== prev.newSessionDraft;
-            if (sessionSelected || draftOpened) closeSurfacePages();
+            if ((sessionSelected || draftOpened) && !isHomeDraftChange(state)) closeSurfacePages();
         });
         return () => {
             unsubscribeSession();
         };
     }, []);
     const { isMobile } = useDeviceInfo();
+    const chatScene = useUIStore((state) => state.chatScene);
+    const shownScene = chatScene === 'off' || isMobile || isSurfacePageOpen ? null : chatScene;
 
     useUpdatePolling();
     useGuestUpdateNotice();
@@ -197,6 +203,7 @@ export const MainLayout: React.FC = () => {
         <DiagnosticDialogAvailableContext.Provider value><DiffWorkerProvider>
             <ProjectActionsProvider>
             <WorkspaceFrame>
+                <ErrorBoundary><OnDemand needed={isHomeOpen} load={loadHomeView} onFailure={() => useUIStore.getState().setHomeOpen(false)} /></ErrorBoundary>
                 <OnDemand needed={isCommandPaletteOpen} load={loadCommandPalette} onFailure={() => useUIStore.getState().setCommandPaletteOpen(false)} />
                 <OnDemand needed={isFileContentSearchOpen} load={loadFileContentSearchPalette} onFailure={() => useUIStore.getState().setFileContentSearchOpen(false)} />
                 <OnDemand needed={isHelpDialogOpen} load={loadHelpDialog} onFailure={() => useUIStore.getState().setHelpDialogOpen(false)} />
@@ -232,8 +239,9 @@ export const MainLayout: React.FC = () => {
                                             className="oc-chat-gap shrink-0 transition-[width] motion-reduce:transition-none"
                                             style={{ transitionDuration: layoutAnimationMs > 0 ? `${SIDEBAR_SPACER_SPRING.durationMs}ms` : '0ms', transitionTimingFunction: SIDEBAR_SPACER_SPRING.easing }}
                                         />
-                                        <div className={cn('oc-chat-frame oc-workspace-panel relative flex min-w-0 flex-1 overflow-hidden', contextPanelDetached && 'mb-2')}>
-                                        {!isSurfacePageOpen && <ThemeBackdrop />}
+                                        <div className={cn('oc-chat-frame oc-workspace-panel relative flex min-w-0 flex-1 overflow-hidden', contextPanelDetached && 'mb-2')} data-chat-scene={shownScene ?? undefined}>
+                                        {shownScene ? <ChatSceneLayer scene={shownScene} paused={isSettingsDialogOpen} /> : !isSurfacePageOpen && <ThemeBackdrop />}
+                                        {isSurfacePageOpen ? null : <div aria-hidden="true" className="oc-chat-bleed" />}
                                         <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-hidden relative" data-page-scroll-lock="true">
                                             <div ref={pinChatWidth} className={cn('absolute inset-0', isSurfacePageOpen && 'invisible')}>
                                                 <ErrorBoundary><ChatView active={!isSettingsDialogOpen && !isSurfacePageOpen} /></ErrorBoundary>

@@ -15,6 +15,13 @@ type SessionRowPrBadgeProps = {
   trackerDirectory: string | null;
 };
 
+export const SessionRowRefLabel: React.FC<{ primaryRef: SessionRefLine; count: number }> = ({ primaryRef, count }) => (
+  <span className="inline-flex items-center gap-1 tabular-nums">
+    {primaryRef.label}
+    {count > 1 ? <span data-ref-more="">+{count - 1}</span> : null}
+  </span>
+);
+
 export function SessionRowPrBadge({
   primaryRef,
   refLines,
@@ -35,13 +42,14 @@ export function SessionRowPrBadge({
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
+            if (event.target instanceof Element && event.target.closest('[data-ref-more]')) return;
             if (primaryRef.url) openTrackerItem(primaryRef.url, trackerDirectory, event);
           }}
           onKeyDown={(event) => event.stopPropagation()}
         >
           {isOneLineTimelineRow
             ? <Icon name={primaryRef.icon} className={cn('h-3 w-3', primaryRef.color && 'oc-ref-tint')} style={primaryRef.color ? refTintStyle(primaryRef.color) : undefined} />
-            : <span className="tabular-nums">{primaryRef.label}</span>}
+            : <SessionRowRefLabel primaryRef={primaryRef} count={refLines.length} />}
         </button>
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={8} className="max-w-xs">

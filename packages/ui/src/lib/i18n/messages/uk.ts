@@ -81,6 +81,7 @@ import { leadI18n } from './lead.i18n';
 import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
+import { homeI18n } from './home.i18n';
 import { overviewI18n } from './overview.i18n';
 import { isolatedSpacesI18n } from './isolated-spaces.i18n';
 import { sourceBoardI18n } from './source-board.i18n';
@@ -99,6 +100,8 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
+import { chatScenesI18n } from './chat-scenes.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -340,6 +343,7 @@ export const dict: Record<I18nKey, string> = {
   ...squadI18n.uk,
   ...syncedItemsI18n.uk,
   ...omniSearchI18n.uk,
+  ...homeI18n.uk,
   ...overviewI18n.uk,
   ...isolatedSpacesI18n.uk,
   ...sourceBoardI18n.uk,
@@ -358,6 +362,8 @@ export const dict: Record<I18nKey, string> = {
   ...diffReviewedI18n['uk'],
   ...gitRepositoriesI18n['uk'],
   ...contextWindowI18n['uk'],
+  ...chatViewPillI18n['uk'],
+  ...chatScenesI18n['uk'],
   ...usageHistoryI18n['uk'],
   ...markdownOutlineI18n['uk'],
   ...markdownGithubI18n['uk'],
@@ -795,6 +801,17 @@ export const dict: Record<I18nKey, string> = {
   "header.sessionTabs.stripAria": "Відкриті сесії",
   "header.sessionTabs.closeTab": "Закрити вкладку",
   "header.sessionTabs.closeOtherTabs": "Закрити інші вкладки",
+  "settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label": "Відкрити закриту вкладку знову",
+  "header.sessionTabs.all": "Усі вкладки",
+  "header.sessionTabs.search": "Шукати вкладки",
+  "header.sessionTabs.noMatch": "Жодна вкладка не підходить",
+  "header.sessionTabs.hiddenWaiting": "Чекає відповіді: {titles}",
+  "header.sessionTabs.group.waiting": "Чекає відповіді",
+  "header.sessionTabs.group.unread": "Завершено, не прочитано",
+  "header.sessionTabs.group.working": "Працює",
+  "header.sessionTabs.group.quiet": "Без активності",
+  "header.sessionTabs.group.closed": "Нещодавно закриті",
+  "header.sessionTabs.peek.loadFailed": "Не вдалося завантажити останні повідомлення.",
   "sessions.switcher.empty": "Немає недавніх сесій",
   "sessions.switcher.draftTitle": "Нова сесія",
   "sessions.sidebar.updateCheck.errorTitle": "Не вдалося перейти на наявність оновлень",
@@ -1258,6 +1275,9 @@ export const dict: Record<I18nKey, string> = {
   "gitView.sync.commitOrStashTooltip": "Закомітьте або сховайте зміни перед синхронізацією",
   "gitView.sync.moreActionsAria": "Більше дій синхронізації",
   "gitView.sync.noRemoteTooltip": "Віддалені репозиторії не налаштовані",
+  "gitView.sync.remotesLoading": "Завантаження віддалених репозиторіїв…",
+  "gitView.sync.remotesFailed": "Не вдалося прочитати віддалені репозиторії",
+  "gitView.sync.upstreamNotConfigured": "Upstream цієї гілки не належить до жодного налаштованого віддаленого репозиторію",
   "gitView.sync.pull": "Pull",
   "gitView.sync.pullRebase": "Pull (перебазування)",
   "gitView.sync.push": "Push",

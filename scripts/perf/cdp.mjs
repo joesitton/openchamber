@@ -122,6 +122,12 @@ const ANTI_THROTTLING_ARGS = [
   "--disable-features=CalculateNativeWinOcclusion,IntensiveWakeUpThrottling",
 ]
 
+/**
+ * A Windows SSH session or a Linux CI runner may have no input devices, and
+ * Chrome then answers like a touch screen: no hover, and touch-sized buttons.
+ */
+export const DESKTOP_MOUSE_ARGS = ["--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2"]
+
 const TEMPORARY_PROFILE_PREFIX = "openchamber-perf-"
 
 const isProcessAlive = (pid) => {

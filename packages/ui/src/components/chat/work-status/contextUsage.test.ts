@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { computeContextUsage, computeLastReplyCacheHit, computeSessionTokenTotals, contextEpoch, contextFillVersion, DEFAULT_CONTEXT_LIMIT } from './contextUsage';
+import { computeContextUsage, computeLastReplyCacheHit, computeSessionTokenTotals, contextEpoch, contextFillVersion, DEFAULT_CONTEXT_LIMIT, fillTowardTrim } from './contextUsage';
 
 const assistant = (tokens: Record<string, unknown>, id = 'msg') => ({ id, role: 'assistant', tokens });
 
@@ -10,6 +10,22 @@ const measured = (usage: ReturnType<typeof computeContextUsage>) => {
   if (usage?.state !== 'measured') throw new Error(`expected a measured reading, got ${usage?.state ?? 'null'}`);
   return usage;
 };
+
+describe('fillTowardTrim', () => {
+  test('fills toward the trim point when it comes before the window ends', () => {
+    expect(fillTowardTrim(60_000, 200_000, 120_000)).toEqual({ limit: 120_000, percent: 50, isOverdue: false });
+  });
+
+  test('marks a chat well past its trim point as overdue', () => {
+    expect(fillTowardTrim(132_000, 200_000, 120_000)?.isOverdue).toBe(true);
+  });
+
+  test('keeps the window when there is no trim point or it lies past the window', () => {
+    expect(fillTowardTrim(60_000, 200_000, null)).toBeNull();
+    expect(fillTowardTrim(60_000, 200_000, 0)).toBeNull();
+    expect(fillTowardTrim(60_000, 200_000, 200_000)).toBeNull();
+  });
+});
 
 describe('computeContextUsage', () => {
   test('sums every token bucket of the newest reporting assistant message', () => {

@@ -93,15 +93,14 @@ export const MobileWorktreeRow: React.FC<{
   const duration = work.durationSessionId
     ? <SessionActivityDuration sessionId={work.durationSessionId} running={Boolean(work.runningSessionId)} className="shrink-0 typography-micro" />
     : null;
-  const refMark = refs.prSummary
-    ? { icon: 'git-pull-request' as const, color: refs.prColor, text: refs.prReference }
-    : refs.primaryIssue ? { icon: refs.primaryIssue.icon, color: refs.primaryIssue.color, text: refs.primaryIssue.label } : null;
+  const refMark = refs.lines[0];
   const ref = refMark ? (
     <span
       className="inline-flex shrink-0 items-center gap-0.5 typography-micro text-muted-foreground"
     >
       <Icon name={refMark.icon} className={cn('size-3', refMark.color && 'oc-ref-tint')} style={refMark.color ? refTintStyle(refMark.color) : undefined} />
-      {row.detailed && refMark.text ? <span className="leading-none tabular-nums">{refMark.text}</span> : null}
+      {row.detailed ? <span className="leading-none tabular-nums">{refMark.label}</span> : null}
+      {row.detailed && refs.lines.length > 1 ? <span className="leading-none tabular-nums">+{refs.lines.length - 1}</span> : null}
     </span>
   ) : null;
   const titleText = (

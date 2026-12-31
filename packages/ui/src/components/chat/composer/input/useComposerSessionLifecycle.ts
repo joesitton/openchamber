@@ -1,3 +1,4 @@
+import { useChatSurfaceMode } from '../../useChatSurfaceMode';
 import type { useComposerSessionScope } from './useComposerSessionScope';
 import type { useComposerSelection } from './useComposerSelection';
 import type { useComposerPreferences } from './useComposerPreferences';
@@ -7,6 +8,7 @@ import type { useComposerDraftText } from './useComposerDraftText';
 import type { useComposerDraftHistory } from './useComposerDraftHistory';
 import type { useComposerColumn } from './useComposerColumn';
 import React from 'react';
+import { isTypingHeldElsewhere } from './isTypingHeldElsewhere';
 import { selectAutoReviewRunning, useAutoReviewStore } from '@/stores/useAutoReviewStore';
 import { useSelectionStore } from '@/sync/selection-store';
 import { useInputStore } from '@/sync/input-store';
@@ -86,11 +88,13 @@ export function useComposerSessionLifecycle({
     const draftKey = chatDraftIdentity ? getChatDraftIdentityKey(chatDraftIdentity) : null;
     useHeldQueuedSendRestore(draftKey, mailboxTarget);
 
+    const surfaceMode = useChatSurfaceMode();
     const prevNewSessionDraftOpenRef = React.useRef(newSessionDraftOpen);
 
     React.useEffect(() => {
-        if (!prevNewSessionDraftOpenRef.current && newSessionDraftOpen && !columnPinned) {
+        if (!prevNewSessionDraftOpenRef.current && newSessionDraftOpen && !columnPinned && surfaceMode !== 'home') {
             requestAnimationFrame(() => {
+                if (isTypingHeldElsewhere()) return;
                 if (isMobile) {
                     composerRef.current?.focus({ preventScroll: true });
                 } else {
@@ -99,7 +103,7 @@ export function useComposerSessionLifecycle({
             });
         }
         prevNewSessionDraftOpenRef.current = newSessionDraftOpen;
-    }, [columnPinned, newSessionDraftOpen, isMobile, composerRef]);
+    }, [columnPinned, newSessionDraftOpen, isMobile, composerRef, surfaceMode]);
 
     const { phase: currentSessionPhase } = useSessionActivity(currentSessionId, currentSessionDirectoryForSync ?? currentDirectory ?? undefined);
 

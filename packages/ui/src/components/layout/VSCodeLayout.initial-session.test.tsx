@@ -35,6 +35,7 @@ const second = session('second');
 const ui = create<{
   runOverviewKey: string | null;
   setRunOverviewKey: (key: string | null) => void;
+  setHomeOpen: (open: boolean) => void;
   workStatusPanelEnabled: boolean;
   setWorkStatusPanelEnabled: (enabled: boolean) => void;
   workStatusPanelFits: boolean;
@@ -43,6 +44,7 @@ const ui = create<{
 }>((set) => ({
   runOverviewKey: null,
   setRunOverviewKey: noOp,
+  setHomeOpen: noOp,
   workStatusPanelEnabled: true,
   setWorkStatusPanelEnabled: (enabled) => set({ workStatusPanelEnabled: enabled }),
   workStatusPanelFits: false,

@@ -6,7 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { BackgroundWorkButton } from './BackgroundWorkButton';
 
-const PRESSABLE = 'oc-control-focus relative rounded-full [corner-shape:round] text-muted-foreground transition-[color,background-color] duration-150 ease-[ease] hover:text-foreground active:text-foreground hover:bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] active:bg-[color-mix(in_srgb,var(--foreground)_14%,transparent)]';
+const PRESSABLE = 'oc-control-focus relative cursor-pointer! before:absolute before:inset-0 active:before:-inset-2 rounded-full [corner-shape:round] text-muted-foreground transition-[color,background-color] duration-150 ease-[ease] hover:text-foreground active:text-foreground hover:bg-[color-mix(in_srgb,var(--foreground)_8%,transparent)] active:bg-[color-mix(in_srgb,var(--foreground)_14%,transparent)]';
 
 const FloatingShell: React.FC<{ children: React.ReactNode; isUsable?: boolean }> = ({ children, isUsable = true }) => (
     <div

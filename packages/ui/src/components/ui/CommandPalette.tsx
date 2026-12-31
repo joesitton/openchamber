@@ -41,21 +41,21 @@ import {
   openArchive,
   openMultiRun,
   openNotes,
-  openOverview,
   openTodos,
-  pinCurrentSession,
   reloadUi,
   restartOpenCode,
   showContextUsage,
   showDiagnosticTimeline,
 } from '@/lib/paletteCommands';
 import { appearanceCommands } from './commandPaletteAppearance';
+import { pageCommands } from './commandPalettePages';
+import { togglePanel, toggleSessionSidebar } from '@/lib/workspace/togglePanel';
 import { activeSearchMetadata, usePaletteSessions } from './commandPaletteSessions';
 import { useRuntimeAPIs } from '@/hooks/useRuntimeAPIs';
 import { toastContextFileOpenFailure, validateContextFileOpen } from '@/lib/contextFileOpenGuard';
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon';
 import type { Session } from '@/lib/opencode/model';
-import { createCommands, sessionCopyCommands, type CommandEntry } from './commandPaletteCreateCommands';
+import { createCommands, sessionCommands, type CommandEntry } from './commandPaletteCreateCommands';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo, shortcutRegistry, type ShortcutActionId } from '@/lib/shortcuts';
 import { canUseElectronDesktopIPC, getMiniChatRuntimeArgs, invokeDesktop, isDesktopShell, isVSCodeRuntime } from '@/lib/desktop';
 import { SETTINGS_PAGE_METADATA } from '@/lib/settings/metadata';
@@ -84,6 +84,7 @@ import { useObserveProjectActionRuns, useProjectActions } from '@/components/lay
 import { resolveProjectActionIconName } from '@/lib/projectActions';
 import { isContextWindow } from '@/lib/contextWindow/role';
 import { showSessionList } from '@/lib/workspace/showSessionList';
+import { hasClosedSessionTab } from '@/lib/sessionTabs';
 import { isSessionDirectoryAdmitted } from '@/sync/session-admission-rule';
 import { usePendingSessionRemovalStore } from '@/sync/session-optimistic-edits';
 import { useGuestActions, useGuestCommands } from '@/hooks/useGuestSurfaces';
@@ -144,8 +145,6 @@ export const CommandPalette: React.FC = () => {
   const setSettingsDialogOpen = useUIStore((s) => s.setSettingsDialogOpen);
   const setSettingsPage = useUIStore((s) => s.setSettingsPage);
   const setSessionSwitcherOpen = useUIStore((s) => s.setSessionSwitcherOpen);
-  const toggleSidebar = useUIStore((s) => s.toggleSidebar);
-  const openContextSurface = useUIStore((s) => s.openContextSurface);
   const openContextFile = useUIStore((s) => s.openContextFile);
   const shortcutOverrides = useUIStore((s) => s.shortcutOverrides);
 
@@ -170,6 +169,8 @@ export const CommandPalette: React.FC = () => {
   const ensureGitStatus = useGitStore((s) => s.ensureStatus);
   const { isMobile } = useDeviceInfo();
   const projectActions = useProjectActions();
+  const hasClosedTab = React.useMemo(() => isCommandPaletteOpen && hasClosedSessionTab(), [isCommandPaletteOpen]);
+  const canReopenTab = useUIStore((state) => state.sessionTabsEnabled) && !isVSCodeRuntime() && !isMobile && hasClosedTab;
   useObserveProjectActionRuns(isCommandPaletteOpen);
 
   const currentRoot = React.useMemo(
@@ -221,7 +222,7 @@ export const CommandPalette: React.FC = () => {
   const overviewAvailable = useUIStore((state) => state.overviewFeatureAvailable);
   const commands = React.useMemo<CommandEntry[]>(() => {
     const list: CommandEntry[] = [
-      ...createCommands({ t, run, startSession: () => guardGuestPageLeave(() => { setSessionSwitcherOpen(false); openNewSessionDraft(); }) }),
+      ...createCommands({ t, run, isMobile, startSession: () => guardGuestPageLeave(() => { setSessionSwitcherOpen(false); openNewSessionDraft(); }) }),
       {
         id: 'add-project',
         title: t('commandPalette.item.addProject'),
@@ -245,7 +246,7 @@ export const CommandPalette: React.FC = () => {
             const { isSessionSwitcherOpen } = useUIStore.getState();
             setSessionSwitcherOpen(!isSessionSwitcherOpen);
           } else {
-            toggleSidebar();
+            toggleSessionSidebar();
           }
         }),
       },
@@ -256,7 +257,7 @@ export const CommandPalette: React.FC = () => {
         shortcutId: 'toggle_terminal',
         searchText: t('commandPalette.item.toggleTerminal'),
         onSelect: run(() => {
-          if (effectiveDirectory) openContextSurface(effectiveDirectory, 'terminal');
+          if (effectiveDirectory) togglePanel(effectiveDirectory, 'terminal');
         }),
       },
       {
@@ -286,18 +287,8 @@ export const CommandPalette: React.FC = () => {
         onSelect: run(() => setSettingsDialogOpen(true)),
       },
     ];
-    if (!isVSCodeRuntime() && overviewAvailable) {
-      list.push({
-        id: 'open-overview',
-        secondary: true,
-        title: t('overview.title'),
-        icon: <Icon name="compass-3" className="me-2 h-4 w-4" />,
-        shortcutId: 'open_overview',
-        searchText: t('overview.title'),
-        onSelect: run(openOverview),
-      });
-    }
     if (!isVSCodeRuntime()) {
+      list.push(...pageCommands(t, run, { home: !isMobile, overview: overviewAvailable }));
       list.push({
         id: 'open-source-board',
         secondary: true,
@@ -326,6 +317,7 @@ export const CommandPalette: React.FC = () => {
         shortcutId: 'collapse_sessions_all',
         searchText: t('sessions.sidebar.header.displayMode.collapseAll'),
         onSelect: run(() => {
+          useUIStore.getState().setHomeOpen(false);
           showSessionList();
           shortcutRegistry.invoke('collapse_sessions_all');
         }),
@@ -338,20 +330,12 @@ export const CommandPalette: React.FC = () => {
         shortcutId: 'expand_sessions_all',
         searchText: t('sessions.sidebar.header.displayMode.expandAll'),
         onSelect: run(() => {
+          useUIStore.getState().setHomeOpen(false);
           showSessionList();
           shortcutRegistry.invoke('expand_sessions_all');
         }),
       },
-      {
-        id: 'pin-session',
-        secondary: true,
-        title: t('commandPalette.item.pinSession'),
-        icon: <Icon name="pushpin" className="me-2 h-4 w-4" />,
-        shortcutId: 'pin_current_session',
-        searchText: t('commandPalette.item.pinSession'),
-        onSelect: run(pinCurrentSession(t)),
-      },
-      ...sessionCopyCommands({ t, run }),
+      ...sessionCommands({ t, run, canReopenTab }),
       {
         id: 'open-multi-run',
         secondary: true,
@@ -469,14 +453,13 @@ export const CommandPalette: React.FC = () => {
     isMobile,
     setSessionSwitcherOpen,
     openNewSessionDraft,
-    toggleSidebar,
-    openContextSurface,
     currentDirectory, effectiveDirectory,
     setSettingsDialogOpen,
     activeProject?.id,
     activeProject?.path,
     projectActions,
     overviewAvailable,
+    canReopenTab,
   ]);
 
   const hasCurrentSession = useSessionUIStore((s) => Boolean(s.currentSessionId));
@@ -842,6 +825,7 @@ export const CommandPalette: React.FC = () => {
 
   const handleOpenSession = React.useCallback((session: Session) => {
     close();
+    useUIStore.getState().setHomeOpen(false);
     setCurrentSession(session.id, resolveGlobalSessionDirectory(session));
   }, [close, setCurrentSession]);
 
@@ -859,6 +843,7 @@ export const CommandPalette: React.FC = () => {
         return;
       }
       openContextFile(currentRoot, filePath);
+      useUIStore.getState().setHomeOpen(false);
       close();
     },
     [currentRoot, filesApi, openContextFile, close],

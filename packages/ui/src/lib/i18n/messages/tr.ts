@@ -80,6 +80,7 @@ import { leadI18n } from './lead.i18n';
 import { squadI18n } from './squad.i18n';
 import { syncedItemsI18n } from './synced-items.i18n';
 import { omniSearchI18n } from './omni-search.i18n';
+import { homeI18n } from './home.i18n';
 import { overviewI18n } from './overview.i18n';
 import { isolatedSpacesI18n } from './isolated-spaces.i18n';
 import { sourceBoardI18n } from './source-board.i18n';
@@ -98,6 +99,8 @@ import { diffFindI18n } from './diff-find.i18n';
 import { diffReviewedI18n } from './diff-reviewed.i18n';
 import { gitRepositoriesI18n } from './git-repositories.i18n';
 import { contextWindowI18n } from './context-window.i18n';
+import { chatViewPillI18n } from './chat-view-pill.i18n';
+import { chatScenesI18n } from './chat-scenes.i18n';
 import { usageHistoryI18n } from './usage-history.i18n';
 import { markdownOutlineI18n } from './markdown-outline.i18n';
 import { markdownGithubI18n } from './markdown-github.i18n';
@@ -268,6 +271,7 @@ export const dict = {
   ...squadI18n.tr,
   ...syncedItemsI18n.tr,
   ...omniSearchI18n.tr,
+  ...homeI18n.tr,
   ...overviewI18n.tr,
   ...isolatedSpacesI18n.tr,
   ...sourceBoardI18n.tr,
@@ -286,6 +290,8 @@ export const dict = {
   ...diffReviewedI18n['tr'],
   ...gitRepositoriesI18n['tr'],
   ...contextWindowI18n['tr'],
+  ...chatViewPillI18n['tr'],
+  ...chatScenesI18n['tr'],
   ...usageHistoryI18n['tr'],
   ...markdownOutlineI18n['tr'],
   ...markdownGithubI18n['tr'],
@@ -1169,6 +1175,9 @@ export const dict = {
   'gitView.sync.commitOrStashTooltip': 'Senkronize etmeden önce değişikliklerinizi commit edin veya stash edin',
   'gitView.sync.moreActionsAria': 'Daha fazla senkronizasyon işlemi',
   'gitView.sync.noRemoteTooltip': 'Yapılandırılmış remote yok',
+  'gitView.sync.remotesLoading': 'Remote’lar yükleniyor…',
+  'gitView.sync.remotesFailed': 'Remote’lar okunamadı',
+  'gitView.sync.upstreamNotConfigured': 'Bu dalın upstream’i yapılandırılmış bir remote’ta değil',
   'gitView.sync.pull': 'Pull',
   'gitView.sync.pullRebase': 'Pull (rebase)',
   'gitView.sync.push': 'Push',
@@ -3381,6 +3390,17 @@ export const dict = {
   'header.sessionTabs.stripAria': 'Açık session\'lar',
   'header.sessionTabs.closeTab': 'Sekmeyi kapat',
   'header.sessionTabs.closeOtherTabs': 'Diğer sekmeleri kapat',
+  'settings.openchamber.keyboardShortcuts.action.reopen_session_tab.label': 'Kapatılan sekmeyi yeniden aç',
+  'header.sessionTabs.all': 'Tüm sekmeler',
+  'header.sessionTabs.search': 'Sekmelerde ara',
+  'header.sessionTabs.noMatch': 'Eşleşen sekme yok',
+  'header.sessionTabs.hiddenWaiting': 'Yanıt bekliyor: {titles}',
+  'header.sessionTabs.group.waiting': 'Yanıt bekliyor',
+  'header.sessionTabs.group.unread': 'Bitti, okunmadı',
+  'header.sessionTabs.group.working': 'Çalışıyor',
+  'header.sessionTabs.group.quiet': 'Hareketsiz',
+  'header.sessionTabs.group.closed': 'Son kapatılanlar',
+  'header.sessionTabs.peek.loadFailed': 'Son mesajlar yüklenemedi.',
   'contextRail.configure.open': 'Panelleri yapılandır',
   'contextRail.configure.dialogTitle': 'Rail panelleri',
   'contextRail.configure.reorder': 'Sıralamayı değiştirmek için {label} öğesini sürükleyin',
