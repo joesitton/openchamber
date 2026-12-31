@@ -28,9 +28,9 @@ export const sprout = inCoats([
     speck.rotation.y = 0.95 + (i / 15) * (TAU - 1.9);
     top.add(speck);
   }
-  const end = hasHat ? vec(lerp(0.6, 11.4, wilt), lerp(18, 12.6, wilt), lerp(-11.6, -10, wilt)) : vec(lerp(0.1, 9.6, wilt), lerp(17.8, 13.6, wilt), wilt * 2.4);
+  const end = hasHat ? vec(lerp(0.2, 12, smooth(wilt * 1.25)), lerp(20.4, 15.4, wilt) + Math.sin(wilt * Math.PI) * 3, wilt * 2) : vec(lerp(0.1, 9.6, wilt), lerp(17.8, 13.6, wilt), wilt * 2.4);
   const stem = hasHat
-    ? curve([0, 7.6, -7.4], [lerp(0.2, 4, wilt), lerp(12.4, 14, wilt), -11.4], [end.x, end.y + 0.6 * (1 - wilt), end.z])
+    ? curve([0, 12, 0], [0.1, 17.2, 0], [lerp(0.3, 5.4, wilt), lerp(18.8, 20.6, wilt), wilt * 0.8], [end.x, end.y + 0.6 * (1 - wilt), end.z])
     : curve([0, 12, 0], [lerp(0.5, 3.4, wilt), lerp(15, 17, wilt), wilt * 0.8], [end.x, end.y + 0.6 * (1 - wilt), end.z]);
   const shoot = group(tapered(stem, (v) => 1.35 - v * 0.35, toon(shade(coat.green, 1.12))));
   const seedLeaf = (length: number, half: number, bend: number, turn: number) => leaf({
@@ -41,12 +41,13 @@ export const sprout = inCoats([
   const LOOSE = 1;
   [[1.0, 0.72, 11.4, 4.3, 0.6, 0.85, 0], [-2.1, 0.75, 10, 3.9, 0.65, -0.85, 0.2], [0.1, 0.3, 4.4, 1.4, 0.5, 0, 0.4], [3.1, 0.25, 5, 1.6, 0.4, 0, 0.5]].forEach(([around, out, length, half, bend, turn, phase], i) => {
     const at = end.clone();
-    let hang = lerp(out + sway(t, phase) * 0.15, 2.5, wilt);
+    let hang = lerp(out + sway(t, phase) * 0.15, 2.5, hasHat ? wilt ** 3 : wilt);
     if (i === LOOSE && fall > 0) {
       at.lerp(vec(18, SEATED_GROUND + 0.6, 11), fall).add(vec(Math.sin(fall * 11) * 4 * (1 - fall), 0, 0));
       hang = lerp(hang, 1.45, fall) + Math.cos(fall * 11) * 0.5 * (1 - fall);
     }
-    shoot.add(planted(seedLeaf(length, half, i === LOOSE ? bend * (1 - fall) : bend, turn), at, around, hang));
+    const isTurned = hasHat && i === LOOSE;
+    shoot.add(planted(seedLeaf(length, half, i === LOOSE ? bend * (1 - fall) : bend, turn), at, isTurned ? lerp(around, -4.4, smooth(wilt * 1.6)) : around, hang));
   });
   shoot.rotation.z = sway(t) * 0.035;
   top.add(shoot);

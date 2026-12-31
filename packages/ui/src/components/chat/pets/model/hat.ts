@@ -4,7 +4,7 @@ import { clamp } from './motion';
 import { ball, flat, group, mesh, NO_CAST, toon, vec, type Triple } from './parts';
 import { turned } from './surfaces';
 
-type Fit = { at: Triple; brim: number; crown: number; tall: number; tip?: number };
+type Fit = { at: Triple; brim: number; crown: number; tall: number; tip?: number; hole?: number };
 
 const HATS = {
   cat: { at: [0, 11, 0.5], brim: 10.8, crown: 6.2, tall: 9 },
@@ -16,7 +16,7 @@ const HATS = {
   hammerhead: { at: [0, 10.2, 3.4], brim: 10.4, crown: 6.4, tall: 8.6 },
   alligator: { at: [0, 10, -4.6], brim: 12, crown: 7, tall: 8.4, tip: -0.42 },
   dog: { at: [0, 10.8, 0.5], brim: 11.6, crown: 7.2, tall: 9 },
-  sprout: { at: [0, 12, 0.9], brim: 9, crown: 6, tall: 7.6 },
+  sprout: { at: [0, 11.8, 0], brim: 9.2, crown: 6, tall: 5.8, tip: -0.04, hole: 2.3 },
   mushroom: { at: [0.6, 21.8, 0], brim: 12.4, crown: 8.2, tall: 7.4 },
   cactus: { at: [0, 13.1, 0], brim: 11.6, crown: 7.8, tall: 8.6 },
   monstera: { at: [0, 17.4, -1], brim: 9.4, crown: 5.6, tall: 7 },
@@ -54,15 +54,21 @@ const burntHat = ({ brim, crown, tall }: Fit): THREE.Group => {
   return made;
 };
 
-const feltHat = ({ brim, crown, tall, tip = -0.1 }: Fit): THREE.Group => {
+const feltHat = ({ brim, crown, tall, tip = -0.1, hole = 0 }: Fit): THREE.Group => {
   const felt = toon(FELT);
+  const middle: ReadonlyArray<readonly [number, number]> = hole ? [[hole, tall - 1.6], [hole, tall - 0.6], [hole + 0.6, tall]] : [[0, tall - 0.8], [crown * 0.35, tall]];
   const ribbon = mesh(new THREE.CylinderGeometry(crown * 1.04, crown * 1.1, tall * 0.26, 48), toon(BAND));
   ribbon.position.y = tall * 0.2;
   const made = group(
-    turned([[0, tall - 0.8], [crown * 0.35, tall], [crown * 0.72, tall - 0.5], [crown * 0.86, tall * 0.6], [crown, 0], [0, -0.2]], felt).made,
+    turned([...middle, [crown * 0.72, tall - 0.5], [crown * 0.86, tall * 0.6], [crown, 0], [0, -0.2]], felt).made,
     turned([[0, 0.9], [crown, 0.8], [brim * 0.8, 0.4], [brim, 1.1], [brim, 0.5], [brim * 0.8, -0.4], [0, -0.4]], felt).made,
     ribbon,
   );
+  if (hole) {
+    const lining = mesh(new THREE.CylinderGeometry(hole + 0.1, hole + 0.1, 0.4, 40), flat('#2f1d12'), NO_CAST);
+    lining.position.y = tall - 1.6;
+    made.add(lining);
+  }
   made.rotation.x = tip;
   return made;
 };
@@ -70,10 +76,10 @@ const feltHat = ({ brim, crown, tall, tip = -0.1 }: Fit): THREE.Group => {
 export class Hat extends THREE.Group {
   readonly fit: Fit & { isOpen: boolean };
 
-  constructor(fit: Fit, isOpen: boolean) {
+  constructor(fit: Fit, isBurnt: boolean) {
     super();
-    this.fit = { ...fit, isOpen };
-    this.copy(isOpen ? burntHat(fit) : feltHat(fit));
+    this.fit = { ...fit, isOpen: isBurnt || fit.hole !== undefined };
+    this.copy(isBurnt ? burntHat(fit) : feltHat(fit));
   }
 }
 

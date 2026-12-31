@@ -124,10 +124,10 @@ export const drawSpilt = (pet: ModelLook, s: number): THREE.Group => {
 
 const COAL = { r: [12.4, 8.6, 10.4] } satisfies Blob;
 const CRACKS = [[[-1.2, 0.7], [-1, 0.35], [-1.25, 0]], [[0.25, 1], [0.05, 0.78], [0.3, 0.6]], [[1.3, 0.3], [1, 0.05], [1.2, -0.35]], [[-0.55, -0.55], [-0.25, -0.75], [0.1, -0.6]]] as const;
-const coalOf = (glow: number): THREE.Group => {
+const coalOf = (glow: number, heat: number): THREE.Group => {
   const [rx, ry, rz] = COAL.r;
   const front = blobs(COAL);
-  const lump = mesh(new THREE.SphereGeometry(1, 72, 48), toon('#574d49'));
+  const lump = mesh(new THREE.SphereGeometry(1, 72, 48), toon(mixed('#574d49', '#b5532c', heat)));
   const { position } = lump.geometry.attributes;
   for (let i = 0; i < position.count; i += 1) {
     const p = vec(0, 0, 0).fromBufferAttribute(position, i);
@@ -145,26 +145,26 @@ const coalOf = (glow: number): THREE.Group => {
   );
 };
 const HAT_ON_COAL: Landing = { at: [0, -1.2, -1], lean: 0.1, letsGo: 0.35 };
+const ROCK_FACE_SHOWS = 0.42;
 export const drawBurntOut = (pet: ModelLook, s: number): THREE.Group => {
   const root = group();
   if (pet.hasHat) root.add(fallingHat(pet.kind, s, HAT_ON_COAL));
   const burnt = ease(0.2, 1.05, s);
-  const flicker = Math.sin(s * 27) * 0.05 + Math.sin(s * 17) * 0.04;
+  const lift = 2.8 * (1 - burnt);
   if (burnt < 0.98) {
-    const look = figure(pet, (s * 1.3) % 1, { isHatOff: true, mood: s > 0.12 ? { eyes: 'shut' } : {}, life: STILL });
+    const look = figure(pet, (s * 1.3) % 1, { isHatOff: true, mood: { eyes: s > 0.12 ? 'shut' : undefined, isFaceless: burnt > ROCK_FACE_SHOWS }, life: STILL });
     const fire = group(look.group);
-    reachOut(fire, look, beside(look));
-    const wide = (1 - burnt) * (1 - 0.8 * flicker);
-    const high = (1 - burnt) * (1 + (burnt > 0 ? flicker * 3 : 0));
-    fire.scale.set(Math.max(0.02, wide), Math.max(0.02, high), Math.max(0.02, wide));
-    fire.position.y = -14.6 * (1 - high) - 2.8 * burnt;
+    const pulledIn = clamp(burnt / 0.45);
+    if (pulledIn < 1) reachOut(fire, look, between(beside(look), (side) => vec(side * 8, -8, 0), pulledIn));
+    const wide = 1 - 0.5 * burnt ** 2.5;
+    const high = 1 - 0.86 * burnt;
+    fire.scale.set(wide, high, wide * (1 - 0.32 * ease(0.15, ROCK_FACE_SHOWS, burnt)));
+    fire.position.y = -14.6 * (1 - high) + lift - 2.8;
     root.add(fire);
   }
-  if (burnt > 0.12) {
-    const coal = coalOf(0.35 + 0.65 * Math.exp(-Math.max(0, s - 1) * 0.6) * (0.85 + 0.15 * Math.sin(s * 6)));
-    const size = ease(0.12, 0.75, burnt);
-    coal.scale.setScalar(Math.max(0.02, size));
-    coal.position.y = FLOOR + 8.4 * size;
+  if (burnt > 0) {
+    const coal = coalOf(0.35 + 0.65 * Math.exp(-Math.max(0, s - 1) * 0.6) * (0.85 + 0.15 * Math.sin(s * 6)), 1 - ease(0.7, 1.7, s));
+    coal.position.y = FLOOR + 8.4 + lift;
     root.add(coal);
   }
   for (let i = 0; i < 6; i += 1) {

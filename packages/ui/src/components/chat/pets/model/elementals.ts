@@ -64,7 +64,8 @@ export const wisp = inCoats([{ flame: '#ee7a2e', heart: '#ffcf5a' }, { flame: '#
     return vec(Math.sin(around) * r + bend(y) * (3.2 + sway(t, 0.1) * 3), y + bend(y) * sway(t, 0.3, 2) * 0.8, Math.cos(around) * r + bend(y) * sway(t, 0.4) * 2);
   };
   const body = painted({ runsDown: true, columns: 140, rows: 100, at, paint: (_, v) => (v < 0.35 ? coat.flame : v < 0.55 ? middle : coat.heart) });
-  const made = group(body, eyes(profile.surface, [-5, 5], -0.6, now, 2.2), cheeks(profile.surface, 8.8, -4.8), wMouth(profile.surface, -6, mood));
+  const made = group(body);
+  if (!mood.isFaceless) made.add(eyes(profile.surface, [-5, 5], -0.6, now, 2.2), cheeks(profile.surface, 8.8, -4.8), wMouth(profile.surface, -6, mood));
   for (const [around, top, width, phase] of [[-1.6, 17, 4.6, 0], [1.75, 11.4, 4, 0.35], [2.9, 15.4, 4.4, 0.6], [-2.5, 9.6, 3.8, 0.8]]) {
     const height = (hasHat ? Math.min(top, 5) : top) + sway(t, phase, 2) * 1.2;
     const [x, z] = [Math.sin(around), Math.cos(around)];

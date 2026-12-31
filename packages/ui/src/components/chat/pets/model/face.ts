@@ -8,6 +8,7 @@ export type Mood = {
   eyes?: 'happy' | 'shut' | 'cross';
   mouth?: 'open';
   ink?: string;
+  isFaceless?: boolean;
   wilt?: number;
   since?: number;
   fallenSheet?: (hanging: SheetPoint) => SheetPoint;

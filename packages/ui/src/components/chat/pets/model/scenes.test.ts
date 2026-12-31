@@ -41,6 +41,15 @@ test('the cap of a failed mushroom does not grow', () => {
   expect(after).toBeLessThanOrEqual(before);
 });
 
+test('a failed flame burns down to its rock and never grows back', () => {
+  const sizes = Array.from({ length: 17 }, (_, index) => {
+    const { left, right, top, bottom } = reachOf(sceneAt({ kind: 'wisp', coat: 0, hasHat: false }, 'failed', index));
+    return { wide: right - left, high: top - bottom };
+  });
+  const grown = sizes.flatMap(({ wide, high }, index) => (index > 0 && (wide > sizes[index - 1].wide + 0.3 || high > sizes[index - 1].high + 0.3) ? [index] : []));
+  expect(grown).toEqual([]);
+});
+
 for (const face of ['code', 'terminal', 'shut'] as const) {
   test(`the ${face} laptop stays inside its picture`, () => {
     expect(framesOutside(reachOf(laptopScene(face)), LAPTOP_FRAME)).toBe(false);
