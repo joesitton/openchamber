@@ -1,10 +1,10 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, jest, spyOn, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import type { ClipName } from '../model/clips';
 import type { BorrowedClip } from './clipLibrary';
 import type { StagedState } from './clipPlan';
-import type { ClipOrder } from './clipProtocol';
-import type { PetStage } from './stage';
+import type { PetOrder } from './clipProtocol';
+import type { PetStage, ThrowMoment } from './stage';
 
 const GLOBALS = ['window', 'document', 'getComputedStyle', 'CSSStyleSheet', 'ResizeObserver'] as const;
 const descriptors = new Map<string, PropertyDescriptor | undefined>();
@@ -17,7 +17,7 @@ let stage: PetStage;
 let host: HTMLElement;
 let undrawn: Set<ClipName>;
 let prepared: ClipName[];
-let borrowed: { order: ClipOrder; isBack: boolean; arrive: () => void }[];
+let borrowed: { order: PetOrder; isBack: boolean; arrive: () => void }[];
 
 beforeAll(async () => {
   win = new Window({ url: 'http://localhost/' });
@@ -66,7 +66,7 @@ const play = (milliseconds: number) => {
   }
 };
 
-const borrow = (order: ClipOrder, onChange: () => void): BorrowedClip => {
+const borrow = (order: PetOrder, onChange: () => void): BorrowedClip => {
   // SAFETY: the stage only passes the bitmap on to a canvas context, which happy-dom does not have.
   const bitmap = { width: 8, height: 8, close: () => undefined } as ImageBitmap;
   const pictures: BorrowedClip['pictures'] = { first: null, sheet: undrawn.has(order.clip) ? null : bitmap, hasFailed: false };
@@ -75,11 +75,11 @@ const borrow = (order: ClipOrder, onChange: () => void): BorrowedClip => {
   return { pictures, giveBack: () => { loan.isBack = true; } };
 };
 
-const start = (state: StagedState, dropsIn = false) => {
+const start = (state: StagedState, dropsIn = false, onThrow?: (moment: ThrowMoment) => void, blinks = false) => {
   host = document.createElement('span');
   Object.defineProperty(host, 'offsetWidth', { value: 36 });
   document.body.append(host);
-  stage = createPetStage(host, { kind: 'cat', coat: 0, hasHat: false }, { dropsIn, borrow, prepare: ({ clip }) => { prepared.push(clip); } });
+  stage = createPetStage(host, { kind: 'cat', coat: 0, hasHat: false }, { dropsIn, blinks, onThrow, borrow, prepare: ({ clip }) => { prepared.push(clip); } });
   stage.show(state);
 };
 const asked = () => borrowed.map(({ order: { clip, still } }) => (still ? `${clip} still` : clip));
@@ -167,6 +167,71 @@ test('a still pet draws one picture and leaves the page alone', () => {
   expect(frames.size).toBe(0);
 });
 
+const withRestingPet = (state: StagedState, run: (wait: (milliseconds: number) => void) => void) => {
+  jest.useFakeTimers();
+  const playedClock = spyOn(performance, 'now').mockImplementation(() => now);
+  const chance = spyOn(Math, 'random').mockReturnValue(0.5);
+  try {
+    start(state, false, undefined, true);
+    stage.still(true);
+    play(200);
+    run((milliseconds) => jest.advanceTimersByTime(milliseconds));
+  } finally {
+    stage.destroy();
+    chance.mockRestore();
+    playedClock.mockRestore();
+    jest.useRealTimers();
+  }
+};
+
+test('a resting pet blinks now and then, and leaves the page alone in between', () => withRestingPet('rest', (wait) => {
+  wait(2_900);
+  expect(asked().at(-1)).toBe('stand still');
+  wait(4_200);
+  play(400);
+  expect(asked().slice(-2)).toEqual(['blink', 'stand still']);
+  expect(frames.size).toBe(0);
+  const { length } = borrowed;
+  wait(7_100);
+  play(400);
+  expect(borrowed.slice(length).map(({ order }) => order.clip)).toEqual(['stand']);
+}));
+
+test('a pet that failed, is lifted, works or is off screen does not blink', () => {
+  const before: [StagedState, () => void][] = [
+    ['failed', () => undefined],
+    ['rest', () => { stage.still(false); stage.show('edit'); play(900); }],
+    ['rest', () => { stage.still(false); stage.hover(true); }],
+    ['rest', () => host.setAttribute('data-paused', '')],
+  ];
+  for (const [state, change] of before) {
+    withRestingPet(state, (wait) => {
+      change();
+      wait(30_000);
+      play(400);
+      expect(asked()).not.toContain('blink');
+    });
+    borrowed = [];
+  }
+});
+
+test('a blink that is not drawn in time is left out, and a later one plays', () => withRestingPet('rest', (wait) => {
+  undrawn.add('blink');
+  wait(7_100);
+  play(1_000);
+  expect(asked().at(-1)).toBe('blink');
+  expect(frames.size).toBe(0);
+  borrowed.at(-1)?.arrive();
+  expect(frames.size).toBe(0);
+  wait(7_100);
+  play(400);
+  expect(asked().at(-1)).toBe('stand still');
+  stage.still(false);
+  stage.show('edit');
+  play(100);
+  expect(asked().at(-1)).toBe('turnEdit');
+}));
+
 test('a working pet has its endings drawn ahead, a resting one does not', () => {
   start('think');
   expect(prepared).toEqual(['done', 'failed']);
@@ -178,6 +243,30 @@ test('a working pet has its endings drawn ahead, a resting one does not', () => 
   play(100);
   stage.show('failed', true);
   expect(prepared).toEqual([]);
+});
+
+test('a pet says when it lets go of the laptop and when the throw is over, once each', () => {
+  const told: string[] = [];
+  start('term', false, (moment) => told.push(moment));
+  expect(prepared).toEqual(['done', 'failed', 'toss', 'kick']);
+  stage.show('toss');
+  play(400);
+  expect(told).toEqual([]);
+  play(200);
+  expect(told).toEqual(['letsGo']);
+  play(2_000);
+  expect(told).toEqual(['letsGo', 'over']);
+});
+
+test('pointing at a pet that turns to throw does not freeze the throw', () => {
+  const told: string[] = [];
+  start('think', false, (moment) => told.push(moment));
+  stage.show('toss');
+  play(100);
+  stage.hover(true);
+  play(3_000);
+  expect(asked()).toEqual(['stand', 'turnTerm', 'toss']);
+  expect(told).toEqual(['letsGo', 'over']);
 });
 
 test('a finished cheer leaves the page alone', () => {

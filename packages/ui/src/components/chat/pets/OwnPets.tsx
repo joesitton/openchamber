@@ -11,7 +11,10 @@ import { useI18n } from '@/lib/i18n';
 import { useUIStore } from '@/stores/useUIStore';
 import { countActiveSubagents, useGlobalSessionStatusStore } from '@/sync/global-session-status';
 import { useSession } from '@/sync/sync-context';
+import { HeldLaptop } from './HeldLaptop';
 import { PET_COATS, type PetState, type DressedLook } from './petState';
+import type { ThrowAct } from './player/clipPlan';
+import type { ThrowMoment } from './player/stage';
 import { PetName } from './PetName';
 import { PetPicker } from './PetPicker';
 import { PetPopup } from './PetPopup';
@@ -39,17 +42,22 @@ const useMainLook = (): DressedLook => {
   return { kind, coat: PET_COATS.indexOf(coat), hasHat: false };
 };
 
-type Standing = { id: string; state: OwnState; look: DressedLook; watching?: boolean; aloft?: boolean; gesture?: Gesture | null; helpers?: number };
+export type LaptopHands = { act: ThrowAct | null; onThrow: (moment: ThrowMoment) => void; onHold: (isHeld: boolean) => void };
+type Standing = { id: string; state: OwnState; look: DressedLook; watching?: boolean; aloft?: boolean; gesture?: Gesture | null; helpers?: number; hands?: LaptopHands };
 
-const useStanding = ({ id, state, look, watching = false, aloft = false, gesture = null, helpers }: Standing) => {
+const useStanding = ({ id, state, look, watching = false, aloft = false, gesture = null, helpers, hands }: Standing) => {
   const { t } = useI18n();
   const paused = React.useContext(ClockPausedContext);
   const [pointed, setHovered] = React.useState(false);
   const hovered = pointed || aloft;
   const acted = canGesture(state) ? gesture : null;
-  const isMotionless = (state === 'rest' || state === 'failed') && !acted;
-  const { hostRef } = usePetStage({ look, state: acted?.act ?? state, hovered, watching, helpers, still: isMotionless && !hovered && !watching, scene: id });
+  const throwing = hands?.act ?? null;
+  const isMotionless = (state === 'rest' || state === 'failed') && !acted && !throwing;
+  const { hostRef } = usePetStage({
+    look, state: throwing ?? acted?.act ?? state, hovered, watching, helpers, still: isMotionless && !hovered && !watching, scene: id, blinks: true, onThrow: hands?.onThrow,
+  });
   return {
+    heldLaptop: hands && state === 'term' && !throwing && !aloft ? <HeldLaptop onHold={hands.onHold} /> : null,
     stateLabel: t(labelKeyOf(state)),
     drawing: <span ref={hostRef} aria-hidden data-pet-id={id} data-toward={acted?.toward ?? undefined} data-paused={paused ? '' : undefined} />,
     pointer: {
@@ -64,11 +72,11 @@ const useStanding = ({ id, state, look, watching = false, aloft = false, gesture
 
 type MainProps = { main: MainAgent; gesture: Gesture | null; isNamed: boolean; keptSpot: KeptSpot };
 
-const PickablePet: React.FC<MainProps & { chat: HTMLElement | null }> = ({ main, gesture, chat, isNamed, keptSpot }) => {
+const PickablePet: React.FC<MainProps & { chat: HTMLElement | null; hands: LaptopHands }> = ({ main, gesture, chat, isNamed, keptSpot, hands }) => {
   const { t } = useI18n();
   const [open, setOpen] = React.useState(false);
   const { slotRef, aloft } = useThrowable({ kept: keptSpot, summoned: main.state === 'needs', onLift: () => setOpen(false) });
-  const { drawing, pointer, stateLabel } = useStanding({ id: main.id, state: main.state, look: useMainLook(), watching: open, aloft, gesture });
+  const { drawing, pointer, stateLabel, heldLaptop } = useStanding({ id: main.id, state: main.state, look: useMainLook(), watching: open, aloft, gesture, hands });
   return (
     <div ref={slotRef} className="oc-pet-slot">
       <Popover.Root open={open} modal={false} onOpenChange={setOpen}>
@@ -78,16 +86,22 @@ const PickablePet: React.FC<MainProps & { chat: HTMLElement | null }> = ({ main,
         </Popover.Trigger>
         <PetPopup label={t('chat.pets.pick')} chat={chat} sideOffset={18}><PetPicker /></PetPopup>
       </Popover.Root>
+      {heldLaptop}
     </div>
   );
 };
 
-const SubagentPet: React.FC<{ session: SessionRef; look: DressedLook }> = ({ session, look }) => {
+const SubagentPet: React.FC<{ session: SessionRef; look: DressedLook; hands: LaptopHands }> = ({ session, look, hands }) => {
   const { t } = useI18n();
   const title = useSession(session.id, session.directory ?? undefined)?.title?.trim() || t('chat.workStatus.subagent.untitled');
   const helpers = useGlobalSessionStatusStore((state) => countActiveSubagents(session.id, state.activeSessionIds));
-  const { drawing, pointer, stateLabel } = useStanding({ id: session.id, state: useOwnPetState(session.id, session.directory, true), look, helpers });
-  return <span role="img" aria-label={`${title}, ${stateLabel}`} className="pointer-events-auto" {...pointer}>{drawing}</span>;
+  const { drawing, pointer, stateLabel, heldLaptop } = useStanding({ id: session.id, state: useOwnPetState(session.id, session.directory, true), look, helpers, hands });
+  return (
+    <span className="relative">
+      <span role="img" aria-label={`${title}, ${stateLabel}`} className="pointer-events-auto" {...pointer}>{drawing}</span>
+      {heldLaptop}
+    </span>
+  );
 };
 
 const MainPetBehind: React.FC<MainProps> = ({ main, gesture, isNamed, keptSpot }) => {
@@ -118,6 +132,7 @@ type Props = {
   gesture: Gesture | null;
   isNamed: boolean;
   look: DressedLook | null;
+  hands: LaptopHands;
   keptSpot: KeptSpot;
   chat: HTMLElement | null;
   size: string;
@@ -125,7 +140,7 @@ type Props = {
   children?: React.ReactNode;
 };
 
-export const OwnPets: React.FC<Props> = ({ session, main, gesture, isNamed, look, keptSpot, chat, size, tight, children }) => {
+export const OwnPets: React.FC<Props> = ({ session, main, gesture, isNamed, look, hands, keptSpot, chat, size, tight, children }) => {
   const inSubagent = session.id !== main.id;
   const mainProps = { main, gesture, isNamed, keptSpot };
   return (
@@ -135,8 +150,8 @@ export const OwnPets: React.FC<Props> = ({ session, main, gesture, isNamed, look
       data-pets-tight={tight}
       className="flex items-end gap-[calc(var(--size)/5)] ps-3"
     >
-      {inSubagent ? <MainPetBehind {...mainProps} /> : <PickablePet {...mainProps} chat={chat} />}
-      {inSubagent && look ? <SubagentPet key={session.id} session={session} look={look} /> : null}
+      {inSubagent ? <MainPetBehind {...mainProps} /> : <PickablePet {...mainProps} chat={chat} hands={hands} />}
+      {inSubagent && look ? <SubagentPet key={session.id} session={session} look={look} hands={hands} /> : null}
       {children}
     </div>
   );

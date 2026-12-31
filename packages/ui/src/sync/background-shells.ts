@@ -1,8 +1,9 @@
 import { useCallback } from 'react';
 import { create } from 'zustand';
-import { readBackgroundShellIDFromMetadata, readShellCancellation, shellTitleFromCallInput, type RunningShell, type ShellEnd } from '@/lib/opencode/background-shell';
+import { readBackgroundShellID, readBackgroundShellIDFromMetadata, readShellCancellation, shellTitleFromCallInput, type RunningShell, type ShellEnd } from '@/lib/opencode/background-shell';
 import type { SyncEvent } from '@/lib/opencode/events';
-import type { Part } from '@/lib/opencode/model';
+import type { Part, ToolPart } from '@/lib/opencode/model';
+import { isShellTool } from '@/lib/opencode/tools';
 import { normalizeProjectPath } from '@/lib/projectResolution';
 
 
@@ -101,6 +102,23 @@ const rememberSettledInBackground = (shellID: string): void => {
     if (oldest !== undefined) settledInBackground.delete(oldest);
   }
 };
+
+const waitedCalls = new Set<string>();
+
+const rememberWaitedCall = ({ sessionID, callID, state }: ToolPart): void => {
+  const key = callTitleKey(sessionID, callID);
+  waitedCalls.delete(key);
+  if (state.status !== 'running') return;
+  waitedCalls.add(key);
+  if (waitedCalls.size > MAX_TOUCHED) {
+    const oldest = waitedCalls.values().next().value;
+    if (oldest !== undefined) waitedCalls.delete(oldest);
+  }
+};
+
+const isWaitedFor = ({ id, sessionID, callID }: RunningShell): boolean => (
+  callID !== undefined && !settledInBackground.has(id) && waitedCalls.has(callTitleKey(sessionID, callID))
+);
 
 const backgroundedShellID = (payload: SyncEvent): string | undefined => {
   if (payload.type !== 'message.tool.transition') return undefined;
@@ -258,12 +276,9 @@ export const applyBackgroundShellEvents = (rawDirectory: string, payloads: reado
     const backgroundedID = backgroundedShellID(payload);
     if (backgroundedID === undefined) continue;
     if (settleWaiters.has(backgroundedID)) settled.push([backgroundedID, 'background']);
+    rememberSettledInBackground(backgroundedID);
     const tracked = current().get(backgroundedID);
-    if (!tracked) {
-      rememberSettledInBackground(backgroundedID);
-      continue;
-    }
-    if (tracked.background) continue;
+    if (!tracked || tracked.background) continue;
     draft ??= new Map(current());
     draft.set(backgroundedID, { ...tracked, background: true, seenMoving: true });
   }
@@ -292,7 +307,7 @@ export const replaceDirectoryShells = (rawDirectory: string, shells: readonly Ru
     const shell: TrackedShell = {
       ...listedShell,
       directory,
-      background: existing?.background ?? true,
+      background: existing?.background ?? !isWaitedFor(listedShell),
     };
     if (title) shell.title = title;
     if (existing?.seenMoving) shell.seenMoving = true;
@@ -323,7 +338,7 @@ export const directoriesWithRunningShells = (): string[] => {
   return [...directories];
 };
 
-export const adoptBackgroundShellTitlesFromParts = (partsByMessage: Iterable<readonly Part[]>): void => {
+export const adoptBackgroundShellsFromParts = (partsByMessage: Iterable<readonly Part[]>): void => {
   const state = useBackgroundShellsStore.getState();
   let draft: Map<string, TrackedShell> | null = null;
   for (const parts of partsByMessage) {
@@ -336,7 +351,17 @@ export const adoptBackgroundShellTitlesFromParts = (partsByMessage: Iterable<rea
         shellTitleFromCallInput(part.state.input),
       );
       if (titled) draft = titled;
+      if (!isShellTool(part.tool)) continue;
+      rememberWaitedCall(part);
+      const movedID = readBackgroundShellID(part);
+      if (movedID !== undefined) rememberSettledInBackground(movedID);
     }
+  }
+  for (const [id, shell] of draft ?? state.byId) {
+    const background = settledInBackground.has(id) || (shell.background && !isWaitedFor(shell));
+    if (background === shell.background) continue;
+    draft ??= new Map(state.byId);
+    draft.set(id, { ...shell, background });
   }
   if (draft) publish(draft, null);
 };
@@ -346,6 +371,7 @@ export const resetBackgroundShells = (): void => {
   revision = 0;
   touchedAt.clear();
   settledInBackground.clear();
+  waitedCalls.clear();
   titlesByCallID.clear();
   stopNoted.clear();
   for (const waiter of [...settleWaiters.values()]) waiter.reject(new Error('The runtime changed.'));

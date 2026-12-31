@@ -40,11 +40,23 @@ too. Both read `usePetsInApp` in `hooks/usePetsShown.ts`.
   then lists only images and videos. Like the pets, laptops are gone while the
   composer is expanded, so the strip lists the commands meanwhile: a command
   always has one place with a Stop. A laptop shows how its command ended for
-  2.6 s, longer while hovered, focused or open; a stopped one just leaves. Past
-  three, or one in a narrow chat, they fold into a count. An end nobody saw is
-  not replayed, and a laptop hops in once: one that was folded away has lost its
-  hop (`useLaptops.ts`). A command moved to the background takes the pet's
+  2.6 s, longer while hovered, focused or open; a stopped one leaves at once. It
+  then closes and falls off the edge, and the others hop over to fill the gap.
+  Past three, or one in a narrow chat, two more are tucked behind the last one
+  and a `+N` badge counts all that are folded. An end nobody saw is not
+  replayed (`useLaptops.ts`). A command moved to the background takes the pet's
   laptop with it, so that one does not linger (`handedOver`).
+- The laptop the own pet holds is the button that moves work to the background
+  (`HeldLaptop.tsx`). Work without one, such as a subagent the turn waits for,
+  keeps the circle above the composer. The throw starts when the command turns
+  up in the background, not on the click, so the shortcut throws too and a
+  failed move throws nothing. Tossed or kicked at random; a pet without feet
+  always tosses (`hooks/useLaptopThrow.ts`).
+- A thrown laptop is drawn apart from the pet, in the row (`player/laptopRow.ts`),
+  so it can land on any place while the others stand still. The pet's stage says
+  when it lets go. Pet and row must change in that same frame (`flushSync`), or
+  the laptop blinks in the air. A pet that has not let go after 2.5 s gives the
+  laptop up, and with reduced motion it simply appears in the row.
 - A laptop's screen moves one line per shared clock second, not in a loop,
   because a dev server can run for days in an idle chat.
 - The main agent's look is one setting for all chats (`mainPetKind`,
@@ -140,7 +152,9 @@ The old pose stays until the next one has a picture, and a turn that is not
 drawn within 0.7 s is skipped with a short fade, so a slow machine is late but
 never empty. While a pet works, both its endings are drawn ahead at low priority
 and saved without staying in memory (`prepareClip`); otherwise a first cheer
-would stand still until it is drawn. Where they cannot be saved, the page keeps
+would stand still until it is drawn. The same goes for the throws of an own pet
+that holds a laptop, and for the laptop's flights and falls while the row of
+laptops is on the page (`usePreparedLaptops`). Where they cannot be saved, the page keeps
 them. Pictures are drawn for the screen's pixel density and again when
 that changes. The bubble, the z's and the light are DOM around the canvas
 (`overlays.ts`), and confetti is painted live (`confetti.ts`), because all four
@@ -153,6 +167,13 @@ switches: it moves to the new chat's state, and a chat whose agent already
 failed shows it lying down without the fall. A subagent that starts while its
 team is on screen drops in; one that was already there just stands. With
 reduced motion every state is one readable picture.
+
+A resting pet on the composer is one still picture that blinks every few
+seconds (`blinks` in `player/stage.ts`). The `blink` clip starts and ends on that
+picture, so the page is redrawn for a quarter of a second and then left alone.
+Pets in the picker and the finished list do not blink; that would draw a clip
+for every kind. The loops of a working pet hold their own blink (`lidsAt` in
+`model/face.ts`).
 
 A new kind needs an entry in `PET_SETS`, three coats, a body, a failed ending,
 a hat fit, a name in every locale and a place in the server's list
@@ -194,4 +215,4 @@ pauses them and advances them together 60 times a second. Left alone they
 repaint at the display's full rate, which doubled their cost on a 120 Hz
 screen. A `still` pet is one picture and stays off both clocks. The finished list's lines always are, and its
 peeking pet and a resting or failed own agent are unless hovered or open, so
-an idle chat repaints nothing.
+an idle chat repaints nothing between two blinks.

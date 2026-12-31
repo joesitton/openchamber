@@ -69,7 +69,8 @@ export const cat = inCoats([
   const rear = group(tapered(tail, thickness, skin), band(tail, 0.86, 1, thickness, stripe), ball([1.84, 1.84, 1.84], stripe, tail.getPointAt(1)));
   for (const at of [0.42, 0.58, 0.72]) rear.add(band(tail, at, at + 0.06, thickness, stripe));
   const mould = withStump(moulded({ widerCrown: 0.05, widerSeat: -0.14, neck: 0.06, neckAt: -8, haunch: 0.5, back: -0.08 }), root, startOf(tail), 2.1, 6);
-  return { group: group(head, pawFeet(skin, shade(coat.fur, 0.55)), rear), head, mould, rear, tail, root, ...limbs(coat.fur, [11, -7, 3.5], { kind: 'paw', pad: '#e39a94', bands: stripe }) };
+  const white = toon(coat.muzzle);
+  return { group: group(head, pawFeet(skin, shade(coat.fur, 0.55), { boot: white }), rear), head, mould, rear, tail, root, ...limbs(coat.fur, [11, -7, 3.5], { kind: 'paw', pad: '#e39a94', bands: stripe, color: white }) };
 });
 
 export const bunny = inCoats([
@@ -82,7 +83,7 @@ export const bunny = inCoats([
   const skin = toon(coat.fur);
   const head = group(
     ball(ROUND, skin),
-    rims({ surface: front, xs: [-6, 6], y: 3, radius: 2.35, color: coat.pale, mood }),
+    rims({ surface: front, xs: [-6, 6], y: 3, radius: 2.35, color: coat.pale, now }),
     eyes(front, [-6, 6], 3, now),
     cheeks(front, 10.2, -1.8),
     muzzleOf(coat.pale, '#d9808a', -3, 11.4, 2.8, mood),
@@ -155,7 +156,7 @@ export const dog = inCoats([
   const head = group(ball(ROUND, skin), uncast(blobMeshes(pale, ...muzzle)));
   if (coat.points) {
     head.add(
-      rims({ surface: front, xs: [-5.8, 5.8], y: 3.7, radius: 2.35, color: '#8a6a4c', mood, staysWhenShut: true }),
+      rims({ surface: front, xs: [-5.8, 5.8], y: 3.7, radius: 2.35, color: '#8a6a4c', now: { mood, blink: 1 }, staysWhenShut: true }),
       spot(front, -5.8, 9.2, [1.9, 1.15, 0.4], toon(coat.points)),
       spot(front, 5.8, 9.2, [1.9, 1.15, 0.4], toon(coat.points)),
     );

@@ -5,6 +5,7 @@ import { FLOOR, type ModelKind, type ModelLook } from './clips';
 import { EyePart, nowAt, type Mood } from './face';
 import { hatFor } from './hat';
 import { KINDS } from './kinds';
+import { SEEN_FROM_ABOVE } from './laptopMoves';
 import { eachLeg, upperOf, type Leg, type Look } from './look';
 import { wave } from './motion';
 import { eachPart, group, vec } from './parts';
@@ -138,7 +139,6 @@ export const squash = (look: Look, wide: number, tall: number, up = 0): void => 
   look.group.position.y += FLOOR * (1 - tall) + up;
 };
 
-const SEEN_FROM_ABOVE = 0.24;
 export const seenFromAbove = (root: THREE.Object3D): THREE.Group => {
   const made = group(root);
   made.rotation.x = SEEN_FROM_ABOVE;

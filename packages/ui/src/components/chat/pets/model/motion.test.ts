@@ -38,7 +38,16 @@ for (const [clip, kind] of LOOPS) {
 }
 
 test('a clip that plays once ends on its last moment', () => {
-  for (const clip of [CLIPS.done, CLIPS.failed, CLIPS.arrives, CLIPS.kickRead]) expect(secondsAt(clip, clip.frames - 1)).toBeCloseTo(clip.seconds, 9);
+  for (const clip of [CLIPS.done, CLIPS.failed, CLIPS.arrives, CLIPS.kick]) expect(secondsAt(clip, clip.frames - 1)).toBeCloseTo(clip.seconds, 9);
+});
+
+test('a resting pet blinks out of its resting picture and back into it', () => {
+  for (const kind of ['cat', 'frog', 'alligator', 'ghost'] as const) {
+    const resting = verticesOf(petIn(kind, 'stand', 0));
+    const blinking = Array.from({ length: CLIPS.blink.frames }, (_, index) => verticesOf(petIn(kind, 'blink', index)));
+    const isResting = (vertices: readonly number[]) => vertices.length === resting.length && farthestApart(vertices, resting) === 0;
+    expect(blinking.map(isResting)).toEqual([true, false, false, false, false, true]);
+  }
 });
 
 const lowestIn = (kind: ModelKind, clip: ClipName, index: number): number => {
@@ -77,11 +86,11 @@ const footOf = (scene: THREE.Group, isNear: boolean): THREE.Vector3 => {
 };
 
 for (const kind of ['cat', 'chick', 'frog', 'axolotl', 'bonsai', 'droplet'] as const) {
-  test(`${kind} kicks with one foot and stands on the other`, () => {
-    const start = petIn(kind, 'kickRead', 0);
+  test(`${kind} kicks with one foot and stands on the other until it turns back`, () => {
+    const start = petIn(kind, 'kick', 0);
     const [planted, kicking] = [footOf(start, false), footOf(start, true)];
-    for (const index of [4, 7, 9, 13, 20, 28]) expect(footOf(petIn(kind, 'kickRead', index), false).distanceTo(planted)).toBeLessThan(0.01);
-    expect(footOf(petIn(kind, 'kickRead', 9), true).distanceTo(kicking)).toBeGreaterThan(4);
+    for (const index of [4, 7, 9, 11, 13]) expect(footOf(petIn(kind, 'kick', index), false).distanceTo(planted)).toBeLessThan(0.01);
+    expect(footOf(petIn(kind, 'kick', 9), true).distanceTo(kicking)).toBeGreaterThan(4);
   });
 }
 

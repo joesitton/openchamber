@@ -16,6 +16,13 @@ test('between two kinds of work, or two poses facing forward, it does not turn',
   expect(planChange('stand', 'needs')).toEqual([{ clip: 'needs', backwards: false }]);
 });
 
+test('a pet turns to its laptop before it throws it, unless it is turned already, and faces forward afterwards', () => {
+  expect(planChange('stand', 'toss')).toEqual([{ clip: 'turnTerm', backwards: false }, { clip: 'toss', backwards: false }]);
+  expect(planChange('term', 'kick')).toEqual([{ clip: 'kick', backwards: false }]);
+  expect(planChange('kick', 'read')).toEqual([{ clip: 'turnRead', backwards: false }, { clip: 'read', backwards: false }]);
+  expect(planChange('toss', 'stand')).toEqual([{ clip: 'stand', backwards: false }]);
+});
+
 test('a pet shown for the first time starts in its pose without turning', () => {
   expect(planChange(null, 'edit')).toEqual([{ clip: 'edit', backwards: false }]);
 });

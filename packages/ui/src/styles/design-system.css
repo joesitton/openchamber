@@ -997,19 +997,19 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
 
 /* Its background commands stand after it (chat/pets/BackgroundLaptops.tsx). */
 .oc-composer-riders:has([data-laptops='1']) {
-  --oc-laptops-width: calc(var(--oc-own-size) * 1.25);
+  --oc-laptops-width: var(--oc-own-size);
 }
 
 .oc-composer-riders:has([data-laptops='2']) {
-  --oc-laptops-width: calc(var(--oc-own-size) * 2.25);
+  --oc-laptops-width: calc(var(--oc-own-size) * 1.75);
 }
 
 .oc-composer-riders:has([data-laptops='3']) {
-  --oc-laptops-width: calc(var(--oc-own-size) * 3.25);
+  --oc-laptops-width: calc(var(--oc-own-size) * 2.5);
 }
 
 .oc-composer-riders:has([data-laptops-folded]) {
-  --oc-laptops-count-width: 32px;
+  --oc-laptops-count-width: calc(var(--oc-own-size) * 0.6);
 }
 
 .oc-composer-riders:has([data-own-pets]:not([data-pets-tight])) {
@@ -1070,133 +1070,107 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   opacity: 1;
 }
 
-/* One background command (chat/pets/BackgroundLaptops.tsx). It hops over
-   from the main agent, shows how it ended and folds shut. */
+/* The laptop in the agent's hands moves its command to the background
+   (chat/pets/HeldLaptop.tsx). Pets always hold it to their right. */
+.oc-held-laptop {
+  --u: calc(var(--size) / 40);
+  position: absolute;
+  left: calc(var(--u) * 26);
+  bottom: 0;
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 22);
+  translate: var(--away-x, 0);
+  z-index: 2;
+}
+
+.oc-held-laptop-badge {
+  position: absolute;
+  top: calc(var(--u) * -8);
+  right: calc(var(--u) * -6);
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+  border-radius: 50%;
+  background-color: var(--foreground);
+  color: var(--background);
+  opacity: 0;
+  scale: 0.7;
+  transition: opacity 0.15s, scale 0.15s;
+}
+
+.oc-held-laptop-badge > svg {
+  width: 62%;
+  height: 62%;
+}
+
+.oc-held-laptop > button:is(:hover, :focus-visible) > .oc-held-laptop-badge {
+  opacity: 1;
+  scale: 1;
+}
+
+@media (hover: none) {
+  .oc-held-laptop-badge {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* The background commands (chat/pets/BackgroundLaptops.tsx). Places are in
+   the drawings' units, 40 to a pet's size (model/laptopMoves.ts). */
+.oc-laptops {
+  --u: calc(var(--size) / 40);
+  position: relative;
+  isolation: isolate;
+  align-self: flex-end;
+  margin-inline-start: calc(var(--size) * 0.15);
+}
+
 .oc-laptop {
-  --ahead: 1;
-  display: block;
-  flex: none;
-  width: calc(var(--size) * 0.8);
+  position: absolute;
+  inset-inline-start: calc(var(--u) * var(--place));
+  bottom: calc(var(--u) * -2.6);
+  width: calc(var(--u) * 25);
+  height: calc(var(--u) * 21);
   border-radius: 6px;
   transform-origin: 50% 100%;
-  transition: translate 0.15s, opacity 0.16s;
 }
 
-.oc-laptop:dir(rtl) {
-  --ahead: -1;
+.oc-laptop[data-away] {
+  visibility: hidden;
 }
 
-.oc-laptop:is(:hover, [aria-expanded='true']) {
+.oc-laptop > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: translate 0.15s;
+}
+
+.oc-laptop:not([data-tucked]):is(:hover, [aria-expanded='true']) > canvas {
   translate: 0 -2px;
 }
 
-.oc-laptop[data-arrives] {
-  animation: oc-laptop-arrives 0.64s;
+.oc-laptop > canvas:dir(rtl) {
+  scale: -1 1;
 }
 
-.oc-laptop:is([data-laptop='good'], [data-laptop='bad']) {
+.oc-laptop:is([data-laptop='good'], [data-laptop='bad']) > canvas {
+  transform-origin: 50% 100%;
   animation: oc-laptop-ends 0.45s ease-out;
 }
 
-.oc-laptop[data-leaving] {
-  animation: oc-laptop-falls 0.62s 0.3s cubic-bezier(0.45, 0, 0.9, 0.5) forwards;
+.oc-laptop-moving {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
   pointer-events: none;
 }
 
-.oc-laptop > svg {
-  display: block;
-  width: 100%;
-  overflow: visible;
-}
-
-/* index.css forces the fill of every shape inside a button, for icons. */
-.oc-laptop .shell {
-  fill: #8a9fb9 !important;
-}
-
-.oc-laptop .deck {
-  fill: #667587 !important;
-}
-
-.oc-laptop .screen {
-  fill: #1d2029 !important;
-}
-
-.oc-laptop .lines rect {
-  fill: #9aa1b0 !important;
-}
-
-.oc-laptop .lines .prompt {
-  fill: #8fd460 !important;
-}
-
-.oc-laptop .lid {
-  transform-origin: 15px 17.4px;
-  transition: transform 0.3s cubic-bezier(0.5, 0, 0.8, 0.5);
-}
-
-.oc-laptop[data-leaving] .lid {
-  transform: scaleY(0.06);
-}
-
-.oc-laptop :is(.result, .tick, .cross) {
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.oc-laptop :is(.tick, .cross) {
-  fill: none !important;
-  stroke: #fff;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.oc-laptop[data-laptop='good'] .result {
-  fill: #3f9142 !important;
-}
-
-.oc-laptop[data-laptop='bad'] .result {
-  fill: #c8463c !important;
-}
-
-.oc-laptop[data-laptop='good'] :is(.result, .tick),
-.oc-laptop[data-laptop='bad'] :is(.result, .cross) {
-  opacity: 1;
-}
-
-@keyframes oc-laptop-arrives {
-  0% {
-    transform: translate(calc(var(--place) * var(--size) * -1 * var(--ahead)), calc(var(--size) * -0.15)) rotate(calc(8deg * var(--ahead))) scale(0.55, 0.72);
-    animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1);
-  }
-  45% {
-    transform: translate(calc(var(--place) * var(--size) * -0.45 * var(--ahead)), -22px) rotate(calc(-5deg * var(--ahead))) scale(0.9);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
-  }
-  78% {
-    transform: scale(1.1, 0.84);
-    animation-timing-function: ease-out;
-  }
-  90% {
-    transform: scale(0.97, 1.05);
-  }
-  100% {
-    transform: none;
-  }
-}
-
-@keyframes oc-laptop-falls {
-  22% {
-    transform: translateY(-3px) rotate(calc(-6deg * var(--ahead)));
-  }
-  45% {
-    transform: translate(calc(3px * var(--ahead)), 2px) rotate(calc(14deg * var(--ahead))) scale(1.04);
-  }
-  100% {
-    transform: translate(calc(var(--size) * 0.25 * var(--ahead)), calc(var(--size) * 2.4)) rotate(calc(38deg * var(--ahead))) scale(1.25);
-    opacity: 0;
-  }
+.oc-pet-count.oc-laptops-more {
+  inset-inline-start: calc(var(--u) * (var(--last-place) + 14 + var(--tucked) * 6));
+  bottom: calc(var(--u) * 12);
+  z-index: 4;
 }
 
 @keyframes oc-laptop-ends {
@@ -1209,18 +1183,10 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .oc-laptop,
-  .oc-laptop .lid {
+  .oc-laptop > canvas,
+  .oc-held-laptop-badge {
     animation: none !important;
     transition: none;
-  }
-
-  .oc-laptop .lines {
-    transform: none !important;
-  }
-
-  .oc-laptop[data-leaving] {
-    opacity: 0;
   }
 }
 
@@ -1229,6 +1195,28 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
 .oc-pet-nook {
   display: block;
   width: var(--size);
+  transition: filter 0.3s;
+}
+
+/* Dimmed but solid, so the message box's edge does not show through it. */
+.oc-pet-home[data-dimmed]:not(:hover, :focus-visible) .oc-pet-nook {
+  filter: brightness(0.72) saturate(0.8);
+}
+
+/* A count on a pet or on the background laptops. */
+.oc-pet-count {
+  position: absolute;
+  z-index: 1;
+  min-width: 1.6em;
+  padding-inline: 0.35em;
+  border-radius: 99px;
+  background-color: var(--foreground);
+  color: var(--background);
+  font-size: max(10px, calc(var(--size) * 0.275));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  text-align: center;
 }
 
 .oc-pet-peeking {

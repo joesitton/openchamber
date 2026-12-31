@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { chain, cone, dot, ribbon, rims } from './animalParts';
 import { moulded, startOf, withStump } from './bending';
-import { cheeks, eyes, smile } from './face';
+import { cheeks, eyes, lidDrop, smile } from './face';
 import { hinged, inCoats, limbs, pawFeet } from './look';
 import { flick, TAU } from './motion';
 import { ball, curve, flat, group, INK, mesh, NO_CAST, shade, tapered, toon, tube, uncast, vec, type Part, type Triple } from './parts';
@@ -28,7 +28,7 @@ export const frog = inCoats([
   for (const side of [-1, 1]) {
     const bump: Blob = { at: [side * 8.2, 9.8, 3], r: [6, 6, 6] };
     const lens = blobs(bump);
-    head.add(blobMeshes(skin, bump), rims({ surface: lens, xs: [side * 8.8], y: 10.6, radius: 2.75, color: '#e9b93c', mood }), eyes(lens, [side * 8.8], 10.6, now, 2.75), spot(front, side * 1.3, 4, [0.5, 0.4, 0.3], toon(coat.dark)));
+    head.add(blobMeshes(skin, bump), rims({ surface: lens, xs: [side * 8.8], y: 10.6, radius: 2.75, color: '#e9b93c', now }), eyes(lens, [side * 8.8], 10.6, now, 2.75), spot(front, side * 1.3, 4, [0.5, 0.4, 0.3], toon(coat.dark)));
     if (!coat.spots) marks.add(streak(radii, [[side * 0.9, 0.52], [side * 1.4, 0.36], [side * 1.95, 0.12], [side * 2.4, -0.2]], 1.15, toon(coat.dark)));
   }
   if (coat.spots) for (const [across, up, size] of FROG_SPOTS) marks.add(fleck(radii, across, up, dot(size, toon(coat.spots))));
@@ -221,8 +221,11 @@ export const alligator = inCoats([
     const lens = blobs(bump);
     head.add(blobMeshes(skin, bump));
     if (mood.eyes) head.add(eyes(lens, [side * 6.8], 9.4, now));
-    else head.add(spot(lens, side * 6.8, 9.4, [2.9, 2.9 * Math.max(blink, 0.2), 0.7], flat(coat.iris)));
-    if (blink > 0.5 && !mood.eyes) head.add(spot(lens, side * 6.8, 9.4, [0.95, 2.35, 0.4], flat(INK), 0.55), spot(lens, side * 6.8 + 0.8, 10.7, [0.75, 0.75, 0.25], flat('#ffffff'), 0.85));
+    else {
+      const low = 9.4 - lidDrop(2.1, blink);
+      head.add(spot(lens, side * 6.8, low, [2.9, 2.9 * blink, 0.7], flat(coat.iris)), spot(lens, side * 6.8, low, [0.95, 2.35 * blink, 0.4], flat(INK), 0.55));
+      if (blink === 1) head.add(spot(lens, side * 6.8 + 0.8, 10.7, [0.75, 0.75, 0.25], flat('#ffffff'), 0.85));
+    }
     head.add(ball([1.7, 1.2, 1.6], skin, vec(side * 2.7, 0.2, 15.4)), ball([0.7, 0.45, 0.5], flat(INK), vec(side * 2.8, 0.7, 16.7), NO_CAST));
   }
   const lipRise = (x: number) => (Math.abs(x) / 9) ** 3 * 1.7;

@@ -9,11 +9,11 @@ export type ModelLook = { kind: ModelKind; coat: number; hasHat: boolean };
 export type Frame = { left: number; right: number; top: number; bottom: number };
 export type Clip = { seconds: number; frames: number; loops: boolean; frame: Frame };
 export type ClipName =
-  | 'stand' | 'read' | 'find' | 'edit' | 'term' | 'needs'
+  | 'stand' | 'blink' | 'read' | 'find' | 'edit' | 'term' | 'needs'
   | 'turnRead' | 'turnFind' | 'turnEdit' | 'turnTerm'
   | 'done' | 'asleep' | 'stop' | 'failed' | 'queued' | 'arrives'
   | 'held' | 'helpers1' | 'helpers2' | 'aim' | 'catch'
-  | 'tossRead' | 'tossStand' | 'kickRead' | 'kickStand';
+  | 'toss' | 'kick';
 
 export const FLOOR = -17.4;
 
@@ -26,14 +26,16 @@ const once = (seconds: number, frame: Frame): Clip => ({ seconds, frames: Math.r
 const LOOP_S = 2.4;
 export const TOSS_S = 1.4;
 
+const STANDING: Frame = { left: -29, right: 25, top: 31, bottom: -21 };
 const WORKING: Frame = { left: -34, right: 33, top: 31, bottom: -23 };
 const TURNING: Frame = { left: -38, right: 33, top: 31, bottom: -23 };
 const ONE_ARM_UP: Frame = { left: -29, right: 28, top: 31, bottom: -21 };
-const THROWING: Frame = { left: -38, right: 60, top: 33, bottom: -25 };
+const THROWING: Frame = { left: -38, right: 42, top: 33, bottom: -25 };
 const TURN: Clip = { seconds: TURN_FRAMES * TURN_FRAME_S, frames: TURN_FRAMES, loops: false, frame: TURNING };
 
 export const CLIPS = {
-  stand: loop(LOOP_S, { left: -29, right: 25, top: 31, bottom: -21 }),
+  stand: loop(LOOP_S, STANDING),
+  blink: once(0.25, STANDING),
   read: loop(LOOP_S, WORKING),
   find: loop(LOOP_S, WORKING),
   edit: loop(LOOP_S, WORKING),
@@ -54,16 +56,11 @@ export const CLIPS = {
   helpers2: loop(3.8, { left: -43, right: 42, top: 31, bottom: -23 }),
   aim: loop(LOOP_S, ONE_ARM_UP),
   catch: loop(LOOP_S, { left: -31, right: 31, top: 31, bottom: -22 }),
-  tossRead: once(TOSS_S, THROWING),
-  tossStand: once(TOSS_S, THROWING),
-  kickRead: once(TOSS_S, THROWING),
-  kickStand: once(TOSS_S, THROWING),
+  toss: once(TOSS_S, THROWING),
+  kick: once(TOSS_S, THROWING),
 } satisfies Readonly<Record<ClipName, Clip>>;
 
 export const secondsAt = ({ seconds, frames, loops }: Clip, index: number): number => (index / (loops ? frames : frames - 1)) * seconds;
-
-export const LAPTOP_FRAME: Frame = { left: -11, right: 10, top: -2, bottom: -20 };
-export type LaptopFace = 'code' | 'terminal' | 'shut';
 
 const FOOTLESS: ReadonlySet<ModelKind> = new Set(['hammerhead', 'ghost', 'wisp', 'cloud']);
 export const canKick = (kind: ModelKind): boolean => !FOOTLESS.has(kind);

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useSessionTreeShells } from '@/hooks/useSessionTreeShells';
 import { useBackgroundShellsStore, type EndedShell, type TrackedShell } from '@/sync/background-shells';
+import { TUCKED } from './model/laptopMoves';
 
 export type Laptop = { shell: TrackedShell; end: EndedShell | null; arrives: boolean };
 export const RESULT_KEYS = {
@@ -41,7 +42,7 @@ export const useLaptops = (sessionId: string | null, limit: number) => {
   const [held, setHeld] = React.useState<Held>(startHere);
   const here = held.sessionId === sessionId ? held : startHere();
   const shells = advance(here.shells, running, ended, limit);
-  const alreadyThere = withIds(here.alreadyThere, [...shells.keys()].slice(limit));
+  const alreadyThere = withIds(here.alreadyThere, [...shells.keys()].slice(limit + TUCKED));
   if (here !== held || shells !== here.shells || alreadyThere !== here.alreadyThere) setHeld({ ...here, shells, alreadyThere });
 
   const remove = React.useCallback((id: string) => setHeld((current) => ({

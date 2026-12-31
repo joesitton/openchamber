@@ -72,6 +72,7 @@ export const makeThrowable = (slot: HTMLElement, { kept, onAloft, onLift }: Opti
   const draw = () => {
     const isHome = x === 0 && y === 0 && angle === 0;
     grip.style.transform = isHome ? '' : `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${angle.toFixed(2)}deg)`;
+    slot.style.setProperty('--away-x', `${x.toFixed(2)}px`);
     drawing.style.transform = squash === 0 ? '' : `scale(${(1 + squash * 0.5).toFixed(4)},${(1 - squash).toFixed(4)})`;
     slot.toggleAttribute('data-away', isHeld() || (isResting() && x !== 0));
     slot.toggleAttribute('data-near-home', isHeld() && Math.abs(x) < reach());

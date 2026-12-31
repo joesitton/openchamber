@@ -17,7 +17,7 @@ export const STAGE_STYLES = `
 canvas{position:absolute;pointer-events:none}
 :host([data-leaving]) .lift{animation:duck .5s linear both}
 [data-state=needs] canvas,[data-state=throw] canvas{animation:leap .66s linear}
-:host([data-toward=before]:dir(ltr)) [data-state=queued] canvas,:host([data-toward=after]:dir(rtl)) [data-state=queued] canvas{scale:-1 1}
+:host([data-toward=before]:dir(ltr)) [data-state=queued] canvas,:host([data-toward=after]:dir(rtl)) [data-state=queued] canvas,:host(:dir(rtl)) :is([data-state=toss],[data-state=kick]) canvas{scale:-1 1}
 .think,.zz{position:absolute;opacity:0;pointer-events:none;overflow:visible;transition:opacity .2s}
 .think{left:calc(50% - 2*var(--u));bottom:calc((var(--head) + 18.400)*var(--u));width:calc(24*var(--u))}
 .zz{left:calc(50% + 15*var(--u));bottom:calc((min(var(--head),17) + 11)*var(--u));width:calc(12*var(--u));fill:none;stroke:var(--muted-foreground);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}

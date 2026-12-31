@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { canKick, CLIPS, LAPTOP_FRAME, MODEL_KINDS, type ClipName, type Frame } from './clips';
-import { laptopScene, sceneAt } from './scenes';
+import { canKick, CLIPS, MODEL_KINDS, type ClipName, type Frame } from './clips';
+import { sceneAt } from './scenes';
 import { areaOf, drawnParts, hatPokes, hatsIn, potPokes, reachOf } from './sceneReach.test-support';
 
 const CLIP_NAMES = Object.keys(CLIPS).filter((name): name is ClipName => name in CLIPS);
@@ -50,12 +50,6 @@ test('a failed flame burns down to its rock and never grows back', () => {
   expect(grown).toEqual([]);
 });
 
-for (const face of ['code', 'terminal', 'shut'] as const) {
-  test(`the ${face} laptop stays inside its picture`, () => {
-    expect(framesOutside(reachOf(laptopScene(face)), LAPTOP_FRAME)).toBe(false);
-  });
-}
-
 test('a pet without feet refuses to kick', () => {
-  expect(() => sceneAt({ kind: 'ghost', coat: 0, hasHat: false }, 'kickRead', 0)).toThrow('no feet');
+  expect(() => sceneAt({ kind: 'ghost', coat: 0, hasHat: false }, 'kick', 0)).toThrow('no feet');
 });

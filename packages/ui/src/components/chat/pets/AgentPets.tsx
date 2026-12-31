@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { usePetsShown } from '@/hooks/usePetsShown';
 import { usePetMail } from '@/hooks/usePetMail';
 import { usePetPlacement } from '@/hooks/usePetPlacement';
+import { useLaptopThrow } from '@/hooks/useLaptopThrow';
 import { useOwnPetState } from '@/hooks/useOwnPetState';
 import { useShownAfter } from '@/hooks/useShownAfter';
 import { useI18n } from '@/lib/i18n';
@@ -33,16 +34,20 @@ const COUNT_PX = 32;
 const STATUS_NEEDS_PX = 360;
 const PROPS_AWAY_MS = 1_150;
 
-type Props = { keptStages: React.RefObject<PetStages>; keptSpot: KeptSpot };
+type Props = { keptStages: React.RefObject<PetStages>; keptSpot: KeptSpot; onHoldLaptop: (isHeld: boolean) => void };
 
-const PetRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
+const PetRow: React.FC<Props> = ({ keptStages, keptSpot, onHoldLaptop }) => {
   const { t } = useI18n();
   const { session } = useShownSession();
   const { room, chat, textColumnRef } = usePetPlacement();
   const { root, ownLook, pets: shown, overflow, finished, swarmUnreadable, mail: arrived, dismiss } = usePetTeam(
     session.sessionId, session.directory, keptStages, room?.narrow ? SHOWN_NARROW : SHOWN,
   );
-  const laptops = useLaptops(session.sessionId, room?.narrow ? LAPTOPS_NARROW : LAPTOPS);
+  const laptopsInFront = room?.narrow ? LAPTOPS_NARROW : LAPTOPS;
+  const laptops = useLaptops(session.sessionId, laptopsInFront);
+  const mainKind = useUIStore((state) => state.mainPetKind);
+  const throwerKind = session.sessionId === root.id ? mainKind : ownLook?.kind ?? mainKind;
+  const { released, act, onThrow } = useLaptopThrow([...laptops.shown, ...laptops.hidden], session.sessionId, throwerKind);
   const leadState = useOwnPetState(root.id ?? '', root.directory, false);
   const { layerRef, mail, phase } = usePetMail(root.id, arrived, root.id ? [{ id: root.id, state: leadState }, ...shown] : shown);
   const isSwarmFinished = shown.some(({ cheersWithSwarm }) => cheersWithSwarm);
@@ -58,8 +63,8 @@ const PetRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
   const beside = position !== 'composer' && room?.beside === true;
   const hasFinished = finished.length > 0;
   const onComposer = (beside ? 0 : shown.length) + (hasFinished ? 1 : 0);
-  const rowWidth = onComposer * SIZE_PX[size] * 1.5 + (!beside && overflow > 0 ? COUNT_PX : 0) + (hasFinished ? COUNT_PX : 0);
-  const laptopsWidth = laptops.shown.length > 0 ? SIZE_PX[size] * (laptops.shown.length + 0.25) + (laptops.hidden.length > 0 ? COUNT_PX : 0) : 0;
+  const rowWidth = onComposer * SIZE_PX[size] * 1.5 + (!beside && overflow > 0 ? COUNT_PX : 0);
+  const laptopsWidth = laptops.shown.length > 0 ? SIZE_PX[size] * (laptops.shown.length * 0.75 + 0.25 + (laptops.hidden.length > 0 ? 0.6 : 0)) : 0;
   const ownWidth = SIZE_PX[size] * (session.sessionId === root.id ? 1.6 : 2.5) + laptopsWidth;
   const isCrowded = room !== null && room.width - rowWidth - ownWidth < STATUS_NEEDS_PX;
   const tight = isCrowded ? size : undefined;
@@ -88,12 +93,22 @@ const PetRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
               gesture={gestureOf(mail, phase, root.id, orderedIds) ?? leadCheer}
               isNamed={isNamed}
               look={ownLook}
+              hands={{ act, onThrow, onHold: onHoldLaptop }}
               keptSpot={keptSpot}
               chat={chat}
               size={size}
               tight={tight}
             >
-              <BackgroundLaptops {...laptops} session={{ id: session.sessionId, directory: session.directory }} chat={chat} />
+              <BackgroundLaptops
+                key={session.sessionId}
+                {...laptops}
+                session={{ id: session.sessionId, directory: session.directory }}
+                chat={chat}
+                size={SIZE_PX[size]}
+                front={laptopsInFront}
+                kind={throwerKind}
+                released={released}
+              />
             </OwnPets>
           </div>
         </div>

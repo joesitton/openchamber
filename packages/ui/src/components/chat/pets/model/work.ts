@@ -1,17 +1,16 @@
 import type * as THREE from 'three';
 import { armTo, BACK_UP } from './arms';
 import { TURN_FRAMES, type ModelLook } from './clips';
+import { BLINK, type Mood } from './face';
 import { alive, bendOver, beside, hideEyesFacingAway, petAt } from './figure';
+import { HOLDING_TURN as TURN, LAPTOP_Y, PROP_SCALE } from './laptopMoves';
 import type { Look } from './look';
 import { wave } from './motion';
 import { group, vec } from './parts';
 import { bookProp, fileProp, glassTool, laptopProp } from './props';
 
-export const TURN = 1.8;
 export const GLANCE = 0.6;
-export const PROP_SCALE = 1.22;
 export const GAZE = { read: 0.32, find: 0.26, edit: 0.36, term: 0.36 };
-export const LAPTOP_Y = -15.7;
 
 export type Working = keyof typeof GAZE;
 export type Pose = Working | 'stand' | 'needs' | 'aim';
@@ -26,12 +25,12 @@ export const shoulderAt = (look: Look, side: number, work: number): THREE.Vector
   look.shoulder.y - (look.head ? 2.6 * work : 0),
   look.shoulder.z + (look.head ? 2.5 : 4.5) * work,
 ).applyMatrix4(look.group.matrixWorld);
-export const bookPlace = (look: Look) => ({ distance: look.head ? 20.5 : 19, y: look.head ? -6.4 : -7.6 });
+const bookPlace = (look: Look) => ({ distance: look.head ? 20.5 : 19, y: look.head ? -6.4 : -7.6 });
 
 const isWorking = (pose: Pose): pose is Working => pose in GAZE;
 
-export const drawPose = (pet: ModelLook, pose: Pose, t: number, yaw?: number): THREE.Group => {
-  const look = petAt(pet, t);
+export const drawPose = (pet: ModelLook, pose: Pose, t: number, { yaw, mood }: { yaw?: number; mood?: Mood } = {}): THREE.Group => {
+  const look = petAt(pet, t, { mood });
   const gaze = isWorking(pose) ? GAZE[pose] : 0;
   const work = isWorking(pose) ? 1 : 0;
   const turn = yaw ?? TURN * work;
@@ -100,5 +99,7 @@ export const drawPose = (pet: ModelLook, pose: Pose, t: number, yaw?: number): T
 
 export const drawTurn = (pet: ModelLook, pose: Working, index: number): THREE.Group => {
   const along = (index + 1) / (TURN_FRAMES + 1);
-  return drawPose(pet, pose, 0, GLANCE + (TURN - GLANCE) * along * along * (3 - 2 * along));
+  return drawPose(pet, pose, 0, { yaw: GLANCE + (TURN - GLANCE) * along * along * (3 - 2 * along) });
 };
+
+export const drawBlink = (pet: ModelLook, index: number): THREE.Group => drawPose(pet, 'stand', 0, { mood: BLINK[index] });
