@@ -7,7 +7,7 @@ import { turned } from './surfaces';
 type Fit = { at: Triple; brim: number; crown: number; tall: number; tip?: number; hole?: number };
 
 const HATS = {
-  cat: { at: [0, 11, 0.5], brim: 10.8, crown: 6.2, tall: 9 },
+  cat: { at: [0, 12.1, 1], brim: 9.4, crown: 6.2, tall: 8.6 },
   bunny: { at: [0, 11, 2], brim: 10.4, crown: 5.6, tall: 8.6 },
   chick: { at: [0, 10.2, 0], brim: 11.4, crown: 7, tall: 9 },
   frog: { at: [0, 10.6, -4.6], brim: 12.4, crown: 7.2, tall: 8.4, tip: -0.42 },

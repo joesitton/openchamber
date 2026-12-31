@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { canKick, CLIPS, MODEL_KINDS, type ClipName, type Frame } from './clips';
+import { petAt } from './figure';
 import { sceneAt } from './scenes';
 import { areaOf, drawnParts, hatPokes, hatsIn, potPokes, reachOf } from './sceneReach.test-support';
 
@@ -32,10 +33,9 @@ for (const kind of ['sprout', 'mushroom', 'monstera', 'snakePlant', 'succulent',
   });
 }
 
-test('only the ears of the half-white cat come through its hat, never its eyebrow whiskers', () => {
-  const pokes = (coat: number) => ([['stand', 0], ['stand', 16], ['edit', 30], ['failed', 20], ['failed', 60]] as const).map(([name, index]) => hatPokes(sceneAt({ kind: 'cat', coat, hasHat: true }, name, index)));
-  const [halfWhite, withoutEyebrowWhiskers] = [0, 1];
-  expect(pokes(halfWhite)).toEqual(pokes(withoutEyebrowWhiskers));
+test('nothing of a cat comes through its hat, neither ears, head nor eyebrow whiskers', () => {
+  const pokesBeforeTheHeadBends = [0, 1, 2].map((coat) => hatPokes(petAt({ kind: 'cat', coat, hasHat: true }, 0).group));
+  expect(pokesBeforeTheHeadBends).toEqual([0, 0, 0]);
 });
 
 test('the leaves a failed succulent sheds go over the rim, never through the pot', () => {

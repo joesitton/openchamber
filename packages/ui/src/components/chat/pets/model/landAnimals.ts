@@ -46,6 +46,8 @@ const TABBY_STRIPES: typeof HALF_WHITE_STRIPES = {
   ],
   flanks: [1.95, 2.35, 2.75],
 };
+const EARS_UP = { out: 7.6, up: 8.2, tilt: 0.3 };
+const EARS_UNDER_HAT = { out: 10.6, up: 5.2, tilt: 0.72 };
 const STRAIGHT_WHISKERS = [[-2.2, 0.5, 0], [-3.7, -0.9, 0]];
 
 export const cat = inCoats(CAT_COATS, (coat, now) => {
@@ -66,8 +68,9 @@ export const cat = inCoats(CAT_COATS, (coat, now) => {
   ]));
   for (const side of [-1, 1]) {
     const ear = cuppedEar({ width: 5.6, height: 11.4, back: 4.6, hollow: 1.3, outside: coat.fur, inside: halfWhite?.ears ?? '#e9b3aa' });
-    ear.position.set(side * 7.6, 8.2, 2.6);
-    ear.rotation.set(-0.06, side * 0.35, -side * 0.3, 'YXZ');
+    const { out, up, tilt } = now.hasHat ? EARS_UNDER_HAT : EARS_UP;
+    ear.position.set(side * out, up, 2.6);
+    ear.rotation.set(-0.06, side * 0.35, -side * tilt, 'YXZ');
     head.add(ear);
     const paths: Array<Array<[number, number]>> = [
       ...stripes.face(side),

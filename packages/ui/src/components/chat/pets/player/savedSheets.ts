@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const DATABASE = 'openchamber-pet-pictures';
-const RAISE_WHEN_THE_MODEL_CHANGES = 3;
+const RAISE_WHEN_THE_MODEL_CHANGES = 4;
 const STORE = 'sheets';
 const SAVED_AT_INDEX = 'savedAt';
 const MAX_SHEETS = 400;
