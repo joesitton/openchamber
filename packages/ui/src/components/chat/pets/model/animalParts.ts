@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { EyePart, lidDrop, wMouth, type Mood, type Now } from './face';
+import { EyePart, lidDrop, OVAL_EYES, wMouth, type Mood, type Now } from './face';
 import { ball, flat, group, mesh, NO_CAST, NO_SHADOW, surfaceOf, toon, tube, uncast, vec, type Color, type Solid, type Triple } from './parts';
 import { blobMeshes, blobs, spot, type Blob, type Surface } from './surfaces';
 
@@ -29,9 +29,9 @@ export const cuppedEar = ({ width, height, back, hollow, outside, inside, outlin
 
 export const dot = (size: number, material: Solid) => ball([size, size, 0.25], material, undefined, NO_CAST);
 
-type Rims = { surface: Surface; xs: readonly number[]; y: number; radius: number; color: Color; now: Pick<Now, 'mood' | 'blink'>; staysWhenShut?: boolean };
-export const rims = ({ surface, xs, y, radius, color, now: { mood, blink }, staysWhenShut = false }: Rims): THREE.Group => group(...(mood.eyes && !staysWhenShut ? [] : xs).map((x) => {
-  const rim = spot(surface, x, y - lidDrop(radius, blink), [radius + 0.7, radius * 1.33 * blink + 0.7, 0.45], toon(color), -0.05);
+type Rims = { surface: Surface; xs: readonly number[]; y: number; radius: number; color: Color; now: Pick<Now, 'mood' | 'blink'>; staysWhenShut?: boolean; height?: number };
+export const rims = ({ surface, xs, y, radius, color, now: { mood, blink }, staysWhenShut = false, height = OVAL_EYES.height }: Rims): THREE.Group => group(...(mood.eyes && !staysWhenShut ? [] : xs).map((x) => {
+  const rim = spot(surface, x, y - lidDrop(radius, blink), [radius + 0.7, radius * height * blink + 0.7, 0.45], toon(color), -0.05);
   return new EyePart(rim.quaternion.clone(), rim);
 }));
 

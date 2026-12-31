@@ -32,6 +32,12 @@ for (const kind of ['sprout', 'mushroom', 'monstera', 'snakePlant', 'succulent',
   });
 }
 
+test('only the ears of the half-white cat come through its hat, never its eyebrow whiskers', () => {
+  const pokes = (coat: number) => ([['stand', 0], ['stand', 16], ['edit', 30], ['failed', 20], ['failed', 60]] as const).map(([name, index]) => hatPokes(sceneAt({ kind: 'cat', coat, hasHat: true }, name, index)));
+  const [halfWhite, withoutEyebrowWhiskers] = [0, 1];
+  expect(pokes(halfWhite)).toEqual(pokes(withoutEyebrowWhiskers));
+});
+
 test('the leaves a failed succulent sheds go over the rim, never through the pot', () => {
   expect([...FAILING, 26, 42].filter((index) => potPokes(sceneAt({ kind: 'succulent', coat: 0, hasHat: false }, 'failed', index)) > 0)).toEqual([]);
 });

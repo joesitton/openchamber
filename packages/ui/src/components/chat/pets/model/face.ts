@@ -48,26 +48,29 @@ const DRAWN_EYES = {
   cross: [[[-0.95, 0.95], [0, 0], [0.95, -0.95]], [[-0.95, -0.95], [0, 0], [0.95, 0.95]]],
 };
 const RADIUS = 2.35;
+type EyeForm = { height: number; pupil: readonly [wide: number, tall: number]; up: number };
+export const OVAL_EYES: EyeForm = { height: 1.33, pupil: [0.72, 0.9], up: 0.24 };
+export const ROUND_EYES: EyeForm = { height: 1.06, pupil: [0.64, 0.68], up: 0.12 };
 
-export const eyes = (surface: Surface, xs: readonly number[], y: number, { blink, mood }: Now, radius = RADIUS, iris?: string): THREE.Group => group(...xs.flatMap((x) => {
+export const eyes = (surface: Surface, xs: readonly number[], y: number, { blink, mood }: Now, radius = RADIUS, iris?: string, { pupil: [wide, tall], up, height }: EyeForm = OVAL_EYES): THREE.Group => group(...xs.flatMap((x) => {
   if (mood.eyes) {
     const facing = new THREE.Quaternion().setFromUnitVectors(vec(0, 0, 1), surface(x, y).normal);
     return DRAWN_EYES[mood.eyes].map((points) => new EyePart(facing, line(surface, points.map(([dx, dy]) => [x + dx * radius, y + dy * radius] as const), 0.5, flat(mood.ink ?? INK), 0.3)));
   }
   const size = radius / RADIUS;
   const low = y - lidDrop(radius, blink);
-  const pupil = spot(surface, x, low, [radius, radius * 1.33 * blink, 0.7], flat(INK));
+  const pupil = spot(surface, x, low, [radius, radius * height * blink, 0.7], flat(INK));
   const facing = pupil.quaternion.clone();
   if (blink < 1) return [pupil, ...(iris ? [
-    spot(surface, x, low - 0.1, [radius * 0.87, radius * 1.18 * blink, 0.5], flat(iris), 0.55),
-    spot(surface, x - Math.sign(x) * 0.2, low + radius * 0.12, [radius * 0.72, radius * 0.9 * blink, 0.3], flat(INK), 0.9),
+    spot(surface, x, low - 0.1, [radius * 0.87, radius * height * 0.887 * blink, 0.5], flat(iris), 0.55),
+    spot(surface, x - Math.sign(x) * 0.2, low + radius * 0.12, [radius * wide, radius * tall * blink, 0.3], flat(INK), 0.9),
   ] : [])].map((part) => new EyePart(facing, part));
   const glint = iris
     ? spot(surface, x + 0.4 * size, y + 1.3 * size, [0.72 * size, 0.72 * size, 0.25], flat('#ffffff'), 1.15)
     : spot(surface, x + 0.7 * size, y + 1.15 * size, [0.88 * size, 0.88 * size, 0.25], flat('#ffffff'), 0.72);
   const colored = iris ? [
-    spot(surface, x, y - 0.1, [radius * 0.87, radius * 1.18, 0.5], flat(iris), 0.55),
-    spot(surface, x - Math.sign(x) * 0.2, y + radius * 0.24, [radius * 0.72, radius * 0.9, 0.3], flat(INK), 0.9),
+    spot(surface, x, y - 0.1, [radius * 0.87, radius * height * 0.887, 0.5], flat(iris), 0.55),
+    spot(surface, x - Math.sign(x) * 0.2, y + radius * up, [radius * wide, radius * tall, 0.3], flat(INK), 0.9),
   ] : [];
   return [pupil, ...colored, glint].map((part) => new EyePart(facing, part));
 }));
