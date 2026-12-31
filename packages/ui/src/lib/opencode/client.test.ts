@@ -2310,6 +2310,49 @@ describe("a subagent transcript showing a message its parent stores", () => {
   })
 })
 
+describe("stopSubagent", () => {
+  const stop = () => opencodeClient.stopSubagent({ sessionID: "ses_1", directory: "/repo/app", childSessionID: "ses_child", description: "Look around" })
+  const runningJobs = (...ids: string[]) => json({ data: ids.map((id) => ({ kind: "subagent", id, sessionID: "ses_1", status: "running", title: id, childSessionID: id, agent: "General", description: id, time: { started: 1 } })) })
+  const calls = () => requests.map((r) => `${r.method} ${r.url.pathname}`)
+
+  // Interrupting an agent that only waits for its helper ends neither: the cancel reaches both.
+  test("tells the agent first, then cancels the job, whose result the agent still gets", async () => {
+    responses.push(runningJobs("ses_other", "ses_child"), json({ id: "syn_1" }), noContent())
+    await stop()
+    expect(calls()).toEqual(["GET /api/experimental/job", "POST /api/session/ses_1/synthetic", "POST /api/experimental/job/ses_child/cancel"])
+    expect(requests[2].url.searchParams.has("quiet")).toBe(false)
+  })
+
+  test("interrupts a subagent that is no running job", async () => {
+    responses.push(runningJobs("ses_other"), json({ id: "syn_1" }), json({ interrupted: true }))
+    await stop()
+    expect(calls()).toEqual(["GET /api/experimental/job", "POST /api/session/ses_1/synthetic", "POST /api/session/ses_child/interrupt"])
+  })
+
+  test("a job list that fails stops nothing and tells the agent nothing", async () => {
+    responses.push(new Response(null, { status: 500 }))
+    await expect(stop()).rejects.toThrow("job.list failed")
+    expect(calls()).toEqual(["GET /api/experimental/job"])
+  })
+
+  test("reports a cancel that fails, and an interrupt that ends nothing", async () => {
+    responses.push(runningJobs("ses_child"), json({ id: "syn_1" }), new Response(null, { status: 500 }))
+    await expect(stop()).rejects.toThrow("job.cancel failed")
+    expect(calls().at(-1)).toBe("POST /api/experimental/job/ses_child/cancel")
+    responses.push(runningJobs(), json({ id: "syn_2" }), json({ interrupted: false }))
+    await expect(stop()).rejects.toThrow("Nothing was running to stop")
+  })
+
+  test("interrupts the subagent on an OpenCode without a job list or job cancel", async () => {
+    responses.push(new Response(null, { status: 404 }), json({ id: "syn_1" }), json({ interrupted: true }))
+    await stop()
+    expect(calls().at(-1)).toBe("POST /api/session/ses_child/interrupt")
+    responses.push(runningJobs("ses_child"), json({ id: "syn_2" }), new Response(null, { status: 404 }), json({ interrupted: true }))
+    await stop()
+    expect(calls().slice(-2)).toEqual(["POST /api/experimental/job/ses_child/cancel", "POST /api/session/ses_child/interrupt"])
+  })
+})
+
 describe("stopBackgroundShells", () => {
   const shells = [
     { shellID: "sh_1", shellDirectory: "/repo/app", command: "sleep 100" },

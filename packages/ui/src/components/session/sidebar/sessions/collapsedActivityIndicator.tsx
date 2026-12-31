@@ -9,9 +9,11 @@ import { RowMarkTooltip } from './RowMarkTooltip';
 
 export function CollapsedActivityIndicator({
   state,
+  sessionId = null,
   className,
 }: {
   state: Exclude<CollapsedActivityState, null>;
+  sessionId?: string | null;
   className?: string;
 }): React.ReactNode {
   const { t } = useI18n();
@@ -33,6 +35,7 @@ export function CollapsedActivityIndicator({
   return (
     <SessionActivityIndicator
       state={state === 'active' ? 'running' : state === 'failed' ? 'failed' : 'unread'}
+      sessionId={sessionId}
       className={className}
       tooltip
     />

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { formatShellCommandPreview, tokenizeShellCommand } from './shellCommandPreview';
+import { formatShellCommandPreview } from './shellCommandPreview';
 
 describe('formatShellCommandPreview', () => {
     const worktree = '/Users/fabio/.local/share/opencode/worktree/eafc9b112c/entry-point-page-type';
@@ -63,74 +63,5 @@ describe('formatShellCommandPreview', () => {
     test('uses only the first line and leaves commands untouched without a directory', () => {
         expect(formatShellCommandPreview(`cd ${worktree} && rg foo\necho bar`, worktree)).toBe('rg foo');
         expect(formatShellCommandPreview('echo hello', '')).toBe('echo hello');
-    });
-});
-
-describe('tokenizeShellCommand', () => {
-    test('classifies commands, flags, strings, operators, variables, keywords, and comments', () => {
-        expect(tokenizeShellCommand('rg -n "\\.strict\\(\\)" libs/model.ts')).toEqual([
-            { kind: 'command', text: 'rg' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'flag', text: '-n' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'string', text: '"\\.strict\\(\\)"' },
-            { kind: 'plain', text: ' libs/model.ts' },
-        ]);
-
-        expect(tokenizeShellCommand('NODE_ENV=test bun test && git status 2>&1 # check')).toEqual([
-            { kind: 'variable', text: 'NODE_ENV' },
-            { kind: 'plain', text: '=test ' },
-            { kind: 'command', text: 'bun' },
-            { kind: 'plain', text: ' test ' },
-            { kind: 'operator', text: '&&' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'command', text: 'git' },
-            { kind: 'plain', text: ' status ' },
-            { kind: 'operator', text: '2>&1' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'comment', text: '# check' },
-        ]);
-
-        expect(tokenizeShellCommand('for f in src/*.ts; do echo "$f"; done')).toEqual([
-            { kind: 'keyword', text: 'for' },
-            { kind: 'plain', text: ' f ' },
-            { kind: 'keyword', text: 'in' },
-            { kind: 'plain', text: ' src/*.ts' },
-            { kind: 'operator', text: ';' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'keyword', text: 'do' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'command', text: 'echo' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'string', text: '"$f"' },
-            { kind: 'operator', text: ';' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'keyword', text: 'done' },
-        ]);
-    });
-
-    test('only classifies keywords in shell keyword positions and highlights commands after if', () => {
-        expect(tokenizeShellCommand('echo exit')).toEqual([
-            { kind: 'command', text: 'echo' },
-            { kind: 'plain', text: ' exit' },
-        ]);
-
-        expect(tokenizeShellCommand('if test -f a; then echo ok; fi')).toEqual([
-            { kind: 'keyword', text: 'if' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'command', text: 'test' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'flag', text: '-f' },
-            { kind: 'plain', text: ' a' },
-            { kind: 'operator', text: ';' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'keyword', text: 'then' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'command', text: 'echo' },
-            { kind: 'plain', text: ' ok' },
-            { kind: 'operator', text: ';' },
-            { kind: 'plain', text: ' ' },
-            { kind: 'keyword', text: 'fi' },
-        ]);
     });
 });

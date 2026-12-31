@@ -10,11 +10,11 @@ import { useHomeChatViewSource } from '@/stores/useHomeViewStore';
 import { normalizeContextPanelDirectoryKey } from '@/stores/useUIStore';
 import type { HomeCardFacts, HomeItemProps } from './HomeCard';
 import { HomeCardActions } from './HomeCardActions';
+import { isClickBesideControls } from './homeCardClick';
+import { HomeCardTitle } from './HomeCardTitle';
 import { homeFlowKey } from './homeFlowKey';
 import { homeMorphStyle, useHomeViewChanging } from './homeMorph';
 import { TranscriptSkeleton, type CardTranscript } from './HomeTranscript';
-
-const CONTROL = 'a, button, input, textarea, select, summary, iframe, [role="button"], [role^="menuitem"], [contenteditable="true"]';
 
 export const HomeWideCard: React.FC<HomeCardFacts & HomeItemProps & { onOpenFull: HomeItemProps['onOpen']; Transcript: CardTranscript }> = ({ card: { session, state, pull }, place, asked, words, lit, onOpen, onOpenFull, Transcript }) => {
   const { t } = useI18n();
@@ -29,9 +29,7 @@ export const HomeWideCard: React.FC<HomeCardFacts & HomeItemProps & { onOpenFull
   const title = session.title || t('sessions.sidebar.session.untitled');
 
   const onClick = (event: React.MouseEvent<HTMLElement>) => {
-    const { target, currentTarget } = event;
-    if (!(target instanceof Element) || !currentTarget.contains(target) || target.closest(CONTROL)) return;
-    if (window.getSelection()?.isCollapsed === false) return;
+    if (!isClickBesideControls(event) || window.getSelection()?.isCollapsed === false) return;
     open();
   };
 
@@ -51,11 +49,7 @@ export const HomeWideCard: React.FC<HomeCardFacts & HomeItemProps & { onOpenFull
       <SessionCardHead
         session={session}
         subtitle={place}
-        title={(
-          <button type="button" data-home-item="card" data-home-id={session.id} onClick={open} dir="auto" className="truncate rounded-sm oc-ui-start-align text-start typography-ui-label font-medium text-foreground outline-none">
-            {title}
-          </button>
-        )}
+        title={<HomeCardTitle session={session} title={title} onOpen={open} />}
       >
         <HomeCardActions session={session} onOpenFull={openFull} />
       </SessionCardHead>
@@ -67,7 +61,7 @@ export const HomeWideCard: React.FC<HomeCardFacts & HomeItemProps & { onOpenFull
         </ChatViewOptionsContext.Provider>
       </div>
       <SessionCardSteps steps={steps} className="px-4 pb-2.5 pt-1.5" />
-      {question ? <SessionCardQuestion text={question} /> : null}
+      {question ? <SessionCardQuestion text={question} request={state.request} /> : null}
       <SessionCardFoot session={session} state={state} pull={pull} totals={words?.totals} showsSteps />
     </article>
   );

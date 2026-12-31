@@ -7,7 +7,7 @@ import { I18nProvider } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useUIStore } from '@/stores/useUIStore';
-import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
+import { useGlobalBlockingRequestsStore, type PendingBlockingRequests } from '@/sync/global-blocking-requests';
 import { SidebarViewSwitch } from './SidebarViewSwitch';
 
 let browser: Window;
@@ -61,9 +61,10 @@ const finishUnread = () => {
   const session = { id: 'a', directory: '/repo', time: { created: 1, updated: 2, idle: 2 } } as Session;
   useGlobalSessionsStore.setState({ entityById: new Map([['a', session]]) });
 };
-const askUser = () => useGlobalBlockingRequestsStore.setState({
-  bySession: new Map([['a', { directory: '/repo', permissions: [], forms: [{ id: 'f', sessionID: 'a', title: 'Pick one' }], pages: [] }]]),
-});
+const question: PendingBlockingRequests = { directory: '/repo', permissions: [], forms: [{ id: 'f', sessionID: 'a', title: 'Pick one' }], pages: [] };
+const permission: PendingBlockingRequests = { directory: '/repo', permissions: [{ id: 'p', sessionID: 'b', action: 'bash', resources: ['ls'] }], forms: [], pages: [] };
+const askUser = () => useGlobalBlockingRequestsStore.setState({ bySession: new Map([['a', question]]) });
+const sessionsMark = () => buttons()[SESSIONS].querySelector('use[href^="#oc-status-"]')?.getAttribute('href');
 
 test('a click switches the view and the pressed button follows', async () => {
   expect(buttons().map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
@@ -82,4 +83,13 @@ test('while files show, Sessions says what the hidden list would, a waiting sess
   await act(async () => { askUser(); });
   expect(buttons()[SESSIONS].textContent).toContain('waiting for you');
   expect(buttons()[SESSIONS].textContent).not.toContain('unread updates');
+});
+
+test('the Sessions mark is the shield once any session waits for a permission, as on its tab', async () => {
+  await act(async () => { useUIStore.getState().setSidebarView('files'); finishUnread(); });
+  expect(sessionsMark()).toBe('#oc-status-unread');
+  await act(async () => { askUser(); });
+  expect(sessionsMark()).toBe('#oc-status-question');
+  await act(async () => useGlobalBlockingRequestsStore.setState({ bySession: new Map([['b', permission], ['a', question]]) }));
+  expect(sessionsMark()).toBe('#oc-status-permission');
 });

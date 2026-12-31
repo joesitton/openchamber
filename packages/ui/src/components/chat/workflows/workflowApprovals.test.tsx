@@ -229,6 +229,24 @@ test('a focused agent replaces its timer with a visible permission label when it
     expect(host.textContent).not.toContain('13.5s');
 });
 
+test('a failed step carries the same mark as a failed agent, and the phase line the mark of a running workflow', async () => {
+    const run: WorkflowRun = {
+        ...runOf('failed-step-run'), state: 'running', currentPhase: 'Audit', phases: ['Audit'],
+        agents: [
+            { key: 'agent', label: 'Reader', phase: 'Audit', state: 'failed' },
+            { key: 'other', label: 'Writer', phase: 'Audit', state: 'running' },
+        ],
+        steps: [{ key: 'step', name: 'merge', phase: 'Audit', state: 'failed', startedAt: 1, endedAt: 2 }],
+    };
+    await act(async () => root.render(
+        <ParityProviders sessionId={sessionId} directory={directory}>
+            <WorkflowAgentsView run={run} directory={directory} />
+        </ParityProviders>,
+    ));
+    expect(host.querySelectorAll('use[href="#oc-status-failed"]')).toHaveLength(2);
+    expect(host.querySelectorAll('use[href="#oc-status-workflow"]')).toHaveLength(1);
+});
+
 test('a default-model agent shows its latest named reply model even before that reply reports usage', async () => {
     const agentId = 'ses_fallback_model';
     const run: WorkflowRun = {

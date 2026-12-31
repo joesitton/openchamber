@@ -13,7 +13,6 @@ import { Icon } from '@/components/icon/Icon';
 import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
 import { SessionPendingMarks } from '@/components/session/SessionPendingMarks';
 import { listedChildren } from '@/components/session/sidebar/listedChildren';
-import { useWaitingBlink } from '@/hooks/useDurationTicker';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useSessionMarkedUnread, useSessionUnread } from '@/sync/session-unread';
 import { useSessionBlockingRequests } from '@/sync/sync-context';
@@ -257,7 +256,6 @@ function SwitcherRow({ session, depth, variant, secondaryMeta, hasChildren, isEx
   const sessionTitle = session.title?.trim() || t('sessions.sidebar.session.untitled');
   const turnActivity = useSessionTurnActivity(session.id);
   const isStreaming = turnActivity !== null;
-  const runningBlink = useWaitingBlink(isStreaming);
   const showUnreadDot = !isStreaming && isUnread && (!isActive || markedUnread);
   const { hasPermission: hasPendingPermission, hasForm: hasPendingForm } = pendingRequests;
   const waitingOnUser = hasPendingPermission || hasPendingForm;
@@ -357,12 +355,7 @@ function SwitcherRow({ session, depth, variant, secondaryMeta, hasChildren, isEx
           <SessionPendingMarks hasPermission={hasPendingPermission} hasForm={hasPendingForm} />
         </span>
       ) : isStreaming || showUnreadDot ? (
-        <span className="flex h-3 w-3 flex-shrink-0 items-center justify-center self-center">
-          <SessionActivityIndicator
-            state={turnActivity ?? 'unread'}
-            runningClassName={cn('h-2 w-2', runningBlink)}
-          />
-        </span>
+        <SessionActivityIndicator state={turnActivity ?? 'unread'} sessionId={session.id} className="self-center" />
       ) : null}
       {variant === 'compact' ? (
         <span className="shrink-0 self-center typography-micro text-muted-foreground tabular-nums">{timeLabel}</span>

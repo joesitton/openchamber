@@ -1,14 +1,13 @@
 import React from 'react';
-import { PetRequest } from '@/components/chat/pets/PetRequest';
-import { FormCard } from '@/components/chat/FormCard';
-import { SessionCardBody, SessionCardFoot, SessionCardHead, SessionCardPlanLine, SessionCardQuestion } from '@/components/session-card/SessionCard';
+import { SessionCardFoot, SessionCardHead, SessionCardPlanLine, SessionCardQuestion } from '@/components/session-card/SessionCard';
+import { SessionCardBody } from '@/components/session-card/SessionCardBody';
+import { SessionCardRequest } from '@/components/session-card/SessionCardRequest';
 import { SessionCardSkeleton } from '@/components/session-card/SessionCardSkeleton';
 import { useSessionCard, useSessionCardPull } from '@/components/session-card/useSessionCard';
 import { useSessionPlaceLabel } from '@/components/session-card/useSessionPlaceLabel';
-import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { usePeekedSessionMessages } from '@/hooks/usePeekedSessionMessages';
 import { useI18n } from '@/lib/i18n';
-import type { FormRequest, PermissionRequest, Session } from '@/lib/opencode/model';
+import type { Session } from '@/lib/opencode/model';
 import { sessionCardStateOf, type SessionCardState } from '@/lib/sessionCard/state';
 import { readSessionWords } from '@/lib/sessionCard/words';
 import { resolveGlobalSessionDirectory } from '@/stores/useGlobalSessionsStore';
@@ -65,28 +64,12 @@ function PeekConversation({ session, state, isBlocked, title, directory }: {
             {words ? null : <span role="status" className="text-muted-foreground">{t('header.sessionTabs.peek.loadFailed')}</span>}
             {isEmpty ? <span className="text-muted-foreground">{t('chat.timeline.empty.session')}</span> : null}
           </SessionCardBody>
-          {permission || form ? <PeekRequest directory={directory} permission={permission} form={form} /> : null}
-          {!permission && !form && text ? <SessionCardQuestion text={text} /> : null}
+          <SessionCardRequest directory={directory} permission={permission} form={form} />
+          {!permission && !form && text ? <SessionCardQuestion text={text} request={state.request} /> : null}
         </>
       )}
       <SessionCardFoot session={session} state={state} pull={pull} totals={words?.totals} />
     </>
-  );
-}
-
-function PeekRequest({ directory, permission, form }: {
-  directory: string;
-  permission: PermissionRequest | undefined;
-  form: FormRequest | undefined;
-}) {
-  if (permission) return <div className="session-card-question" data-peek-request="permission"><PetRequest key={permission.id} permission={permission} directory={directory} /></div>;
-  if (!form) return null;
-  return (
-    <div className="session-card-question" data-peek-request="form">
-      <ScrollableOverlay outerClassName="max-h-80" className="pt-1" disableHorizontal>
-        <FormCard key={form.id} form={form} keepDraft directory={directory} />
-      </ScrollableOverlay>
-    </div>
   );
 }
 

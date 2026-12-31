@@ -173,27 +173,32 @@ persisted history. A failed global or directory fetch keeps existing data; it
 is never treated as an authoritative empty list.
 
 Activity indicators use `SessionActivityIndicator` in project and timeline rows,
-header tabs, switchers and collapsed aggregates. Each state is a static icon:
-the session's own run is `circle`, a pause held open by a background subagent
-is `robot`, one held open by a background command is `terminal`, an agent that
-ended its turn to wait on its pull request (`sync/pr-watch.ts`) is `circle`
-again, because a linked pull request already puts `git-pull-request` on the
-row, and only the tooltip tells it from a run (all info color;
-`useSessionTurnActivity` in `sync/global-session-status.ts` decides, the
-session's own run first, then the subagent, the command, the pull request), and
-a finished unseen turn is `checkbox-circle` (success color). Collapsed
-aggregates show only running or
+header tabs, switchers and collapsed aggregates. A filled mark needs the user,
+an outline mark can be left alone, and a grid of dots is an agent at work. The
+session's own run is the dots (`status-working`). An outline names what a
+paused session waits on: `status-workflow`, `status-agent`, `status-command`,
+`status-image`, `status-video`, `git-pull-request` (`sync/pr-watch.ts`) or
+`status-extension`. All of these take the info color, and
+`useSessionTurnActivity` in `sync/global-session-status.ts` decides between
+them, the session's own run first. A finished unseen turn is `status-unread`
+(success color) and a failed one `status-failed` (error color). A rename or a
+move to a worktree is `status-job`, a muted open ring that always turns.
+Collapsed aggregates show only running, failed or
 unread. The local Appearance preference `animatedActivityIndicators`
-is off by default. Each active state has its own
-animated glyph, including a pulsing dot inside the running circle and a
-heartbeat for directory actions. The icons animate even when the OS requests
-reduced motion. Failed and unread marks stay static. The
+is on by default, except where the OS asks for reduced motion on the first load.
+An "off" saved before that default turns on once; `savedSinceAnimatedByDefault`
+tells it from a later choice. It is a field and not a store version step, because
+an official build saves its own version number over the fork's. Off, the dots show one still frame. On, each
+run of a session gets one of five motions at random and keeps it until the run
+ends, the same in every place that draws the session
+(`sync/session-work-motion.ts`). The dots, and the heartbeat of a directory
+action, then move even when the OS requests reduced motion. No other mark follows
+the preference. The
 same preference makes the live status text in the transcript shimmer
 (`components/ui/DOCUMENTATION.md`). A permission
-or a question waiting on the user is one warning-colored glyph (`shield`,
-`question`) with no tinted pad, on rows, aggregates and the phone. The shield
-fills and fades, and the question mark rocks inside its circle. These two
-marks respect reduced motion and the animated indicators switch. While one
+or a question waiting on the user is one warning-colored glyph
+(`status-permission`, `status-question`) with no tinted pad, on rows,
+aggregates and the phone. While one
 waits, the row hides its running mark and elapsed counter: the session is
 stopped on the user, and blue beside blue hid the request (maintainer,
 2026-10-29). The counter reads the turn's start from the store, so it comes
@@ -266,7 +271,7 @@ answered). A one-line row leads with its marks in one order on every row
 kind: a lead's face, then the place (server or space icon, named in its
 tooltip, "Machine: <name>"), then a work row's kind (worktree or space icon),
 then the title. The face goes first so every lead's face, local or on another
-machine, sits in the slot and the faces line up down the list. Every mark is a 12px glyph in a 14px box with the row's 6px
+machine, sits in the slot and the faces line up down the list. Every leading mark is a 12px glyph in a 14px box with the row's 6px
 gap. The first mark sits in the tree slot and a subsession or work chevron
 covers it on hover or focus; the others follow it, so each extra mark starts
 the title one icon further in than its siblings. The row's end marks are no
@@ -483,7 +488,7 @@ row, so `sessions/sessionMenuPlacement.ts` resolves the row's placement with
 the ownership index and folder rule the row model uses
 (`resolveSessionFolderOwnerKey`), and `Move to` reads the worktree targets
 through the loader the sidebar publishes (`sessionWorktreeMenuLoader.ts`);
-until the sidebar mounts, the plain `Move session…` item stands in for it. AI renaming uses the same leading spinner as a worktree
+until the sidebar mounts, the plain `Move session…` item stands in for it. AI renaming uses the same turning ring as a worktree
 move; the pending operation survives closing the menu or selecting another
 session. Eligibility loads only while a menu is open. See the AI session titles
 section in `sync/DOCUMENTATION.md` for context selection and mutation guards.
@@ -543,7 +548,7 @@ A lead (`metadata.openchamber.lead`, `lib/sessionLead.ts`, server side in
 `packages/web/server/lib/session-lead/`) is a session the user marked to run
 a direction through its own workers. Its one mark is its face, drawn by
 `LeadAvatarIcon` from the OpenChamber pack or an approved extension pack, at
-the 12px of every row mark (`SessionLeadFace`). It is the first of a one-line
+the 12px of every leading mark (`SessionLeadFace`). It is the first of a one-line
 row's leading marks (see the place mark above), so it sits in the chevron
 slot, and with workers under it the face gives way to the
 chevron on hover or focus (`SessionRowSlot`); on touch the mark stays and a
@@ -1996,7 +2001,7 @@ rest it is as quiet as the button was.
   and its sessions sit one level in. On a session row the slot holds the
   chevron of a session with subsessions and stays empty otherwise, so titles
   line up. The slot says what a row is and never its state: every row's live
-  state (running kind, unread, the move/rename spinner) sits on the right
+  state (running kind, unread, the move/rename ring) sits on the right
   before the time. With the state in the slot a running worktree read as a
   chat, its branch mark gone (maintainer, 2026-10-26). Session rows use the
   one-line form of `SessionTimelineRowBody`: done hint, pin, the live state

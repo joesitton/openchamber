@@ -17,6 +17,7 @@ const { createLiveTailStore } = await import('../../../timeline/liveTailStore');
 const { projectSubagentHistory } = await import('@/lib/opencode/subagent-run');
 const { useConfigStore } = await import('@/stores/useConfigStore');
 const { useUIStore } = await import('@/stores/useUIStore');
+const { useSessionDisplayStore } = await import('@/stores/useSessionDisplayStore');
 const { useSessionUIStore } = await import('@/sync/session-ui-store');
 const { useChildStoreManager } = await import('@/sync/directory-sync-hooks');
 const { parseNodeMarks, useNodesStore } = await import('@/lib/locations/nodes-store');
@@ -102,7 +103,7 @@ const agent = (name: string, displayName: string): Agent => ({
     request: { settings: {}, headers: {}, body: {} }, permissions: [],
 });
 
-beforeEach(() => { useConfigStore.setState({ activeDirectoryKey: '/project', agents: [agent('explore', 'explore')] }); });
+beforeEach(() => { useSessionDisplayStore.setState({ animatedActivityIndicators: false }); useConfigStore.setState({ activeDirectoryKey: '/project', agents: [agent('explore', 'explore')] }); });
 afterEach(async () => {
     useConfigStore.setState(config, true);
     view?.dispose();

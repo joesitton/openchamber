@@ -789,7 +789,7 @@ both ends of the run, which shows the page's frame loop ran. Per-process shader
 load from `nvidia-smi pmon` read 3% on and 0% off. It swung between processes from
 one second to the next while the GPU process CPU held steady, so it ranks nothing.
 
-The progress glyph on session rows (`components/ui/progress-glyph.tsx`) lights
+The first progress glyph on session rows, since replaced, lit
 one more of eight dots every 100 ms. Each step writes one attribute, the `d` of
 a single path, and an SVG attribute write invalidates layout where a rotating
 spinner's `transform` does not. It was measured against the spinner it
@@ -902,6 +902,22 @@ gives the same result for the shipped glyph markup, at a device scale of 1.3 and
 at a `webPreferences.zoomFactor` of 1.3. The SVG version costs 60 style
 recalculations and 18 to 60 layouts a second, depending on the glyph. The
 layered version costs under 1 recalculation and no layouts.
+
+The working mark (`components/session/StatusMark.tsx`) replaced the pulsing dot
+of `run-layer-css` on session rows. Twenty of each were measured on an Apple M2
+Pro at 60 Hz with `--headless-gpu`, four launches of 8 s with the order changed
+each time, on a machine doing other work. The motions play at 20 fps. Each cell
+is the median with the range:
+
+| Variant | Frames/sec | Renderer CPU % | GPU process CPU % | Style recalculations and layouts/sec |
+|---|---|---|---|---|
+| `working-static` (the still dots, the default) | 0-4 | 0.1 (0.0-0.4) | 0.1 (0.0-0.6) | 0 |
+| `run-layer-css` (the pulsing dot before it) | 60 | 1.9 (1.7-2.1) | 3.1 (2.4-3.7) | 0 |
+| `working-mixed` (the five motions dealt out in turn) | 20-40 | 1.8 (1.3-2.8) | 7.1 (5.7-9.2) | 0 |
+
+The dots cost about 4 points of one core more in the GPU process while they
+move, for a third of the frames, because the GPU blends two masks per mark. WebKit
+was checked by eye and not measured.
 
 Add a variant to `animation-fixture.html` to measure a property or technique
 that is not listed.

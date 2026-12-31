@@ -27,9 +27,9 @@ Use this doc when you ask an agent to change tool/header/description behavior.
   - A question call's expanded body reads the answers the tool recorded in its result metadata (`answers`, one entry per asked question) before the reply text, and the text parse stays the fallback for a call that carries none. The tool writes each answer between quotes without escaping a quote the reader typed, so the reply alone cannot say where an answer ends. Older calls without that metadata keep the previous best-effort text parse unchanged: an answer holding a quote, or a quote followed by a comma, can still split or merge there. An answer the reader left blank shows as `chat.htmlRender.unanswered`, which the component must pass into `questionAnswersForCall`, so the pure module keeps no i18n hook and no English default; the fallback parse never relabels what the tool stored.
   - A subagent call is an ordinary tool row, rendered through `SubagentToolPartContent`: shine and a live duration while it runs, the final duration (red on failure) once settled, and an open action that shows the child session. Expanded, it shows the prompt and the result. The row never reads the child session's messages; the child's own chat is where its work is shown.
   - An explicit follow-up uses that same row, name and open action, and folds with the turn's work like the first call. A background follow-up shows its prompt when expanded. Its result and duration are unknown, so it has no timer, Stop or empty-result message. Work Status continues to show one child.
-  - While a call owns the running child, the row has a stop action. OpenCode 2.0.23 has no route that cancels a subagent job; interrupting the child ends the job as cancelled, which the agent reads as a failed subagent and tends to restart. `opencodeClient.stopSubagent` therefore first admits a non-resuming synthetic note (`subagentCancellationNote` in `@/lib/opencode/subagent-run`) that explains the cancellation as the user's stop without forbidding the work, and interrupts the child only once the note is in. A call the note names reads `stopped` instead of failed (`toStoppedSubagentPart`) when the stop fell between its start and end, so an earlier stop of the same child never relabels a later failure. That moment comes from the note's ID, because delivery moves the note's `time.created` past the end of the call. Drop the note once OpenCode reports a user cancel itself.
+  - While a call owns the running child, the row has a stop action. The agent reads a cancelled job as a failed subagent and tends to restart it. `opencodeClient.stopSubagent` therefore first admits a non-resuming synthetic note (`subagentCancellationNote` in `@/lib/opencode/subagent-run`) that explains the cancellation as the user's stop without forbidding the work, and cancels the job, the subagent's own helpers included, only once the note is in. A call the note names reads `stopped` instead of failed (`toStoppedSubagentPart`) when the stop fell between its start and end, so an earlier stop of the same child never relabels a later failure. That moment comes from the note's ID, because delivery moves the note's `time.created` past the end of the call. Drop the note once OpenCode reports a user cancel itself.
 
-- A `todowrite` call (OpenCode's experimental todo tool) is titled with the localized name of the Work Status section that keeps the session's list ("Tasks"), and its description is that section's count with the item in progress (`1/4 · ...`, cancelled items out of both). Opened, a finished call shows the list it set in the agent's order (`TodoWriteList.tsx`), with the section's status icons (`components/chat/todoStatus.ts`), in place of the input JSON and the text answer, which only counts the same items again. A running or failed call keeps the plain input.
+- A `todowrite` call (OpenCode's experimental todo tool) is titled with the localized name of the Work Status section that keeps the session's list ("Tasks"), and its description is that section's count with the item in progress (`1/4 · ...`, cancelled items out of both). Opened, a finished call shows the list it set in the agent's order (`TodoWriteList.tsx`), with the section's status icons (`components/chat/todoStatus.ts`) on one line, green after a finished item and dashed after a cancelled one (`styles/todo-rail.css`), in place of the input JSON and the text answer, which only counts the same items again. A running or failed call keeps the plain input.
 
 - `taskToolModel.ts`
   - Owns subagent output preparation and child identity parsing. `toolRow/subagentChildSession.ts` resolves the call's child identity.
@@ -741,6 +741,20 @@ took taps meant to expand the row or open the file.
 
 `TOOL_COMMAND_CLASS` sets a command in monospace at 0.95em, because monospace
 letters look larger than the text beside them. The row keeps its own line height.
+
+### Why shell commands use the terminal's colors
+
+Rows, opened commands and commands inside a script share `ShellCommandText`
+(`shellCommandSpan` in the native rows) over `toolRow/shellTokens.ts`. The colors
+in `index.css` follow the zsh plugin fast-syntax-highlighting with its default
+theme, through the ANSI colors `lib/terminalTheme.ts` gives the app's terminal,
+so a command looks the same in both. The plugin checks the disk; the chat cannot,
+so nothing marks an unknown command, and any word shaped like a path takes the
+path color. Subcommands are colored only for the tools in `SUBCOMMAND_TOOLS`. A
+heredoc's body stays plain, because it is usually another language. That includes
+a commit message written as `"$(cat <<'EOF' ...)"`: the tokenizer saves its state at
+each `$(` or `(` and returns to it at the matching `)`, also inside a string. A `)`
+with nothing open ends a `case` pattern, so a command follows it.
 
 ### Why the page kit restates the app's controls
 

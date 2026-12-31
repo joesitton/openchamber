@@ -180,9 +180,9 @@ export function RunLaneCard({
           ) : (
             <span className="inline-flex items-center gap-1.5">
               {unread && status !== 'working' ? (
-                <SessionActivityIndicator state="unread" />
+                <SessionActivityIndicator state="unread" sessionId={session.id} />
               ) : null}
-              <LaneStatusIcon status={status} />
+              <LaneStatusIcon status={status} sessionId={session.id} />
             </span>
           )}
         </span>

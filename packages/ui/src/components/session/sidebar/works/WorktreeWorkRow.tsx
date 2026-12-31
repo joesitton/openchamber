@@ -228,7 +228,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
 
   const stateMark = worktreeRemoving || finishing
     ? <Spinner className="h-3 w-3" />
-    : activityState ? <CollapsedActivityIndicator state={activityState} /> : null;
+    : activityState ? <CollapsedActivityIndicator state={activityState} sessionId={runningSessionId} /> : null;
   const underMachine = React.useContext(UnderMachineContext);
   const markedMachine = underMachine ? null : machineLocation;
   const machineMark = (className: string) => markedMachine ? (

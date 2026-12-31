@@ -136,6 +136,31 @@ test('an expanded shell call the turn waits for shows the command output while i
   }
 });
 
+test('a command keeps its colors when its row opens and inside a script', async () => {
+  const command = 'git status\nls src/a.ts';
+  const time = { start: 1, end: 2 };
+  const shell: ToolPartData = {
+    ...running, id: 'prt_colors',
+    state: { status: 'completed', input: { command }, output: 'ok', metadata: { exit: 0 }, time },
+  };
+  const calls = [command, 'pwd'].map((text) => ({ tool: 'shell', status: 'completed', input: { command: text } }));
+  const script: ToolPartData = {
+    ...running, id: 'prt_script', tool: 'execute',
+    state: { status: 'completed', input: { code: 'run()' }, output: 'ok', metadata: { toolCalls: calls }, time },
+  };
+  await withHarness(async (render, container) => {
+    const paths = () => [...container.querySelectorAll('pre .oc-sh-path')].map((node) => node.textContent);
+    await render(shell);
+    expect(paths()).toEqual(['src/a.ts']);
+    expect(container.querySelector('pre')?.textContent).toBe(command);
+
+    await render(script);
+    expect([...container.querySelectorAll('bdi .oc-sh-cmd')].map((node) => node.textContent)).toEqual(['git', 'pwd']);
+    await act(async () => { container.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click(); });
+    expect(paths()).toEqual(['src/a.ts']);
+  });
+});
+
 // One command per test: a stop that went through keeps its command marked.
 const stoppable = (shellID: string) => {
   const call: ToolPartData = {

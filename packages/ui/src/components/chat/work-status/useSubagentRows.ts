@@ -54,10 +54,10 @@ const sessionTokenTotal = (child: Session): number => {
 export const subagentElapsedMs = (child: Session): number => Math.max(0, (child.time.idle ?? child.time.updated) - child.time.created);
 
 export const subagentRowLook = (row: SubagentRow): SubagentRowLook => {
-  if (row.blocked) return { icon: 'alert', color: 'var(--status-warning)', labelKey: 'chat.workStatus.subagent.needsPermission' };
-  if (row.asked) return { icon: 'alert', color: 'var(--status-warning)', labelKey: 'chat.workStatus.subagent.askedQuestion' };
-  if (row.busy) return { icon: 'record-circle', color: 'var(--status-info)', labelKey: 'chat.workStatus.subagent.working' };
-  if (row.failed) return { icon: 'close-circle', color: 'var(--status-error)', labelKey: 'chat.workStatus.subagent.failed' };
+  if (row.blocked) return { icon: 'status-permission', color: 'var(--status-warning)', labelKey: 'chat.workStatus.subagent.needsPermission' };
+  if (row.asked) return { icon: 'status-question', color: 'var(--status-warning)', labelKey: 'chat.workStatus.subagent.askedQuestion' };
+  if (row.busy) return { icon: 'status-working', color: 'var(--status-info)', labelKey: 'chat.workStatus.subagent.working' };
+  if (row.failed) return { icon: 'status-failed', color: 'var(--status-error)', labelKey: 'chat.workStatus.subagent.failed' };
   if (row.done) return { icon: 'checkbox-circle', color: 'var(--status-success)', labelKey: 'chat.workStatus.subagent.done' };
   return { icon: 'time', color: undefined, labelKey: null };
 };

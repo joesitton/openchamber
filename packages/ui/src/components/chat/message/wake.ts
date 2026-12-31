@@ -25,7 +25,7 @@ interface Wake {
     name: string;
 }
 
-const failedIcon = (failed: boolean, icon: IconName): IconName => (failed ? 'error-warning' : icon);
+const failedIcon = (failed: boolean, icon: IconName): IconName => (failed ? 'status-failed' : icon);
 
 const shellWakeTitleKey = (completion: ShellCompletion): I18nKey => {
     if (completion.state === 'cancelled') return 'chat.exchange.commandStopped';
@@ -56,7 +56,7 @@ function subagentName(run: SubagentRun, t: Translate, agents: AgentCatalog, temp
 
 export function subagentWake(run: SubagentRun, t: Translate, surface: 'notice' | 'line', agents: AgentCatalog, template?: string): Wake {
     const failed = run.state === 'error';
-    const icon = failedIcon(failed, run.state === 'cancelled' ? 'close-circle' : 'ai-agent');
+    const icon = failedIcon(failed, run.state === 'cancelled' ? 'status-stopped' : 'ai-agent');
     const title = run.state === 'running' && surface === 'line'
         ? NAME_SLOT
         : t(SUBAGENT_TITLES[run.state === 'running' ? 'completed' : run.state], { title: NAME_SLOT });
@@ -66,9 +66,9 @@ export function subagentWake(run: SubagentRun, t: Translate, surface: 'notice' |
 const SESSION_WAKES = {
     completed: { icon: 'chat-ai-3', titles: ['chat.dispatchedSession.completed', 'chat.dispatchedSession.completedUntitled'] },
     waiting: { icon: 'time', titles: ['chat.dispatchedSession.waiting', 'chat.dispatchedSession.waitingUntitled'] },
-    needsDecision: { icon: 'question', titles: ['chat.dispatchedSession.needsDecision', 'chat.dispatchedSession.needsDecisionUntitled'] },
-    error: { icon: 'error-warning', titles: ['chat.dispatchedSession.failed', 'chat.dispatchedSession.failedUntitled'] },
-    cancelled: { icon: 'close-circle', titles: ['chat.dispatchedSession.cancelled', 'chat.dispatchedSession.cancelledUntitled'] },
+    needsDecision: { icon: 'status-question', titles: ['chat.dispatchedSession.needsDecision', 'chat.dispatchedSession.needsDecisionUntitled'] },
+    error: { icon: 'status-failed', titles: ['chat.dispatchedSession.failed', 'chat.dispatchedSession.failedUntitled'] },
+    cancelled: { icon: 'status-stopped', titles: ['chat.dispatchedSession.cancelled', 'chat.dispatchedSession.cancelledUntitled'] },
 } as const satisfies Record<string, { icon: IconName; titles: readonly [I18nKey, I18nKey] }>;
 
 const REPORTED_WAKES = { done: 'completed', waiting: 'waiting', 'needs-decision': 'needsDecision', failed: 'error' } as const;
@@ -82,7 +82,7 @@ const WORKFLOW_TITLES = {
     declined: 'chat.workflow.report.declined',
 } as const satisfies Record<string, I18nKey>;
 
-export const WORKFLOW_REPORT_ICONS = { completed: 'flow-chart', failed: 'error-warning', stopped: 'stop', declined: 'close-circle' } as const satisfies Record<string, IconName>;
+export const WORKFLOW_REPORT_ICONS = { completed: 'flow-chart', failed: 'status-failed', stopped: 'status-stopped', declined: 'close-circle' } as const satisfies Record<string, IconName>;
 
 export const readWake = (message: Message, t: Translate, agents: AgentCatalog = [], subagentTitle?: string): Wake | undefined => {
     const run = readSubagentRun(message);
@@ -104,7 +104,8 @@ export const readWake = (message: Message, t: Translate, agents: AgentCatalog = 
     const shell = readShellCompletion(message);
     if (shell) {
         const failed = shell.state !== 'cancelled' && shellCompletionFailed(shell);
-        return { icon: failedIcon(failed, shell.state === 'cancelled' ? 'close-circle' : 'terminal-box'), failed, name: '', title: t(shellWakeTitleKey(shell)) };
+        const icon = shell.state === 'cancelled' ? 'close-circle' : failed ? 'error-warning' : 'terminal-box';
+        return { icon, failed, name: '', title: t(shellWakeTitleKey(shell)) };
     }
     const origin = readPromptOrigin(message);
     if (origin) {

@@ -68,17 +68,17 @@ export const SessionCardHead: React.FC<{
   session: Session;
   subtitle: string;
   title?: React.ReactNode;
-  hasIcon?: boolean;
+  icon?: React.ReactNode;
   readsTrimPoint?: boolean;
   children?: React.ReactNode;
-}> = ({ session, subtitle, title, hasIcon = true, readsTrimPoint = true, children }) => {
+}> = ({ session, subtitle, title, icon, readsTrimPoint = true, children }) => {
   const { t } = useI18n();
   return (
     <span className="session-card-head">
-      {hasIcon ? <SessionProjectIcon directory={resolveGlobalSessionDirectory(session) ?? session.directory} projectID={session.projectID} className="size-4 shrink-0" /> : null}
+      {icon ?? <SessionProjectIcon directory={resolveGlobalSessionDirectory(session) ?? session.directory} projectID={session.projectID} className="size-4 shrink-0" />}
       <span className="flex min-w-0 flex-1 flex-col">
         {title ?? <span dir="auto" className="truncate oc-ui-start-align typography-ui-label font-medium text-foreground">{session.title || t('sessions.sidebar.session.untitled')}</span>}
-        <bdi className="session-card-subtitle truncate typography-micro text-muted-foreground">{subtitle}</bdi>
+        {subtitle ? <bdi className="session-card-subtitle truncate typography-micro text-muted-foreground">{subtitle}</bdi> : null}
       </span>
       <ContextMeter session={session} readsTrimPoint={readsTrimPoint} />
       {children}
@@ -107,17 +107,20 @@ const stepText = ({ name, path, title }: LiveTool, t: ReturnType<typeof useI18n>
 
 export const SessionCardSteps: React.FC<{ steps: readonly LiveTool[]; className?: string }> = ({ steps, className }) => {
   const { t } = useI18n();
-  const ids = steps.map(({ partID }) => partID);
-  const [shown, setShown] = React.useState({ ids, turn: 0 });
-  if (shown.ids.join() !== ids.join()) {
-    const movesUp = ids.length === 2 && shown.ids[1] === ids[0];
-    setShown({ ids, turn: movesUp ? shown.turn + 1 : shown.turn });
+  const idsOf = (list: readonly LiveTool[]) => list.map(({ partID }) => partID).join();
+  const [shown, setShown] = React.useState<{ steps: readonly LiveTool[]; left: LiveTool | null; turn: number }>({ steps, left: null, turn: 0 });
+  if (idsOf(shown.steps) !== idsOf(steps)) {
+    const before = shown.steps;
+    const movesUp = steps.length > 0 && before.length === steps.length && idsOf(before.slice(1)) === idsOf(steps.slice(0, -1));
+    const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setShown({ steps, left: movesUp && !isStill ? before[0] : null, turn: movesUp ? shown.turn + 1 : shown.turn });
   }
   if (steps.length === 0) return null;
   return (
     <span className={cn('session-card-steps typography-ui-label', className)}>
       <span className="block overflow-hidden">
         <span key={shown.turn} data-moves={shown.turn > 0 || undefined}>
+          {shown.left ? <span data-leaves aria-hidden="true" dir="auto" className="truncate oc-ui-start-align">{stepText(shown.left, t)}</span> : null}
           {steps.map((step) => <span key={step.partID} dir="auto" className="block truncate oc-ui-start-align">{stepText(step, t)}</span>)}
         </span>
       </span>
@@ -125,38 +128,22 @@ export const SessionCardSteps: React.FC<{ steps: readonly LiveTool[]; className?
   );
 };
 
-export const SessionCardBody: React.FC<{
-  asked?: string;
-  plan: SessionPlan | null;
-  steps?: readonly LiveTool[];
-  reply?: string;
-  children?: React.ReactNode;
-}> = ({ asked, plan, steps = [], reply, children }) => (
-  <span className="session-card-body typography-ui-label">
-    {plan ? <SessionCardTask plan={plan} /> : null}
-    {asked ? <span dir="auto" title={asked} className="session-card-prompt">{asked}</span> : null}
-    <SessionCardSteps steps={steps} />
-    {reply ? <span dir="auto" className="session-card-reply oc-ui-start-align">{reply}</span> : null}
-    {children}
-  </span>
-);
-
-export const SessionCardQuestion: React.FC<{ text: string }> = ({ text }) => (
+export const SessionCardQuestion: React.FC<{ text: string; request: SessionCardState['request'] }> = ({ text, request }) => (
   <span className="session-card-question typography-ui-label">
     <span className="flex gap-2">
-      <Icon name="question" className="mt-0.5 size-4 shrink-0 text-status-warning" />
+      <Icon name={request === 'permission' ? 'status-permission' : 'status-question'} className="mt-0.5 size-4 shrink-0 text-status-warning" />
       <span dir="auto" className="session-card-question-text min-w-0 oc-ui-start-align">{text}</span>
     </span>
   </span>
 );
 
-const StateIcon: React.FC<{ state: SessionCardState }> = ({ state: { look, request, activity, unread } }) => {
+const StateIcon: React.FC<{ sessionId: string; state: SessionCardState }> = ({ sessionId, state: { look, request, activity, unread } }) => {
   if (look === 'asks') {
     return <span className="inline-flex shrink-0 text-status-warning"><PendingRequestIcon kind={request === 'permission' ? 'permission' : 'form'} /></span>;
   }
   const settled = look === 'failed' ? 'failed' : unread ? 'unread' : null;
   const shown = activity ?? settled;
-  return shown ? <SessionActivityIndicator state={shown} /> : null;
+  return shown ? <SessionActivityIndicator state={shown} sessionId={sessionId} /> : null;
 };
 
 const PullMark: React.FC<{ pull: SessionCardPull }> = ({ pull: { provider, number, mark } }) => {
@@ -183,22 +170,25 @@ export const SessionCardFoot: React.FC<{
   pull: SessionCardPull | null;
   totals: SessionTotals | null | undefined;
   showsSteps?: boolean;
+  onOpenFiles?: () => void;
   children?: React.ReactNode;
-}> = ({ session, state, pull, totals, showsSteps = false, children }) => {
+}> = ({ session, state, pull, totals, showsSteps = false, onOpenFiles, children }) => {
   const { t } = useI18n();
+  const files = totals && totals.files > 0 ? t(totals.files === 1 ? 'multirun.overview.card.filesSingle' : 'multirun.overview.card.filesPlural', { count: totals.files }) : null;
   return (
     <span className="session-card-foot typography-micro">
       <span className="me-auto flex min-w-0 items-center gap-1.5">
-        <span aria-hidden="true" className="inline-flex shrink-0 empty:hidden"><StateIcon state={state} /></span>
+        <span aria-hidden="true" className="inline-flex shrink-0 empty:hidden"><StateIcon sessionId={session.id} state={state} /></span>
         <span className="min-w-0 truncate">
           <span className="session-card-state" data-card-look={state.look} data-unread={state.unread || undefined}>{t(STATE_KEY[state.look])}</span>
-          {' '}
+          {' · '}
           <span className="session-card-time"><SessionCardTime session={session} look={state.look} /></span>
         </span>
       </span>
       {pull ? <PullMark pull={pull} /> : null}
       {totals && showsSteps && totals.steps > 0 ? <span className="session-card-step-count">{t(totals.steps === 1 ? 'chat.activityGroup.step' : 'chat.activityGroup.steps', { count: totals.steps })}</span> : null}
-      {totals && totals.files > 0 ? <span className="session-card-files">{t(totals.files === 1 ? 'multirun.overview.card.filesSingle' : 'multirun.overview.card.filesPlural', { count: totals.files })}</span> : null}
+      {files && onOpenFiles ? <button type="button" onClick={onOpenFiles} className="session-card-files cursor-pointer rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-[var(--interactive-focus-ring)]">{files}</button> : null}
+      {files && !onOpenFiles ? <span className="session-card-files">{files}</span> : null}
       {totals ? <DiffCount added={totals.additions} removed={totals.deletions} hideZero={totals.additions + totals.deletions === 0} /> : null}
       {children}
     </span>

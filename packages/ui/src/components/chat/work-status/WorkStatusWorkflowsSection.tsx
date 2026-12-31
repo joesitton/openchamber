@@ -1,6 +1,7 @@
 import React from 'react';
 
-import { Icon } from '@/components/icon/Icon';
+import type { IconName } from '@/components/icon/icons';
+import { StatusMark } from '@/components/session/StatusMark';
 import { useWorkflowAgentWait, useWorkflowRunAction, workflowAgentLook, workflowRunLook } from '@/components/chat/workflows/workflowRunPresentation';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useI18n } from '@/lib/i18n';
@@ -21,9 +22,9 @@ type Props = {
 const SECTION_ID = 'workflows';
 const FINISHED_SHOWN = 1;
 
-const StateGlyph: React.FC<{ icon: React.ComponentProps<typeof Icon>['name']; color?: string }> = ({ icon, color }) => (
-  <span className="flex size-[0.8125rem] shrink-0 items-center justify-center">
-    <Icon name={icon} className="size-3" style={color ? { color } : undefined} />
+const StateGlyph: React.FC<{ icon: IconName; color?: string; sessionId?: string }> = ({ icon, color, sessionId }) => (
+  <span className="flex size-3.5 shrink-0 items-center justify-center">
+    <StatusMark name={icon} sessionId={sessionId} style={color ? { color } : undefined} />
   </span>
 );
 
@@ -34,7 +35,7 @@ const AgentStatusRow: React.FC<{ agent: WorkflowAgent; onOpen: (() => void) | un
   return (
     <WorkStatusRow
       className="ps-8"
-      leading={<StateGlyph icon={look.icon} color={look.color} />}
+      leading={<StateGlyph icon={look.icon} color={look.color} sessionId={agent.sessionId} />}
       label={agent.label}
       labelDir="auto"
       tooltip={agent.error ?? agent.preview}

@@ -5,6 +5,7 @@ import { Window } from 'happy-dom';
 import { OpenCode } from '@opencode/client';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { useUIStore } from '@/stores/useUIStore';
+import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { I18nProvider } from '@/lib/i18n';
 import { SyncProvider } from '@/sync/sync-context';
 import { getSyncChildStores } from '@/sync/sync-refs';
@@ -54,6 +55,7 @@ describe('subagent status rows', () => {
   const rowContent = () => row().parentElement ?? row();
   const icon = () => rowContent().querySelector('use')?.getAttribute('href');
   beforeEach(async () => {
+    useSessionDisplayStore.setState({ animatedActivityIndicators: false });
     win = new Window({ url: 'http://localhost' });
     const values = {
       window: win, document: win.document, navigator: win.navigator,
@@ -96,11 +98,11 @@ describe('subagent status rows', () => {
     await publish({ sessionStatusReady: true });
     expect(icon()).toBe('#oc-checkbox-circle');
     await publish({ session_status: { child: { type: 'busy' } } });
-    expect(icon()).toBe('#oc-record-circle');
+    expect(icon()).toBe('#oc-status-working');
     expect(rowContent().textContent).toBe('Child$0.25');
     expect(row().getAttribute('aria-label')).toContain('is working');
     await publish({ session_status: { child: { type: 'retry', attempt: 1, message: 'Retrying', next: 100 } } });
-    expect(icon()).toBe('#oc-record-circle');
+    expect(icon()).toBe('#oc-status-working');
     expect(container.textContent).toContain('1/1');
     await publish({ session_status: { child: { type: 'idle' } } });
     expect(icon()).toBe('#oc-checkbox-circle');
@@ -114,7 +116,7 @@ describe('subagent status rows', () => {
     await act(async () => useGlobalSessionStatusStore.setState({
       observedById: new Map([['child', { directory, outcome: 'failed' }]]),
     }));
-    expect(icon()).toBe('#oc-close-circle');
+    expect(icon()).toBe('#oc-status-failed');
     expect(row().getAttribute('aria-label')).toContain('Failed');
   });
 
@@ -122,10 +124,10 @@ describe('subagent status rows', () => {
     await publish({ session: [parent, { ...child, outcome: 'failed' }] });
     expect(icon()).toBe('#oc-time');
     await publish({ sessionStatusReady: true });
-    expect(icon()).toBe('#oc-close-circle');
+    expect(icon()).toBe('#oc-status-failed');
     expect(row().getAttribute('aria-label')).toContain('Failed');
     await publish({ session_status: { child: { type: 'busy' } } });
-    expect(icon()).toBe('#oc-record-circle');
+    expect(icon()).toBe('#oc-status-working');
     await publish({ session: [parent, { ...child, outcome: 'succeeded' }], session_status: { child: { type: 'idle' } } });
     expect(icon()).toBe('#oc-checkbox-circle');
   });
@@ -138,15 +140,15 @@ describe('subagent status rows', () => {
       permission: { child: [{ id: 'permission', sessionID: 'child', action: 'bash', resources: ['*'], metadata: {} } as PermissionRequest] },
       form: { child: [childForm] },
     });
-    expect(icon()).toBe('#oc-alert');
+    expect(icon()).toBe('#oc-status-permission');
     expect(rowContent().textContent).toContain('needs permission');
     expect(rowContent().querySelector('span[title]')).toBeNull();
     await publish({ permission: {} });
-    expect(icon()).toBe('#oc-alert');
+    expect(icon()).toBe('#oc-status-question');
     expect(rowContent().textContent).toContain('asked a question');
     expect(rowContent().querySelector('span[title]')).toBeNull();
     await publish({ form: {} });
-    expect(icon()).toBe('#oc-record-circle');
+    expect(icon()).toBe('#oc-status-working');
     expect(rowContent().querySelector('span[title]')).not.toBeNull();
   });
 
@@ -287,7 +289,7 @@ describe('subagent status rows', () => {
     await publish({ sessionStatusReady: true });
     expect(icon()).toBe('#oc-checkbox-circle');
     await publish({ session_status: { child: { type: 'busy' } } });
-    expect(icon()).toBe('#oc-record-circle');
+    expect(icon()).toBe('#oc-status-working');
   });
 
   test('settles a child the global status store saw finish', async () => {
@@ -379,7 +381,7 @@ describe('subagent status rows', () => {
       type: 'shell.started',
       properties: { shell: { id: 'sh_worker', sessionID: 'worker', command: 'sleep 300', file: '/tmp/sh_worker.out', startedAt: 1 } },
     }]));
-    expect(icon()).toBe('#oc-record-circle');
+    expect(icon()).toBe('#oc-status-working');
     expect(rowContent().textContent).not.toContain('Silent for');
 
     await act(async () => applyBackgroundShellEvents(directory, [{

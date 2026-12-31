@@ -21,10 +21,26 @@ too. Both read `usePetsInApp` in `hooks/usePetsShown.ts`.
 ## Invariants
 
 - The shown chat's own agent stands at the composer's start
-  (`OwnPets.tsx`) and rests there while idle. In a subagent's chat the main agent stands small before it. Clicking
-  the main agent opens the picker in its own chat and goes back to that chat
-  from a subagent's. The subagent whose chat is open is not clickable: a bubble
-  would repeat the chat.
+  (`OwnPets.tsx`) and rests there while idle. In a subagent's chat the main agent stands small before it, and
+  clicking it goes back to its chat. The subagent whose chat is open is not
+  clickable: a bubble would repeat the chat.
+- In its own chat a click on the main agent opens its card
+  (`MainAgentCard.tsx`). One that needs the user opens no card: the click
+  collapses an open side question, which would cover the request, then reveals
+  the request and focuses its panel. Right-click, or the menu key, opens the
+  picker.
+- Try again on a failed main agent (`retryFailedTurn`) continues the turn with
+  a hidden note. The prompt is still in the chat, so sending it again would
+  repeat it and its files. While that prompt is undone there is nothing to
+  continue, so the button is hidden.
+- Every popup is the session card (`components/session-card`) in a `PetCard`,
+  356 px wide, and the picker 300 px. Without a subtitle the head is lower. An
+  action sits on what it acts on: the title opens a subagent's chat, Shift+click
+  beside this one, and Stop ends the footer only while the agent or command runs,
+  not while a swarm member waits for others.
+- Stop also ends the agents a subagent started (`stopSubagent`).
+- Each kind of agent has a logo (`components/icon/AgentLogo.tsx`), and one the
+  list does not name gets the general one.
 - The main agent can be dragged and thrown with a mouse (`throwable.ts`,
   `throwing.ts`), also in a subagent's chat. It always lands on the composer's
   edge: standing in the chat it would cover messages. Close to its own place it
@@ -113,10 +129,9 @@ too. Both read `usePetsInApp` in `hooks/usePetsShown.ts`.
   a while off screen.
 - The bubble's request does not take the permission shortcuts. The dock shows
   them, and they must answer the request the dock shows.
-- A report shows as a four-line plain preview. One that holds a UI block is
-  drawn in full instead, in a wider bubble that scrolls (`PetReport.tsx`):
-  flattened, a block is only its source. Its buttons stay disabled, because
-  the answer belongs to the agent's own chat.
+- A report is drawn with its formatting and its UI blocks, and scrolls
+  (`PetReport.tsx`). The buttons of a block stay disabled, because the answer
+  belongs to the agent's own chat.
 - Older agents choose their kind and coat first, so a new agent never changes
   an existing look.
 - A call shows its prop at once and keeps it for 3 s (`planActivity`). Reads

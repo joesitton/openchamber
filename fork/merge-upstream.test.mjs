@@ -53,7 +53,22 @@ test('a clean merge keeps both sides, has the fork as first parent and moves no 
   assert.equal(git('show', `${merged}:feature`), 'mine');
   assert.equal(git('show', `${merged}:shared`), 'theirs');
   assert.equal(git('rev-parse', 'main'), fork);
-  assert.match(git('show', '-s', '--format=%B', merged), /\[skip ci\]/);
+  // Its push has to start the release workflow, which updates the release pull request.
+  assert.doesNotMatch(git('show', '-s', '--format=%B', merged), /\[skip ci\]/);
+});
+
+test('the merge is titled as one changelog entry that counts and links what upstream brought', (t) => {
+  const { git, commit, merge } = stand(t);
+  const start = git('rev-parse', 'upstream');
+  const fork = commit('feature', 'mine\n');
+  git('switch', '--quiet', 'upstream');
+  const first = commit('shared', 'one\n');
+  const second = commit('shared', 'two\n');
+  const title = (upstream) => git('show', '-s', '--format=%s', merge(fork, upstream).stdout.trim());
+  const link = (upstream) => `https://github.com/openchamber/openchamber/compare/${start.slice(0, 12)}...${upstream.slice(0, 12)}`;
+
+  assert.equal(title(first), `feat: merge 1 upstream commit (${link(first)})`);
+  assert.equal(title(second), `feat: merge 2 upstream commits (${link(second)})`);
 });
 
 test('the same inputs give the same commit in another clone', (t) => {

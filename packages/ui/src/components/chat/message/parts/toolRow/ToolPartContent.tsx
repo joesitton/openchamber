@@ -30,7 +30,7 @@ import { LiveDuration } from './LiveDuration';
 import { useDeferredExpandedContent } from '@/hooks/useDeferredExpandedContent';
 import { parseDiffStats, parseWriteLineCount } from './toolChangeSummary';
 import { getToolDescriptionPath, toolDisplayName, getToolDescription, describeOpenChamberRow, describeOpencodeRow } from './toolDescriptions';
-import { SHELL_TOKEN_CLASS, tokenizeShellCommand } from './shellCommandPreview';
+import { ShellCommandText } from './ShellCommandText';
 import { ShellCallLabel } from './ShellCallLabel';
 import { SHELL_DESCRIBED_NAME_CLASS } from './shellCallLabelClasses';
 import { OpenSubtaskButton } from './OpenSubtaskButton';
@@ -41,14 +41,6 @@ import { useToolRowOpenActions } from './useToolRowOpenActions';
 
 const optionalDescription = z.string().optional();
 const TOOL_SHELL_TITLE_STYLE: React.CSSProperties = { color: 'var(--tools-title)' };
-
-const renderShellCommandTokens = (command: string): React.ReactNode => (
-    tokenizeShellCommand(command).map((token, index) => (
-        token.kind === 'plain'
-            ? token.text
-            : <span key={index} className={SHELL_TOKEN_CLASS[token.kind]}>{token.text}</span>
-    ))
-);
 
 export const ToolPartContent: React.FC<ToolPartProps & { header?: ToolRowHeader; subagentSessionId?: string }> = ({
     part,
@@ -323,7 +315,7 @@ export const ToolPartContent: React.FC<ToolPartProps & { header?: ToolRowHeader;
                                         titleStyle={TOOL_SHELL_TITLE_STYLE}
                                         commandClassName={TOOL_COMMAND_CLASS}
                                     >
-                                        {renderShellCommandTokens(description)}
+                                        <ShellCommandText command={description} />
                                     </ShellCallLabel>
                                 ) : (
                                     <Text
@@ -335,7 +327,7 @@ export const ToolPartContent: React.FC<ToolPartProps & { header?: ToolRowHeader;
                                         title={description}
                                     >
                                         {isShellTool(normalizedPartTool) && !guestSubtitle
-                                            ? renderShellCommandTokens(description)
+                                            ? <ShellCommandText command={description} />
                                             : description}
                                     </Text>
                                 )

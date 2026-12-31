@@ -272,14 +272,14 @@
   --surface-background: var(--home-page-surface);
 }
 
-/* The keyboard's place in the row shows on the whole card, as on a small card, not as a box around its title. */
-.home-wide:has(.session-card-head [data-home-item]:focus-visible)::after {
+/* The keyboard's place shows on the whole card, not as a box around its title. */
+:is(.home-card, .home-wide):has(.session-card-head [data-home-item]:focus-visible)::after {
   border: 1.5px solid color-mix(in srgb, var(--foreground) 60%, transparent);
 }
 
 /* The fullest card just fits: task, message and a question of two lines, which are four lines of text. */
 .home-card {
-  height: calc(8.75rem + 4 * round(1.45 * var(--text-ui-label), 1px));
+  height: calc(10.375rem + 4 * round(1.45 * var(--text-ui-label), 1px));
   transition: scale 160ms var(--oc-ease-out);
 }
 
@@ -308,8 +308,7 @@
 
 /* One layer over the whole card lights it at once, so nothing inside changes colour on its own or at its own pace. */
 .home-card[data-lit]::before,
-.home-wide[data-lit]::before,
-[data-home-page]:not(:has([data-home-item]:focus-visible)) :is(.home-card, .home-wide):hover::before {
+.home-wide[data-lit]::before {
   position: absolute;
   z-index: 2;
   inset: 0;
@@ -319,7 +318,21 @@
   pointer-events: none;
 }
 
-.home-card:active {
+/* A touch screen keeps :hover on the card tapped last, so only a real pointer lights a card it rests on. */
+@media (hover: hover) {
+  [data-home-page]:not(:has([data-home-item]:focus-visible)) :is(.home-card, .home-wide):hover::before {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--foreground) 2.5%, transparent);
+    content: '';
+    pointer-events: none;
+  }
+}
+
+/* A press on the plan opens the plan, so the card does not answer as if its chat were about to open. */
+.home-card:active:not(:has(:is(.session-card-plan-toggle, .session-card-body[data-plan='open']):active)) {
   scale: 0.985;
 }
 
@@ -354,7 +367,7 @@
 
 /* Room for both steps from the first one on, so the conversation moves once. */
 .home-chat:has(> .home-chat-under > .session-card-steps) {
-  --home-steps: calc(1rem + 2 * round(1.45 * var(--text-ui-label), 1px));
+  --home-steps: calc(1rem + 2px + 2 * round(1.45 * var(--text-ui-label), 1px));
 }
 
 .home-chat-under > .session-card-steps {

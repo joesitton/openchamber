@@ -99,7 +99,7 @@ const PermissionDockRequest: React.FC<{
                     aria-label={collapsed ? t('chat.permissionDock.expandAria') : t('chat.permissionDock.collapseAria')}
                     className="flex min-w-0 flex-1 items-center gap-2 text-start text-muted-foreground transition-colors hover:text-foreground"
                 >
-                    <Icon name="question" className="size-3.5 shrink-0 text-[var(--status-warning)]" />
+                    <Icon name="status-permission" className="size-3.5 shrink-0 text-[var(--status-warning)]" />
                     <Icon name={collapsed ? 'arrow-up-s' : 'arrow-down-s'} className="size-4 shrink-0" />
                     <span className="typography-ui-label min-w-0 truncate text-foreground">{title}</span>
                     {isFromSubagent ? (

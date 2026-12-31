@@ -4,7 +4,7 @@ import { Icon } from '@/components/icon/Icon';
 import type { IconName } from '@/components/icon/icons';
 import { toast } from '@/components/ui';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
+import { StatusMark } from '@/components/session/StatusMark';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useI18n, type I18nKey } from '@/lib/i18n';
 import { selectAutoReviewRun, useAutoReviewStore, type AutoReviewRun } from '@/stores/useAutoReviewStore';
@@ -18,8 +18,8 @@ const RESULT = {
   clean: { icon: 'checkbox-circle', className: 'text-status-success', labelKey: 'chat.autoReview.result.clean' },
   disputed: { icon: 'error-warning', className: 'text-status-warning', labelKey: 'chat.autoReview.result.disputed' },
   limit: { icon: 'error-warning', className: 'text-status-warning', labelKey: 'chat.autoReview.result.limit' },
-  failed: { icon: 'close-circle', className: 'text-status-error', labelKey: 'chat.autoReview.result.failed' },
-  stopped: { icon: 'stop', className: 'text-muted-foreground', labelKey: 'chat.autoReview.result.stopped' },
+  failed: { icon: 'status-failed', className: 'text-status-error', labelKey: 'chat.autoReview.result.failed' },
+  stopped: { icon: 'status-stopped', className: 'text-muted-foreground', labelKey: 'chat.autoReview.result.stopped' },
 } satisfies Record<SettledStatus, { icon: IconName; className: string; labelKey: I18nKey }>;
 
 export const AutoReviewStrip = memo(() => {
@@ -80,7 +80,7 @@ export const AutoReviewStrip = memo(() => {
       : t('chat.autoReview.status.waitingForImplementer');
     return (
       <div role="status" className="flex oc-composer-row min-w-0 items-center gap-2 border-b border-edge ps-3 pe-1.5">
-        <Spinner className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        <StatusMark name="status-working" sessionId={run.step === 'review' ? run.reviewSessionID : run.originalSessionID} className="text-status-info" />
         <span className="min-w-0 flex-1 truncate typography-meta text-foreground">
           {t('chat.autoReview.title')}
           <span className="text-muted-foreground"> · {statusLabel}</span>

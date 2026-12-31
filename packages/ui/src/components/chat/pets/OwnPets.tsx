@@ -1,4 +1,5 @@
 import React from 'react';
+import { flushSync } from 'react-dom';
 import { Popover } from '@base-ui/react/popover';
 
 import { useChatColumnActions } from '@/components/chat/chatColumnSession';
@@ -8,10 +9,14 @@ import { usePetStage } from '@/hooks/usePetStage';
 import { useOwnPetState } from '@/hooks/useOwnPetState';
 import { useThrowable } from '@/hooks/useThrowable';
 import { useI18n } from '@/lib/i18n';
+import { useBtwStore } from '@/stores/useBtwStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { countActiveSubagents, useGlobalSessionStatusStore } from '@/sync/global-session-status';
-import { useSession } from '@/sync/sync-context';
+import { openContextMenuFromKeyboard } from '@/components/ui/contextMenuKeyboard';
+import { sessionReadDirectory } from '@/sync/session-read-directory';
+import { findBlockingRequestTarget, openBlockingRequestTarget, useSession } from '@/sync/sync-context';
 import { HeldLaptop } from './HeldLaptop';
+import { MainAgentCard } from './MainAgentCard';
 import { PET_COATS, type PetState, type DressedLook } from './petState';
 import type { ThrowAct } from './player/clipPlan';
 import type { ThrowMoment } from './player/stage';
@@ -72,19 +77,57 @@ const useStanding = ({ id, state, look, watching = false, aloft = false, gesture
 
 type MainProps = { main: MainAgent; gesture: Gesture | null; isNamed: boolean; keptSpot: KeptSpot };
 
-const PickablePet: React.FC<MainProps & { chat: HTMLElement | null; hands: LaptopHands }> = ({ main, gesture, chat, isNamed, keptSpot, hands }) => {
+const showWaitingRequest = ({ id, directory }: SessionRef, chat: HTMLElement | null) => {
+  if (!directory) return;
+  const sessions = [{ sessionID: id, directory }];
+  const target = findBlockingRequestTarget(sessions, 'permission') ?? findBlockingRequestTarget(sessions, 'form');
+  if (!target) return;
+  flushSync(() => useBtwStore.getState().setPanelState(id, { collapsed: true }));
+  openBlockingRequestTarget(target, () => undefined);
+  chat?.querySelector<HTMLElement>('[data-floating-panel-root]')?.focus();
+};
+
+const MainPet: React.FC<MainProps & { chat: HTMLElement | null; hands: LaptopHands }> = ({ main, gesture, chat, isNamed, keptSpot, hands }) => {
   const { t } = useI18n();
-  const [open, setOpen] = React.useState(false);
-  const { slotRef, aloft } = useThrowable({ kept: keptSpot, summoned: main.state === 'needs', onLift: () => setOpen(false) });
-  const { drawing, pointer, stateLabel, heldLaptop } = useStanding({ id: main.id, state: main.state, look: useMainLook(), watching: open, aloft, gesture, hands });
+  const [open, setOpen] = React.useState<'card' | 'picker' | null>(null);
+  const session = useSession(main.id, main.directory ?? undefined);
+  const directory = sessionReadDirectory(main.id, main.directory);
+  const needsUser = main.state === 'needs';
+  if (needsUser && open === 'card') setOpen(null);
+  const { slotRef, aloft } = useThrowable({ kept: keptSpot, summoned: needsUser, onLift: () => setOpen(null) });
+  const { drawing, pointer, stateLabel, heldLaptop } = useStanding({ id: main.id, state: main.state, look: useMainLook(), watching: open !== null, aloft, gesture, hands });
+  const title = session?.title?.trim() || t('sessions.sidebar.session.untitled');
+  const hint = t('chat.pets.change');
+  const toggle = (next: boolean) => {
+    if (next && needsUser) showWaitingRequest(main, chat);
+    else setOpen(next ? 'card' : null);
+  };
   return (
     <div ref={slotRef} className="oc-pet-slot">
-      <Popover.Root open={open} modal={false} onOpenChange={setOpen}>
-        <Popover.Trigger aria-label={`${t('chat.pets.change')}, ${stateLabel}`} className={BUTTON_CLASS} {...pointer}>
-          {drawing}
-          {isNamed && !open ? <PetName name={t('sessions.sidebar.session.leadMark')} /> : null}
-        </Popover.Trigger>
-        <PetPopup label={t('chat.pets.pick')} chat={chat} sideOffset={18}><PetPicker /></PetPopup>
+      <Popover.Root open={open !== null} modal={false} onOpenChange={toggle}>
+        <Tooltip open={open === null && !aloft ? undefined : false}>
+          <TooltipTrigger asChild>
+            <Popover.Trigger
+              aria-label={`${title}, ${stateLabel}`}
+              aria-description={hint}
+              className={BUTTON_CLASS}
+              {...pointer}
+              onKeyDown={openContextMenuFromKeyboard}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                setOpen('picker');
+              }}
+            >
+              {drawing}
+              {isNamed && open === null ? <PetName name={t('sessions.sidebar.session.leadMark')} /> : null}
+            </Popover.Trigger>
+          </TooltipTrigger>
+          <TooltipContent side="top" sideOffset={6}>{hint}</TooltipContent>
+        </Tooltip>
+        <PetPopup label={open === 'picker' ? t('chat.pets.pick') : title} chat={chat} sideOffset={18}>
+          {open === 'picker' ? <PetPicker /> : null}
+          {open === 'card' && session && directory ? <MainAgentCard key={session.id} session={session} directory={directory} onLeave={() => setOpen(null)} /> : null}
+        </PetPopup>
       </Popover.Root>
       {heldLaptop}
     </div>
@@ -150,7 +193,7 @@ export const OwnPets: React.FC<Props> = ({ session, main, gesture, isNamed, look
       data-pets-tight={tight}
       className="flex items-end gap-[calc(var(--size)/5)] ps-3"
     >
-      {inSubagent ? <MainPetBehind {...mainProps} /> : <PickablePet {...mainProps} chat={chat} hands={hands} />}
+      {inSubagent ? <MainPetBehind {...mainProps} /> : <MainPet {...mainProps} chat={chat} hands={hands} />}
       {inSubagent && look ? <SubagentPet key={session.id} session={session} look={look} hands={hands} /> : null}
       {children}
     </div>

@@ -220,7 +220,7 @@ const GenericFormCard: React.FC<FormCardProps> = ({ form, recovered, inChat = fa
                 <div className="-mt-1 border border-edge-muted rounded-xl bg-muted/10">
                     <div className="px-2 py-1.5 border-b border-edge-muted">
                         <div className="flex items-center gap-2">
-                            <Icon name="question" className="h-3.5 w-3.5 text-primary" />
+                            <Icon name="status-question" className="h-3.5 w-3.5 text-primary" />
                             <span dir="auto" className="typography-meta font-medium text-foreground">
                                 {form.title?.trim() || t('chat.formCard.inputNeeded')}
                             </span>

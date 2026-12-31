@@ -51,6 +51,7 @@ type SessionDisplayStore = {
   setProjectSessionBatchSize: (size: number) => void;
   animatedActivityIndicators: boolean;
   setAnimatedActivityIndicators: (enabled: boolean) => void;
+  savedSinceAnimatedByDefault: boolean;
   showChatsSection: boolean;
   chatsSectionFollowsChats: string | null;
   showWorkSection: boolean;
@@ -152,10 +153,13 @@ export const isSplitByComputer = (
   state: Pick<SessionDisplayStore, 'projectSwitcher' | 'splitByComputer' | 'projectDisplayMode' | 'sidebarGrouping' | 'sidebarViewMode' | 'listSessionGrouping'>,
 ): boolean => state.splitByComputer && (state.projectDisplayMode === 'all' || isSwitcherOn(state) || isCapacitorApp()) && resolveSidebarGrouping(state) === 'project';
 
+export const animatesByDefault = (): boolean => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true;
+
 export const useSessionDisplayStore = create<SessionDisplayStore>()(
   persist(
     (set) => ({
-      animatedActivityIndicators: false,
+      animatedActivityIndicators: animatesByDefault(),
+      savedSinceAnimatedByDefault: true,
       setAnimatedActivityIndicators: (enabled) => set({ animatedActivityIndicators: enabled }),
       projectSwitcher: 'row',
       setProjectSwitcher: (switcher) => set({ projectSwitcher: switcher }),
@@ -230,7 +234,8 @@ export const useSessionDisplayStore = create<SessionDisplayStore>()(
       migrate: migrateSessionDisplayState,
       merge: (persisted, current) => {
         // SAFETY: `migrate` has already brought the stored state to this version's shape.
-        const state = (persisted ?? {}) as Partial<SessionDisplayStore>;
+        const state = { ...(persisted as Partial<SessionDisplayStore> | undefined) };
+        if (!state.savedSinceAnimatedByDefault && state.animatedActivityIndicators === false) delete state.animatedActivityIndicators;
         const sections = sidebarSectionsSchema.safeParse(state.sections ?? current.sections);
         return { ...current, ...state, sections: sections.success ? sections.data : [...DEFAULT_SIDEBAR_SECTIONS] };
       },

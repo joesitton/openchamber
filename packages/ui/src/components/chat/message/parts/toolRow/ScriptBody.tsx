@@ -17,6 +17,7 @@ import { dispatchedSchema, parseOpenChamberEnvelope } from '../openChamberToolEn
 import { getToolIcon } from '../toolPresentation';
 import { callFailed, callLabel, scriptPresentation } from './scriptPresentation';
 import { CODE_TAG_PROPS, TOOL_COLLAPSED_CUSTOM_STYLE, TOOL_ROW_DESCRIPTION_CLASS } from './toolRowStyles';
+import { ShellCommandText } from './ShellCommandText';
 import { ToolScrollableSection } from './ToolScrollableSection';
 
 export function Reveal({ open, children }: React.PropsWithChildren<{ open: boolean }>) {
@@ -135,7 +136,7 @@ function CallRow({ part, call, directory, onOpen }: { part: ToolPart; call: Scri
                 <Icon name={open ? 'arrow-down-s' : 'arrow-right-s'} className={open ? 'size-3.5' : 'hidden size-3.5 group-hover/call:block'} />
             </span>
             <span className="max-w-[45%] truncate text-[var(--tools-description)]">{title}</span>
-            <bdi className="min-w-0 flex-1 truncate text-[var(--tools-title)]" title={detail}>{detail}</bdi>
+            <bdi className="min-w-0 flex-1 truncate text-[var(--tools-title)]" title={detail}>{command ? <ShellCommandText command={detail} /> : detail}</bdi>
             {failed ? <span className="shrink-0 text-[var(--status-error)]">{t('chat.workStatus.subagent.failed')}</span>
                 : stopped ? <span className="shrink-0 text-muted-foreground">{t('chat.toolPart.background.stoppedLabel')}</span>
                     : running ? <span className="shrink-0 text-[var(--status-info)]">{t('gitView.operation.state.running')}</span> : null}
@@ -144,7 +145,7 @@ function CallRow({ part, call, directory, onOpen }: { part: ToolPart; call: Scri
             <BlockBody onToggle={toggle}>
                 {dispatchInput(call) ? <><Dispatch call={call} /><ScriptDetails input={call.input} /></>
                     : command
-                        ? <><pre dir="ltr" className="typography-code whitespace-pre-wrap break-words">{command}</pre><ScriptDetails input={call.input} /></>
+                        ? <><pre dir="ltr" className="typography-code whitespace-pre-wrap break-words text-[var(--tools-title)]"><ShellCommandText command={command} /></pre><ScriptDetails input={call.input} /></>
                         : <Code input={call.input} />}
             </BlockBody>
         </Reveal>
@@ -172,7 +173,7 @@ export function ScriptBody({ part, directory, result, changes }: {
         i < limit || inspected.has(call.index) || callFailed(call) || call.status === 'interrupted' || call.status === 'running');
     return <div className="space-y-1.5">
         {single && dispatch ? <Dispatch call={single} output={output} /> : null}
-        {command ? <pre dir="ltr" className="typography-code whitespace-pre-wrap break-words">{command}</pre> : null}
+        {command ? <pre dir="ltr" className="typography-code whitespace-pre-wrap break-words text-[var(--tools-title)]"><ShellCommandText command={command} /></pre> : null}
         {!single ? <div>
             {visible.map((call) => <CallRow key={call.index} part={part} directory={directory} call={call}
                 onOpen={() => {

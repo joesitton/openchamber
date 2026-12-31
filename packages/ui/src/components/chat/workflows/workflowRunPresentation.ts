@@ -18,21 +18,21 @@ import { useChildStoreManager } from '@/sync/sync-context';
 type StateLook = { icon: IconName; color?: string; labelKey: I18nKey };
 
 const WORKFLOW_RUN_STATE_LOOK = {
-  'awaiting-approval': { icon: 'time', color: 'var(--status-warning)', labelKey: 'chat.workflow.state.awaitingApproval' },
-  running: { icon: 'record-circle', color: 'var(--status-info)', labelKey: 'chat.workflow.state.running' },
-  waiting: { icon: 'question', color: 'var(--status-warning)', labelKey: 'chat.workflow.state.waiting' },
+  'awaiting-approval': { icon: 'status-permission', color: 'var(--status-warning)', labelKey: 'chat.workflow.state.awaitingApproval' },
+  running: { icon: 'status-workflow', color: 'var(--status-info)', labelKey: 'chat.workflow.state.running' },
+  waiting: { icon: 'status-question', color: 'var(--status-warning)', labelKey: 'chat.workflow.state.waiting' },
   completed: { icon: 'checkbox-circle', color: 'var(--status-success)', labelKey: 'chat.workflow.state.completed' },
-  failed: { icon: 'close-circle', color: 'var(--status-error)', labelKey: 'chat.workflow.state.failed' },
-  stopped: { icon: 'stop', labelKey: 'chat.workflow.state.stopped' },
+  failed: { icon: 'status-failed', color: 'var(--status-error)', labelKey: 'chat.workflow.state.failed' },
+  stopped: { icon: 'status-stopped', labelKey: 'chat.workflow.state.stopped' },
   declined: { icon: 'close-circle', labelKey: 'chat.workflow.state.declined' },
 } satisfies Record<WorkflowRunState, StateLook>;
 
 const WORKFLOW_AGENT_STATE_LOOK = {
-  queued: { icon: 'time', labelKey: 'chat.workflow.agent.queued' },
-  running: { icon: 'record-circle', color: 'var(--status-info)', labelKey: 'chat.workflow.agent.running' },
+  queued: { icon: 'status-queued', labelKey: 'chat.workflow.agent.queued' },
+  running: { icon: 'status-working', color: 'var(--status-info)', labelKey: 'chat.workflow.agent.running' },
   completed: { icon: 'checkbox-circle', color: 'var(--status-success)', labelKey: 'chat.workflow.agent.completed' },
-  failed: { icon: 'close-circle', color: 'var(--status-error)', labelKey: 'chat.workflow.agent.failed' },
-  stopped: { icon: 'stop', labelKey: 'chat.workflow.agent.stopped' },
+  failed: { icon: 'status-failed', color: 'var(--status-error)', labelKey: 'chat.workflow.agent.failed' },
+  stopped: { icon: 'status-stopped', labelKey: 'chat.workflow.agent.stopped' },
 } satisfies Record<WorkflowAgentState, StateLook>;
 
 export const workflowRunLook = (state: WorkflowRunState): StateLook => WORKFLOW_RUN_STATE_LOOK[state];
@@ -40,8 +40,8 @@ export const workflowRunLook = (state: WorkflowRunState): StateLook => WORKFLOW_
 type WorkflowAgentWait = 'permission' | 'question' | null;
 
 const WORKFLOW_AGENT_WAIT_LOOK = {
-  permission: { icon: 'alert', color: 'var(--status-warning)', labelKey: 'chat.workStatus.subagent.needsPermission' },
-  question: { icon: 'alert', color: 'var(--status-warning)', labelKey: 'chat.workStatus.subagent.askedQuestion' },
+  permission: { icon: 'status-permission', color: 'var(--status-warning)', labelKey: 'chat.workStatus.subagent.needsPermission' },
+  question: { icon: 'status-question', color: 'var(--status-warning)', labelKey: 'chat.workStatus.subagent.askedQuestion' },
 } satisfies Record<NonNullable<WorkflowAgentWait>, StateLook>;
 
 export const workflowAgentLook = (state: WorkflowAgentState, wait: WorkflowAgentWait = null): StateLook => (

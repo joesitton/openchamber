@@ -113,7 +113,7 @@ function LeadPages({ overview, sessionId, directory, onNavigate, count, question
                 <span className="ms-auto tabular-nums">{pools.length}</span>
               </button> : null}
               {count > 0 ? <button type="button" onClick={() => select('questions')} aria-current={needs ? 'page' : undefined} className={row}>
-                <Icon name="question" className="size-3.5 shrink-0 text-status-warning" />
+                <Icon name="status-question" className="size-3.5 shrink-0 text-status-warning" />
                 {t('chat.leadDigest.needsYou')}<span className="ms-auto text-status-warning">{count}</span>
               </button> : null}
             </div>

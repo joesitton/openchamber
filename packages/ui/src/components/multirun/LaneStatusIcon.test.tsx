@@ -8,7 +8,7 @@ import { LaneStatusIcon } from './LaneStatusIcon';
 
 const glyphClass = (status: LaneStatus): string => {
   const markup = renderToStaticMarkup(<I18nProvider><LaneStatusIcon status={status} /></I18nProvider>);
-  return markup.match(/<svg[^>]*class="([^"]*)"/)?.[1] ?? '';
+  return markup.match(/<(?:svg|span)[^>]*class="([^"]*\bsize-3\.5\b[^"]*)"/)?.[1] ?? '';
 };
 
 test('a lane waiting on the user takes the sidebar colour, not the running blue or the failure red', () => {

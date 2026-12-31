@@ -4,6 +4,7 @@ import React from 'react';
 import { Icon } from '@/components/icon/Icon';
 import { SessionActivityDuration } from '@/components/session/SessionActivityDuration';
 import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
+import { StatusMark } from '@/components/session/StatusMark';
 import { SessionReadMenuItem } from '@/components/session/SessionReadMenuItem';
 import { useFolderGoneLabel } from '@/components/session/sidebar/sessions/useFolderGoneLabel';
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu';
@@ -221,8 +222,8 @@ export const MobileSessionRow: React.FC<{
   ));
   const isFailed = !aiRename.pending && !isStreaming && liveOutcome === 'failed';
   const liveState = aiRename.pending
-    ? <Icon name="loader-4" className="size-3 shrink-0 animate-spin text-status-info" aria-label={t('sessions.aiRename.generating')} />
-    : (isStreaming || isFailed || showUnread) && !waitingOnUser ? <SessionActivityIndicator state={turnActivity ?? (isFailed ? 'failed' : 'unread')} /> : null;
+    ? <StatusMark name="status-job" className="text-muted-foreground" aria-label={t('sessions.aiRename.generating')} />
+    : (isStreaming || isFailed || showUnread) && !waitingOnUser ? <SessionActivityIndicator state={turnActivity ?? (isFailed ? 'failed' : 'unread')} sessionId={activitySessionId} /> : null;
   const timeSlot = showActivityDuration && !waitingOnUser
     ? <SessionActivityDuration sessionId={activitySessionId} running={isStreaming} className="shrink-0 typography-micro" />
     : null;

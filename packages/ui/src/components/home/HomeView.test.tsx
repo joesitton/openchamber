@@ -55,7 +55,8 @@ let root: Root;
 const page = () => document.querySelector<HTMLElement>('[data-home-page]');
 const item = (kind: 'list' | 'card', id: string) => document.querySelector<HTMLElement>(`[data-home-item="${kind}"][data-home-id="${id}"]`);
 const chat = () => document.querySelector<HTMLElement>('[data-home-chat]');
-const lit = () => [...document.querySelectorAll<HTMLElement>('[data-lit]')].map((entry) => `${entry.dataset.homeItem}:${entry.dataset.homeId}`);
+const smallCard = (id: string) => item('card', id)?.closest<HTMLElement>('.home-card') ?? null;
+const lit = () => [...document.querySelectorAll<HTMLElement>('[data-lit]')].map((entry) => `${entry.dataset.homeItem ?? 'card'}:${entry.dataset.homeId}`);
 const nextFrame = () => new Promise<number>((resolve) => { requestAnimationFrame(resolve); });
 // The dialog opens, closes and moves focus on animation frames.
 const settle = () => act(async () => {
@@ -118,14 +119,14 @@ afterEach(async () => {
 });
 
 test('a card shows its project and the last thing the agent said, and what it does until that is read', async () => {
-  expect(item('card', 'ses_one')?.textContent).toContain('Working');
-  expect(item('card', 'ses_one')?.textContent).toContain('repo');
-  expect(item('card', 'ses_two')?.textContent).toContain('Finished');
-  expect(item('card', 'ses_two')?.textContent).toContain('Should I push it?');
+  expect(smallCard('ses_one')?.textContent).toContain('Working');
+  expect(smallCard('ses_one')?.textContent).toContain('repo');
+  expect(smallCard('ses_two')?.textContent).toContain('Finished');
+  expect(smallCard('ses_two')?.textContent).toContain('Should I push it?');
   await act(async () => useSessionLiveWorkStore.setState({
     tools: new Map([['ses_one', { running: [{ partID: 'part', name: 'edit', path: '/repo/src/login.ts' }], ended: [{ partID: 'before', name: 'read', path: '/repo/src/session.ts' }] }]]),
   }));
-  const work = item('card', 'ses_one')?.textContent ?? '';
+  const work = smallCard('ses_one')?.textContent ?? '';
   expect(work).toContain('login.ts');
   expect(work.indexOf('session.ts')).toBeGreaterThan(-1);
   expect(work.indexOf('session.ts')).toBeLessThan(work.indexOf('login.ts'));
@@ -137,6 +138,16 @@ const showFinishedInRecent = async () => {
   await act(async () => useGlobalSessionStatusStore.setState({ activeSessionIds: new Set() }));
   await pressButton('Recent');
 };
+
+test('a finished session not read yet carries the check disc in Recent, as in the sidebar', async () => {
+  const base = session('ses_two', 'Tidy the docs');
+  const finished = { ...base, time: { ...base.time, idle: base.time.updated } };
+  await act(async () => useGlobalSessionsStore.setState({ activeSessions: [finished], entityById: new Map([['ses_two', finished]]) }));
+  await showFinishedInRecent();
+  const mark = item('list', 'ses_two')?.querySelector('svg[role="img"]');
+  expect(mark?.querySelector('use')?.getAttribute('href')).toBe('#oc-status-unread');
+  expect(mark?.getAttribute('aria-label')).toBeTruthy();
+});
 
 test('a card and a row both open the chat of their session inside Home', async () => {
   await showFinishedInRecent();
@@ -179,8 +190,8 @@ test('a card whose messages could not be read says so and no longer looks like i
   await settle();
   await act(async () => useUIStore.getState().setHomeOpen(true));
   await settle();
-  expect(item('card', 'ses_two')?.textContent).toContain('Could not load the last messages.');
-  expect(item('card', 'ses_two')?.querySelector('[data-slot="skeleton"]')).toBeNull();
+  expect(smallCard('ses_two')?.textContent).toContain('Could not load the last messages.');
+  expect(smallCard('ses_two')?.querySelector('[data-slot="skeleton"]')).toBeNull();
 });
 
 test('with every session older than the Recent range, Activity still tells what happened and Recent offers the next range', async () => {
@@ -286,7 +297,7 @@ test('a card keeps the message of the user however many steps the agent took sin
     useGlobalSessionStatusStore.setState({ activeSessionIds: new Set(['ses_new']) });
   });
   await settle();
-  expect(item('card', 'ses_new')?.textContent).toContain('Please fix the login redirect');
+  expect(smallCard('ses_new')?.textContent).toContain('Please fix the login redirect');
 });
 
 test('the chat opens in the main chat with its button, or when a click in it opens a side panel', async () => {
@@ -313,8 +324,24 @@ test('a card shows the to-do item under way and how far the list is', async () =
     directory: '/repo', state: 'ready', revision: 1, failures: 0,
     todos: [{ content: 'Read the code', status: 'completed' }, { content: 'Fix the redirect', status: 'in_progress' }],
   } } }));
-  expect(item('card', 'ses_one')?.textContent).toContain('Fix the redirect2/2');
-  expect([...item('card', 'ses_one')?.querySelectorAll<HTMLElement>('[data-step]') ?? []].map((step) => step.dataset.step)).toEqual(['done', 'current']);
+  expect(smallCard('ses_one')?.textContent).toContain('Fix the redirect');
+  expect(smallCard('ses_one')?.querySelector('.session-card-plan-toggle')?.textContent).toBe('2/2');
+  expect([...smallCard('ses_one')?.querySelectorAll<HTMLElement>('[data-step]') ?? []].map((step) => step.dataset.step)).toEqual(['done', 'current']);
+});
+
+test('Tab on a card with a plan goes on to its plan and leaves the view, and the arrows there still move by card', async () => {
+  await act(async () => useSessionTodosStore.setState({ entries: { ses_one: {
+    directory: '/repo', state: 'ready', revision: 1, failures: 0,
+    todos: [{ content: 'Read the code', status: 'completed' }, { content: 'Fix the redirect', status: 'in_progress' }],
+  } } }));
+  item('card', 'ses_one')?.focus();
+  await press('Tab');
+  expect(useHomeViewStore.getState().level).toBe('overview');
+  smallCard('ses_one')?.querySelector<HTMLElement>('.session-card-plan-toggle')?.focus();
+  await press('ArrowRight');
+  expect(document.activeElement).toBe(item('card', 'ses_two'));
+  await press('Tab');
+  expect(useHomeViewStore.getState().level).toBe('cards');
 });
 
 const conversation = (id: string) => document.querySelector<HTMLElement>(`[data-test-transcript="${id}"]`);
@@ -459,6 +486,14 @@ test('pointing at a card lights that card alone, and a row in the panel lights n
   expect(lit()).toEqual(['card:ses_one']);
 });
 
+test('a tap lights no card, where it would stay lit after the finger has gone', async () => {
+  await showFinishedInRecent();
+  await act(async () => { item('card', 'ses_one')?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'touch' })); });
+  expect(lit()).toEqual([]);
+  await over(item('card', 'ses_one'));
+  expect(lit()).toEqual(['card:ses_one']);
+});
+
 test('a row that scrolls under a resting mouse does not take over from the keyboard', async () => {
   await showFinishedInRecent();
   await press('ArrowDown');
@@ -474,18 +509,21 @@ test('Up and Down move by a row in the card grid', async () => {
     useGlobalSessionsStore.setState({ activeSessions: sessions, entityById: new Map(sessions.map((entry) => [entry.id, entry])) });
     useGlobalSessionStatusStore.setState({ activeSessionIds: new Set(sessions.map((entry) => entry.id)) });
   });
+  const shown: string[] = [];
   sessions.forEach((entry, index) => {
-    const card = item('card', entry.id);
+    const card = smallCard(entry.id);
     if (card) Object.defineProperties(card, {
       offsetTop: { value: Math.floor(index / 3) * 200, configurable: true },
       offsetLeft: { value: (index % 3) * 300, configurable: true },
       offsetWidth: { value: 280, configurable: true },
+      scrollIntoView: { value: () => { shown.push(entry.id); }, configurable: true },
     });
   });
   await press('ArrowRight');
   expect(document.activeElement).toBe(item('card', 'ses_0'));
   await press('ArrowDown');
   expect(document.activeElement).toBe(item('card', 'ses_3'));
+  expect(shown).toEqual(['ses_0', 'ses_3']);
   await press('ArrowUp');
   await press('ArrowRight');
   await press('ArrowRight');

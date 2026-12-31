@@ -28,7 +28,7 @@ export const PetPopup: React.FC<Props> = ({ label, chat, anchor, sideOffset, bes
         <Popover.Popup
           initialFocus={false}
           aria-label={label}
-          className="oc-pet-bubble w-[304px] has-[[data-pet-report]]:w-[480px] has-[[data-laptop-details]]:w-[400px] has-[[data-pet-picker]]:w-[284px] max-w-[min(calc(100vw-1rem),var(--available-width))] rounded-[14px] px-3.5 py-3 text-foreground outline-none"
+          className="oc-pet-bubble w-[356px] has-[[data-pet-picker]]:w-[300px] max-w-[min(calc(100vw-1rem),var(--available-width))] rounded-[14px] text-foreground outline-none"
         >
           <Popover.Arrow className="oc-pet-bubble-arrow" />
           {children}

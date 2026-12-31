@@ -15,17 +15,15 @@ let restoreGlobals: () => void;
 let restoreIndicators: () => void;
 let renderStrip: (renaming?: boolean, renderMenu?: (args: SessionTabMenuArgs) => React.ReactNode) => Promise<void>;
 let setPending: (entries: Array<[string, Partial<PendingBlockingRequests>]>) => Promise<void>;
-let motion: ReturnType<Window['matchMedia']>;
 
 const permission = { id: 'per_1', sessionID: 'waiting', action: 'bash', resources: [] };
 const form = { id: 'frm_1', sessionID: 'waiting', title: 'Which one?' };
 
 beforeEach(async () => {
   dom = new Window({ url: 'http://localhost' });
-  motion = dom.matchMedia('(prefers-reduced-motion: reduce)');
   const globals = {
     window: dom, document: dom.document, navigator: dom.navigator, localStorage: dom.localStorage,
-    matchMedia: (query: string) => query === motion.media ? motion : dom.matchMedia(query),
+    matchMedia: dom.matchMedia.bind(dom),
     Node: dom.Node, Element: dom.Element, HTMLElement: dom.HTMLElement,
     Event: dom.Event, CustomEvent: dom.CustomEvent, MouseEvent: dom.MouseEvent, KeyboardEvent: dom.KeyboardEvent,
     MutationObserver: dom.MutationObserver, ResizeObserver: dom.ResizeObserver, DOMRect: dom.DOMRect,
@@ -131,7 +129,7 @@ for (const [name, pending, label] of [
   ['permission', { permissions: [permission] }, 'Permission required'],
   ['question', { forms: [form] }, 'Pending question'],
 ] as const) {
-  test(`a pending ${name} animates only its icon until it clears`, async () => {
+  test(`a pending ${name} shows its filled mark and leaves the title still until it clears`, async () => {
     await renderStrip();
     await setPending([['waiting', pending]]);
     expect(dimmed('waiting')).toEqual([]);
@@ -140,12 +138,7 @@ for (const [name, pending, label] of [
     expect(tab('waiting').textContent).toContain('Title waiting');
     expect(dimmed('waiting')).toEqual([]);
     const mark = tab('waiting').querySelector(`[aria-label="${label}"]`);
-    expect(mark?.querySelector('[data-progress-glyph]')?.getAttribute('data-progress-glyph')).toBe(name);
-    expect(tab('other').querySelector('[data-progress-glyph]')).toBeNull();
-    Object.defineProperty(motion, 'matches', { value: true, configurable: true });
-    await act(async () => { motion.dispatchEvent(new dom.Event('change')); });
-    expect(mark?.querySelector('[data-progress-glyph]')).toBeNull();
-    expect(mark?.querySelector('use')?.getAttribute('href')).toBe(name === 'permission' ? '#oc-shield' : '#oc-question');
+    expect(mark?.querySelector('use')?.getAttribute('href')).toBe(`#oc-status-${name}`);
     await setPending([]);
     expect(tab('waiting').querySelector(`[aria-label="${label}"]`)).toBeNull();
   });
@@ -156,11 +149,11 @@ test('the active title stays still during and after renaming a waiting tab', asy
   await setPending([['other', { permissions: [{ ...permission, sessionID: 'other' }] }]]);
   await second();
   expect(dimmed('other')).toEqual([]);
-  expect(tab('other').querySelector('[data-progress-glyph="permission"]')).not.toBeNull();
+  expect(tab('other').querySelector('use[href="#oc-status-permission"]')).not.toBeNull();
 
   await renderStrip(false);
   expect(dimmed('other')).toEqual([]);
-  expect(tab('other').querySelector('[data-progress-glyph="permission"]')).not.toBeNull();
+  expect(tab('other').querySelector('use[href="#oc-status-permission"]')).not.toBeNull();
 });
 
 const placeRect = (element: Element, rect: () => { left: number; right: number }) => {

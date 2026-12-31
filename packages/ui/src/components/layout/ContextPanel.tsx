@@ -195,7 +195,7 @@ const ContextGuestIcon: React.FC<{ mode: ContextPanelMode }> = ({ mode }) => {
 const ChatTabIcon: React.FC<{ sessionId: string }> = ({ sessionId }) => {
   const activity = useSessionTurnActivity(sessionId);
   return activity
-    ? <SessionActivityIndicator state={activity} className="h-3.5 w-3.5" />
+    ? <SessionActivityIndicator state={activity} sessionId={sessionId} />
     : <Icon name="chat-4" className="h-3.5 w-3.5" />;
 };
 
