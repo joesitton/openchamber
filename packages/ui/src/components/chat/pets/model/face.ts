@@ -13,10 +13,10 @@ export type Mood = {
   fallenSheet?: (hanging: SheetPoint) => SheetPoint;
 };
 
-export type Now = { t: number; blink: number; mood: Mood };
+export type Now = { t: number; blink: number; mood: Mood; hasHat: boolean };
 
 const BLINK = 0.12;
-export const nowAt = (t: number, mood: Mood = {}): Now => ({ t, blink: t > 0.9 && t < 0.95 ? BLINK : 1, mood });
+export const nowAt = (t: number, mood: Mood = {}, hasHat = false): Now => ({ t, blink: t > 0.9 && t < 0.95 ? BLINK : 1, mood, hasHat });
 
 export class EyePart extends THREE.Group {
   readonly facing: THREE.Quaternion;

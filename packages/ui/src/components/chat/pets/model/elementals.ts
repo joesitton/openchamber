@@ -47,24 +47,26 @@ const tongue = (points: Triple[], width: number, tip: Color, base: Color): Part 
   });
 };
 export const wisp = inCoats([{ flame: '#ee7a2e', heart: '#ffcf5a' }, { flame: '#4a92ea', heart: '#b5e0ff' }, { flame: '#a567e0', heart: '#e8c6ff' }], (coat, now) => {
-  const { t, mood } = now;
+  const { t, mood, hasHat } = now;
   const middle = mixed(coat.flame, coat.heart, 0.5);
   const profile = turned([[0, 25], [1.8, 20], [5, 14.5], [9.4, 8.4], [13, 1.6], [14, -5], [11.6, -11], [6.4, -14], [0, -14.6]], toon(coat.flame));
   const bend = (y: number) => clamp((y - 5) / 20) ** 1.5;
   const licks = (around: number, times: number, phase: number) => 0.5 + 0.5 * Math.cos(around * times + phase + sway(t, phase / 7) * 0.5);
+  const insideHat = (y: number) => (hasHat ? 8.2 + 4 * clamp((8.8 - y) / 2.6) : Infinity);
   const at: SheetPoint = (u, v) => {
     const around = u * Math.PI;
     const upper = 8.4 + licks(around, 5, 0.6) ** 1.4 * 5.4 + sway(t) * 0.7;
     const lower = 3.4 + licks(around, 4, 0) ** 1.4 * 3.6 + sway(t, 0.2) * 0.4;
     const y = banded(v, [25, upper, lower, -14.6], [0, 0.35, 0.55, 1]);
     const lick = clamp((y - 4) / 9) * clamp((22 - y) / 8);
-    const r = profile.radius(y) * (1 + lick * 0.13 * Math.sin(around * 4 + y * 0.5 - t * TAU));
+    const free = profile.radius(y) * (1 + lick * 0.13 * Math.sin(around * 4 + y * 0.5 - t * TAU));
+    const r = y > 6.2 ? Math.min(free, insideHat(y)) : free;
     return vec(Math.sin(around) * r + bend(y) * (3.2 + sway(t, 0.1) * 3), y + bend(y) * sway(t, 0.3, 2) * 0.8, Math.cos(around) * r + bend(y) * sway(t, 0.4) * 2);
   };
   const body = painted({ runsDown: true, columns: 140, rows: 100, at, paint: (_, v) => (v < 0.35 ? coat.flame : v < 0.55 ? middle : coat.heart) });
   const made = group(body, eyes(profile.surface, [-5, 5], -0.6, now, 2.2), cheeks(profile.surface, 8.8, -4.8), wMouth(profile.surface, -6, mood));
   for (const [around, top, width, phase] of [[-1.6, 17, 4.6, 0], [1.75, 11.4, 4, 0.35], [2.9, 15.4, 4.4, 0.6], [-2.5, 9.6, 3.8, 0.8]]) {
-    const height = top + sway(t, phase, 2) * 1.2;
+    const height = (hasHat ? Math.min(top, 5) : top) + sway(t, phase, 2) * 1.2;
     const [x, z] = [Math.sin(around), Math.cos(around)];
     const place = (share: number, reach: number, aside = 0): Triple => [x * reach + z * aside, -1 + (height + 1) * share, z * reach - x * aside];
     made.add(tongue([place(0, 8.4), place(0.35, 9.4), place(0.7, 10, sway(t, phase - 0.12) * 0.9), place(1, 12.4, sway(t, phase - 0.25) * 1.8)], width, coat.flame, middle));

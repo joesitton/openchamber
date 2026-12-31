@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { canKick, CLIPS, LAPTOP_FRAME, MODEL_KINDS, type ClipName, type Frame } from './clips';
 import { laptopScene, sceneAt } from './scenes';
-import { drawnParts, reachOf } from './sceneReach.test-support';
+import { areaOf, drawnParts, hatPokes, hatsIn, potPokes, reachOf } from './sceneReach.test-support';
 
 const CLIP_NAMES = Object.keys(CLIPS).filter((name): name is ClipName => name in CLIPS);
 const framesOutside = (reach: Frame, frame: Frame): boolean => !(reach.left > frame.left && reach.right < frame.right && reach.top < frame.top && reach.bottom > frame.bottom);
@@ -19,10 +19,26 @@ MODEL_KINDS.forEach((kind, k) => {
   });
 
   test(`${kind} keeps its hat until the end of a failed run`, () => {
-    const last = CLIPS.failed.frames - 1;
-    const [bare, hatted] = [false, true].map((hasHat) => drawnParts(sceneAt({ kind, coat: 0, hasHat }, 'failed', last)).length);
-    expect(hatted).toBeGreaterThan(bare);
+    const hats = [false, true].map((hasHat) => hatsIn(sceneAt({ kind, coat: 0, hasHat }, 'failed', CLIPS.failed.frames - 1)).length);
+    expect(hats).toEqual([0, 1]);
   });
+});
+
+const FAILING = [0, 5, 9, 14, 20, 34, CLIPS.failed.frames - 1];
+for (const kind of ['sprout', 'mushroom', 'monstera', 'snakePlant', 'succulent', 'bonsai', 'ghost', 'wisp', 'droplet', 'cloud'] as const) {
+  test(`${kind} never comes through its hat while working or failing`, () => {
+    const moments = [...FAILING.map((index) => ['failed', index] as const), ['stand', 0], ['stand', 16], ['edit', 30]] as const;
+    expect(moments.filter(([name, index]) => hatPokes(sceneAt({ kind, coat: 0, hasHat: true }, name, index)) > 0)).toEqual([]);
+  });
+}
+
+test('the leaves a failed succulent sheds go over the rim, never through the pot', () => {
+  expect([...FAILING, 26, 42].filter((index) => potPokes(sceneAt({ kind: 'succulent', coat: 0, hasHat: false }, 'failed', index)) > 0)).toEqual([]);
+});
+
+test('the cap of a failed mushroom does not grow', () => {
+  const [before, after] = [0, CLIPS.failed.frames - 1].map((index) => areaOf(drawnParts(sceneAt({ kind: 'mushroom', coat: 0, hasHat: false }, 'failed', index)).filter(({ material }) => material.vertexColors)));
+  expect(after).toBeLessThanOrEqual(before);
 });
 
 for (const face of ['code', 'terminal', 'shut'] as const) {

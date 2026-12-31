@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Bend } from './bending';
 import { FLOOR, type ModelLook } from './clips';
 import { beside, between, figure, reachOut, seatOf, squash, STILL } from './figure';
+import { fallingHat, type Landing } from './hat';
 import type { Leg } from './look';
 import { clamp, ease, through } from './motion';
 import { ball, flat, group, NO_SHADOW, vec, type Color, type Triple } from './parts';
@@ -17,17 +18,19 @@ const WITHERED = new THREE.Color('#8a7a5c');
 const legsOut = (share: number) => (leg: Leg): void => { leg.rotation.set(-1.25 * share, 0, leg.side * 0.22 * share); };
 
 type HatRest = { at: Triple; lean: number };
-type Wilting = { warp?: (wilt: number) => Bend; shed?: (s: number) => THREE.Object3D[]; hatRest?: HatRest };
-const drawWilted = ({ warp, shed, hatRest }: Wilting = {}) => (pet: ModelLook, s: number): THREE.Group => {
+type Wilting = { warp?: (wilt: number) => Bend; shed?: (s: number) => THREE.Object3D[]; hatRest?: HatRest; hatLands?: Landing };
+const drawWilted = ({ warp, shed, hatRest, hatLands }: Wilting = {}) => (pet: ModelLook, s: number): THREE.Group => {
   const wilt = ease(0.2, 1.5, s);
   const sat = ease(0.12, 0.42, s);
   const seat = seatOf(pet.kind);
   const look = figure(pet, 0.1, {
     mood: { eyes: s > 0.12 ? 'cross' : undefined, wilt, since: s }, life: STILL, legs: legsOut(sat), dull: wilt * 0.5, dye: WITHERED, warp: warp?.(wilt),
+    isHatOff: hatLands !== undefined,
     moveHat: (hat) => {
       if (!hatRest) return;
-      hat.position.lerp(vec(...hatRest.at), wilt);
-      hat.rotation.z = hatRest.lean * wilt;
+      const sinks = ease(1, 1.7, s);
+      hat.position.lerp(vec(...hatRest.at), sinks);
+      hat.rotation.z = hatRest.lean * sinks;
     },
   });
   const tall = through(s, [[0.3, 1], [0.44, 0.88], [0.62, 1.03], [0.8, 1]]);
@@ -35,6 +38,7 @@ const drawWilted = ({ warp, shed, hatRest }: Wilting = {}) => (pet: ModelLook, s
   squash(look, 1 + (1 - tall) * 0.6, tall);
   const root = group(look.group);
   reachOut(root, look, between(beside(look), (side) => vec(side * (look.shoulder.x + 4.4), FLOOR - seat + 2, 7), sat));
+  if (hatLands && pet.hasHat) root.add(fallingHat(pet.kind, s, hatLands));
   if (shed) root.add(group(...shed(s)));
   return root;
 };
@@ -54,9 +58,9 @@ const spores = (s: number): THREE.Object3D[] => Array.from({ length: 12 }, (_, i
 export const drawWithered = {
   sprout: drawWilted(),
   monstera: drawWilted({ hatRest: { at: [0.6, 15, -1], lean: -0.08 } }),
-  snakePlant: drawWilted({ hatRest: { at: [0.6, 13, 0.6], lean: 0.06 } }),
-  succulent: drawWilted({ hatRest: { at: [0, 10.6, 0], lean: 0.05 } }),
+  snakePlant: drawWilted({ hatRest: { at: [0.6, 11, 0.6], lean: 0.06 } }),
+  succulent: drawWilted({ hatLands: { at: [28.6, -16.4, -8.6], lean: -0.1, letsGo: 0.05, pop: 56, clearAfter: 0.06 } }),
   bonsai: drawWilted({ hatRest: { at: [4.6, 19.6, -0.6], lean: -0.16 } }),
 };
-export const drawSporing = drawWilted({ shed: spores });
+export const drawSporing = drawWilted({ shed: spores, hatRest: { at: [3, 21.2, -1.4], lean: -0.13 } });
 export const drawSlumped = drawWilted({ warp: slump });

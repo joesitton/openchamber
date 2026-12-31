@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { ModelLook } from './clips';
 import { CLOUD_COATS } from './elementals';
 import { puff } from './failedPlants';
-import { bareheaded, beside, figure, reachOut, STILL } from './figure';
+import { beside, figure, reachOut, STILL } from './figure';
 import { fallingHat, type Landing } from './hat';
 import { ease, lerp } from './motion';
 import { eachPart, group, mesh, mixed, NO_SHADOW, vec, type Part } from './parts';
@@ -77,7 +77,7 @@ const SOLID_UNTIL = 0.43;
 const HAT_ON_FOG: Landing = { at: [-1, 3.6, -0.6], lean: 0.14, letsGo: 0.4 };
 export const drawDissipated = (pet: ModelLook, s: number): THREE.Group => {
   const coat = CLOUD_COATS[pet.coat] ?? CLOUD_COATS[0];
-  const look = figure(bareheaded(pet), 0.1, { mood: s > 0.3 ? { eyes: 'shut' } : {}, life: STILL, dull: ease(0.05, 0.4, s) * FADED, dye: new THREE.Color(GREY) });
+  const look = figure(pet, 0.1, { isHatOff: true, mood: s > 0.3 ? { eyes: 'shut' } : {}, life: STILL, dull: ease(0.05, 0.4, s) * FADED, dye: new THREE.Color(GREY) });
   if (pet.hasHat) look.group.add(fallingHat(pet.kind, s, HAT_ON_FOG));
   eachPart(look.group, (part) => {
     if (part.material.vertexColors) part.visible = s < SOLID_UNTIL;

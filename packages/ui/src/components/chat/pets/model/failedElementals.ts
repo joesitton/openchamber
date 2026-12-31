@@ -4,7 +4,7 @@ import { dropSheet } from './cloth';
 import { DROPLET_COATS } from './elementals';
 import { eyes, nowAt, wMouth, type SheetPoint } from './face';
 import { airborne, puff } from './failedPlants';
-import { bareheaded, beside, between, figure, reachOut, seatOf, STILL } from './figure';
+import { beside, between, figure, reachOut, seatOf, STILL } from './figure';
 import { fallingHat, type Landing } from './hat';
 import { clamp, ease, lerp } from './motion';
 import { ClosedOutline, eachPart, FilledOutline, flat, group, mesh, mixed, NO_SHADOW, toon, vec } from './parts';
@@ -31,13 +31,13 @@ const wispOfLight = (age: number, strength: number): THREE.Group => group(...LIG
   return glow;
 }));
 
-const HAT_BY_SHEET: Landing = { at: [20, -16.2, -5], lean: -0.1, letsGo: 0.14 };
+const HAT_BY_SHEET: Landing = { at: [27, -16.2, -6], lean: -0.1, letsGo: 0.14, pop: 42, clearAfter: 0.14 };
 export const drawFallenSheet = (pet: ModelLook, s: number): THREE.Group => {
   const fallenSheet = (hanging: SheetPoint): SheetPoint => {
     sheetFall ??= dropSheet({ hanging, ...SHEET });
     return sheetFall(Math.max(0, s - 0.14));
   };
-  const look = figure(bareheaded(pet), 0.1, { mood: s > 0.12 ? { eyes: 'cross', fallenSheet } : {}, life: STILL, dull: ease(0.15, 1.15, s) * 0.35 });
+  const look = figure(pet, 0.1, { isHatOff: true, mood: s > 0.12 ? { eyes: 'cross', fallenSheet } : {}, life: STILL, dull: ease(0.15, 1.15, s) * 0.35 });
   const root = group(look.group);
   if (pet.hasHat) root.add(fallingHat(pet.kind, s, HAT_BY_SHEET));
   if (s < 0.24) reachOut(root, look, between(beside(look), (side) => vec(side * 7, -7, 0), ease(0.04, 0.22, s)));
@@ -101,12 +101,12 @@ const ringsOnWater = (s: number, color: string): THREE.Object3D[] => [0.6, 0.95]
   ring.position.set(0, -13.6, -1.5);
   return [ring];
 });
-const HAT_ON_WATER: Landing = { at: [17, -13.6, -5.5], lean: -0.14, letsGo: LETS_GO };
+const HAT_ON_WATER: Landing = { at: [17, -13.6, -5.5], lean: -0.14, letsGo: LETS_GO, pop: 42, clearAfter: 0.27 };
 export const drawSpilt = (pet: ModelLook, s: number): THREE.Group => {
   const spilt = ease(0.2, 0.85, s);
   const coat = DROPLET_COATS[pet.coat] ?? DROPLET_COATS[0];
-  const look = figure(bareheaded(pet), 0.1, {
-    mood: { eyes: s > 0.2 ? 'shut' : undefined, wilt: spilt, since: s }, life: STILL, dull: spilt * 0.25, dye: new THREE.Color(coat.deep),
+  const look = figure(pet, 0.1, {
+    isHatOff: true, mood: { eyes: s > 0.2 ? 'shut' : undefined, wilt: spilt, since: s }, life: STILL, dull: spilt * 0.25, dye: new THREE.Color(coat.deep),
     warp: s > LETS_GO ? spilling(s) : undefined, legs: (leg) => { leg.scale.setScalar(Math.max(0.01, 1 - ease(0.1, 0.35, s))); },
   });
   if (spilt > 0 && look.tips) flattenLight(look.tips, spilt);
@@ -144,14 +144,14 @@ const coalOf = (glow: number): THREE.Group => {
     wMouth(front, -3, asleep.mood),
   );
 };
-const HAT_ON_COAL: Landing = { at: [0, -5, -1], lean: 0.12, letsGo: 0.35 };
+const HAT_ON_COAL: Landing = { at: [0, -1.2, -1], lean: 0.1, letsGo: 0.35 };
 export const drawBurntOut = (pet: ModelLook, s: number): THREE.Group => {
   const root = group();
   if (pet.hasHat) root.add(fallingHat(pet.kind, s, HAT_ON_COAL));
   const burnt = ease(0.2, 1.05, s);
   const flicker = Math.sin(s * 27) * 0.05 + Math.sin(s * 17) * 0.04;
   if (burnt < 0.98) {
-    const look = figure(bareheaded(pet), (s * 1.3) % 1, { mood: s > 0.12 ? { eyes: 'shut' } : {}, life: STILL });
+    const look = figure(pet, (s * 1.3) % 1, { isHatOff: true, mood: s > 0.12 ? { eyes: 'shut' } : {}, life: STILL });
     const fire = group(look.group);
     reachOut(fire, look, beside(look));
     const wide = (1 - burnt) * (1 - 0.8 * flicker);

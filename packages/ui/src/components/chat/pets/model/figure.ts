@@ -47,9 +47,9 @@ export const hideEyesFacingAway = (look: Look, down: number, aside: number): voi
   });
 };
 
-export const petAt = ({ kind, coat, hasHat }: ModelLook, t: number, { mood, moveHat }: Pick<FigureOptions, 'mood' | 'moveHat'> = {}): Look => {
-  const look = KINDS[kind](coat, nowAt(t, mood));
-  if (hasHat) {
+export const petAt = ({ kind, coat, hasHat }: ModelLook, t: number, { mood, moveHat, isHatOff = false }: Pick<FigureOptions, 'mood' | 'moveHat' | 'isHatOff'> = {}): Look => {
+  const look = KINDS[kind](coat, nowAt(t, mood, hasHat));
+  if (hasHat && !isHatOff) {
     const hat = hatFor(kind);
     moveHat?.(hat);
     upperOf(look).add(hat);
@@ -88,9 +88,10 @@ type FigureOptions = {
   dye?: THREE.Color;
   warp?: Bend;
   moveHat?: (hat: THREE.Object3D) => void;
+  isHatOff?: boolean;
 };
-export const figure = (pet: ModelLook, t: number, { mood, down = 0, aside = 0, life = alive(t, 0), legs, dull = 0, dye = GREY, warp, moveHat }: FigureOptions = {}): Look => {
-  const look = petAt(pet, t, { mood, moveHat });
+export const figure = (pet: ModelLook, t: number, { mood, down = 0, aside = 0, life = alive(t, 0), legs, dull = 0, dye = GREY, warp, moveHat, isHatOff }: FigureOptions = {}): Look => {
+  const look = petAt(pet, t, { mood, moveHat, isHatOff });
   if (legs) eachLeg(look.group, (leg) => legs(leg, look));
   if (warp && look.tips) {
     bake(look.tips, warp);
