@@ -5,6 +5,7 @@ import { Window } from 'happy-dom';
 import { useUIStore } from '@/stores/useUIStore';
 import { I18nProvider } from '@/lib/i18n';
 import { useGuestsStore } from '@/lib/guests/store';
+import { usePetDrawability } from '@/components/chat/pets/player/drawability';
 import { WORK_STATUS_SECTION_IDS } from './sections';
 
 let WorkStatusSectionsDialog: typeof import('./WorkStatusSectionsDialog').WorkStatusSectionsDialog;
@@ -158,7 +159,7 @@ describe('section arrangement dialog', () => {
     expect(useUIStore.getState().workStatusHiddenSections).toEqual([]);
   });
 
-  test('Subagents is listed only where no agent buddies show, and keeps its saved place', async () => {
+  test('Subagents is listed only where no agent pets show, and keeps its saved place', async () => {
     expect(order()).not.toContain('subagents');
     expect(useUIStore.getState().workStatusSectionOrder).toContain('subagents');
     await act(async () => root.render(null));
@@ -168,6 +169,25 @@ describe('section arrangement dialog', () => {
       expect(order()).toContain('subagents');
     } finally {
       Reflect.deleteProperty(window, '__VSCODE_CONFIG__');
+    }
+  });
+
+  test('Subagents is listed again with pets off', async () => {
+    try {
+      await act(async () => useUIStore.setState({ petsEnabled: false }));
+      expect(order()).toContain('subagents');
+    } finally {
+      await act(async () => useUIStore.setState({ petsEnabled: true }));
+    }
+    expect(order()).not.toContain('subagents');
+  });
+
+  test('Subagents is listed again where this browser cannot draw pets', async () => {
+    try {
+      await act(async () => usePetDrawability.setState({ canDraw: false }));
+      expect(order()).toContain('subagents');
+    } finally {
+      await act(async () => usePetDrawability.setState({ canDraw: true }));
     }
   });
 
@@ -181,7 +201,7 @@ describe('section arrangement dialog', () => {
     await act(async () => dispatch('touchmove', 90));
     await act(async () => dispatch('touchend', 90));
     // Workflows are not in this build, the todo tool is off here and agent
-    // buddies stand in for Subagents, and Project is the line under the message
+    // pets stand in for Subagents, and Project is the line under the message
     // box, so none of the four is listed.
     expect(order()).toEqual(WORK_STATUS_SECTION_IDS.filter((id) => id !== 'workflows' && id !== 'tasks' && id !== 'subagents' && id !== 'repository'));
     await act(async () => {

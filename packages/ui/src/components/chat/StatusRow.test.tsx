@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 
 import { installDom } from '@/components/chat/engine/native/testing/dom';
 
-test('beside a buddy the status is only announced, except for a retry and the background button', async () => {
+test('beside a pet the status is only announced, except for a retry', async () => {
     const dom = installDom(() => new Promise<Response>(() => {}));
     const { I18nProvider } = await import('@/lib/i18n');
     const { ChatColumnSessionContext } = await import('./chatColumnSession');
@@ -25,16 +25,15 @@ test('beside a buddy the status is only announced, except for a retry and the ba
         await draw({});
         expect(isSeen(status())).toBe(true);
 
-        await draw({ besideBuddy: true });
+        await draw({ besidePet: true });
         expect(status()?.textContent).not.toBe('');
         expect(isSeen(status())).toBe(false);
         expect(host.querySelector('[data-oc-shimmer]')).toBeNull();
 
-        await draw({ besideBuddy: true, onBackground: () => {} });
-        expect(isSeen(status())).toBe(false);
+        await draw({ onBackground: () => {} });
         expect(isSeen(host.querySelector('button'))).toBe(true);
 
-        await draw({ besideBuddy: true, retryInfo: { attempt: 2 } });
+        await draw({ besidePet: true, retryInfo: { attempt: 2 } });
         expect(isSeen(status())).toBe(true);
     } finally {
         await act(async () => root.unmount());

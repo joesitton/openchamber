@@ -1,13 +1,13 @@
 import React from 'react';
 
-import { planActivity, type BuddyActivity, type LatestCall, type ShownActivity } from '@/components/chat/buddies/buddyState';
+import { planActivity, type PetActivity, type LatestCall, type ShownActivity } from '@/components/chat/pets/petState';
 import { afterDelay } from '@/lib/timing/afterDelay';
 
 const startFrom = (call: LatestCall | null): ShownActivity => ({
   activity: call?.running ? call.activity : 'think', since: Date.now(), callId: call?.id ?? null,
 });
 
-export const useShownActivity = (agentId: string, call: LatestCall | null): BuddyActivity => {
+export const useShownActivity = (agentId: string, call: LatestCall | null): PetActivity => {
   const [shown, setShown] = React.useState<ShownActivity>(() => startFrom(call));
   const [shownAgent, setShownAgent] = React.useState(agentId);
   if (agentId !== shownAgent) {

@@ -210,13 +210,13 @@ test.skipIf(!settingsHome)('a VS Code save keeps entries of other builds and res
   try {
     await publishSettingsFile(file, '{}');
     await publishSettingsFile(preferences, JSON.stringify({ version: 1, fields: { laterSetting } }));
-    expect(await persistSettings({ sidebarFlatList: true, mainBuddyKind: 'cat' })).not.toHaveProperty('laterSetting');
+    expect(await persistSettings({ sidebarFlatList: true, mainPetKind: 'cat' })).not.toHaveProperty('laterSetting');
     const { fields } = JSON.parse(fs.readFileSync(preferences, 'utf8'));
     expect(fields.laterSetting).toEqual(laterSetting);
 
-    const { sidebarFlatList: _flat, mainBuddyKind: _kind, ...official } = fields;
+    const { sidebarFlatList: _flat, mainPetKind: _kind, ...official } = fields;
     await publishSettingsFile(preferences, JSON.stringify({ version: 1, fields: official }));
-    expect(readSettings()).toMatchObject({ sidebarFlatList: true, mainBuddyKind: 'cat' });
+    expect(readSettings()).toMatchObject({ sidebarFlatList: true, mainPetKind: 'cat' });
     await persistSettings({ fontSize: 123 });
     expect(JSON.parse(fs.readFileSync(preferences, 'utf8')).fields.sidebarFlatList).toEqual(fields.sidebarFlatList);
 

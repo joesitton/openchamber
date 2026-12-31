@@ -32,7 +32,7 @@ import { useInputHistoryStore } from '@/stores/useInputHistoryStore';
 import { useMessageQueueStore, type FollowUpBehavior } from '@/stores/messageQueueStore';
 import { selectSafetyNetAvailable, useRoutingStore } from '@/stores/useRoutingStore';
 import { useUIStore, type ChatWidth, type DocumentAttachBehavior, type LargeTextPasteBehavior, type OpenEditsMode } from '@/stores/useUIStore';
-import { BuddySettings } from './BuddySettings';
+import { PetSettings } from './PetSettings';
 import { ChatImageSettingsSection } from './ChatImageSettings';
 
 import { MessageSearchSettings } from './MessageSearchSettings';
@@ -535,7 +535,7 @@ const ComposerTab: React.FC = () => {
         />
       </SettingsSection>
 
-      {isMobile || isVSCodeRuntime() ? null : <BuddySettings />}
+      {isMobile || isVSCodeRuntime() ? null : <PetSettings />}
 
       <SettingsSection title={t('settings.layout.chat.section.draftsAndHistory')} contentClassName="space-y-3">
         <div className={SETTINGS_OPTION_STACK_CLASS}>

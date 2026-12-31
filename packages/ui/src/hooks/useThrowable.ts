@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { makeThrowable, type KeptSpot, type Throwable } from '@/components/chat/buddies/throwable';
+import { makeThrowable, type KeptSpot, type Throwable } from '@/components/chat/pets/throwable';
 import { useLatestRef } from './useLatestRef';
 
 type Options = { kept: KeptSpot; summoned: boolean; onLift?: () => void };

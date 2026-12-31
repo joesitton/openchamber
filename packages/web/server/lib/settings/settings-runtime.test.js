@@ -113,6 +113,30 @@ describe('settings runtime', () => {
     },
   );
 
+  it('keeps the pet choices saved under their old buddy names', async () => {
+    const { runtime, settingsFilePath, tempRoot, cleanup } = await createRuntime({
+      mergePersistedSettings: (current, changes) => ({ ...current, ...changes }),
+    });
+    try {
+      const preferences = path.join(tempRoot, 'preferences.json');
+      const size = { updatedAt: 0, surfaces: { desktop: { value: 'large', updatedAt: 42 } } };
+      await fsPromises.writeFile(settingsFilePath, JSON.stringify({ mainBuddyKind: 'cat' }));
+      await fsPromises.writeFile(preferences, JSON.stringify({
+        version: 1, fields: { buddySize: size, mainBuddyKind: { value: 'cat', updatedAt: 42 } },
+      }));
+      expect(await runtime.readSettingsFromDisk({ surface: 'desktop' })).toMatchObject({ petSize: 'large', mainPetKind: 'cat' });
+      await runtime.persistSettings({ petPosition: 'left' }, { surface: 'web' });
+      const saved = JSON.parse(await fsPromises.readFile(preferences, 'utf8'));
+      expect(saved.fields.petSize).toEqual(size);
+      expect(saved.fields.mainPetKind).toEqual({ value: 'cat', updatedAt: 42 });
+      expect(saved.fields).not.toHaveProperty('mainBuddyKind');
+      const instance = JSON.parse(await fsPromises.readFile(settingsFilePath, 'utf8'));
+      expect(instance).not.toHaveProperty('mainBuddyKind');
+    } finally {
+      await cleanup();
+    }
+  });
+
   it('persists the mobile push suppression switch on the instance', async () => {
     const { runtime, settingsFilePath, cleanup } = await createRuntime({
       mergePersistedSettings: (current, changes) => ({ ...current, ...changes }),

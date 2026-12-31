@@ -18,7 +18,7 @@ type Chat = {
     ask: (callIDs: string[]) => Promise<void>;
 };
 
-// One page for the whole file, as in the app: the buddies keep their style sheets for the page that made them.
+// One page for the whole file, as in the app: the pets keep their style sheets for the page that made them.
 const dom = installDom(() => new Promise<Response>(() => {}));
 afterAll(() => dom.restore());
 
@@ -88,18 +88,18 @@ async function withRunningChat(tools: () => Part[], check: (chat: Chat) => Promi
 test('a running chat stops its animations while covered and resumes them when shown again', async () => {
     await withRunningChat(() => [running('run', 'bash', { command: 'sleep 100' })], async ({ host, draw }) => {
         const inTranscript = () => host.querySelectorAll('[data-scrollbar="chat"] [data-oc-shimmer]').length;
-        const buddies = () => [...host.querySelectorAll('[data-composer-riders] [data-buddy-id]')]
-            .map((buddy) => (buddy.hasAttribute('data-paused') ? 'paused' : 'moving'));
+        const pets = () => [...host.querySelectorAll('[data-composer-riders] [data-pet-id]')]
+            .map((pet) => (pet.hasAttribute('data-paused') ? 'paused' : 'moving'));
         expect(inTranscript()).toBeGreaterThan(0);
-        expect(buddies()).toEqual(['moving']);
+        expect(pets()).toEqual(['moving']);
 
         await draw(false);
         expect(inTranscript()).toBe(0);
-        expect(buddies()).toEqual(['paused']);
+        expect(pets()).toEqual(['paused']);
 
         await draw(true);
         expect(inTranscript()).toBeGreaterThan(0);
-        expect(buddies()).toEqual(['moving']);
+        expect(pets()).toEqual(['moving']);
     });
 });
 

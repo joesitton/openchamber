@@ -60,7 +60,7 @@ describe('the read-only banner of a session another agent runs', () => {
       IS_REACT_ACT_ENVIRONMENT: true,
     });
     resetBackgroundShells();
-    // Where buddies show, the commands stand beside the main buddy as laptops instead (chat/buddies/BackgroundLaptops.tsx).
+    // Where pets show, the commands stand beside the main pet as laptops instead (chat/pets/BackgroundLaptops.tsx).
     useUIStore.setState({ isMobile: true });
     useGlobalSessionsStore.setState({ entityById: new Map([['ses_worker', worker]]) });
     useMessageQueueStore.setState({ queuedMessages: {} });

@@ -17,11 +17,11 @@ describe('resolveComposerTailInset', () => {
         expect(resolveComposerTailInset(120, 248)).toBe(240);
     });
 
-    test('a grown composer never lets the buddies standing on it reach the last line', () => {
-        const buddies = 53;
-        expect(resolveComposerTailInset(120, 120, buddies)).toBe(200);
-        expect(resolveComposerTailInset(120, 160, buddies)).toBe(160 + buddies + 20);
-        expect(resolveComposerTailInset(120, 208, buddies) - 208).toBe(buddies + 20);
+    test('a grown composer never lets the pets standing on it reach the last line', () => {
+        const pets = 53;
+        expect(resolveComposerTailInset(120, 120, pets)).toBe(200);
+        expect(resolveComposerTailInset(120, 160, pets)).toBe(160 + pets + 20);
+        expect(resolveComposerTailInset(120, 208, pets) - 208).toBe(pets + 20);
     });
 
     test('a pill-to-composer swap moves the end by the inset change, not the slot change', () => {
@@ -50,7 +50,7 @@ describe('recordComposerSlotHeight', () => {
         expect(recordComposerSlotHeight(column, 300, false)).toEqual({ tailInset: 292, grown: false });
     });
 
-    test('buddies on a grown composer push the end above them', () => {
+    test('pets on a grown composer push the end above them', () => {
         // SAFETY: the column is only a WeakMap key here, so any object stands in for it.
         const column = {} as HTMLElement;
         recordComposerSlotHeight(column, 128);

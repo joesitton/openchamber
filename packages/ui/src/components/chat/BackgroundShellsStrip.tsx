@@ -4,7 +4,7 @@ import { Icon } from '@/components/icon/Icon';
 import { Button, ButtonFeedback } from '@/components/ui/button';
 import { toast } from '@/components/ui';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useBuddiesShown } from '@/hooks/useBuddiesShown';
+import { usePetsShown } from '@/hooks/usePetsShown';
 import { useRevealWhileOpen } from '@/hooks/useRevealWhileOpen';
 import { useSessionTreeIds, useSessionTreeShells } from '@/hooks/useSessionTreeShells';
 import { useStopShells } from '@/hooks/useStopShells';
@@ -202,7 +202,7 @@ const MediaRow: React.FC<{ job: RunningMediaJob; fromSubagent: boolean; director
 export const BackgroundShellsStrip: React.FC<BackgroundShellsStripProps> = React.memo(({ sessionId, directory }) => {
   const { t } = useI18n();
   const isComposerExpanded = useUIStore((state) => state.isExpandedInput);
-  const shownAsLaptops = useBuddiesShown() && !isComposerExpanded;
+  const shownAsLaptops = usePetsShown() && !isComposerExpanded;
   const shells = useSessionTreeShells(shownAsLaptops ? '' : sessionId ?? '');
   const images = useSessionTreeImages(sessionId ?? '');
   const [expanded, setExpanded] = React.useState(false);

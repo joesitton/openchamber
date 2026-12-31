@@ -2,7 +2,7 @@ import path from 'node:path';
 
 export const FORK_PROFILE_KEYS: ReadonlySet<string> = new Set([
   'sidebarProjectSwitcher', 'sidebarProjectSessionBatchSize', 'sidebarFlatList', 'openEditsWhileWorking',
-  'buddySize', 'buddyPosition', 'mainBuddyKind', 'mainBuddyCoat', 'chatScene', 'chatSceneStrength', 'chatSceneDensity',
+  'petsEnabled', 'petSize', 'petPosition', 'petSet', 'mainPetKind', 'mainPetCoat', 'chatScene', 'chatSceneStrength', 'chatSceneDensity',
   'fileEditorProgram', 'sessionTabsForStartedSessions', 'sessionTabPeekEnabled', 'sessionTabsInSidebar',
 ]);
 
