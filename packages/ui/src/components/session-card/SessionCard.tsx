@@ -179,7 +179,7 @@ export const SessionCardFoot: React.FC<{
         <span aria-hidden="true" className="inline-flex shrink-0 empty:hidden"><StateIcon state={state} /></span>
         <span className="min-w-0 truncate">
           <span className="session-card-state" data-card-look={state.look} data-unread={state.unread || undefined}>{t(STATE_KEY[state.look])}</span>
-          {' '}
+          {' · '}
           <span className="session-card-time"><SessionCardTime session={session} look={state.look} /></span>
         </span>
       </span>
