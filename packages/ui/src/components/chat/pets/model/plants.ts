@@ -248,13 +248,14 @@ export const snakePlant = inCoats([
 const ROSETTE = 1.36;
 const PETALS = 30;
 const FALLING_PETALS = 21;
+const FALLING_FROM_UNDER_A_HAT = 12;
 const DEGREES_CLEAR_OF_HANDS_AND_HAT = [-30, 200, 18, 262, 150, 225, -12, 175, 248, 34, 212, 163, 187, 0, 237, 142, 255, 195, -40, 218, 170];
 export const succulent = inCoats([
   { pot: '#d49a45', outer: '#86b9a8', inner: '#acd5c6', rim: '#b47f2e', tips: '#e08aa0' },
   { pot: '#c96f48', outer: '#a993c8', inner: '#c9b8e2', rim: '#ad5733', tips: '#7e5ea8' },
   { pot: '#4c5056', outer: '#6aa866', inner: '#94c98d', rim: '#3a3d42', tips: '#d9624a' },
 ], (coat, now) => {
-  const { t, mood: { wilt = 0, since = 0 } } = now;
+  const { t, mood: { wilt = 0, since = 0 }, hasHat } = now;
   const vessel = pot({ profile: [[0, 1.6], [11.2, 1.6], [12.4, -2.4], [11.8, -7.4], [8.6, -12.2], [0, -13.4]], coat: coat.pot, rimColor: coat.rim, rim: [12.4, 1.8, 3] });
   const top = group(vessel.made, potFace(vessel.surface, now, { eyesAt: [4.8, -4.4, 2.05], cheeksAt: [8.6, -7.2], mouthAt: -9 }));
   const rosette = group();
@@ -267,7 +268,7 @@ export const succulent = inCoats([
       width: (v) => (3.7 - s * 1.5) * (0.42 + 0.58 * Math.sin(Math.PI * 0.5 * clamp(v / 0.66))) * (v < 0.66 ? 1 : Math.sqrt(clamp(1 - ((v - 0.66) / 0.34) ** 2))) + 0.05,
       paint: (u, v) => (v > 0.95 || (v > 0.7 && Math.abs(u) > 0.93) ? coat.tips : color),
     });
-    const isLoose = i < FALLING_PETALS;
+    const isLoose = i < (hasHat ? FALLING_FROM_UNDER_A_HAT : FALLING_PETALS);
     const fall = wilt && isLoose ? clamp((since - 0.55 - ((i * 8) % FALLING_PETALS) * 0.07) / 0.6) : 0;
     const over = smooth(fall / 0.55);
     const down = clamp((fall - 0.5) / 0.5) ** 2;
