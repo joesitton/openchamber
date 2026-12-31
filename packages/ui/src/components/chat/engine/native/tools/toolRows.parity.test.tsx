@@ -16,6 +16,7 @@ import { useDeviceInfo } from '@/lib/device';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
 import { useUIStore } from '@/stores/useUIStore';
 import { useDirectoryStore } from '@/stores/useDirectoryStore';
+import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import { RuntimeAPIContext } from '@/contexts/runtimeAPIContext';
 import { ThemeSystemContext, type ThemeContextValue } from '@/contexts/theme-system-context';
 import { contrastRatio } from '@/lib/theme/color';
@@ -100,6 +101,7 @@ function Portals({ hub }: { hub: IslandHub }) {
 // The matrix renders about 160 rows twice, React and native, including a 2,100-line diff: 0.7 s on an M5,
 // 4 s on a Linux x86 runner, so the default 5 s limit fails it on CI's slower machines.
 test('native tool rows match React markup and keep tool interactions on their original nodes', async () => {
+    useSessionDisplayStore.setState({ animatedActivityIndicators: false });
     const happyWindow = new HappyWindow({ url: 'http://localhost' });
     const globals = {
         window: happyWindow, document: happyWindow.document, navigator: happyWindow.navigator,

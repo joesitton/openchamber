@@ -4,7 +4,7 @@ import { Window } from 'happy-dom';
 const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'window');
 const testWindow = new Window();
 Object.defineProperty(globalThis, 'window', { configurable: true, value: testWindow });
-const { migrateSessionDisplayState, useSessionDisplayStore } = await import('./useSessionDisplayStore');
+const { animatesByDefault, migrateSessionDisplayState, useSessionDisplayStore } = await import('./useSessionDisplayStore');
 afterAll(() => {
   testWindow.close();
   if (previousStorage) Object.defineProperty(globalThis, 'window', previousStorage);
@@ -107,7 +107,66 @@ describe('useSessionDisplayStore view mode', () => {
 
 
 describe('useSessionDisplayStore animated activity', () => {
-  test('hydrates existing v8 data with motion off and retains saved choices', async () => {
+  const withStorage = async (saved: { version: number; state: { animatedActivityIndicators?: boolean } }, run: (reload: () => Promise<boolean>, save: (value: string) => void, read: () => string) => Promise<void>) => {
+    const initialState = useSessionDisplayStore.getState();
+    const originalStorage = useSessionDisplayStore.persist.getOptions().storage;
+    let stored = JSON.stringify(saved);
+    const storage = createJSONStorage<Partial<ReturnType<typeof useSessionDisplayStore.getState>>>(() => ({
+      getItem: () => stored,
+      setItem: (_name, value) => { stored = value; },
+      removeItem: () => { stored = ''; },
+    }));
+    useSessionDisplayStore.persist.setOptions({ storage });
+    const reload = async () => {
+      const kept = stored;
+      useSessionDisplayStore.setState(initialState, true);
+      stored = kept;
+      await useSessionDisplayStore.persist.rehydrate();
+      return useSessionDisplayStore.getState().animatedActivityIndicators;
+    };
+    try {
+      await run(reload, (value) => { stored = value; }, () => stored);
+    } finally {
+      useSessionDisplayStore.persist.setOptions({ storage: originalStorage });
+      useSessionDisplayStore.setState(initialState, true);
+    }
+  };
+
+  test('is on for a new install', () => {
+    expect(useSessionDisplayStore.getInitialState().animatedActivityIndicators).toBe(true);
+  });
+
+  test('starts off where the system asks for less motion', () => {
+    const { matchMedia } = globalThis;
+    const asks = (matches: boolean) => () => Object.assign(new EventTarget(), { matches, media: '', onchange: null, addListener: () => {}, removeListener: () => {} });
+    try {
+      globalThis.matchMedia = asks(true);
+      expect(animatesByDefault()).toBe(false);
+      globalThis.matchMedia = asks(false);
+      expect(animatesByDefault()).toBe(true);
+    } finally {
+      globalThis.matchMedia = matchMedia;
+    }
+  });
+
+  test('the off every device saved while off was the default turns on once, and a later off stays', async () => {
+    await withStorage({ version: 12, state: { animatedActivityIndicators: false } }, async (reload) => {
+      expect(await reload()).toBe(true);
+      useSessionDisplayStore.getState().setAnimatedActivityIndicators(false);
+      expect(await reload()).toBe(false);
+    });
+  });
+
+  test('a later off stays after an official build saved the same storage', async () => {
+    await withStorage({ version: 12, state: {} }, async (reload, save, read) => {
+      await reload();
+      useSessionDisplayStore.getState().setAnimatedActivityIndicators(false);
+      save(JSON.stringify({ ...JSON.parse(read()), version: 13 }));
+      expect(await reload()).toBe(false);
+    });
+  });
+
+  test('hydrates existing v8 data with motion on and retains saved choices', async () => {
     const initialState = useSessionDisplayStore.getState();
     const originalStorage = useSessionDisplayStore.persist.getOptions().storage;
     let stored = JSON.stringify({ version: 8, state: { sidebarViewMode: 'timeline', showRecentSection: false } });
@@ -119,7 +178,7 @@ describe('useSessionDisplayStore animated activity', () => {
     useSessionDisplayStore.persist.setOptions({ storage });
     try {
       await useSessionDisplayStore.persist.rehydrate();
-      expect(useSessionDisplayStore.getState().animatedActivityIndicators).toBe(false);
+      expect(useSessionDisplayStore.getState().animatedActivityIndicators).toBe(true);
       expect(useSessionDisplayStore.getState().sidebarViewMode).toBe('timeline');
       expect(useSessionDisplayStore.persist.getOptions().version).toBe(12);
       useSessionDisplayStore.getState().setAnimatedActivityIndicators(true);

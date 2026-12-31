@@ -185,11 +185,14 @@ them, the session's own run first. A finished unseen turn is `status-unread`
 move to a worktree is `status-job`, a muted open ring that always turns.
 Collapsed aggregates show only running, failed or
 unread. The local Appearance preference `animatedActivityIndicators`
-is off by default, and the dots then show one still frame. While it is on, each
+is on by default, except where the OS asks for reduced motion on the first load.
+An "off" saved before that default turns on once; `savedSinceAnimatedByDefault`
+tells it from a later choice. It is a field and not a store version step, because
+an official build saves its own version number over the fork's. Off, the dots show one still frame. On, each
 run of a session gets one of five motions at random and keeps it until the run
 ends, the same in every place that draws the session
 (`sync/session-work-motion.ts`). The dots, and the heartbeat of a directory
-action, move even when the OS requests reduced motion. No other mark follows
+action, then move even when the OS requests reduced motion. No other mark follows
 the preference. The
 same preference makes the live status text in the transcript shimmer
 (`components/ui/DOCUMENTATION.md`). A permission

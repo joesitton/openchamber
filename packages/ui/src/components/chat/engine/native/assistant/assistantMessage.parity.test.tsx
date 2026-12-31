@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { OpenCode } from '@opencode/client';
 import { Window } from 'happy-dom';
 import { installDom } from '../testing/dom';
+import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
 import type { ThemeContextValue } from '@/contexts/theme-system-context';
 import type { RuntimeAPIs } from '@/lib/api/types';
 import { FULL_CONTEXT_DIFF_LINES } from '@/components/views/diffView/diffContextLines';
@@ -127,6 +128,7 @@ beforeAll(async () => {
     await import('../../../markdown/renderMarkdownForExport');
 });
 beforeEach(() => {
+    useSessionDisplayStore.setState({ animatedActivityIndicators: false });
     browser = new Window({ url: 'http://localhost/' });
     const globals = {
         window: browser, document: browser.document, navigator: browser.navigator,
