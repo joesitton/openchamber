@@ -118,6 +118,18 @@ describe('subagent status rows', () => {
     expect(row().getAttribute('aria-label')).toContain('Failed');
   });
 
+  test('still marks a failed subagent after a reload, from the outcome its session saved', async () => {
+    await publish({ session: [parent, { ...child, outcome: 'failed' }] });
+    expect(icon()).toBe('#oc-time');
+    await publish({ sessionStatusReady: true });
+    expect(icon()).toBe('#oc-close-circle');
+    expect(row().getAttribute('aria-label')).toContain('Failed');
+    await publish({ session_status: { child: { type: 'busy' } } });
+    expect(icon()).toBe('#oc-record-circle');
+    await publish({ session: [parent, { ...child, outcome: 'succeeded' }], session_status: { child: { type: 'idle' } } });
+    expect(icon()).toBe('#oc-checkbox-circle');
+  });
+
   test('keeps permission and question blockers ahead of the running timer', async () => {
     await act(async () => useSessionActivityTimingStore.setState({ startedAt: new Map([['child', Date.now() - 83000]]) }));
     await publish({
