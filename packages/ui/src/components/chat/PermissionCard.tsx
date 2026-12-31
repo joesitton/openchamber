@@ -520,7 +520,7 @@ export const PermissionCard: React.FC<PermissionCardProps> = ({ permission, onRe
           <div className="px-2 py-1.5 border-b border-edge-muted bg-muted/5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Icon name="question" className="h-3.5 w-3.5 text-[var(--status-warning)]" />
+                <Icon name="status-permission" className="h-3.5 w-3.5 text-[var(--status-warning)]" />
                 <span className="typography-meta font-medium text-muted-foreground">
                   {t('chat.permissionCard.title')}
                 </span>

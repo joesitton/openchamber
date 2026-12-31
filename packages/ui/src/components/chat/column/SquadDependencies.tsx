@@ -1,4 +1,4 @@
-import { Icon } from '@/components/icon/Icon';
+import { StatusMark } from '@/components/session/StatusMark';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { SquadRow } from '@/hooks/usePoolDetails';
 import { useI18n } from '@/lib/i18n';
@@ -10,18 +10,18 @@ type State = SquadRow['state'];
 type StatusLabel = (state: State) => string;
 const marks = {
   done: ['checkbox-circle', 'text-status-success'],
-  running: ['record-circle', 'text-status-info'],
-  queued: ['time', 'text-muted-foreground'],
+  running: ['status-working', 'text-status-info'],
+  queued: ['status-queued', 'text-muted-foreground'],
   blocked: ['error-warning', 'text-status-warning'],
-  cancelled: ['close-circle', 'text-muted-foreground'],
-  fail: ['close-circle', 'text-status-error'],
+  cancelled: ['status-stopped', 'text-muted-foreground'],
+  fail: ['status-failed', 'text-status-error'],
 } as const;
 
-function StatusIcon({ state, outcome }: Pick<SquadRow, 'state' | 'outcome'>) {
+function StatusIcon({ state, outcome, sessionId }: Pick<SquadRow, 'state' | 'outcome' | 'sessionId'>) {
   const mark = state === 'done' && outcome === 'fail' ? 'fail'
     : state === 'done' && (outcome === 'partial' || outcome === 'blocked') ? 'blocked' : state;
   const [name, color] = marks[mark];
-  return <Icon name={name} aria-hidden className={cn('size-3.5 shrink-0', color)} />;
+  return <StatusMark name={name} sessionId={sessionId} className={color} />;
 }
 
 function GraphHeader({ tasks, status }: { tasks: SquadRow[]; status: StatusLabel }) {
@@ -85,7 +85,7 @@ export function SquadDependencies({ tasks, select, status }: {
               <TooltipTrigger asChild>
                 <button type="button" data-squad-node={key} onClick={() => select(key)}
                   className="oc-tile grid min-h-11 min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-1.5 rounded-lg px-2 py-2 pe-7 forced-colors:border text-center font-medium hover:bg-interactive-hover focus-visible:bg-interactive-hover">
-                  <StatusIcon state={state} outcome={outcome} />
+                  <StatusIcon state={state} outcome={outcome} sessionId={node.task.sessionId} />
                   <bdi className="[overflow-wrap:anywhere]">{node.title}</bdi>
                   <span className="sr-only">. {hint}</span>
                   {inputs?.length ? <span className="sr-only">. {t('lead.poolDependencies')}: {inputs.map(label).join(', ')}</span> : null}

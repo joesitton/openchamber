@@ -126,7 +126,7 @@ const FormDockPointer: React.FC<{
                             aria-label={t('chat.formDock.showInChatAria')}
                             className="flex min-w-0 flex-1 items-center gap-2 text-start text-muted-foreground transition-colors hover:text-foreground"
                         >
-                            <Icon name="question" className="size-3.5 shrink-0 text-primary" />
+                            <Icon name="status-question" className="size-3.5 shrink-0 text-primary" />
                             <Icon name="arrow-up-s" className="size-4 shrink-0" />
                             <span dir="auto" className="typography-ui-label min-w-0 truncate oc-ui-start-align text-foreground">{title}</span>
                         </button>
@@ -363,7 +363,7 @@ const FormDockPanel: React.FC<{
                     aria-label={collapsed ? t('chat.formDock.expandAria') : t('chat.formDock.collapseAria')}
                     className="flex min-w-0 flex-1 items-center gap-2 text-start text-muted-foreground transition-colors hover:text-foreground"
                 >
-                    <Icon name="question" className="size-3.5 shrink-0 text-primary" />
+                    <Icon name="status-question" className="size-3.5 shrink-0 text-primary" />
                     <Icon name={collapsed ? 'arrow-up-s' : 'arrow-down-s'} className="size-4 shrink-0" />
                     <span dir="auto" className="typography-ui-label min-w-0 truncate oc-ui-start-align text-foreground">{title}</span>
                     {isFromSubagent ? (

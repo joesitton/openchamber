@@ -10,7 +10,7 @@ import { RowMarkTooltip } from './RowMarkTooltip';
 
 const ActionPulse = () => {
   const animated = useSessionDisplayStore(state => state.animatedActivityIndicators);
-  return animated ? <ProgressGlyph state="projectAction" className="size-3.5" /> : <Icon name="pulse" className="size-3.5" />;
+  return animated ? <ProgressGlyph className="size-3.5" /> : <Icon name="pulse" className="size-3.5" />;
 };
 
 export const DirectoryActionIndicator = ({ directory, className }: { directory: string; className?: string }) => {

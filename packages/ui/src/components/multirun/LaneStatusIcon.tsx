@@ -1,31 +1,30 @@
 import React from 'react';
-import { Icon } from '@/components/icon/Icon';
 import type { IconName } from '@/components/icon/icons';
-import { Spinner } from '@/components/ui/spinner';
+import { StatusMark } from '@/components/session/StatusMark';
 import { useI18n } from '@/lib/i18n';
 import { LANE_STATUS_LABEL_KEYS, type LaneStatus } from '@/lib/multirun/laneStatus';
-import { cn } from '@/lib/utils';
 
 const STATUS_ICON = {
-  permission: { name: 'shield', className: 'text-status-warning' },
-  question: { name: 'question', className: 'text-status-warning' },
-  working: { name: 'loader-4', className: 'text-status-info' },
-  failed: { name: 'error-warning', className: 'text-[var(--status-error)]' },
-  stopped: { name: 'stop', className: 'text-muted-foreground' },
-  notStarted: { name: 'time', className: 'text-muted-foreground' },
+  permission: { name: 'status-permission', className: 'text-status-warning' },
+  question: { name: 'status-question', className: 'text-status-warning' },
+  working: { name: 'status-working', className: 'text-status-info' },
+  failed: { name: 'status-failed', className: 'text-[var(--status-error)]' },
+  stopped: { name: 'status-stopped', className: 'text-muted-foreground' },
+  notStarted: { name: 'status-queued', className: 'text-muted-foreground' },
   noReply: { name: 'alert', className: 'text-[var(--status-warning)]' },
   finished: { name: 'checkbox-circle', className: 'text-muted-foreground' },
 } satisfies Record<LaneStatus, { name: IconName; className: string }>;
 
-export function LaneStatusIcon({ status }: { status: LaneStatus }): React.ReactNode {
+export function LaneStatusIcon({ status, sessionId = null }: {
+  status: LaneStatus;
+  sessionId?: string | null;
+}): React.ReactNode {
   const { t } = useI18n();
   const icon = STATUS_ICON[status];
   const label = t(LANE_STATUS_LABEL_KEYS[status]);
   return (
     <span className="inline-flex shrink-0" title={label}>
-      {status === 'working'
-        ? <Spinner className={cn('size-3.5', icon.className)} aria-label={label} />
-        : <Icon name={icon.name} className={cn('size-3.5', icon.className)} aria-label={label} />}
+      <StatusMark name={icon.name} sessionId={sessionId} className={icon.className} aria-label={label} />
     </span>
   );
 }

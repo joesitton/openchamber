@@ -40,7 +40,7 @@ function RowStatus({ session, isActive, showMark }: { session: Session; isActive
   const { idle, updated } = session.time;
   return (
     <span className="flex shrink-0 items-center gap-1 typography-micro leading-none tabular-nums text-muted-foreground">
-      {showMark ? <SessionTabMark session={session} isActive={isActive} className="[&_svg]:size-3!" /> : null}
+      {showMark ? <SessionTabMark session={session} isActive={isActive} /> : null}
       {hasTimer ? <SessionActivityDuration sessionId={session.id} running className="typography-micro leading-none" /> : null}
       {isWorking ? null : <span>{formatSessionCompactDateLabel(idle ?? updated)}</span>}
     </span>

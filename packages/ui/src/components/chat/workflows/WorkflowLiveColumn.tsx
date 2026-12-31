@@ -4,6 +4,7 @@ import { SubagentActivityText } from '@/components/chat/work-status/SubagentLive
 import { formatTelemetryDuration, formatTelemetryTokens } from '@/components/chat/work-status/telemetry';
 import { useOpenChildSession } from '@/components/chat/work-status/useOpenChildSession';
 import { Icon } from '@/components/icon/Icon';
+import { StatusMark } from '@/components/session/StatusMark';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { useDurationTickerNow } from '@/hooks/useDurationTicker';
 import { useI18n } from '@/lib/i18n';
@@ -53,7 +54,7 @@ const AgentLane: React.FC<{ run: WorkflowRun; agent: WorkflowAgent; onSelect: ()
       className="oc-tile oc-tile-hover flex w-full min-w-0 flex-col gap-1 rounded-lg px-3 py-2 text-start"
     >
       <span className="flex w-full min-w-0 items-center gap-2">
-        <Icon name={look.icon} className="size-3.5 shrink-0" style={look.color ? { color: look.color } : undefined} />
+        <StatusMark name={look.icon} sessionId={agent.sessionId} style={look.color ? { color: look.color } : undefined} />
         <span className="min-w-0 flex-1 truncate typography-meta font-medium text-foreground" dir="auto">{agent.label}</span>
         <WorkflowAgentPlace agent={agent} />
         {wait ? <span className="shrink-0 whitespace-nowrap typography-micro" style={{ color: look.color }}>{t(look.labelKey)}</span> : <AgentClock agent={agent} />}
@@ -88,7 +89,7 @@ const AgentFocus: React.FC<{ run: WorkflowRun; agent: WorkflowAgent; directory: 
       </button>
       <div className="flex min-w-0 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-2">
-          <Icon name={look.icon} className="size-3.5 shrink-0" style={look.color ? { color: look.color } : undefined} aria-label={t(look.labelKey)} />
+          <StatusMark name={look.icon} sessionId={agent.sessionId} style={look.color ? { color: look.color } : undefined} aria-label={t(look.labelKey)} />
           <span className="min-w-0 flex-1 truncate typography-ui-label font-medium text-foreground" dir="auto">{agent.label}</span>
           <WorkflowAgentPlace agent={agent} />
           {wait ? <span className="shrink-0 whitespace-nowrap typography-micro" style={{ color: look.color }}>{t(look.labelKey)}</span> : <AgentClock agent={agent} />}

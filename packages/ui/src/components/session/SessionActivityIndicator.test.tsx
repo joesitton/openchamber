@@ -4,9 +4,14 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { I18nProvider } from '@/lib/i18n';
+import { LaneStatusIcon } from '@/components/multirun/LaneStatusIcon';
+import { ClockPausedContext } from '@/hooks/clockPausedContext';
 import { useSessionDisplayStore } from '@/stores/useSessionDisplayStore';
+import { applyGlobalSessionStatusEvents, replaceGlobalSessionStatusById } from '@/sync/global-session-status';
 import { SessionActivityIndicator } from './SessionActivityIndicator';
+import { StatusMark } from './StatusMark';
 
+const busy = (sessionID: string) => ({ type: 'session.status' as const, properties: { sessionID, status: { type: 'busy' as const } } });
 
 describe('SessionActivityIndicator', () => {
   let windowInstance: Window;
@@ -59,71 +64,96 @@ describe('SessionActivityIndicator', () => {
   test('gives each state its own static icon when animated indicators are off', async () => {
     useSessionDisplayStore.setState({ animatedActivityIndicators: false });
 
-    await renderIndicator({ state: 'running' });
-    expect(iconHref('running')).toBe('#oc-circle');
-    await renderIndicator({ state: 'subagent' });
-    expect(iconHref('subagent')).toBe('#oc-robot-2');
-    await renderIndicator({ state: 'shell' });
-    expect(iconHref('shell')).toBe('#oc-terminal');
-    await renderIndicator({ state: 'unread' });
-    expect(iconHref('unread')).toBe('#oc-checkbox-circle');
-    expect(host.querySelector('[data-session-activity-indicator]')?.classList).toContain('shrink-0');
-    expect(host.querySelector('[data-progress-glyph]')).toBeNull();
-  });
-
-  test('a session waiting on its pull request shows the running circle under its own label', async () => {
-    useSessionDisplayStore.setState({ animatedActivityIndicators: false });
-    await renderIndicator({ state: 'running' });
-    const runningLabel = host.querySelector('[data-session-activity-indicator]')?.getAttribute('aria-label');
-    await renderIndicator({ state: 'pullRequest' });
-    expect(iconHref('pullRequest')).toBe('#oc-circle');
-    expect(host.querySelector('[data-session-activity-indicator]')?.getAttribute('aria-label')).not.toBe(runningLabel);
+    for (const [state, icon] of [
+      ['running', 'status-working'],
+      ['workflow', 'status-workflow'],
+      ['subagent', 'status-agent'],
+      ['shell', 'status-command'],
+      ['image', 'status-image'],
+      ['video', 'status-video'],
+      ['pullRequest', 'git-pull-request'],
+      ['extensionWait', 'status-extension'],
+      ['failed', 'status-failed'],
+      ['unread', 'status-unread'],
+    ] as const) {
+      await renderIndicator({ state, sessionId: 'a' });
+      expect(iconHref(state)).toBe(`#oc-${icon}`);
+      expect(host.querySelector('[data-session-activity-indicator]')?.classList).toContain('shrink-0');
+      expect(host.querySelector('[data-working-mark]')).toBeNull();
+    }
   });
 
   test('labels the state for assistive technology and hover', async () => {
     useSessionDisplayStore.setState({ animatedActivityIndicators: false });
-    await renderIndicator({ state: 'shell' });
+    await renderIndicator({ state: 'shell', sessionId: 'a' });
     const indicator = host.querySelector('[data-session-activity-indicator="shell"]');
     expect(indicator?.getAttribute('aria-label')).toBe('Command running in the background');
     expect(indicator?.getAttribute('title')).toBe('Command running in the background');
   });
 
-  test('applies running-only classes to running kinds, never to unread', async () => {
-    useSessionDisplayStore.setState({ animatedActivityIndicators: false });
-    await renderIndicator({ state: 'subagent', runningClassName: 'pulse' });
-    expect(host.querySelector('svg')?.classList).toContain('pulse');
-    await renderIndicator({ state: 'unread', runningClassName: 'pulse' });
-    expect(host.querySelector('svg')?.classList).not.toContain('pulse');
+  test('a labelled mark is announced whether it moves or not, and an unlabelled one is hidden', async () => {
+    const render = (props: React.ComponentProps<typeof StatusMark>) => act(async () => root.render(<StatusMark {...props} />));
+    for (const animated of [false, true]) {
+      useSessionDisplayStore.setState({ animatedActivityIndicators: animated });
+      for (const name of ['status-job', 'status-working'] as const) {
+        await render({ name, 'aria-label': 'Busy' });
+        expect(host.firstElementChild?.getAttribute('role')).toBe('img');
+        expect(host.firstElementChild?.getAttribute('aria-label')).toBe('Busy');
+        expect(host.firstElementChild?.hasAttribute('aria-hidden')).toBe(false);
+        await render({ name });
+        expect(host.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+      }
+    }
   });
 
-  test('a mounted indicator switches animations with its activity and keeps the unread icon', async () => {
+  test('only the working mark moves, and only while animated indicators are on', async () => {
     useSessionDisplayStore.setState({ animatedActivityIndicators: true });
 
-    for (const state of ['running', 'subagent', 'workflow', 'shell', 'image', 'pullRequest', 'extensionWait'] as const) {
-      await renderIndicator({ state });
-      expect(host.querySelector('[data-progress-glyph]')?.getAttribute('data-progress-glyph')).toBe(state);
+    for (const state of ['subagent', 'workflow', 'shell', 'image', 'video', 'pullRequest', 'extensionWait', 'failed', 'unread'] as const) {
+      await renderIndicator({ state, sessionId: 'a' });
+      expect(host.querySelector('[data-working-mark]')).toBeNull();
     }
-    await renderIndicator({ state: 'unread' });
-    expect(iconHref('unread')).toBe('#oc-checkbox-circle');
-    expect(host.querySelector('[data-progress-glyph]')).toBeNull();
+    await renderIndicator({ state: 'running', sessionId: 'a' });
+    expect(host.querySelector('[data-working-mark]')?.classList).toContain('text-status-info');
+    await act(async () => useSessionDisplayStore.getState().setAnimatedActivityIndicators(false));
+    expect(host.querySelector('[data-working-mark]')).toBeNull();
+    expect(iconHref('running')).toBe('#oc-status-working');
   });
 
-  test('switches a mounted running indicator immediately and restores the icon', async () => {
-    useSessionDisplayStore.setState({ animatedActivityIndicators: false });
-    await renderIndicator({ state: 'running' });
-    await act(async () => useSessionDisplayStore.getState().setAnimatedActivityIndicators(true));
-    expect(host.querySelector('[data-progress-glyph]')?.classList).toContain('text-status-info');
-    await act(async () => useSessionDisplayStore.getState().setAnimatedActivityIndicators(false));
-    expect(host.querySelector('[data-progress-glyph]')).toBeNull();
-    expect(iconHref('running')).toBe('#oc-circle');
+  test('a session moves the same way wherever it is drawn, and a paused clock holds it still', async () => {
+    useSessionDisplayStore.setState({ animatedActivityIndicators: true });
+    const random = spyOn(Math, 'random');
+    try {
+      random.mockReturnValue(0.99);
+      applyGlobalSessionStatusEvents('/repo', [busy('a')]);
+      random.mockReturnValue(0);
+      applyGlobalSessionStatusEvents('/repo', [busy('b')]);
+      const marks = (paused: boolean) => act(async () => root.render(
+        <I18nProvider>
+          <ClockPausedContext.Provider value={paused}>
+            <SessionActivityIndicator state="running" sessionId="a" />
+            <LaneStatusIcon status="working" sessionId="a" />
+            <SessionActivityIndicator state="running" sessionId="b" />
+          </ClockPausedContext.Provider>
+        </I18nProvider>,
+      ));
+      const motions = () => [...host.querySelectorAll('[data-working-mark]')].map((mark) => mark.getAttribute('data-working-mark'));
+      await marks(false);
+      expect(motions()).toEqual(['wave', 'wave', 'twinkle']);
+      await marks(true);
+      expect(motions()).toEqual([]);
+    } finally {
+      random.mockRestore();
+      replaceGlobalSessionStatusById(new Map());
+    }
   });
 
   test('a running mark needs no timer of its own', async () => {
     useSessionDisplayStore.setState({ animatedActivityIndicators: true });
     const timer = spyOn(window, 'setInterval');
     try {
-      await renderIndicator({ state: 'running' });
-      expect(host.querySelector('[data-progress-glyph]')).not.toBeNull();
+      await renderIndicator({ state: 'running', sessionId: 'a' });
+      expect(host.querySelector('[data-working-mark]')).not.toBeNull();
       expect(timer).not.toHaveBeenCalled();
     } finally {
       timer.mockRestore();

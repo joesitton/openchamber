@@ -18,7 +18,7 @@ function label(message: SyntheticMessage, template?: string) {
 
 test('a subagent title keeps the report state and icon', () => {
     for (const [state, status, icon] of [
-        ['completed', 'finished', 'ai-agent'], ['error', 'failed', 'error-warning'], ['cancelled', 'stopped', 'close-circle'],
+        ['completed', 'finished', 'ai-agent'], ['error', 'failed', 'status-failed'], ['cancelled', 'stopped', 'status-stopped'],
     ]) {
         const message = { ...report, metadata: { ...report.metadata, state } };
         expect(label(message)).toEqual([`Subagent ${status}: Check tests`, icon, state === 'error']);
@@ -26,6 +26,15 @@ test('a subagent title keeps the report state and icon', () => {
     }
     const running = { ...report, metadata: { ...report.metadata, state: 'running' } };
     expect(label(running, '{input.agent}')).toEqual(['reviewer · Check tests', 'ai-agent', false]);
+});
+
+test('session and workflow reports use the session marks, and a failed command keeps its own', () => {
+    const icon = (metadata: SyntheticMessage['metadata'], text = '') => label({ ...report, metadata, text })[1];
+    const session = (state: string) => icon({ source: 'openchamber-session', sessionID: 'child', state, title: 'Build' });
+    expect([session('error'), session('cancelled')]).toEqual(['status-failed', 'status-stopped']);
+    const workflow = (state: string) => icon({ source: 'openchamber-workflow', runId: 'run', name: 'Audit', state });
+    expect([workflow('failed'), workflow('completed')]).toEqual(['status-failed', 'flow-chart']);
+    expect(icon({ source: 'shell', shellID: 'sh', state: 'completed', exit: 1 })).toBe('error-warning');
 });
 
 test('the title reads real report fields and leaves out missing or repeated text', () => {

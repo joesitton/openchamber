@@ -73,7 +73,7 @@ export const MobileWorktreeRow: React.FC<{
   const stopRename = () => useMobileSidebarRowsStore.getState().stopRename();
   const stateMark = worktreeRemoving || finishing
     ? <Spinner className="size-3" />
-    : activityState ? <CollapsedActivityIndicator state={activityState} /> : null;
+    : activityState ? <CollapsedActivityIndicator state={activityState} sessionId={work.runningSessionId} /> : null;
   const underMachine = React.useContext(UnderMachineContext);
   const machineMark = machineLocation && !underMachine
     ? <MachineIcon nodeId={machineLocation.nodeId} className="size-3.5 shrink-0 text-muted-foreground" aria-hidden={false} role="img" aria-label={t('sessions.sidebar.group.machineNamed', { machine: machineLocation.name })} />

@@ -16,17 +16,19 @@ const VIEWS = [
   { view: 'files', icon: 'node-tree', labelKey: 'sessions.sidebar.view.files' },
 ] as const satisfies readonly { view: SidebarView; icon: string; labelKey: I18nKey }[];
 
-const MARK_CLASS = 'absolute -end-1 -top-1 size-3 rounded-full bg-background';
+const MARK_CLASS = 'absolute -end-1 -top-1 size-3.5 rounded-full bg-background';
 
 const SessionsMark: React.FC = () => {
   const { t } = useI18n();
   const waiting = useGlobalBlockingRequestsStore((state) => state.bySession.size > 0);
+  const permission = useGlobalBlockingRequestsStore((state) => [...state.bySession.values()].some(({ permissions }) => permissions.length > 0));
   const unread = useHasUnreadSession();
+  const waitingIcon = permission ? 'status-permission' : 'status-question';
   if (!waiting && !unread) return null;
   return (
     <>
       <Icon
-        name={waiting ? 'question' : 'checkbox-circle'}
+        name={waiting ? waitingIcon : 'status-unread'}
         className={cn(MARK_CLASS, waiting ? 'text-[var(--status-warning)]' : 'text-[var(--status-success)]')}
       />
       <span className="sr-only">{t(waiting ? 'sessions.sidebar.view.waiting' : 'sessions.sidebar.view.unread')}</span>

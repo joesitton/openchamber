@@ -224,8 +224,12 @@ Pins ordered by creation can fill every switcher slot and hide recent conversati
 Opening shows the cached recency list and refreshes authoritative records; Mini Chat
 reads only the newest page because it keeps no complete session list.
 
+### Why a state mark takes the session it shows
+
+`StatusMark` draws every `status-*` mark at 14px, and only `status-working` and `status-job` move. Its `sessionId` names the session that is working, so all marks of one run move the same way (`sync/session-work-motion.ts`). For a row whose work runs in a linked fork that is the fork's id. A mark that stands for several sessions or lanes passes none and plays Sweep.
+
 ### Why waiting marks are bare glyphs from one component
 
-`SessionPendingMarks` draws what waits on the user: a permission shield, a question mark, or both, in that order. Both are bare marks at the row-mark size, so a question reads as the peer of the permission it ranks below, as `SessionActivityIndicator` is the same kind of mark; both take the warning colour, as the permission card does. Each mark's label is its native title. Sidebar rows keep their clickable badges (`PendingRequestBadges` with `onOpen`), which colour each glyph the same way.
+`SessionPendingMarks` draws what waits on the user: a permission shield, a question mark, or both, in that order. Both are bare filled marks at the 14px of every state mark (`StatusMark`), so a question reads as the peer of the permission it ranks below, as `SessionActivityIndicator` is the same kind of mark; both take the warning colour, as the permission card does. Each mark's label is its native title. Sidebar rows keep their clickable badges (`PendingRequestBadges` with `onOpen`), which colour each glyph the same way.
 
 A switcher row counts the waiting requests of its own session and of every descendant without a row of its own: `collectSwitcherChildren` keeps every child in the node, workflow agents included, and `listedChildren` decides which of them get rows. Workflow agents never get one, and neither does a child whose folder is outside the registered projects and worktrees (`unlisted`), though its requests still count; subagents keep theirs whatever the sidebar's subagent setting says, as the switcher listed them before. A folded switcher row and the phone's recent list (parents only) stand for their whole subtree the way a collapsed sidebar row does, and a waiting request replaces the running mark, as on the sidebar and mobile rows.

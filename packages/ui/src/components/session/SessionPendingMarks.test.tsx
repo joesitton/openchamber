@@ -65,8 +65,8 @@ describe('SessionPendingMarks', () => {
       const glyph = mark.querySelector('svg');
       expect(glyph?.getAttribute('class')).toContain('size-3');
     }
-    expect(marks()[0].querySelector('use')?.getAttribute('href')).toBe('#oc-shield');
-    expect(marks()[1].querySelector('use')?.getAttribute('href')).toBe('#oc-question');
+    expect(marks()[0].querySelector('use')?.getAttribute('href')).toBe('#oc-status-permission');
+    expect(marks()[1].querySelector('use')?.getAttribute('href')).toBe('#oc-status-question');
   });
 
   test('draws only what waits, and nothing when nothing does', async () => {

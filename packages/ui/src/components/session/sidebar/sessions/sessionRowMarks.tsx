@@ -1,7 +1,7 @@
 import React from 'react';
 import { Icon } from '@/components/icon/Icon';
-import { Spinner } from '@/components/ui/spinner';
 import { PendingRequestIcon } from '@/components/session/PendingRequestIcon';
+import { StatusMark } from '@/components/session/StatusMark';
 import { useI18n } from '@/lib/i18n';
 import { useFolderGoneLabel } from './useFolderGoneLabel';
 import type { SessionGoalPayload } from '@/lib/sessionGoalMetadata';
@@ -61,8 +61,9 @@ export function HubOwnedMark({ hub }: { hub: string }): React.ReactNode {
 export function SessionActionSpinner({ aiRenaming }: { aiRenaming: boolean }): React.ReactNode {
   const { t } = useI18n();
   return (
-    <Spinner
-      className="h-3 w-3 text-status-info"
+    <StatusMark
+      name="status-job"
+      className="text-muted-foreground"
       aria-label={aiRenaming ? t('sessions.aiRename.generating') : t('sessions.sidebar.session.status.movingToWorktree')}
     />
   );

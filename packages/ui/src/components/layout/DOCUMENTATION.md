@@ -189,9 +189,8 @@ new-session draft decline it.
   feet and fades out 28px inside the chat (`session-tab-bleed`). Browsers
   without CSS anchor positioning show the tab without that part. A request that arrives shakes its tab once
   (`useNewRequestShake.ts`), but not the active tab, not for requests already
-  there on load, and not with reduced motion. After that only the icon moves.
-  Reduced motion or turning off animated indicators keeps the icon static, as
-  in the sidebar.
+  there on load, and not with reduced motion. The request mark itself never
+  moves, as in the sidebar.
 - A lead session's tab carries the lead's face, the sidebar's lead mark in
   the lead's color (`LeadAvatarIcon`, see the sidebar's *Leads*), between the
   project icon and the title, so the working set shows which of its sessions
