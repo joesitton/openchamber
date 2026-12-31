@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { canKick, CLIPS, MODEL_KINDS, type ClipName, type Frame } from './clips';
 import { petAt } from './figure';
 import { sceneAt } from './scenes';
-import { areaOf, drawnParts, hatPokes, hatsIn, potPokes, reachOf } from './sceneReach.test-support';
+import { areaOf, colorsOf, drawnParts, hatPokes, hatsIn, potPokes, reachOf } from './sceneReach.test-support';
 
 const CLIP_NAMES = Object.keys(CLIPS).filter((name): name is ClipName => name in CLIPS);
 const framesOutside = (reach: Frame, frame: Frame): boolean => !(reach.left > frame.left && reach.right < frame.right && reach.top < frame.top && reach.bottom > frame.bottom);
@@ -22,6 +22,12 @@ MODEL_KINDS.forEach((kind, k) => {
   test(`${kind} keeps its hat until the end of a failed run`, () => {
     const hats = [false, true].map((hasHat) => hatsIn(sceneAt({ kind, coat: 0, hasHat }, 'failed', CLIPS.failed.frames - 1)).length);
     expect(hats).toEqual([0, 1]);
+  });
+
+  test(`the hat of a ${kind} keeps its color while the pet itself goes gray`, () => {
+    const [worn, asleep, failed] = ([['stand', 0], ['asleep', 0], ['failed', CLIPS.failed.frames - 1]] as const).map(([name, index]) => hatsIn(sceneAt({ kind, coat: 0, hasHat: true }, name, index)).flatMap(colorsOf));
+    expect(asleep).toEqual(worn);
+    expect(failed).toEqual(worn);
   });
 });
 

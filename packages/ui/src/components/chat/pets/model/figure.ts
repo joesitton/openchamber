@@ -3,12 +3,12 @@ import { armTo } from './arms';
 import { bake, nod, type Bend } from './bending';
 import { FLOOR, type ModelKind, type ModelLook } from './clips';
 import { EyePart, nowAt, type Mood } from './face';
-import { hatFor } from './hat';
+import { Hat, hatFor } from './hat';
 import { KINDS } from './kinds';
 import { SEEN_FROM_ABOVE } from './laptopMoves';
 import { eachLeg, upperOf, type Leg, type Look } from './look';
 import { wave } from './motion';
-import { eachPart, group, vec } from './parts';
+import { eachPart, group, vec, type Part } from './parts';
 
 type Life = { pitch: number; roll: number; breath: number };
 export const STILL: Life = { pitch: 0, roll: 0, breath: 1 };
@@ -64,8 +64,11 @@ const fade = (look: Look, dye: THREE.Color, share: number): void => {
   const materials = new Set([look.arm]);
   if (look.hand.kind === 'paw' && look.hand.bands instanceof THREE.MeshToonMaterial) materials.add(look.hand.bands);
   const color = new THREE.Color();
-  eachPart(look.group, ({ geometry, material }) => {
-    if (!(material instanceof THREE.MeshToonMaterial)) return;
+  const worn = new Set<Part>();
+  look.group.traverse((node) => { if (node instanceof Hat) eachPart(node, (part) => worn.add(part)); });
+  eachPart(look.group, (part) => {
+    const { geometry, material } = part;
+    if (worn.has(part) || !(material instanceof THREE.MeshToonMaterial)) return;
     if (!material.vertexColors) {
       materials.add(material);
       return;

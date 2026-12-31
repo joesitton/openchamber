@@ -182,7 +182,8 @@ misses a kind: it then drops the pick without a word. A saved main pet whose
 kind was removed becomes the default when settings load (`mergeWithForkFields`
 in `stores/ui/forkFields.ts`).
 
-A swarm's verifier wears a hat (`model/hat.ts`), fitted to each kind.
+A swarm's verifier wears a hat (`model/hat.ts`), fitted to each kind. A pet
+that sleeps or failed goes gray, but its hat keeps its color.
 
 A post between swarm agents flies as a paper plane, also to and from the lead,
 which is the main agent's pet (`swarmMail.ts`, `hooks/usePetMail.ts`). Only
