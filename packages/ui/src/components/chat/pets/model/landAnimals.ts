@@ -99,6 +99,8 @@ export const cat = inCoats(CAT_COATS, (coat, now) => {
   return { group: group(head, pawFeet(skin, shade(coat.fur, 0.55), { boot: white }), rear), head, mould, rear, tail, root, ...limbs(coat.fur, [11, -7, 3.5], { kind: 'paw', pad: '#e39a94', bands: stripe, color: white }) };
 });
 
+const BUNNY_EARS_UP = { out: 5.6, up: 10, back: 0.4, tilt: 0.17, fold: -0.14 };
+const BUNNY_EARS_BEHIND_HAT = { out: 6.4, up: 8.6, back: -6.4, tilt: 0.3, fold: -0.85 };
 export const bunny = inCoats([
   { fur: '#b58a64', innerEar: '#f0b3b0', pale: '#ecdcc6' },
   { fur: '#c9c6c2', innerEar: '#f0b3b0', pale: '#f2f0ec' },
@@ -118,9 +120,10 @@ export const bunny = inCoats([
   head.add(block([1.9, 1.7, 0.5], 0.2, flat('#ffffff'), vec(0, -5.3, 13.7), NO_CAST));
   for (const side of [-1, 1]) {
     const ear = cuppedEar({ width: 3.7, height: 17, back: 3, hollow: 1.1, outside: coat.fur, inside: coat.innerEar, outlineAt: (v) => Math.sin(Math.PI * (0.2 + 0.8 * v)) ** 0.75 });
-    ear.position.set(side * 5.6, 10, 0.4);
+    const { out, up, back, tilt, fold } = now.hasHat ? BUNNY_EARS_BEHIND_HAT : BUNNY_EARS_UP;
+    ear.position.set(side * out, up, back);
     const swivel = side > 0 ? flick(t + 0.35) : 0;
-    ear.rotation.set(-0.14, side * 0.35 + 0.5 * swivel, -side * 0.17 - 0.12 * swivel, 'YXZ');
+    ear.rotation.set(fold, side * 0.35 + 0.5 * swivel, -side * tilt - 0.12 * swivel, 'YXZ');
     head.add(ear);
   }
   const rear = ball([4, 4.3, 3.8], toon(coat.pale), vec(-2, -5.4 + flick(t) * 1.1, -13.2));

@@ -146,13 +146,16 @@ const markPale = (part: Part, toBody: (point: THREE.Vector3) => THREE.Vector3, l
 
 const TOP_FIN = 'M27 14.5C25.6 9 21.6 5 16 3.6 15 3.4 14.4 4 14.8 5 16.2 8.4 16 11.4 14.6 14.5z';
 const TAIL_FIN = 'M21.5 22.2C18 19 14.5 13.5 9.6 8.6 10.6 15.4 13 20.6 15.8 24.6 14.4 27.2 13.4 30.4 13.4 34 17 32 20 29 21.5 26.6z';
-const topFinOf = (skin: THREE.MeshToonMaterial): Part => {
+const FIN_ON_TOP = { up: 9.4, back: -1.6, size: 1, lean: 0 };
+const FIN_BEHIND_HAT = { up: 5, back: -9, size: 0.85, lean: -0.5 };
+const topFinOf = (skin: THREE.MeshToonMaterial, { up, back, size, lean }: typeof FIN_ON_TOP): Part => {
   const fin = slab(TOP_FIN, 2.6, skin, [20, 14.5], 1.1);
   const { position } = fin.geometry.attributes;
   for (let i = 0; i < position.count; i += 1) position.setZ(i, position.getZ(i) * Math.sqrt(Math.max(0.03, 1 - (Math.max(0, position.getY(i)) / 12.2) ** 2)));
   fin.geometry.computeVertexNormals();
-  fin.rotation.y = -Math.PI / 2;
-  fin.position.set(0, 9.4, -1.6);
+  fin.rotation.set(lean, -Math.PI / 2, 0);
+  fin.position.set(0, up, back);
+  fin.scale.setScalar(size);
   return fin;
 };
 export const hammerhead = inCoats([
@@ -169,7 +172,7 @@ export const hammerhead = inCoats([
   bar.scale.x = 0.76;
   bar.position.set(0, 6.4, 5.4);
   const lobes = [[-9, 5], [0, 4.6], [9, 5]].map(([x, width]) => ball([width, 2.9, 2.6], skin, vec(x, 6.4, 8)));
-  const fin = topFinOf(skin);
+  const fin = topFinOf(skin, now.hasHat ? FIN_BEHIND_HAT : FIN_ON_TOP);
   const trunk = ball(radii, twoTone(coat.skin, coat.belly));
   const head = group(trunk, bar, ...lobes, fin, cheeks(front, 7.6, 0, '#b0405a'), smile(front, -3.4, 3.8, 1.7, mood));
   for (const side of [-1, 1]) {

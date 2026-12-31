@@ -33,10 +33,12 @@ for (const kind of ['sprout', 'mushroom', 'monstera', 'snakePlant', 'succulent',
   });
 }
 
-test('nothing of a cat comes through its hat, neither ears, head nor eyebrow whiskers', () => {
-  const pokesBeforeTheHeadBends = [0, 1, 2].map((coat) => hatPokes(petAt({ kind: 'cat', coat, hasHat: true }, 0).group));
-  expect(pokesBeforeTheHeadBends).toEqual([0, 0, 0]);
-});
+for (const kind of ['cat', 'bunny', 'dog', 'chick', 'frog', 'penguin', 'axolotl', 'hammerhead', 'alligator'] as const) {
+  test(`nothing of a ${kind} comes through its hat, whatever its coat or the moment`, () => {
+    const pokesBeforeTheHeadBends = [0, 1, 2].flatMap((coat) => [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((t) => hatPokes(petAt({ kind, coat, hasHat: true }, t).group)));
+    expect(pokesBeforeTheHeadBends.filter((pokes) => pokes > 0)).toEqual([]);
+  });
+}
 
 test('the leaves a failed succulent sheds go over the rim, never through the pot', () => {
   expect([...FAILING, 26, 42].filter((index) => potPokes(sceneAt({ kind: 'succulent', coat: 0, hasHat: false }, 'failed', index)) > 0)).toEqual([]);
