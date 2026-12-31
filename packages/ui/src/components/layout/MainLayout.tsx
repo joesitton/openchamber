@@ -241,7 +241,6 @@ export const MainLayout: React.FC = () => {
                                         />
                                         <div className={cn('oc-chat-frame oc-workspace-panel relative flex min-w-0 flex-1 overflow-hidden', contextPanelDetached && 'mb-2')} data-chat-scene={shownScene ?? undefined}>
                                         {shownScene ? <ChatSceneLayer scene={shownScene} paused={isSettingsDialogOpen} /> : !isSurfacePageOpen && <ThemeBackdrop />}
-                                        {isSurfacePageOpen ? null : <div aria-hidden="true" className="oc-chat-bleed" />}
                                         <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-hidden relative" data-page-scroll-lock="true">
                                             <div ref={pinChatWidth} className={cn('absolute inset-0', isSurfacePageOpen && 'invisible')}>
                                                 <ErrorBoundary><ChatView active={!isSettingsDialogOpen && !isSurfacePageOpen} /></ErrorBoundary>

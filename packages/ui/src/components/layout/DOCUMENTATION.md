@@ -114,13 +114,10 @@ new-session draft decline it.
   tab stays flat over one. In the sidebar the
   open tab is a neutral raised step (`session-tab-raised`), not the theme's
   selection colour.
-- The bar's fill fades into the top 48px of the chat, at every scroll position
-  (`oc-chat-bleed`, behind the chat's content), and the card has no line there.
-  The transcript's top band repeats the same gradient, so messages fade into it.
-  Below the open tab both carry the chat's fill, placed by anchor, so the tab
-  still opens into the chat; it is drawn in the fades, not over the chat, so it
-  dims none of the strips and buttons there. A page that covers the chat has neither and
-  keeps its edge.
+- Messages fade out over the top 48px of the chat, at every scroll position
+  (`chat-scroll-fade--top`), into the chat's own fill. That is the open tab's
+  fill too, so tab and chat read as one piece. The bar's fill stops at the
+  card's edge: faded into the chat, it cut the open tab off from it.
 - The tabs and the "+" stay above the chat card (`useTabBarWithinChat`), so the
   open tab never joins a side panel or the gap beside it. The hook watches the
   chat area, which moves with a panel before the chat, and the chat, which moves

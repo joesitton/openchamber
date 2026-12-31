@@ -624,36 +624,13 @@ div[data-chat-input-footer="true"] {
   pointer-events: none;
 }
 
-/* Always on: the transcript's header keeps its first row clear of the band. */
+/* Always on: the transcript's header keeps its first row clear of the band.
+   In the open tab's fill, so the tab runs on into the chat on every theme. */
 .chat-scroll-fade--top {
   top: 0;
   height: var(--scroll-shadow-size);
-  background: var(--oc-chat-top, var(--oc-chat-fill, var(--background)));
+  background: var(--oc-chat-fill, var(--background));
   mask: linear-gradient(to bottom, black, transparent);
-}
-
-/* The tab bar's fill runs into the top of the main chat, behind its content.
-   The transcript's band repeats these colors, so rows fade into the same
-   gradient and the two together look like one. */
-.oc-chat-bleed {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 48px;
-  pointer-events: none;
-  background-image: linear-gradient(to bottom, var(--oc-shell-base), transparent);
-  /* The open tab's part is fixed, so the chat's own overflow does not cut it
-     off when the tab is scrolled past the chat's edge. */
-  clip-path: inset(0 round var(--oc-radius-panel) var(--oc-radius-panel) 0 0);
-}
-.oc-chat-frame {
-  --oc-chat-top: linear-gradient(to bottom, var(--oc-shell-base), var(--oc-chat-fill, var(--background)));
-}
-/* Below a 28px strip the band starts partway down the gradient. */
-.oc-chat-frame [data-chat-strip] ~ * {
-  --oc-chat-top: linear-gradient(to bottom, color-mix(in srgb, var(--oc-shell-base) 42%, var(--oc-chat-fill, var(--background))), var(--oc-chat-fill, var(--background)) 20px);
-}
-.oc-chat-frame:has(> .oc-chat-bleed)::after {
-  mask: linear-gradient(to bottom, transparent, black 48px);
 }
 
 /* Always on, as the mask's end fade was: the band covers the inset under the
@@ -3105,18 +3082,29 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
     position: absolute;
     position-anchor: --oc-open-tab;
     position-visibility: anchors-visible;
-    top: anchor(bottom);
+    top: calc(anchor(bottom) - 1px);
     left: calc(anchor(left) - 96px);
     width: calc(anchor-size(width) + 192px);
     height: 28px;
     z-index: 1;
     pointer-events: none;
   }
+  /* The chat card's top line fades out before it reaches the amber. */
+  .session-tab-bleed::before,
   .session-tab-bleed::after {
     content: '';
     position: absolute;
+    mask: linear-gradient(to right, transparent, black var(--oc-bleed-side), black calc(100% - var(--oc-bleed-side)), transparent);
+  }
+  .session-tab-bleed::before {
+    --oc-bleed-side: 56px;
+    inset: 0 0 auto;
+    height: 1px;
+    background-color: var(--oc-chat-fill, var(--background));
+  }
+  .session-tab-bleed::after {
+    --oc-bleed-side: 32px;
     inset: 0 56px;
-    mask: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent);
     background-image: linear-gradient(
       to bottom,
       color-mix(in srgb, var(--status-warning) 20%, transparent),
@@ -3124,26 +3112,8 @@ html.desktop-runtime .markdown-content [data-openchamber-file-link="true"] {
       transparent
     );
   }
-  /* The open tab's fill opens the bar's fade below it. Drawn in the fade and in
-     the transcript's band rather than over the chat, it covers no control
-     there. Fixed, because the tab lies outside the chat's boxes. Without an
-     open tab it has no width. */
-  .oc-chat-bleed::after,
-  .oc-chat-frame .chat-scroll-fade--top::after {
-    content: '';
-    position: fixed;
-    position-anchor: --oc-open-tab;
-    position-visibility: anchors-visible;
-    top: anchor(bottom);
-    left: calc(anchor(left) - 48px);
-    width: calc(anchor-size(width) + 96px);
-    height: 48px;
-    background-image: linear-gradient(to bottom, var(--oc-chat-fill, var(--background)), transparent);
-    mask: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent);
-  }
   /* Tabs move by transform during a drag, which an anchor does not follow. */
-  .session-tabs-joined:has([data-dragging]) ~ .session-tab-bleed,
-  :root:has(.session-tabs-joined [data-dragging]) :is(.oc-chat-bleed, .chat-scroll-fade--top)::after {
+  .session-tabs-joined:has([data-dragging]) ~ .session-tab-bleed {
     display: none;
   }
 }
