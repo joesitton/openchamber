@@ -13,6 +13,9 @@ import { fileURLToPath } from 'node:url';
  * hovered, a pressed button of an HTML answer, whose page has no shared clock,
  * until the answer is sent. The action heartbeat (`components/ui/progress-glyph.tsx`)
  * follows Animated running indicators, which is on by default in this fork.
+ * The agent pets' bubble, z's and light do not run on their own: one clock
+ * (`components/chat/pets/player/loopClock.ts`) advances them all, and a still pet
+ * or reduced motion stops them.
  * A new one fails here until it is replaced or listed with a reason.
  */
 const ALLOWED = [
@@ -21,6 +24,10 @@ const ALLOWED = [
   { file: 'index.css', declaration: 'animation: marquee-scroll 5s linear infinite alternate;' },
   { file: 'index.css', declaration: 'animation-iteration-count: infinite;' },
   { file: 'components/chat/message/parts/htmlRender.ts', declaration: "animation:oc-sending .8s linear infinite}'" },
+  { file: 'components/chat/pets/player/overlays.ts', declaration: 'animation:dots 1.5s ease-in-out infinite}' },
+  { file: 'components/chat/pets/player/overlays.ts', declaration: 'animation:drift 4.4s ease-in-out infinite}' },
+  { file: 'components/chat/pets/player/overlays.ts', declaration: 'animation:glow 4.5s ease-in-out infinite}' },
+  { file: 'components/chat/pets/player/overlays.ts', declaration: 'animation:mote 5s linear var(--w) infinite}' },
   { file: 'components/views/pierreDiff/css.ts', declaration: 'animation: oc-expand-spin 0.8s linear infinite;' },
 ];
 
