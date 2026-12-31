@@ -1,0 +1,62 @@
+/* A to-do list whose status icons stand on one line. The icon is 15px and the line 1px, so the line runs
+   through its exact centre. Every row draws the line from its own icon to the next one, and leaves the icons free. */
+.todo-rail {
+  --todo-mark-y: 50%;
+}
+
+.todo-rail > [data-todo] {
+  position: relative;
+}
+
+.todo-mark {
+  display: flex;
+  width: 15px;
+  flex: none;
+  align-items: center;
+}
+
+.todo-mark > svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  transition: color 160ms;
+}
+
+.todo-rail > [data-todo]:not(:last-child)::before,
+.todo-rail > [data-todo]:not(:last-child)::after {
+  position: absolute;
+  top: calc(var(--todo-mark-y) + 6px);
+  bottom: calc(6px - var(--todo-mark-y));
+  inset-inline-start: 7px;
+  width: 1px;
+  background: color-mix(in srgb, var(--foreground) 20%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.todo-rail > [data-todo]:not(:last-child)::after {
+  background: var(--status-success);
+  scale: 1 0;
+  transform-origin: top;
+  transition: scale 320ms cubic-bezier(0.35, 0.1, 0.2, 1);
+}
+
+.todo-rail > [data-todo='completed']:not(:last-child)::after {
+  scale: 1;
+}
+
+.todo-rail > [data-todo='cancelled']:not(:last-child)::before {
+  background: repeating-linear-gradient(color-mix(in srgb, var(--foreground) 45%, transparent) 0 2px, transparent 2px 4px);
+}
+
+/* The next icon lights up as the line reaches it. */
+.todo-rail > [data-todo='in_progress'] > .todo-mark > svg {
+  transition-delay: 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .todo-mark > svg,
+  .todo-rail > [data-todo]:not(:last-child)::after {
+    transition: none;
+  }
+}

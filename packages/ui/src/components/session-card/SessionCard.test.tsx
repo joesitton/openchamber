@@ -29,6 +29,7 @@ const { useSessionLiveWorkStore } = await import('@/sync/session-live-work');
 const { AgentLogo } = await import('@/components/icon/AgentLogo');
 const { HomeCard } = await import('@/components/home/HomeCard');
 const { SessionCardFoot, SessionCardHead } = await import('./SessionCard');
+const { SessionCardBody } = await import('./SessionCardBody');
 
 // SAFETY: the project icon reads only `currentTheme`.
 const themeSystem = { currentTheme: getDefaultTheme(false) } as React.ContextType<typeof ThemeSystemContext>;
@@ -64,6 +65,8 @@ const showCard = (state: SessionCardState, extra: { asked?: string; words?: Sess
 );
 const toggle = () => host.querySelector<HTMLElement>('.session-card-plan-toggle');
 const timeline = () => host.querySelector<HTMLElement>('.session-card-timeline');
+const planRows = () => [...timeline()?.querySelectorAll('[data-plan-item]') ?? []]
+  .map((row) => [row.getAttribute('data-plan-item'), row.querySelector('use')?.getAttribute('href'), row.textContent]);
 const press = (target: HTMLElement | null, key: string) => act(async () => { target?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
 const showFoot = (state: SessionCardState, pull: SessionCardPull | null = null, trailing: React.ReactNode = null) => show(
   <SessionCardFoot session={session} state={state} pull={pull} totals={words.totals} showsSteps>{trailing}</SessionCardFoot>,
@@ -164,10 +167,9 @@ test('the task line opens the plan inside the card, and the counter or the plan 
   await act(async () => toggle()?.click());
   expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
   expect(timeline()?.hasAttribute('inert')).toBe(false);
-  expect([...timeline()?.querySelectorAll('[data-plan-item]') ?? []].map((item) => [item.getAttribute('data-plan-item'), item.firstElementChild?.textContent]))
-    .toEqual([['done', 'Read it'], ['current', 'Fix the redirect'], ['todo', 'Test it']]);
-  expect(timeline()?.querySelector('[data-plan-item="current"]')?.textContent).toContain('newer.ts');
-  expect(timeline()?.textContent).not.toContain('older.ts');
+  expect(planRows()).toEqual([
+    ['done', '#oc-checkbox-circle', 'Read it'], ['current', '#oc-record-circle', 'Fix the redirect'], ['todo', '#oc-circle', 'Test it'],
+  ]);
   expect(text('.session-card-plan-toggle')).toBe('2/3');
   await act(async () => timeline()?.click());
   expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
@@ -175,6 +177,48 @@ test('the task line opens the plan inside the card, and the counter or the plan 
   await act(async () => toggle()?.click());
   expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
   expect(opened).toBe(0);
+});
+
+test('the live step stays the same line under the open plan, and a click on it closes the plan', async () => {
+  await setTodos(todos);
+  await showCard(states.running);
+  const step = host.querySelector<HTMLElement>('.session-card-steps');
+  await act(async () => toggle()?.click());
+  expect(host.querySelectorAll('.session-card-steps').length).toBe(1);
+  expect(host.querySelector<HTMLElement>('.session-card-steps')).toBe(step);
+  expect(timeline()?.contains(step)).toBe(false);
+  await act(async () => step?.click());
+  expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+  expect(opened).toBe(0);
+  await act(async () => step?.click());
+  expect(opened).toBe(1);
+});
+
+test('the live step stands last in the body, below what a place adds of its own', async () => {
+  await show(<SessionCardBody plan={null} steps={words.steps}><button type="button">Helper</button></SessionCardBody>);
+  const now = host.querySelector('.session-card-now');
+  expect(now?.firstElementChild?.textContent).toBe('Helper');
+  expect(now?.lastElementChild?.classList.contains('session-card-steps')).toBe(true);
+});
+
+test('a finished task moves the open plan on in the same rows, and the plan scrolls to the next one', async () => {
+  await setTodos(todos);
+  await showCard(states.running);
+  const scrolled: ScrollToOptions[] = [];
+  Object.defineProperty(timeline(), 'scrollTo', { value: (options: ScrollToOptions) => scrolled.push(options), configurable: true });
+  const next: SessionTodo[] = [todos[0], { ...todos[1], status: 'completed' }, { ...todos[2], status: 'in_progress' }];
+  await setTodos(next);
+  expect(scrolled).toEqual([]);
+  await setTodos(todos);
+  await act(async () => toggle()?.click());
+  scrolled.length = 0;
+  const rows = [...timeline()?.querySelectorAll('[data-plan-item]') ?? []];
+  await setTodos(next);
+  expect(planRows()).toEqual([
+    ['done', '#oc-checkbox-circle', 'Read it'], ['done', '#oc-checkbox-circle', 'Fix the redirect'], ['current', '#oc-record-circle', 'Test it'],
+  ]);
+  expect([...timeline()?.querySelectorAll('[data-plan-item]') ?? []].every((row, index) => row === rows[index])).toBe(true);
+  expect(scrolled.length).toBe(1);
 });
 
 test('the title of the card is the button that opens its chat, beside the one for the plan, and a click anywhere else opens it too', async () => {

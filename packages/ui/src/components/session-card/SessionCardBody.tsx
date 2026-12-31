@@ -1,33 +1,31 @@
 import React from 'react';
 import { flushSync } from 'react-dom';
+import { TodoMark } from '@/components/chat/TodoMark';
 import { Icon } from '@/components/icon/Icon';
 import { useI18n } from '@/lib/i18n';
+import type { TodoItem } from '@/lib/opencode/tools';
 import type { SessionPlan } from '@/lib/sessionCard/plan';
 import type { LiveTool } from '@/sync/session-live-work';
 import { SessionCardSteps } from './SessionCard';
 import { useScrollShadow } from '@/components/ui/useScrollShadow';
+import { useCurrentTaskInView } from '@/hooks/useCurrentTaskInView';
 import { centerSessionPlan, unfoldSessionPlan } from './sessionPlanMotion';
 
 type Phase = 'closed' | 'open' | 'closing';
 
-const SessionCardTimeline: React.FC<{ plan: SessionPlan; step: LiveTool | undefined; isOpen: boolean; onClose: (event: React.SyntheticEvent) => void }> = ({ plan, step, isOpen, onClose }) => {
+const TODO_STATUS = { done: 'completed', current: 'in_progress', todo: 'pending' } satisfies Record<SessionPlan['steps'][number], TodoItem['status']>;
+
+const SessionCardTimeline: React.FC<{ plan: SessionPlan; isOpen: boolean; onClose: (event: React.SyntheticEvent) => void }> = ({ plan, isOpen, onClose }) => {
   const timelineRef = React.useRef<HTMLSpanElement>(null);
   useScrollShadow(timelineRef);
+  useCurrentTaskInView(timelineRef, isOpen, plan.position);
   return (
     <span ref={timelineRef} className="session-card-timeline" inert={!isOpen} onClick={onClose}>
-      <span role="list" className="session-card-timeline-list">
+      <span role="list" className="session-card-timeline-list todo-rail">
         {plan.texts.map((text, index) => (
-          <span key={index} role="listitem" data-plan-item={plan.steps[index]}>
-            <span className="session-card-timeline-row">
-              <span aria-hidden="true" className="session-card-rail"><i /></span>
-              <span data-plan-text dir="auto" title={text} className="min-w-0 truncate oc-ui-start-align">{text}</span>
-            </span>
-            {step && plan.steps[index] === 'current' ? (
-              <span className="session-card-timeline-live">
-                <span aria-hidden="true" className="session-card-rail" />
-                <SessionCardSteps steps={[step]} className="min-w-0 flex-1" />
-              </span>
-            ) : null}
+          <span key={index} role="listitem" data-plan-item={plan.steps[index]} data-todo={TODO_STATUS[plan.steps[index]]} className="session-card-timeline-row">
+            <TodoMark status={TODO_STATUS[plan.steps[index]]} />
+            <span data-plan-text dir="auto" title={text} className="min-w-0 truncate oc-ui-start-align"><span className="session-card-timeline-text">{text}</span></span>
           </span>
         ))}
       </span>
@@ -60,7 +58,8 @@ export const SessionCardBody: React.FC<{
       setPhase(opens ? 'open' : 'closing');
       return;
     }
-    if (opens) centerSessionPlan(body);
+    const timeline = body.querySelector<HTMLElement>('.session-card-timeline');
+    if (opens && timeline) centerSessionPlan(timeline, 'instant');
     const next = { moves: unfoldSessionPlan(body, opens), opens };
     motionRef.current = next;
     setPhase(opens ? 'open' : next.moves.length > 0 ? 'closing' : 'closed');
@@ -82,16 +81,16 @@ export const SessionCardBody: React.FC<{
 
   return (
     <span ref={bodyRef} className="session-card-body typography-ui-label" data-plan={plan ? phase : undefined} onKeyDown={scrollOpenPlan}>
-      <span className="session-card-now">
+      <span className="session-card-now" onClick={phase === 'open' ? toggle : undefined}>
         {plan ? <span dir="auto" title={plan.text} className="session-card-task oc-ui-start-align">{plan.text}</span> : null}
         {asked ? <span dir="auto" title={asked} className="session-card-prompt">{asked}</span> : null}
-        <SessionCardSteps steps={steps} />
         {reply ? <span dir="auto" className="session-card-reply oc-ui-start-align">{reply}</span> : null}
         {children}
+        <SessionCardSteps steps={steps} />
       </span>
       {plan ? (
         <>
-          <SessionCardTimeline plan={plan} step={steps.at(-1)} isOpen={phase === 'open'} onClose={toggle} />
+          <SessionCardTimeline plan={plan} isOpen={phase === 'open'} onClose={toggle} />
           <button
             type="button"
             aria-expanded={phase === 'open'}

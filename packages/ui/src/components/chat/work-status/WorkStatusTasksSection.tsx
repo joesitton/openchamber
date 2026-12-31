@@ -17,7 +17,7 @@ type Props = {
 };
 
 const STEP_LOOK = {
-  done: { icon: TODO_STATUS_ICON.completed, text: 'text-muted-foreground' },
+  done: { icon: TODO_STATUS_ICON.completed, text: 'text-muted-foreground line-through' },
   current: { icon: TODO_STATUS_ICON.in_progress, text: 'font-medium text-foreground' },
   blocked: { icon: { name: 'error-warning', color: 'var(--status-warning)' }, text: 'font-medium text-foreground' },
   todo: { icon: TODO_STATUS_ICON.pending, text: 'text-[var(--oc-text-intermediate)]' },

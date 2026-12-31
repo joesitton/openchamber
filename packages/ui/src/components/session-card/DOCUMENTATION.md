@@ -30,8 +30,8 @@ only its size and its own controls, and a new place does the same.
   list at the end, the user's last message, then the last two steps, newest last. A
   finished or failed session shows its reply or error there instead of the steps.
   Where the conversation is on the card there is no message and no reply.
-- In `SessionCardBody` the last two steps stand on the footer and a reply follows
-  the message. Wherever the steps show, a new one rises from below while the one
+- In `SessionCardBody` the last two steps stand on the footer, below anything the
+  place adds of its own (`children`), and a reply follows the message. Wherever the steps show, a new one rises from below while the one
   before moves up and dims and the oldest leaves.
 - The task line of `SessionCardBody` is a button that opens the plan inside the
   card, and the open plan or its counter closes it. Neither opens the chat of a card
@@ -41,11 +41,15 @@ only its size and its own controls, and a new place does the same.
   (`useScrollShadow`, so it follows a plan that changes while open). Down and Up scroll
   the open plan from its counter or from the plan itself. A plan that closes is
   shown closed before its motion is removed, so it never shows open for a frame. The bar gives
-  its colours to the rail and leaves the plain divider. The last step shows under the
-  item under way. The tasks grow open around that item, which starts on the task
-  line; a click during the motion turns it round, and reduced motion switches at
-  once. The plan closes by itself when the session stops working, and stays closed
-  when it works again.
+  its colours to the rail and leaves the plain divider. The tasks grow open around
+  the item under way, which starts on the task line; a click during the motion turns
+  it round, and reduced motion switches at once. The plan closes by itself when the
+  session stops working, and stays closed when it works again.
+- The last step is the same element open and closed: the plan ends above it, so it
+  never moves, and no task moves when the agent goes on to the next one. When a task
+  finishes, the line runs down to the next icon, which then turns blue, and a longer
+  plan scrolls to it. The icons and the line between them are the ones of the to-do
+  list in the chat (`chat/TodoMark.tsx`, `styles/todo-rail.css`).
 - The plan button is a control of its own, so a place that opens something from the
   whole card gives the card a title button beside it and never makes the card itself
   a button (`home/HomeCard.tsx`).

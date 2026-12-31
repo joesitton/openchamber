@@ -332,7 +332,7 @@
 }
 
 /* A press on the plan opens the plan, so the card does not answer as if its chat were about to open. */
-.home-card:active:not(:has(:is(.session-card-plan-toggle, .session-card-timeline):active)) {
+.home-card:active:not(:has(:is(.session-card-plan-toggle, .session-card-body[data-plan='open']):active)) {
   scale: 0.985;
 }
 
