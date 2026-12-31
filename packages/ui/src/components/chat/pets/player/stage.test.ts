@@ -159,6 +159,20 @@ test('a hovered pet floats and dangles, and comes back down', () => {
   expect(settledState()).toBe('think');
 });
 
+test('a shadow stays on the ground and fades while its pet floats', () => {
+  const shadow = () => Number(host.shadowRoot?.querySelector<HTMLElement>('.shade')?.style.opacity || 1);
+  start('think');
+  play(100);
+  expect(shadow()).toBeCloseTo(1, 1);
+  stage.hover(true);
+  play(900);
+  expect(shadow()).toBeLessThan(0.6);
+  expect(host.shadowRoot?.querySelector('.lift .shade')).toBeNull();
+  stage.hover(false);
+  play(2_000);
+  expect(shadow()).toBeCloseTo(1, 1);
+});
+
 test('a still pet draws one picture and leaves the page alone', () => {
   start('rest');
   stage.still(true);

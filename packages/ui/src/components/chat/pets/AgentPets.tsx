@@ -77,6 +77,8 @@ const PetRow: React.FC<Props> = ({ keptStages, keptSpot, onHoldLaptop }) => {
   // SAFETY: CSS custom properties are valid inline styles; React's type lists only standard ones.
   const sized = { '--size': `${SIZE_PX[size]}px` } as React.CSSProperties;
   const aboveComposer = { ...sized, transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' };
+  const hasLedge = room !== null && root.id !== null;
+  const rowClass = cn('pointer-events-none absolute inset-x-0 bottom-full z-[1]', hasLedge && 'oc-on-ledge');
   const home = hasFinished ? (
     <FinishedAgents key={root.id} finished={finished} directory={root.directory} chat={chat} dimmed={shown.length === 0} />
   ) : null;
@@ -84,8 +86,13 @@ const PetRow: React.FC<Props> = ({ keptStages, keptSpot, onHoldLaptop }) => {
   return (
     <>
       <div ref={textColumnRef} aria-hidden className="chat-message-column pointer-events-none h-0" />
+      {hasLedge ? (
+        <div ref={registerFloatingPanelClearanceReader} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-full z-[-1]" style={aboveComposer}>
+          <div className="chat-input-column"><div className="oc-pets-ledge" /></div>
+        </div>
+      ) : null}
       {room && root.id && session.sessionId ? (
-        <div ref={registerFloatingPanelClearanceReader} className="pointer-events-none absolute inset-x-0 bottom-full" style={aboveComposer} data-pets-stand="">
+        <div ref={registerFloatingPanelClearanceReader} className={rowClass} style={aboveComposer} data-pets-stand="">
           <div className="chat-input-column">
             <OwnPets
               session={{ id: session.sessionId, directory: session.directory }}
@@ -114,7 +121,7 @@ const PetRow: React.FC<Props> = ({ keptStages, keptSpot, onHoldLaptop }) => {
         </div>
       ) : null}
       {room && beside && home ? (
-        <div ref={registerFloatingPanelClearanceReader} className="pointer-events-none absolute inset-x-0 bottom-full" style={aboveComposer}>
+        <div ref={registerFloatingPanelClearanceReader} className={rowClass} style={aboveComposer}>
           <div className="chat-input-column">
             <div className="flex justify-end pe-5">{home}</div>
           </div>
@@ -123,7 +130,7 @@ const PetRow: React.FC<Props> = ({ keptStages, keptSpot, onHoldLaptop }) => {
       {room && (shown.length > 0 || swarmUnreadable || (home && !beside)) ? (
         <div
           ref={registerFloatingPanelClearanceReader}
-          className={cn('pointer-events-none absolute bottom-full', beside ? 'inset-s-3.5 mb-3.5' : 'inset-x-0')}
+          className={beside ? 'pointer-events-none absolute bottom-full inset-s-3.5 mb-3.5' : rowClass}
           style={beside ? sized : aboveComposer}
           data-pets-stand=""
         >
@@ -179,7 +186,7 @@ const PetRow: React.FC<Props> = ({ keptStages, keptSpot, onHoldLaptop }) => {
           </div>
         </div>
       ) : null}
-      <div ref={layerRef} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-full h-0" />
+      <div ref={layerRef} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-full z-[1] h-0" />
     </>
   );
 };

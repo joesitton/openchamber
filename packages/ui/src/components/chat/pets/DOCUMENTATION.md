@@ -32,6 +32,16 @@ too. Both read `usePetsInApp` in `hooks/usePetsShown.ts`.
   or home. The scroll-to-bottom button keeps its spot reserved also while it is
   hidden, so the pet never covers it. It goes home when it needs the user. Its spot is kept in
   `ComposerSlot` until a reload. Movement under 5 px is still a click.
+- Pets and laptops stand on a thin platform along the message box
+  (`oc-pets-ledge` in `styles/design-system.css`). It lies behind the box, so
+  the box's own border closes its front, and it moves up with the row when a
+  panel opens. The row lies in front of the box, or the box would hide the legs
+  of a sitting pet and a laptop that falls off. The box isolates its rows, so
+  the laptop also passes in front of the typed text.
+- A pet's shadow is made from the lowest rows of the picture on show
+  (`player/shade.ts`), so it needs no clip of its own. It fades as the pet
+  floats, jumps or is lifted, and only shows on the platform
+  (`--oc-pet-shade`). A laptop's shadow is plain CSS.
 - The status text beside the own agent is only for screen readers, because the
   pet shows the same. A retry countdown and the button that moves work to the
   background stay visible (`hooks/usePetsShown.ts`).
@@ -81,7 +91,7 @@ too. Both read `usePetsInApp` in `hooks/usePetsShown.ts`.
   team member's.
 - An agent that has ended is either on stage or in the finished list
   (`FinishedAgents.tsx`), never both. The list belongs to the pet looking
-  over the composer's edge: the latest agent that succeeded, or simply the
+  over the platform's back edge: the latest agent that succeeded, or simply the
   latest one when none did, lying down if it failed. It stays on the composer
   also when the others stand left of the chat. Its popup's offset subtracts
   the part sunk below the edge, because the anchor is the whole drawing's box.

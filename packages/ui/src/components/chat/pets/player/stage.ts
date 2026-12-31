@@ -36,6 +36,7 @@ const BLINK_AFTER_MS = { least: 3_000, most: 7_000 };
 const BLINKS_TWICE = 0.2;
 const SECOND_BLINK_MS = CLIPS.blink.seconds * 1000 + 120;
 const HEIGHT_PER_SIZE = 36;
+const SHADELESS_HEIGHT = 12;
 const ENDINGS = ['done', 'failed'] as const;
 const ENDS_SOON: ReadonlySet<StagedState> = new Set(['think', 'read', 'find', 'edit', 'term', 'kids', 'needs', 'blocked', 'queued']);
 
@@ -59,8 +60,9 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
   root.innerHTML = STAGE_MARKUP;
   const view = root.querySelector<HTMLElement>('.v');
   const lift = root.querySelector<HTMLElement>('.lift');
-  const canvas = root.querySelector('canvas');
-  if (!view || !lift || !canvas) throw new Error('A pet stage needs its markup');
+  const canvas = root.querySelector<HTMLCanvasElement>('.lift canvas');
+  const shade = root.querySelector<HTMLCanvasElement>('.shade');
+  if (!view || !lift || !canvas || !shade) throw new Error('A pet stage needs its markup');
   view.style.setProperty('--head', String(headTop(look.kind, look.hasHat)));
 
   const spring = createHoverSpring();
@@ -191,7 +193,11 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
   };
 
   const advance = (seconds: number): boolean => {
-    if (!prefersStillness()) lift.style.transform = `translateY(calc(var(--size) * ${(-spring.advance(seconds) / HEIGHT_PER_SIZE).toFixed(4)}))`;
+    if (!prefersStillness()) {
+      const height = spring.advance(seconds);
+      lift.style.transform = `translateY(calc(var(--size) * ${(-height / HEIGHT_PER_SIZE).toFixed(4)}))`;
+      shade.style.opacity = Math.max(0, 1 - height / SHADELESS_HEIGHT).toFixed(3);
+    }
     if (!host.hasAttribute('data-paused') && playing?.clip.pictures.sheet) {
       playing.elapsed += seconds;
       tellThrow(seconds);
@@ -252,7 +258,7 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
     playing = null;
     pending = null;
     faded = 1;
-    surface = size > 0 ? createSurface(canvas, size) : null;
+    surface = size > 0 ? createSurface(canvas, shade, size) : null;
     wake();
   };
   const resized = new ResizeObserver(resize);

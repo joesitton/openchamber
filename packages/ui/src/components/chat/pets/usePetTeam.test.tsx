@@ -414,11 +414,22 @@ test('the main pet can be dragged along the composer, still opens on a click and
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
   });
   const isPickerOpen = () => document.querySelector('[data-pet-picker]') !== null;
+  document.body.setAttribute('data-composer-bound', '');
   try {
     await drag(200);
     expect(button.style.transform).toContain('translate(200.00px,0.00px)');
     expect(slot.hasAttribute('data-away')).toBe(true);
     expect(isPickerOpen()).toBe(false);
+
+    const nearGround = () => slot.style.getPropertyValue('--near-ground');
+    const raise = (type: string, by: number) => new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: 100, clientY: 280 - by });
+    await act(async () => { button.dispatchEvent(raise('pointerdown', 0)); window.dispatchEvent(raise('pointermove', 9)); });
+    expect(Number(nearGround())).toBeCloseTo(0.5, 1);
+    expect(slot.style.getPropertyValue('--off-y')).toBe('-9.00px');
+    await act(async () => { window.dispatchEvent(raise('pointermove', 60)); });
+    expect(Number(nearGround())).toBe(0);
+    await act(async () => { window.dispatchEvent(raise('pointerup', 60)); });
+    expect(Number(nearGround())).toBe(1);
 
     await drag(2);
     expect(button.style.transform).toContain('translate(200.00px');
@@ -437,6 +448,7 @@ test('the main pet can be dragged along the composer, still opens on a click and
     await drag(-190);
     expect(button.style.transform).toBe('');
   } finally {
+    document.body.removeAttribute('data-composer-bound');
     reduced.mockRestore();
   }
 });

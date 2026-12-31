@@ -11,8 +11,13 @@ const BOUNCE = 0.46;
 const ROLL_LOSS = 7;
 const FASTEST = { across: 2_400, up: 2_200, spin: 620 };
 const RECENT_MS = 110;
+const SHADELESS = { px: 18, degrees: 40 };
 
 export const nearestUpright = (angle: number): number => 360 * Math.round(angle / 360);
+
+export const nearGround = (y: number, angle: number): number => (
+  clamp(1 + y / SHADELESS.px, 0, 1) * clamp(1 - Math.abs(angle - nearestUpright(angle)) / SHADELESS.degrees, 0, 1)
+);
 
 export const releaseSpeed = (trail: readonly TrailPoint[], now: number): Speed => {
   const recent = trail.filter(({ at }) => now - at < RECENT_MS);

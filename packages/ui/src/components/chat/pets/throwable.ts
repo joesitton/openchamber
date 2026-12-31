@@ -1,6 +1,6 @@
 import { afterDelay } from '@/lib/timing/afterDelay';
 import { clamp, createMotionLoop, prefersStillness } from './motion';
-import { nearestUpright, perchNear, releaseSpeed, stepFlight, takeOff, type Flight, type Room, type Span, type TrailPoint } from './throwing';
+import { nearestUpright, nearGround, perchNear, releaseSpeed, stepFlight, takeOff, type Flight, type Room, type Span, type TrailPoint } from './throwing';
 
 export type Throwable = { summon: (on: boolean) => void; destroy: () => void };
 export type KeptSpot = { current: number };
@@ -73,6 +73,8 @@ export const makeThrowable = (slot: HTMLElement, { kept, onAloft, onLift }: Opti
     const isHome = x === 0 && y === 0 && angle === 0;
     grip.style.transform = isHome ? '' : `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) rotate(${angle.toFixed(2)}deg)`;
     slot.style.setProperty('--away-x', `${x.toFixed(2)}px`);
+    slot.style.setProperty('--off-y', `${y.toFixed(2)}px`);
+    slot.style.setProperty('--near-ground', String(nearGround(y, angle)));
     drawing.style.transform = squash === 0 ? '' : `scale(${(1 + squash * 0.5).toFixed(4)},${(1 - squash).toFixed(4)})`;
     slot.toggleAttribute('data-away', isHeld() || (isResting() && x !== 0));
     slot.toggleAttribute('data-near-home', isHeld() && Math.abs(x) < reach());

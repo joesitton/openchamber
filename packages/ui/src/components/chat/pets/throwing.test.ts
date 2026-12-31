@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { perchNear, releaseSpeed, stepFlight, takeOff, type Flight, type Room, type Span } from './throwing';
+import { nearGround, perchNear, releaseSpeed, stepFlight, takeOff, type Flight, type Room, type Span } from './throwing';
 
 const ROOM: Room = { left: -8, right: 600, ceiling: -300 };
 const REACH = 40;
@@ -22,6 +22,13 @@ test('a thrown pet bounces inside the chat and settles upright on the composer',
     expect(Math.abs(end.angle % 360)).toBeLessThan(2);
     expect(path.every(({ x, y }) => x >= ROOM.left && x <= ROOM.right && y >= ROOM.ceiling && y <= 0)).toBe(true);
   }
+});
+
+test('a pet that turned right over in the air has its shadow back once it stands', () => {
+  const { end } = throwFrom(0, 0, 600, -1_200);
+  expect(Math.round(end.angle)).toBe(360);
+  expect(nearGround(end.y, end.angle)).toBeGreaterThan(0.9);
+  expect([nearGround(-18, 360), nearGround(0, 180)]).toEqual([0, 0]);
 });
 
 test('a hard throw comes back off the far wall', () => {
