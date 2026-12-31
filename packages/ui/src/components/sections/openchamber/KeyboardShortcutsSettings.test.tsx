@@ -165,6 +165,33 @@ test('Backspace right after a chord removes it in a digit-prefix recorder', asyn
   expect(recorded()).toEqual([]);
 });
 
+test('recording a digit with its modifiers saves only the modifiers as the prefix', async () => {
+  const { shortcutOverrides } = useUIStore.getState();
+  try {
+    await renderPage();
+    await openRecorder('switch_session_tab');
+    const recorder = document.querySelector<HTMLElement>('[role="dialog"] [tabindex="0"]');
+    const confirm = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+      .find((candidate) => candidate.textContent?.trim() === 'Confirm');
+    if (!recorder || !confirm) throw new Error('Shortcut recorder missing');
+    const recordKey = (options: KeyOptions) => act(async () => {
+      recorder.dispatchEvent(new KeyboardEvent('keydown', { ...options, bubbles: true, cancelable: true }));
+    });
+
+    await recordKey(digit('1'));
+    expect(recorder.querySelectorAll('kbd')).toHaveLength(0);
+    expect(confirm.disabled).toBe(true);
+
+    await recordKey({ ...digit('1'), ...mod, shiftKey: true });
+    expect(recorder.querySelectorAll('kbd')).toHaveLength(1);
+    expect(recorder.textContent).not.toContain('1');
+    await click(confirm);
+    expect(useUIStore.getState().shortcutOverrides.switch_session_tab).toBe('mod+shift');
+  } finally {
+    await act(async () => useUIStore.setState({ shortcutOverrides }));
+  }
+});
+
 test('text search does not match the unassigned marker', async () => {
   await renderPage();
   const input = searchInput();

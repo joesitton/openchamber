@@ -87,6 +87,10 @@ export function getEffectiveShortcutCombo(
   return defaultBinding;
 }
 
+export function digitPrefixOfCombo(combo: ShortcutCombo): ShortcutCombo {
+  return combo.replace(/(^|\+)\d$/, '');
+}
+
 export function getEffectiveShortcutPrefix(
   actionId: string,
   overrides?: Record<string, ShortcutCombo>,
@@ -97,7 +101,7 @@ export function getEffectiveShortcutPrefix(
 
   const override = overrides?.[actionId];
   if (typeof override === 'string' && override.trim() !== '') {
-    const normalized = normalizeCombo(override);
+    const normalized = digitPrefixOfCombo(normalizeCombo(override));
     if (normalized === UNASSIGNED_SHORTCUT) return UNASSIGNED_SHORTCUT;
     const chord = parseShortcut(normalized)?.chords[0];
     if (chord && (chord.modifiers.size > 0 || chord.key)) return normalized;

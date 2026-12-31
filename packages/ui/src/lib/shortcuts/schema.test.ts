@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   getCustomizableShortcutActions,
   getEffectiveShortcutCombo,
+  getEffectiveShortcutPrefix,
   getNativeMenuShortcutCombos,
   getShortcutBindingConflicts,
   getShortcutAction,
@@ -165,6 +166,16 @@ describe('shortcut schema', () => {
     expect(shortcutMatchesRecordedCombo(contextSurface, 'mod+1')).toBe(false);
     expect(shortcutMatchesRecordedCombo(sessionTab, 'alt+1', { switch_session_tab: 'alt' })).toBe(true);
     expect(shortcutMatchesRecordedCombo(sessionTab, 'mod+1', { switch_session_tab: UNASSIGNED_SHORTCUT })).toBe(false);
+  });
+
+  test('a digit prefix saved with a digit works for every digit', () => {
+    const saved = (combo: string) => getEffectiveShortcutPrefix('switch_session_tab', { switch_session_tab: combo });
+    expect(saved('mod+1')).toBe('mod');
+    expect(saved('mod+shift+3')).toBe('mod+shift');
+    expect(saved('mod+u')).toBe('mod+u');
+    expect(saved('mod+f1')).toBe('mod+f1');
+    expect(saved('1')).toBe('mod');
+    expect(saved(UNASSIGNED_SHORTCUT)).toBe(UNASSIGNED_SHORTCUT);
   });
 
   test('a sequence answers to its second key with the leader modifiers held', () => {

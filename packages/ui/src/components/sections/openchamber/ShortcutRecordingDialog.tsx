@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import {
+  digitPrefixOfCombo,
   formatShortcutForDisplay,
   getShortcutBindingConflicts,
   isMenuAcceleratorCombo,
@@ -267,6 +268,15 @@ export const ShortcutRecordingDialog: React.FC<ShortcutRecordingDialogProps> = (
     if (isPrefixStyleAction && nextRecording.chords.length > 1) {
       setRecording(isBareBackspace(keyEvent) ? { chords: [], livePreview: null, settled: false } : recording);
       return;
+    }
+    if (isPrefixStyleAction && nextRecording.chords.length === 1) {
+      const [recorded] = nextRecording.chords;
+      const prefix = digitPrefixOfCombo(recorded);
+      if (!prefix) return;
+      if (prefix !== recorded) {
+        setRecording({ chords: [prefix], livePreview: null, settled: true });
+        return;
+      }
     }
     setRecording(nextRecording);
   };

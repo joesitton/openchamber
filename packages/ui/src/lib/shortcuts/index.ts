@@ -20,6 +20,7 @@ export type { ShortcutHandler } from './registry';
 export { panelTabActionIds, panelTabOfAction, savedPanelTabActionIds } from './panelTabs';
 export type { PanelTabActionId } from './panelTabs';
 export {
+  digitPrefixOfCombo,
   getCustomizableShortcutActions,
   getShortcutBindingConflicts,
   getEffectiveShortcutBinding,

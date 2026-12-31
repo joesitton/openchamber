@@ -796,6 +796,10 @@ test('on macOS Cmd+number switches tabs from the message box and a focused termi
       expect(await press(input, { metaKey: true })).toBe(true);
       expect(opened).toEqual(['tab-2', 'tab-2']);
 
+      await act(async () => useUIStore.setState({ shortcutOverrides: { switch_session_tab: 'mod+1' } }));
+      expect(await press(composer, { metaKey: true })).toBe(true);
+      expect(opened.splice(2)).toEqual(['tab-2']);
+
       expect(await press(input, { ctrlKey: true })).toBe(false);
       expect(await press(input, {})).toBe(false);
       expect(await press(input, { metaKey: true, key: '9', code: 'Digit9' })).toBe(false);
