@@ -10,7 +10,10 @@ export function useAgentSearchQuery({ isOpen, returnsFocus, focusInput }: { isOp
         wasOpenRef.current = isOpen;
         if (isOpen) return;
         setQuery('');
-        if (returnsFocus && (wasOpen || focusesOnMount)) requestAnimationFrame(focusInput);
+        if (!returnsFocus || !(wasOpen || focusesOnMount)) return;
+        requestAnimationFrame(() => {
+            if (wasOpen || !document.activeElement?.matches('[data-floating-panel-root]')) focusInput();
+        });
     }, [focusInput, focusesOnMount, isOpen, returnsFocus]);
     return [query, setQuery] as const;
 }

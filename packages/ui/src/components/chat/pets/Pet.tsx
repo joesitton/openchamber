@@ -113,7 +113,7 @@ export const Pet: React.FC<Props> = ({ pet, gesture, waitsToward, isCheerTime, d
         </ContextMenuContent>
       </ContextMenu>
       <PetPopup label={title} chat={chat} sideOffset={beside ? 14 : state === 'done' || state === 'blocked' ? 26 : 18} besideComposerHeight={beside ? composerHeight : undefined}>
-        <PetBubble pet={pet} state={state} title={title} directory={childDirectory} openSideChat={openSideChat} onLeave={() => onOpenChange(null)} />
+        {childDirectory ? <PetBubble pet={pet} state={state} title={title} directory={childDirectory} openSideChat={openSideChat} onLeave={() => onOpenChange(null)} /> : null}
       </PetPopup>
     </Popover.Root>
   );

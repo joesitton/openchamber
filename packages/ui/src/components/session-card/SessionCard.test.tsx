@@ -25,6 +25,7 @@ const { getDefaultTheme } = await import('@/lib/theme/themes');
 const { useSessionTodosStore } = await import('@/stores/useSessionTodosStore');
 const { useSessionActivityTimingStore } = await import('@/sync/session-activity-timing');
 const { useSessionLiveWorkStore } = await import('@/sync/session-live-work');
+const { AgentLogo } = await import('@/components/icon/AgentLogo');
 const { HomeCard } = await import('@/components/home/HomeCard');
 const { SessionCardFoot, SessionCardHead } = await import('./SessionCard');
 
@@ -131,10 +132,17 @@ test('the footer ends with the line changes, the rarer totals stand before them,
   expect(host.textContent?.endsWith('+15 −3')).toBe(true);
 });
 
-test('a header without a project icon takes the subtitle it is given and keeps the context fill', async () => {
-  await show(<SessionCardHead session={session} subtitle="Explore" hasIcon={false} />);
-  inOrder('Fix the login loop', 'Explore', '25%');
+test('a header takes the icon and the subtitle it is given and keeps the context fill', async () => {
+  await show(<SessionCardHead session={session} subtitle="Explore" icon={<i>logo</i>} />);
+  inOrder('logo', 'Fix the login loop', 'Explore', '25%');
 });
+
+for (const [agent, logo] of [['explore', '#oc-compass-3'], ['review-pr', '#oc-git-pull-request'], ['my-own-agent', '#oc-ai-agent'], ['constructor', '#oc-ai-agent'], [undefined, '#oc-ai-agent']] as const) {
+  test(`the logo of the agent "${agent}" is ${logo}`, async () => {
+    await show(<AgentLogo agent={agent} />);
+    expect(host.querySelector('svg use')?.getAttribute('href')).toBe(logo);
+  });
+}
 
 test('with a plan the task and its counter come first, then the message of the user, then the last two steps', async () => {
   await setTodos(todos);

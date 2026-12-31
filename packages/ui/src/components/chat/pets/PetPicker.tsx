@@ -107,7 +107,7 @@ export const PetColorOptions: React.FC = () => {
 export const PetPicker: React.FC = () => {
   const { t } = useI18n();
   return (
-    <div data-pet-picker>
+    <div data-pet-picker className="px-[22px] py-3">
       <h3 className="mb-1.5 typography-ui-label font-semibold">{t('chat.pets.pick')}</h3>
       <PetKindOptions />
       <h3 className="mb-1.5 mt-2.5 typography-ui-label font-semibold">{t('chat.pets.color')}</h3>

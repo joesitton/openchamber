@@ -4,6 +4,7 @@ import { Popover } from '@base-ui/react/popover';
 import { useOpenChildSession } from '@/components/chat/work-status/useOpenChildSession';
 import { subagentElapsedMs } from '@/components/chat/work-status/useSubagentRows';
 import { formatSessionActivityDuration } from '@/components/session/sessionActivityDurationFormat';
+import { SessionCardPlanLine } from '@/components/session-card/SessionCard';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { ClockPausedContext } from '@/hooks/clockPausedContext';
 import { usePetStage } from '@/hooks/usePetStage';
@@ -11,6 +12,7 @@ import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { sessionReadDirectory } from '@/sync/session-read-directory';
 import { PetBubble } from './PetBubble';
+import { PetCard, PetCardTitle } from './PetCard';
 import { PetPopup } from './PetPopup';
 import { eyeLevel } from './model/clips';
 import { sinkBelowEdge } from './player/stage';
@@ -74,6 +76,7 @@ export const FinishedAgents: React.FC<Props> = ({ finished, directory, chat, dim
   const [reading, setReading] = React.useState(false);
   const [readId, setReadId] = React.useState<string | null>(null);
   const read = reading ? finished.find(({ id }) => id === readId) : undefined;
+  const readDirectory = read ? sessionReadDirectory(read.id, read.row.child.directory) || directory : null;
   const peeker = finished.find(({ ending }) => ending === 'succeeded') ?? finished[0];
 
   const changeOpen = (next: boolean) => {
@@ -101,23 +104,24 @@ export const FinishedAgents: React.FC<Props> = ({ finished, directory, chat, dim
         </span>
       </Popover.Trigger>
       <PetPopup label={t('chat.pets.finished')} chat={chat} anchor={peekerRef} sideOffset={peeker.ending === 'failed' ? 18 : ({ anchor }) => 14 - sinkBelowEdge(eyeLevel(peeker.look.kind)) * anchor.width}>
-        {read ? (
+        {read && readDirectory ? (
           <PetBubble
             pet={read}
             state={read.ending === 'succeeded' ? 'done' : read.ending}
             title={titleOf(read)}
-            directory={sessionReadDirectory(read.id, read.row.child.directory) || directory}
+            directory={readDirectory}
             openSideChat={openSideChat}
             onLeave={() => setOpen(false)}
             onBack={() => setReading(false)}
           />
         ) : (
-          <>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="typography-ui-label font-semibold leading-5">{t('chat.pets.finished')}</h3>
+          <PetCard>
+            <div className="session-card-head">
+              <div className="min-w-0 flex-1"><PetCardTitle>{t('chat.pets.finished')}</PetCardTitle></div>
               <span className="typography-micro tabular-nums text-muted-foreground">{finished.length}</span>
             </div>
-            <ScrollableOverlay outerClassName="overlay-scrollbar-wrapper--no-gutter -mx-2 mt-1.5 max-h-[190px] w-auto" useScrollShadow scrollShadowSize={24} disableHorizontal>
+            <SessionCardPlanLine plan={null} />
+            <ScrollableOverlay outerClassName="overlay-scrollbar-wrapper--no-gutter mx-2 mb-1 mt-1 max-h-[190px] w-auto" className="pb-1" useScrollShadow scrollShadowSize={24} disableHorizontal>
               {finished.map((pet) => (
                 <FinishedLine
                   key={`${pet.id}:${pet.ending}`}
@@ -128,7 +132,7 @@ export const FinishedAgents: React.FC<Props> = ({ finished, directory, chat, dim
                 />
               ))}
             </ScrollableOverlay>
-          </>
+          </PetCard>
         )}
       </PetPopup>
     </Popover.Root>

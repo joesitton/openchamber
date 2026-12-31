@@ -1,8 +1,7 @@
 import React from 'react';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
+import { useStopSubagent } from '@/hooks/useStopSubagent';
 import { useSessionMessages } from '@/sync/sync-context';
-import { opencodeClient } from '@/lib/opencode/client';
-import { toast } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
 import { subagentDescription } from '@/lib/opencode/tools';
 import { toBackgroundSubagentPart, toStoppedSubagentPart, type BackgroundSubagentPhase } from '../backgroundSubagentPart';
@@ -28,7 +27,6 @@ export const SubagentToolPartContent: React.FC<ToolRowControllerProps> = ({ Cont
         [childSessionID, messages, state],
     );
     const backgroundRunning = useGlobalSessionStatusStore((state) => !followUp && !run && backgroundChildID !== undefined && state.activeSessionIds.has(backgroundChildID));
-    const [stopping, setStopping] = React.useState(false);
 
     const backgroundPhase = React.useMemo((): BackgroundSubagentPhase | undefined => {
         if (!backgroundChildID) return undefined;
@@ -44,19 +42,7 @@ export const SubagentToolPartContent: React.FC<ToolRowControllerProps> = ({ Cont
 
     const isRunning = backgroundPhase ? backgroundPhase.kind === 'running' : status === 'running';
     const description = subagentDescription(props.part.state.input);
-    const stop = React.useCallback(() => {
-        if (!childSessionID) return;
-        setStopping(true);
-        opencodeClient.stopSubagent({
-            sessionID: props.part.sessionID,
-            directory,
-            childSessionID,
-            description,
-        }).catch(() => {
-            setStopping(false);
-            toast.error(t('chat.toolPart.subagent.stopFailed'));
-        });
-    }, [childSessionID, description, directory, props.part.sessionID, t]);
+    const { stopping, stop } = useStopSubagent({ sessionID: props.part.sessionID, directory, childSessionID, description });
 
     const stopped = backgroundPhase
         ? backgroundPhase.kind === 'finished' && backgroundPhase.run.state === 'cancelled'

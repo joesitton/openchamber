@@ -49,6 +49,8 @@ const load = async () => ({
   ...await import('@/components/connection/connectionRecovery'),
   ...await import('@/stores/useConfigStore'),
   ...await import('@/lib/i18n'),
+  ...await import('@/contexts/theme-system-context'),
+  ...await import('@/lib/theme/themes'),
   ...await import('@/sync/sync-context'),
   ...await import('@/sync/sync-refs'),
   ...await import('@/sync/global-session-status'),
@@ -63,7 +65,7 @@ beforeAll(async () => {
     .map((name) => [name, Object.getOwnPropertyDescriptor(win, name)?.value]));
   const globals = {
     ...domClasses, Worker: WorkerThatNeverAnswers, window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage,
-    MutationObserver: win.MutationObserver, ResizeObserver: win.ResizeObserver, getComputedStyle: win.getComputedStyle.bind(win),
+    customElements: win.customElements, MutationObserver: win.MutationObserver, ResizeObserver: win.ResizeObserver, getComputedStyle: win.getComputedStyle.bind(win),
     requestAnimationFrame: win.requestAnimationFrame.bind(win), cancelAnimationFrame: win.cancelAnimationFrame.bind(win), IS_REACT_ACT_ENVIRONMENT: true,
   };
   for (const [name, value] of Object.entries(globals)) {
@@ -101,8 +103,10 @@ const Own = ({ main, ...props }: OwnProps) => {
 
 const sdk = OpenCode.make({ baseUrl: 'http://pets.test', fetch: () => new Promise<Response>(() => undefined) });
 const render = async (content: React.ReactNode) => {
-  const { SyncProvider, I18nProvider } = modules;
-  await act(async () => root.render(<SyncProvider sdk={sdk} directory={directory}><I18nProvider>{content}</I18nProvider></SyncProvider>));
+  const { SyncProvider, I18nProvider, ThemeSystemContext } = modules;
+  // SAFETY: the agent colours read only `currentTheme`.
+  const theme = { currentTheme: modules.getDefaultTheme(false) } as React.ContextType<typeof ThemeSystemContext>;
+  await act(async () => root.render(<SyncProvider sdk={sdk} directory={directory}><I18nProvider><ThemeSystemContext.Provider value={theme}>{content}</ThemeSystemContext.Provider></I18nProvider></SyncProvider>));
 };
 const publish = async (patch: Partial<State>) => {
   await act(async () => modules.getSyncChildStores().getChild(directory)?.setState(patch));
@@ -200,16 +204,16 @@ test("the chat's own agent shows requests, retries, failures and new work", asyn
   const label = () => document.querySelector('[data-own-pet-state]')?.getAttribute('aria-label');
   const isStill = () => document.querySelector('[data-own-pet-state] [data-still]') !== null;
   await render(<Own session={main} main={main} look={null} chat={null} size="medium" tight={undefined} />);
-  expect([label(), isStill()]).toEqual(['Change pet, Idle', true]);
+  expect([label(), isStill()]).toEqual(['Lead, Idle', true]);
 
   await publish({ session_status: { lead: { type: 'busy' } }, permission: { lead: [{ id: 'perm', sessionID: lead.id, action: 'read', resources: ['a.ts'] }] } });
-  expect([label(), isStill()]).toEqual(['Change pet, Needs you', false]);
+  expect([label(), isStill()]).toEqual(['Lead, Needs you', false]);
   await publish({ permission: {}, session_status: { lead: { type: 'retry', attempt: 2, next: Date.now() + 60_000, message: 'Too many requests.' } } });
-  expect(label()).toBe('Change pet, Retrying');
+  expect(label()).toBe('Lead, Retrying');
   await publish({ session: [{ ...lead, outcome: 'failed' }], session_status: { lead: { type: 'idle' } } });
-  expect([label(), isStill()]).toEqual(['Change pet, Failed', true]);
+  expect([label(), isStill()]).toEqual(['Lead, Failed', true]);
   await publish({ session_status: { lead: { type: 'busy' } } });
-  expect([label(), isStill()]).toEqual(['Change pet, Working', false]);
+  expect([label(), isStill()]).toEqual(['Lead, Working', false]);
 });
 
 test("switching chats never shows the previous agent's tool", async () => {
@@ -324,7 +328,7 @@ test("picking a pet in the main chat changes the main agent's look and keeps it 
     const elementals = new Set<string>(PET_SETS.elementals);
     expect(team.pets[0].look.kind).not.toBe('wisp');
     expect(elementals).toContain(team.pets[0].look.kind);
-    await click('Change pet, Idle');
+    await act(async () => { document.querySelector('[data-own-pet-state]')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 })); });
     const groups = [...document.querySelectorAll('[data-pet-picker] [role="group"] [role="group"]')];
     expect(groups.map((group) => [group.getAttribute('aria-label'), group.querySelectorAll('button').length])).toEqual([['Animals', 9], ['Plants', 7], ['Elementals', 4]]);
     await click('Ghost');
@@ -360,20 +364,20 @@ test('the main pet can be dragged along the composer, still opens on a click and
     window.dispatchEvent(point('pointerup', 100 + by));
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
   });
-  const isPickerOpen = () => document.querySelector('[data-pet-picker]') !== null;
+  const isCardOpen = () => document.querySelector('.oc-pet-card') !== null;
   try {
     await drag(200);
     expect(button.style.transform).toContain('translate(200.00px,0.00px)');
     expect(slot.hasAttribute('data-away')).toBe(true);
-    expect(isPickerOpen()).toBe(false);
+    expect(isCardOpen()).toBe(false);
 
     await drag(2);
     expect(button.style.transform).toContain('translate(200.00px');
-    expect(isPickerOpen()).toBe(true);
+    expect(isCardOpen()).toBe(true);
 
     await drag(5_000);
     expect(button.style.transform).toContain('translate(540.00px');
-    expect(isPickerOpen()).toBe(false);
+    expect(isCardOpen()).toBe(false);
 
     await publish({ session_status: { lead: { type: 'busy' } }, permission: { lead: [{ id: 'perm', sessionID: lead.id, action: 'read', resources: ['a.ts'] }] } });
     expect(button.style.transform).toBe('');
@@ -386,6 +390,71 @@ test('the main pet can be dragged along the composer, still opens on a click and
   } finally {
     reduced.mockRestore();
   }
+});
+
+test('a click on the main agent that needs the user goes to the waiting request and opens no card', async () => {
+  const { useRequestReveal } = await import('@/sync/request-reveal');
+  const revealed: string[] = [];
+  const onReveal = (id: string) => { revealed.push(id); };
+  const requestIds = ['perm'];
+  const Dock = () => {
+    useRequestReveal(requestIds, onReveal);
+    return <div data-floating-panel-root="true" tabIndex={-1} />;
+  };
+  const main = { id: lead.id, directory };
+  await render(<><Own session={main} main={main} look={null} chat={document.body} size="medium" tight={undefined} /><Dock /></>);
+  const click = () => act(async () => { document.querySelector<HTMLElement>('[data-own-pet-state]')?.click(); });
+
+  await click();
+  expect(document.querySelector('.oc-pet-card')).not.toBeNull();
+  await publish({ session_status: { lead: { type: 'busy' } }, permission: { lead: [{ id: 'perm', sessionID: lead.id, action: 'read', resources: ['a.ts'] }] } });
+  expect(document.querySelector('.oc-pet-card')).toBeNull();
+
+  await click();
+  expect(revealed).toEqual(['perm']);
+  expect(document.querySelector('.oc-pet-card')).toBeNull();
+  expect(document.activeElement).toBe(document.querySelector('[data-floating-panel-root]'));
+});
+
+test("a failed main agent's card shows the error and tries again once, without sending the prompt again", async () => {
+  const resume = spyOn(modules.opencodeClient, 'resumeWithSyntheticInput').mockImplementation(async () => undefined);
+  const applied = spyOn(modules.opencodeClient, 'applySendSelection').mockImplementation(async () => undefined);
+  const { MainAgentCard } = await import('./MainAgentCard');
+  const failed: Session = { ...lead, outcome: 'failed' };
+  const answered: Message = { id: 'a1', sessionID: lead.id, role: 'assistant', time: { created: 2, completed: 3 }, agent: 'build', modelID: 'model', providerID: 'provider', cost: 0, tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } }, error: { type: 'provider.error', message: 'Your quota is used up.' } };
+  modules.useConfigStore.setState({ isConnected: true, hasEverConnected: true });
+  const { SessionMessageLoader } = await import('@/sync/session-message-loader');
+  const loaded = spyOn(SessionMessageLoader.prototype, 'coversHistory').mockReturnValue(true);
+  await publish({ session: [failed], message: { lead: [prompt('p1'), answered] }, part: { p1: [], a1: [] } });
+  await render(<MainAgentCard session={failed} directory={directory} onLeave={() => undefined} />);
+  const button = (text: string) => [...document.querySelectorAll('button')].find((candidate) => candidate.textContent?.includes(text));
+  expect(button('Your quota is used up.')).toBeDefined();
+  await act(async () => button('Try again')?.click());
+  await act(async () => button('Try again')?.click());
+  expect(resume.mock.calls.map(([{ sessionId, metadata }]) => [sessionId, metadata])).toEqual([[lead.id, { source: 'retry' }]]);
+  await render(<MainAgentCard session={{ ...failed, revert: { messageID: 'p1' } }} directory={directory} onLeave={() => undefined} />);
+  expect(button('Try again')).toBeUndefined();
+  for (const spy of [resume, applied, loaded]) spy.mockRestore();
+});
+
+test('a click on the main agent puts an open side question away before it shows the waiting request', async () => {
+  const { SessionDocks } = await import('@/components/chat/column/SessionDocks');
+  const { useBtwStore } = await import('@/stores/useBtwStore');
+  const main = { id: lead.id, directory };
+  await publish({ session_status: { lead: { type: 'busy' } }, permission: { lead: [{ id: 'perm', sessionID: lead.id, action: 'read', resources: ['a.ts'] }] } });
+  useBtwStore.getState().setPanelState(lead.id, { pending: true, collapsed: false });
+  const { useAgentSearchQuery } = await import('@/components/chat/useAgentSearchQuery');
+  const focusInput = () => document.querySelector('textarea')?.focus();
+  const Composer = () => {
+    const isAside = useBtwStore((state) => state.byParent[lead.id]?.collapsed === false);
+    useAgentSearchQuery({ isOpen: false, returnsFocus: !isAside, focusInput });
+    return <textarea />;
+  };
+  await render(<><Composer /><Own session={main} main={main} look={null} chat={document.body} size="medium" tight={undefined} /><modules.ChatColumnSessionContext.Provider value={{ sessionId: lead.id, directory }}><SessionDocks directory={directory} hidden={false} onExitBtw={() => undefined} /></modules.ChatColumnSessionContext.Provider></>);
+  await act(async () => { document.querySelector<HTMLElement>('[data-own-pet-state]')?.click(); });
+  await act(async () => { await new Promise((resolve) => requestAnimationFrame(resolve)); });
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Permission required');
+  useBtwStore.getState().clearPanelState(lead.id);
 });
 
 test("in a subagent's chat only the main agent can be clicked, and it goes back", async () => {
@@ -558,7 +627,44 @@ test('agents that ended before the chat was opened are listed newest first', asy
   expect(document.body.textContent).not.toContain('The model stopped answering.');
 });
 
-test('a report with a UI block is drawn, a plain one stays a short preview', async () => {
+test('the title opens the chat of a subagent, with Shift beside this one', async () => {
+  const { PetBubble } = modules;
+  const calls: unknown[] = [];
+  const nothing = () => undefined;
+  const actions = { pinned: false, openSession: (id: string) => { calls.push(['chat', id]); }, openTimelineDialog: nothing, focusInput: nothing };
+  await render(<Slot sessionId="lead" shown />);
+  await render(
+    <modules.ChatColumnActionsContext.Provider value={actions}>
+      <Slot sessionId="lead" shown />
+      <PetBubble pet={team.pets[0]} state="think" title="Agent" directory={directory} openSideChat={(id) => calls.push(['side', id])} onLeave={() => calls.push('closed')} />
+    </modules.ChatColumnActionsContext.Provider>,
+  );
+  const title = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Agent');
+  await act(async () => title?.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })));
+  await act(async () => title?.click());
+  expect(calls).toEqual(['closed', ['side', 'agent'], 'closed', ['chat', 'agent']]);
+});
+
+test('a working subagent can be stopped once from its card, a finished one cannot', async () => {
+  const stop = spyOn(modules.opencodeClient, 'stopSubagent').mockImplementation(async () => undefined);
+  const { PetBubble } = modules;
+  const stopButton = () => [...document.querySelectorAll('button')].find((button) => button.getAttribute('aria-label') === 'Stop subagent');
+  const show = (state: 'think' | 'done' | 'queued' | 'blocked') => render(<><Slot sessionId="lead" shown /><PetBubble pet={team.pets[0] ?? team.finished[0]} state={state} title="Agent" directory={directory} openSideChat={() => undefined} onLeave={() => undefined} /></>);
+  await render(<Slot sessionId="lead" shown />);
+  for (const waiting of ['queued', 'blocked'] as const) {
+    await show(waiting);
+    expect(stopButton()).toBeUndefined();
+  }
+  await show('think');
+  await act(async () => stopButton()?.click());
+  await act(async () => stopButton()?.click());
+  expect(stop.mock.calls).toEqual([[{ sessionID: 'lead', directory, childSessionID: 'agent', description: 'Agent' }]]);
+  await show('done');
+  expect(stopButton()).toBeUndefined();
+  stop.mockRestore();
+});
+
+test('a report is drawn with its formatting and its UI blocks, and can be copied', async () => {
   const report = (text: string): Message => ({ id: 'report', sessionID: lead.id, role: 'synthetic', time: { created: 2 }, text, metadata: { source: 'subagent', childID: agent.id, state: 'completed' } });
   const { PetBubble } = modules;
   await modules.preloadMarkdownRenderer();
@@ -568,12 +674,33 @@ test('a report with a UI block is drawn, a plain one stays a short preview', asy
     await render(<><Slot sessionId="lead" shown /><PetBubble pet={team.finished[0]} state="done" title="Agent" directory={directory} openSideChat={() => undefined} onLeave={() => undefined} /></>);
   };
   await show('Nine files, **nothing** broken.');
-  expect(document.body.textContent).toContain('Nine files, nothing broken.');
-  expect(document.querySelector('[data-pet-report]')).toBeNull();
+  expect(document.querySelector('[data-pet-report]')?.textContent).toContain('Nine files, nothing broken.');
+  expect([...document.querySelectorAll('[data-pet-report] button')].map((button) => button.getAttribute('aria-label') ?? button.textContent)).toContain('Copy');
 
   await show('```openui-lang\nroot = Stack([a])\na = Text("Five findings")\n```');
   expect(document.querySelector('[data-pet-report]')?.textContent).toContain('Five findings');
   expect(document.body.textContent).not.toContain('root = Stack');
+});
+
+test("a report that is not in the loaded chat comes whole and formatted from the agent's own messages", async () => {
+  const { PetBubble } = modules;
+  const { SessionMessageLoader } = await import('@/sync/session-message-loader');
+  const loaded = spyOn(SessionMessageLoader.prototype, 'coversHistory').mockReturnValue(true);
+  await modules.preloadMarkdownRenderer();
+  const answered: Message = { id: 'a1', sessionID: agent.id, role: 'assistant', time: { created: 2, completed: 3 }, agent: 'build', modelID: 'model', providerID: 'provider', cost: 0, tokens: agent.tokens };
+  const text = `Nine files, **nothing** broken.\n\n${'word '.repeat(200)}\n\nThe end.`;
+  await publish({
+    session_status: { agent: { type: 'idle' } },
+    message: { lead: [prompt('p1')], agent: [{ ...prompt('p2'), sessionID: agent.id }, answered] },
+    part: { p2: [], a1: [{ id: 't1', sessionID: agent.id, messageID: 'a1', type: 'text', text }] },
+  });
+  await outcome('completed');
+  await render(<Slot sessionId="lead" shown />);
+  await render(<><Slot sessionId="lead" shown /><PetBubble pet={team.finished[0]} state="done" title="Agent" directory={directory} openSideChat={() => undefined} onLeave={() => undefined} /></>);
+  const report = document.querySelector('[data-pet-report]');
+  expect(report?.textContent).toContain('The end.');
+  expect(report?.querySelectorAll('p').length).toBeGreaterThan(1);
+  loaded.mockRestore();
 });
 
 test('a request in the bubble ignores the permission shortcuts', async () => {
