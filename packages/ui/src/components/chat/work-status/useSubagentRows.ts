@@ -165,10 +165,11 @@ export const useSubagentRows = (sessionId: string | null, directory: string | nu
       const ownBusy = status === 'busy' || status === 'retry' || (!status && observed === 'busy');
       const waitingOnBackground = !ownBusy && childrenWithBackgroundWork.has(child.id);
       const busy = ownBusy || waitingOnBackground;
-      const failed = !busy && observed === 'failed';
       const snapshotCovers = statusReady === true && !statusInvalidated?.[child.id]
         && panelDirectory !== null && upstreamKeyOf(normalizePath(child.directory)) === panelUpstream;
-      const done = !failed && !busy && (status === 'idle' || (!status && (snapshotCovers || observed === 'settled')));
+      const settled = !busy && (status === 'idle' || (!status && (snapshotCovers || observed === 'settled')));
+      const failed = !busy && (observed === 'failed' || (settled && child.outcome === 'failed'));
+      const done = settled && !failed;
       const finished = !blocked && !asked && (done || failed);
       const rank = blocked || asked ? 0 : busy ? 1 : finished ? 3 : 2;
       const fallback = fallbackById.get(child.id);

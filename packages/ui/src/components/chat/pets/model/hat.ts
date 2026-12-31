@@ -7,15 +7,15 @@ import { turned } from './surfaces';
 type Fit = { at: Triple; brim: number; crown: number; tall: number; tip?: number; hole?: number };
 
 const HATS = {
-  cat: { at: [0, 11, 0.5], brim: 10.8, crown: 6.2, tall: 9 },
-  bunny: { at: [0, 11, 2], brim: 10.4, crown: 5.6, tall: 8.6 },
-  chick: { at: [0, 10.2, 0], brim: 11.4, crown: 7, tall: 9 },
-  frog: { at: [0, 10.6, -4.6], brim: 12.4, crown: 7.2, tall: 8.4, tip: -0.42 },
-  penguin: { at: [0, 12.2, 0], brim: 12.4, crown: 8.2, tall: 9 },
-  axolotl: { at: [0, 9.4, 0], brim: 12, crown: 7.4, tall: 8.6 },
-  hammerhead: { at: [0, 10.2, 3.4], brim: 10.4, crown: 6.4, tall: 8.6 },
+  cat: { at: [0, 12.1, 1], brim: 9.4, crown: 6.2, tall: 8.6 },
+  bunny: { at: [0, 11.9, 1.4], brim: 9.6, crown: 6, tall: 8.6 },
+  chick: { at: [0, 12.4, 0.6], brim: 10.2, crown: 6.6, tall: 8.6 },
+  frog: { at: [0, 10.8, -6], brim: 9, crown: 5.8, tall: 7.8, tip: -0.42 },
+  penguin: { at: [0, 13.9, 0.8], brim: 11.8, crown: 7.8, tall: 8.8 },
+  axolotl: { at: [0, 11, 0.8], brim: 9.6, crown: 6.6, tall: 8.4 },
+  hammerhead: { at: [0, 12.2, 4], brim: 8.4, crown: 5.8, tall: 8.2 },
   alligator: { at: [0, 10, -4.6], brim: 12, crown: 7, tall: 8.4, tip: -0.42 },
-  dog: { at: [0, 10.8, 0.5], brim: 11.6, crown: 7.2, tall: 9 },
+  dog: { at: [0, 11.8, 0.8], brim: 11, crown: 7, tall: 8.6 },
   sprout: { at: [0, 11.8, 0], brim: 9.2, crown: 6, tall: 5.8, tip: -0.04, hole: 2.3 },
   mushroom: { at: [0.6, 21.8, 0], brim: 12.4, crown: 8.2, tall: 7.4 },
   cactus: { at: [0, 13.1, 0], brim: 11.6, crown: 7.8, tall: 8.6 },

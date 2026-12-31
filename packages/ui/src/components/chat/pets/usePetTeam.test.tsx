@@ -41,6 +41,7 @@ const load = async () => ({
   ...await import('./FinishedAgents'),
   ...await import('./OwnPets'),
   ...await import('@/hooks/useOwnPetState'),
+  ScrollToBottomButton: (await import('@/components/chat/components/ScrollToBottomButton')).default,
   ...await import('@/components/chat/chatColumnSession'),
   ...await import('@/stores/useUIStore'),
   ...await import('@/components/chat/markdownRendererLoader'),
@@ -94,11 +95,12 @@ const Slot = ({ sessionId, shown, limit = 6 }: { sessionId: string; shown: boole
 };
 
 type SessionRef = { id: string; directory: string };
-type OwnProps = Omit<React.ComponentProps<typeof modules.OwnPets>, 'main' | 'gesture' | 'isNamed' | 'keptSpot'> & { main: SessionRef };
-const Own = ({ main, ...props }: OwnProps) => {
+type OwnProps = Omit<React.ComponentProps<typeof modules.OwnPets>, 'main' | 'gesture' | 'isNamed' | 'keptSpot' | 'hands'> & { main: SessionRef; onHold?: (isHeld: boolean) => void };
+const ignore = () => undefined;
+const Own = ({ main, onHold = ignore, ...props }: OwnProps) => {
   const state = modules.useOwnPetState(main.id, main.directory, false);
   const keptSpot = React.useRef(0);
-  return <div className="chat-input-column"><modules.OwnPets {...props} main={{ ...main, state }} gesture={null} isNamed={false} keptSpot={keptSpot} /></div>;
+  return <div className="chat-input-column"><modules.OwnPets {...props} main={{ ...main, state }} gesture={null} isNamed={false} keptSpot={keptSpot} hands={{ act: null, onThrow: ignore, onHold }} /></div>;
 };
 
 const sdk = OpenCode.make({ baseUrl: 'http://pets.test', fetch: () => new Promise<Response>(() => undefined) });
@@ -123,6 +125,7 @@ beforeEach(async () => {
   answer = async () => noSwarm();
   fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((input: string | URL | Request) => {
     const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
+    if (url.pathname === '/api/config/mcp') return Promise.resolve(Response.json([]));
     return url.pathname.startsWith('/api/swarm-team/') ? answer(url.pathname.split('/').at(-1) ?? '') : Promise.resolve(Response.json({}));
   });
   modules.useGlobalSessionStatusStore.setState({ observedById: new Map(), statusById: new Map(), activeSessionIds: new Set() });
@@ -255,6 +258,41 @@ test("switching chats moves the main agent's pet to the new state instead of dra
   expect(orders().at(-1)).toBe('failed still');
 }));
 
+test('work that can move to the background always has one button, also while the pet still shows the call before', async () => {
+  const step: Message = { id: 'step', sessionID: lead.id, role: 'assistant', agent: 'build', providerID: 'test', modelID: 'test', time: { created: 2 } };
+  const main = { id: lead.id, directory };
+  const runs = (tool: string) => publish({
+    session_status: { lead: { type: 'busy' } },
+    message: { lead: [step] },
+    part: { step: [{ id: tool, callID: tool, sessionID: lead.id, messageID: step.id, type: 'tool', tool, state: { status: 'running', input: {}, time: { start: 2 } } }] },
+  });
+  const { ChatColumnSessionContext, ScrollToBottomButton } = modules;
+  const Riders = () => {
+    const [isHeld, setHeld] = React.useState(false);
+    return (
+      <ChatColumnSessionContext.Provider value={{ sessionId: lead.id, directory }}>
+        <ScrollToBottomButton visible={false} working isOnHeldLaptop={isHeld} onClick={() => undefined} />
+        <Own session={main} main={main} look={null} chat={null} size="medium" tight={undefined} onHold={setHeld} />
+      </ChatColumnSessionContext.Provider>
+    );
+  };
+  const buttons = () => [...document.querySelectorAll('button[aria-label^="Move to background"]')].map((button) => (button.closest('.oc-held-laptop') ? 'laptop' : 'circle'));
+  const pass = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+  jest.useFakeTimers();
+  await runs('read');
+  await render(<Riders />);
+  expect(buttons()).toEqual([]);
+  await pass(500);
+  await runs('shell');
+  expect(buttons()).toEqual(['circle']);
+  await pass(3_000);
+  expect(buttons()).toEqual(['laptop']);
+  await runs('subagent');
+  expect(buttons()).toEqual(['laptop']);
+  await pass(3_000);
+  expect(buttons()).toEqual(['circle']);
+});
+
 test("a command moved to the background takes the main agent's laptop with it at once", async () => {
   const shownState = () => document.querySelector<HTMLElement>('[data-own-pet-state]')?.dataset.ownPetState;
   const step: Message = { id: 'step', sessionID: lead.id, role: 'assistant', agent: 'build', providerID: 'test', modelID: 'test', time: { created: 2 } };
@@ -266,11 +304,26 @@ test("a command moved to the background takes the main agent's laptop with it at
     message: { lead: [step] },
     part: { step: [{ ...call, state: { status: 'running', input: {}, time: { start: 2 } } }] },
   });
-  await render(<Own session={main} main={main} look={null} chat={null} size="medium" tight={undefined} />);
-  expect(shownState()).toBe('term');
-  await publish({ part: { step: [{ ...call, state: { status: 'completed', input: {}, output: '', metadata: { status: 'running', shellID: 'sh_1' }, time: { start: 2, end: 3 } } }] } });
-  await act(async () => { jest.advanceTimersByTime(1); });
-  expect(shownState()).toBe('think');
+  const { ChatColumnSessionContext, opencodeClient } = modules;
+  const heldLaptop = () => document.querySelector<HTMLElement>('.oc-held-laptop button');
+  const moved = spyOn(opencodeClient, 'backgroundSessionWork').mockResolvedValue(undefined);
+  try {
+    await render(
+      <ChatColumnSessionContext.Provider value={{ sessionId: main.id, directory }}>
+        <Own session={main} main={main} look={null} chat={null} size="medium" tight={undefined} />
+      </ChatColumnSessionContext.Provider>,
+    );
+    expect(shownState()).toBe('term');
+    await act(async () => heldLaptop()?.click());
+    expect(moved.mock.calls).toEqual([[main.id, directory]]);
+    expect(document.querySelector('[data-pet-picker]')).toBeNull();
+    await publish({ part: { step: [{ ...call, state: { status: 'completed', input: {}, output: '', metadata: { status: 'running', shellID: 'sh_1' }, time: { start: 2, end: 3 } } }] } });
+    expect(heldLaptop()).toBeNull();
+    await act(async () => { jest.advanceTimersByTime(1); });
+    expect(shownState()).toBe('think');
+  } finally {
+    moved.mockRestore();
+  }
 });
 
 test('starting a subagent gives babies to a subagent, never to the main agent', () => withDrawnPets(async (orders) => {
@@ -365,11 +418,22 @@ test('the main pet can be dragged along the composer, still opens on a click and
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
   });
   const isCardOpen = () => document.querySelector('.oc-pet-card') !== null;
+  document.body.setAttribute('data-composer-bound', '');
   try {
     await drag(200);
     expect(button.style.transform).toContain('translate(200.00px,0.00px)');
     expect(slot.hasAttribute('data-away')).toBe(true);
     expect(isCardOpen()).toBe(false);
+
+    const nearGround = () => slot.style.getPropertyValue('--near-ground');
+    const raise = (type: string, by: number) => new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, pointerType: 'mouse', clientX: 100, clientY: 280 - by });
+    await act(async () => { button.dispatchEvent(raise('pointerdown', 0)); window.dispatchEvent(raise('pointermove', 9)); });
+    expect(Number(nearGround())).toBeCloseTo(0.5, 1);
+    expect(slot.style.getPropertyValue('--off-y')).toBe('-9.00px');
+    await act(async () => { window.dispatchEvent(raise('pointermove', 60)); });
+    expect(Number(nearGround())).toBe(0);
+    await act(async () => { window.dispatchEvent(raise('pointerup', 60)); });
+    expect(Number(nearGround())).toBe(1);
 
     await drag(2);
     expect(button.style.transform).toContain('translate(200.00px');
@@ -388,6 +452,7 @@ test('the main pet can be dragged along the composer, still opens on a click and
     await drag(-190);
     expect(button.style.transform).toBe('');
   } finally {
+    document.body.removeAttribute('data-composer-bound');
     reduced.mockRestore();
   }
 });

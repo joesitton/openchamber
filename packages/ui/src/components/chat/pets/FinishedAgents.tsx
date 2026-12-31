@@ -35,7 +35,7 @@ const useTitle = () => {
 const PeekingPet: React.FC<{ pet: FinishedPet; hovered: boolean; open: boolean }> = ({ pet: { look, ending }, hovered, open }) => {
   const paused = React.useContext(ClockPausedContext);
   const hasFailed = ending === 'failed';
-  const { hostRef } = usePetStage({ look, state: hasFailed ? 'failed' : 'rest', hovered: hasFailed && hovered, watching: false, still: !hovered && !open });
+  const { hostRef } = usePetStage({ look, state: hasFailed ? 'failed' : 'rest', hovered: hasFailed && hovered, watching: false, still: !hovered && !open, blinks: true });
   const style: Styles = { '--sink': `calc(var(--size) * ${sinkBelowEdge(eyeLevel(look.kind)).toFixed(3)})` };
   return (
     <span aria-hidden className={cn('oc-pet-nook', hasFailed ? 'oc-pet-lying' : 'oc-pet-peeking')} style={style}>
@@ -93,15 +93,13 @@ export const FinishedAgents: React.FC<Props> = ({ finished, directory, chat, dim
         aria-label={t('chat.pets.finishedCount', { count: finished.length })}
         onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(true)}
         onPointerLeave={() => setHovered(false)}
-        className={cn(
-          'oc-pet-home pointer-events-auto flex items-end gap-2 rounded-lg outline-none transition-opacity duration-300 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--interactive-focus-ring)]',
-          dimmed && !open && 'opacity-60',
-        )}
+        data-dimmed={dimmed && !open ? '' : undefined}
+        className="oc-pet-home pointer-events-auto relative rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--interactive-focus-ring)]"
       >
-        <span className="pb-0.5 typography-micro tabular-nums text-muted-foreground">{finished.length}</span>
-        <span ref={peekerRef}>
+        <span ref={peekerRef} className="block">
           <PeekingPet key={`${peeker.id}:${peeker.ending}`} pet={peeker} hovered={hovered} open={open} />
         </span>
+        <span className="oc-pet-count -end-[calc(var(--size)/4)] bottom-[calc(var(--size)/20)]">{finished.length}</span>
       </Popover.Trigger>
       <PetPopup label={t('chat.pets.finished')} chat={chat} anchor={peekerRef} sideOffset={peeker.ending === 'failed' ? 18 : ({ anchor }) => 14 - sinkBelowEdge(eyeLevel(peeker.look.kind)) * anchor.width}>
         {read && readDirectory ? (

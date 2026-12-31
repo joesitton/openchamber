@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { chain, cuppedEar, dot, muzzleOf, rims, ROUND, whiskers } from './animalParts';
 import { moulded, startOf, withStump } from './bending';
-import { cheeks, eyes, wMouth } from './face';
+import { cheeks, eyes, ROUND_EYES, wMouth } from './face';
+import { halfTanMuzzle, halfWhiteCoat } from './halfWhiteCat';
 import { hinged, inCoats, limbs, pawFeet } from './look';
 import { flick, TAU } from './motion';
-import { ball, band, block, curve, flat, group, NO_CAST, NO_SHADOW, shade, tapered, toon, tube, uncast, vec, type Triple } from './parts';
+import { ball, band, block, curve, flat, group, NO_CAST, shade, tapered, toon, tube, uncast, vec, type Triple } from './parts';
 import { blobMeshes, blobs, decal, fleck, oval, spot, streak, type Blob } from './surfaces';
+import { tabbyFace, tabbyStripes } from './tabbyFace';
 
 const TAIL_JOINTS = 14;
 const TAIL_STEP = 1.95;
@@ -31,35 +33,39 @@ const swish = (t: number, base: THREE.Vector3, radii: Triple): THREE.Vector3[] =
   return points;
 };
 
-export const cat = inCoats([
-  { fur: '#9a9da3', nose: '#d07c78', muzzle: '#eceae6', stripes: '#5f6369' },
-  { fur: '#e09a55', nose: '#cf6a55', muzzle: '#fbeedd', stripes: '#b0662a' },
-  { fur: '#e6d3b8', nose: '#d98a80', muzzle: '#fff6e8', stripes: '#8a6a52' },
-], (coat, now) => {
+type CatCoat = { fur: string; nose: string; muzzle: string; stripes: string; pale: string; iris: string; ears: string; whiskers: string; tan?: string };
+const CAT_COATS: readonly [CatCoat, ...CatCoat[]] = [
+  { fur: '#91877c', nose: '#c0685a', muzzle: '#f7f4ef', stripes: '#352c27', pale: '#c0ad97', iris: '#b3cf8e', ears: '#ccb6b0', whiskers: '#ffffff', tan: '#c99f77' },
+  { fur: '#e09a55', nose: '#cf6a55', muzzle: '#fbeedd', stripes: '#b0662a', pale: '#f4cf9f', iris: '#8cc65e', ears: '#e9b3aa', whiskers: '#ffffff' },
+  { fur: '#e6d3b8', nose: '#d98a80', muzzle: '#fff6e8', stripes: '#8a6a52', pale: '#fbf1e0', iris: '#8cc65e', ears: '#e9b3aa', whiskers: '#a48d75' },
+];
+const EARS_UP = { out: 7.6, up: 8.2, tilt: 0.3, turn: 0.35, fold: -0.06 };
+const EARS_UNDER_HAT = { out: 9.9, up: 6.1, tilt: 0.98, turn: 0.5, fold: 0.5 };
+
+export const cat = inCoats(CAT_COATS, (coat, now) => {
   const radii: Triple = [15, 13.2, 12.8];
   const front = blobs({ r: radii });
   const skin = toon(coat.fur);
   const stripe = toon(coat.stripes);
-  const head = group(blobMeshes(skin, { r: radii }), eyes(front, [-5.7, 5.7], 2.6, now, 2.6, '#6fbf4a'), cheeks(front, 9.8, -1.8));
+  const head = group(
+    blobMeshes(skin, { r: radii }),
+    eyes(front, [-5.7, 5.7], 2.6, now, 3, coat.iris, ROUND_EYES),
+    ...(coat.tan ? halfWhiteCoat(front, coat.muzzle, coat.tan) : []),
+    ...tabbyFace({ front, stripe, pale: coat.pale, whiskers: coat.whiskers, now }),
+  );
   for (const side of [-1, 1]) {
-    const ear = cuppedEar({ width: 5.6, height: 11.4, back: 4.6, hollow: 1.3, outside: coat.fur, inside: '#e9b3aa' });
-    ear.position.set(side * 7.6, 8.2, 2.6);
-    ear.rotation.set(-0.06, side * 0.35, -side * 0.3, 'YXZ');
+    const ear = cuppedEar({ width: 5.6, height: 11.4, back: 4.6, hollow: 1.3, outside: coat.fur, inside: coat.ears });
+    const { out, up, tilt, turn, fold } = now.hasHat ? EARS_UNDER_HAT : EARS_UP;
+    ear.position.set(side * out, up, 2.6);
+    ear.rotation.set(fold, side * turn, -side * tilt, 'YXZ');
     head.add(ear);
-    const paths: Array<Array<[number, number]>> = [
-      [[side * 0.2, 0.74], [side * 0.34, 1.05], [side * 0.62, 1.42]],
-      [[side * 0.98, 0.2], [side * 1.25, 0.21], [side * 1.55, 0.1]],
-      [[side * 1.05, -0.2], [side * 1.3, -0.22], [side * 1.55, -0.32]],
-      ...[1.95, 2.35, 2.75].map((across): Array<[number, number]> => [[side * across, 0.95], [side * (across - 0.08), 0.45], [side * (across - 0.02), -0.12]]),
-    ];
-    for (const path of paths) head.add(streak(radii, path, 0.82, stripe));
-    for (const [y, drop] of [[-2.2, 0.5], [-3.7, -0.9]]) head.add(tube([vec(side * 4.2, y, 12.9), vec(side * 8.6, y + drop * 0.5, 13.4), vec(side * 13, y + drop, 12.4)], 0.17, flat(shade(coat.fur, 0.5)), NO_SHADOW));
+    for (const path of tabbyStripes(side)) head.add(streak(radii, path, 0.82, stripe));
   }
-  head.add(streak(radii, [[0, 0.64], [0, 1.1], [0, 1.75]], 0.82, stripe));
   const muzzle: Blob[] = [{ at: [-2.2, -2.9, 11.3], r: [3.1, 2.5, 2.6] }, { at: [2.2, -2.9, 11.3], r: [3.1, 2.5, 2.6] }, { at: [0, -4.6, 10.7], r: [2.8, 1.9, 2.3] }];
   const snout = blobs(...muzzle);
   head.add(
     uncast(blobMeshes(toon(coat.muzzle), ...muzzle)),
+    ...(coat.tan ? halfTanMuzzle(snout, coat.tan, coat.stripes) : []),
     decal(snout, 'M18.3 25.2C18.9 24.7 21.1 24.7 21.7 25.2 21.8 26 20.7 27.1 20 27.1 19.3 27.1 18.2 26 18.3 25.2z', flat(coat.nose), 0.42),
     wMouth(snout, -3.7, now.mood),
   );
@@ -69,9 +75,12 @@ export const cat = inCoats([
   const rear = group(tapered(tail, thickness, skin), band(tail, 0.86, 1, thickness, stripe), ball([1.84, 1.84, 1.84], stripe, tail.getPointAt(1)));
   for (const at of [0.42, 0.58, 0.72]) rear.add(band(tail, at, at + 0.06, thickness, stripe));
   const mould = withStump(moulded({ widerCrown: 0.05, widerSeat: -0.14, neck: 0.06, neckAt: -8, haunch: 0.5, back: -0.08 }), root, startOf(tail), 2.1, 6);
-  return { group: group(head, pawFeet(skin, shade(coat.fur, 0.55)), rear), head, mould, rear, tail, root, ...limbs(coat.fur, [11, -7, 3.5], { kind: 'paw', pad: '#e39a94', bands: stripe }) };
+  const white = toon(coat.muzzle);
+  return { group: group(head, pawFeet(skin, shade(coat.fur, 0.55), { boot: white }), rear), head, mould, rear, tail, root, ...limbs(coat.fur, [11, -7, 3.5], { kind: 'paw', pad: '#e39a94', bands: stripe, color: white }) };
 });
 
+const BUNNY_EARS_UP = { out: 5.6, up: 10, back: 0.4, tilt: 0.17, fold: -0.14 };
+const BUNNY_EARS_BEHIND_HAT = { out: 6.4, up: 8.6, back: -6.4, tilt: 0.3, fold: -0.85 };
 export const bunny = inCoats([
   { fur: '#b58a64', innerEar: '#f0b3b0', pale: '#ecdcc6' },
   { fur: '#c9c6c2', innerEar: '#f0b3b0', pale: '#f2f0ec' },
@@ -82,7 +91,7 @@ export const bunny = inCoats([
   const skin = toon(coat.fur);
   const head = group(
     ball(ROUND, skin),
-    rims({ surface: front, xs: [-6, 6], y: 3, radius: 2.35, color: coat.pale, mood }),
+    rims({ surface: front, xs: [-6, 6], y: 3, radius: 2.35, color: coat.pale, now }),
     eyes(front, [-6, 6], 3, now),
     cheeks(front, 10.2, -1.8),
     muzzleOf(coat.pale, '#d9808a', -3, 11.4, 2.8, mood),
@@ -91,9 +100,10 @@ export const bunny = inCoats([
   head.add(block([1.9, 1.7, 0.5], 0.2, flat('#ffffff'), vec(0, -5.3, 13.7), NO_CAST));
   for (const side of [-1, 1]) {
     const ear = cuppedEar({ width: 3.7, height: 17, back: 3, hollow: 1.1, outside: coat.fur, inside: coat.innerEar, outlineAt: (v) => Math.sin(Math.PI * (0.2 + 0.8 * v)) ** 0.75 });
-    ear.position.set(side * 5.6, 10, 0.4);
+    const { out, up, back, tilt, fold } = now.hasHat ? BUNNY_EARS_BEHIND_HAT : BUNNY_EARS_UP;
+    ear.position.set(side * out, up, back);
     const swivel = side > 0 ? flick(t + 0.35) : 0;
-    ear.rotation.set(-0.14, side * 0.35 + 0.5 * swivel, -side * 0.17 - 0.12 * swivel, 'YXZ');
+    ear.rotation.set(fold, side * 0.35 + 0.5 * swivel, -side * tilt - 0.12 * swivel, 'YXZ');
     head.add(ear);
   }
   const rear = ball([4, 4.3, 3.8], toon(coat.pale), vec(-2, -5.4 + flick(t) * 1.1, -13.2));
@@ -155,7 +165,7 @@ export const dog = inCoats([
   const head = group(ball(ROUND, skin), uncast(blobMeshes(pale, ...muzzle)));
   if (coat.points) {
     head.add(
-      rims({ surface: front, xs: [-5.8, 5.8], y: 3.7, radius: 2.35, color: '#8a6a4c', mood, staysWhenShut: true }),
+      rims({ surface: front, xs: [-5.8, 5.8], y: 3.7, radius: 2.35, color: '#8a6a4c', now: { mood, blink: 1 }, staysWhenShut: true }),
       spot(front, -5.8, 9.2, [1.9, 1.15, 0.4], toon(coat.points)),
       spot(front, 5.8, 9.2, [1.9, 1.15, 0.4], toon(coat.points)),
     );

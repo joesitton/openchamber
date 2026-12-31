@@ -1,17 +1,12 @@
-import { CLIPS, FLOOR, type ClipName, type Frame } from '../model/clips';
+import { CLIPS, FLOOR, type ClipName } from '../model/clips';
 import type { ClipPictures } from './clipLibrary';
 import { sheetOf } from './clipProtocol';
 import { throwConfetti } from './confetti';
+import { paintShade, ROOM, SHADE_WIDTH } from './shade';
 
 export const UNITS_PER_SIZE = 40;
 
-const framesOfClips: Frame[] = Object.values(CLIPS).map(({ frame }) => frame);
-const ROOM: Frame = {
-  left: Math.min(...framesOfClips.map(({ left }) => left)),
-  right: Math.max(...framesOfClips.map(({ right }) => right)),
-  top: Math.max(...framesOfClips.map(({ top }) => top)),
-  bottom: Math.min(...framesOfClips.map(({ bottom }) => bottom)),
-};
+const SHADE_LEANS = 2;
 
 export type Shot = { clip: ClipName; still: boolean; pictures: ClipPictures; index: number; seconds: number };
 
@@ -21,7 +16,7 @@ export type Surface = {
   paint: (shot: Shot, fadedIn: number) => void;
 };
 
-export const createSurface = (canvas: HTMLCanvasElement, size: number): Surface => {
+export const createSurface = (canvas: HTMLCanvasElement, shade: HTMLCanvasElement, size: number): Surface => {
   const density = window.devicePixelRatio || 1;
   const unit = size / UNITS_PER_SIZE;
   const scale = unit * density;
@@ -34,11 +29,19 @@ export const createSurface = (canvas: HTMLCanvasElement, size: number): Surface 
     bottom: `${(ROOM.bottom - FLOOR) * unit}px`,
     transformOrigin: `${-ROOM.left * unit}px ${(ROOM.top - FLOOR) * unit}px`,
   });
+  shade.width = SHADE_WIDTH;
+  shade.height = 1;
+  Object.assign(shade.style, {
+    width: `${SHADE_WIDTH * unit}px`,
+    left: `${size / 2 + (ROOM.left + SHADE_LEANS) * unit}px`,
+    transformOrigin: `${-(ROOM.left + SHADE_LEANS) * unit}px 50%`,
+  });
   const before = document.createElement('canvas');
   before.width = canvas.width;
   before.height = canvas.height;
   const ink = canvas.getContext('2d');
   const keptInk = before.getContext('2d');
+  const shadeInk = shade.getContext('2d');
 
   const drawShot = (into: CanvasRenderingContext2D, { clip, still, pictures: { first, sheet }, index }: Shot) => {
     const image = sheet ?? first;
@@ -48,10 +51,10 @@ export const createSurface = (canvas: HTMLCanvasElement, size: number): Surface 
     const height = image.height / rows;
     const cell = sheet ? index : 0;
     const { left, top } = CLIPS[clip].frame;
-    into.drawImage(
-      image, (cell % columns) * width, Math.floor(cell / columns) * height, width, height,
-      Math.round((left - ROOM.left) * scale), Math.round((ROOM.top - top) * scale), width, height,
-    );
+    const x = (cell % columns) * width;
+    const y = Math.floor(cell / columns) * height;
+    into.drawImage(image, x, y, width, height, Math.round((left - ROOM.left) * scale), Math.round((ROOM.top - top) * scale), width, height);
+    if (shadeInk) paintShade(shadeInk, clip, { image, x, y, width, height });
   };
 
   const drawConfetti = (into: CanvasRenderingContext2D, { clip, still, seconds }: Shot, inFront: boolean) => {

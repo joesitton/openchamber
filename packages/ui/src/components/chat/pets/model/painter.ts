@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CLIPS, LAPTOP_FRAME, type ClipName, type Frame, type LaptopFace, type ModelLook } from './clips';
+import { CLIPS, type ClipName, type Frame, type ModelLook } from './clips';
+import { LAPTOP_CLIPS, type LaptopClip } from './laptopMoves';
 import { eachPart } from './parts';
 import { laptopScene, sceneAt } from './scenes';
 
@@ -24,7 +25,7 @@ const sunlight = (): THREE.DirectionalLight => {
 
 export type Painter = {
   paint: (look: ModelLook, clip: ClipName, index: number, width: number) => void;
-  paintLaptop: (face: LaptopFace, width: number) => void;
+  paintLaptop: (clip: LaptopClip, index: number, width: number) => void;
   dispose: () => void;
 };
 
@@ -65,7 +66,7 @@ export const createPainter = (canvas: OffscreenCanvas | HTMLCanvasElement): Pain
 
   return {
     paint: (look, clip, index, width) => draw(sceneAt(look, clip, index), CLIPS[clip].frame, width),
-    paintLaptop: (face, width) => draw(laptopScene(face), LAPTOP_FRAME, width),
+    paintLaptop: (clip, index, width) => draw(laptopScene(clip, index), LAPTOP_CLIPS[clip].frame, width),
     dispose: () => {
       freeLastFrame();
       sun.dispose();

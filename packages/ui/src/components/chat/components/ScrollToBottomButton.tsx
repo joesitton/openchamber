@@ -10,7 +10,7 @@ import { getProviderModelDisplayName } from '@/lib/modelDisplay';
 import { registerFloatingPanelClearanceReader } from '@/components/chat/composer/state/composerInsetReaders';
 import { CentredChatButtons } from './CentredChatButtons';
 
-const WorkingButtons: React.FC<{ canJump: boolean; besidePet: boolean; onJump: () => void }> = ({ canJump, besidePet, onJump }) => {
+const WorkingButtons: React.FC<{ canJump: boolean; besidePet: boolean; isOnHeldLaptop: boolean; onJump: () => void }> = ({ canJump, besidePet, isOnHeldLaptop, onJump }) => {
     const { activeModel, working } = useAssistantStatus();
     const providers = useConfigStore((state) => state.providers);
     const backgroundWork = useBackgroundSessionWork();
@@ -27,7 +27,7 @@ const WorkingButtons: React.FC<{ canJump: boolean; besidePet: boolean; onJump: (
         <CentredChatButtons
             canJump={canJump}
             onJump={onJump}
-            onBackground={working.canBackground ? backgroundWork : undefined}
+            onBackground={working.canBackground && !isOnHeldLaptop ? backgroundWork : undefined}
             label={label && !besidePet ? (
                 <span className="-ms-1 flex min-w-0 items-center pe-3">
                     <ShimmerText className="min-w-0 truncate text-[0.8125rem] leading-5 text-muted-foreground">
@@ -42,10 +42,11 @@ const WorkingButtons: React.FC<{ canJump: boolean; besidePet: boolean; onJump: (
 interface ScrollToBottomButtonProps {
     visible: boolean;
     working?: boolean;
+    isOnHeldLaptop: boolean;
     onClick: () => void;
 }
 
-const ScrollToBottomButton: React.FC<ScrollToBottomButtonProps> = ({ visible, working = false, onClick }) => {
+const ScrollToBottomButton: React.FC<ScrollToBottomButtonProps> = ({ visible, working = false, isOnHeldLaptop, onClick }) => {
     const besidePet = usePetsShown();
     return (
         <div
@@ -55,7 +56,7 @@ const ScrollToBottomButton: React.FC<ScrollToBottomButtonProps> = ({ visible, wo
         >
             <div className="chat-input-column">
                 {working && (visible || besidePet)
-                    ? <WorkingButtons canJump={visible} besidePet={besidePet} onJump={onClick} />
+                    ? <WorkingButtons canJump={visible} besidePet={besidePet} isOnHeldLaptop={isOnHeldLaptop} onJump={onClick} />
                     : <CentredChatButtons canJump={visible} onJump={onClick} />}
             </div>
         </div>

@@ -29,10 +29,12 @@ const startPainter = (): Painter => {
 };
 
 const drawFrame = async ({ id, index, isLast }: FrameToDraw, job: Job): Promise<void> => {
-  const { look, clip, width, still } = job.order;
-  const { columns, rows } = sheetOf(job.order);
+  const { order } = job;
+  const { width } = order;
+  const { columns, rows } = sheetOf(order);
   painter ??= startPainter();
-  painter.paint(look, clip, still ? stillFrameOf(clip) : index, width);
+  if (order.look) painter.paint(order.look, order.clip, order.still ? stillFrameOf(order.clip) : index, width);
+  else painter.paintLaptop(order.clip, index, width);
   const { height } = canvas;
   job.sheet ??= new OffscreenCanvas(width * columns, height * rows);
   const ink = job.sheet.getContext('2d');

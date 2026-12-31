@@ -58,6 +58,8 @@ describe('live aggregate', () => {
     expect(areSessionListsEquivalent(list, [list[0], { ...list[1], parentID: undefined }])).toBe(false)
     expect(areSessionListsEquivalent(list, [list[0], { ...list[1], directory: '/c' }])).toBe(false)
     expect(areSessionListsEquivalent(list, [list[0], { ...list[1], time: { ...list[1].time, archived: 30 } }])).toBe(false)
+    expect(areSessionListsEquivalent(list, [list[0], { ...list[1], time: { ...list[1].time, idle: 30 } }])).toBe(false)
+    expect(areSessionListsEquivalent(list, [list[0], { ...list[1], outcome: 'failed' }])).toBe(false)
   })
 
   it('prefers the freshest live session snapshot across child stores', () => {

@@ -419,7 +419,7 @@ export function renderComposerForm({
 
                     <div className={cn('relative flex flex-col', isComposerExpanded && 'flex-1 min-h-0')} data-dictation-chain="true">
                     <div
-                        className={cn("overflow-hidden", isComposerExpanded && 'flex flex-1 min-h-0 flex-col')}
+                        className={cn("isolate overflow-hidden", isComposerExpanded && 'flex flex-1 min-h-0 flex-col')}
                         data-composer-rows={isMobile ? 'true' : undefined}
                     >
                         {parallel.isActive ? <ParallelComposerStrip parallel={parallel} project={parallelProjectRef} /> : null}

@@ -1,7 +1,10 @@
-import { CLIPS, FLOOR, headTop, type Clip, type ClipName, type ModelLook } from '../model/clips';
+import { afterDelay } from '@/lib/timing/afterDelay';
+import { canKick, CLIPS, FLOOR, headTop, type Clip, type ClipName, type ModelLook } from '../model/clips';
+import { LET_GO_S } from '../model/laptopMoves';
 import { prefersStillness } from '../motion';
 import { borrowClip, prepareClip, type BorrowedClip } from './clipLibrary';
-import { clipFor, endOf, frameAt, planChange, type StagedState, type Step } from './clipPlan';
+import { clipFor, endOf, frameAt, isThrow, planChange, type StagedState, type Step } from './clipPlan';
+import type { PetOrder } from './clipProtocol';
 import { createHoverSpring } from './hoverSpring';
 import { joinLoopClock } from './loopClock';
 import { STAGE_MARKUP, STAGE_STYLES } from './overlays';
@@ -16,13 +19,24 @@ export type PetStage = {
   still: (on: boolean) => void;
   destroy: () => void;
 };
-type Options = { dropsIn?: boolean; borrow?: typeof borrowClip; prepare?: typeof prepareClip };
+export type ThrowMoment = 'letsGo' | 'over';
+type Options = {
+  dropsIn?: boolean;
+  blinks?: boolean;
+  onThrow?: (moment: ThrowMoment) => void;
+  borrow?: (order: PetOrder, onChange: () => void) => BorrowedClip;
+  prepare?: (order: PetOrder) => void;
+};
 type Playing = { step: Step; still: boolean; clip: BorrowedClip; elapsed: number };
 
 const FADE_S = 0.16;
 const WAIT_FOR_TRANSITION_S = 0.7;
 const WAIT_FOR_ARRIVAL_S = 1.5;
+const BLINK_AFTER_MS = { least: 3_000, most: 7_000 };
+const BLINKS_TWICE = 0.2;
+const SECOND_BLINK_MS = CLIPS.blink.seconds * 1000 + 120;
 const HEIGHT_PER_SIZE = 36;
+const SHADELESS_HEIGHT = 12;
 const ENDINGS = ['done', 'failed'] as const;
 const ENDS_SOON: ReadonlySet<StagedState> = new Set(['think', 'read', 'find', 'edit', 'term', 'kids', 'needs', 'blocked', 'queued']);
 
@@ -40,14 +54,15 @@ const loops = (clip: ClipName): boolean => {
   return comesRound;
 };
 
-export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = false, borrow = borrowClip, prepare = prepareClip }: Options = {}): PetStage => {
+export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = false, blinks = false, onThrow, borrow = borrowClip, prepare = prepareClip }: Options = {}): PetStage => {
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
   root.adoptedStyleSheets = [styles()];
   root.innerHTML = STAGE_MARKUP;
   const view = root.querySelector<HTMLElement>('.v');
   const lift = root.querySelector<HTMLElement>('.lift');
-  const canvas = root.querySelector('canvas');
-  if (!view || !lift || !canvas) throw new Error('A pet stage needs its markup');
+  const canvas = root.querySelector<HTMLCanvasElement>('.lift canvas');
+  const shade = root.querySelector<HTMLCanvasElement>('.shade');
+  if (!view || !lift || !canvas || !shade) throw new Error('A pet stage needs its markup');
   view.style.setProperty('--head', String(headTop(look.kind, look.hasHat)));
 
   const spring = createHoverSpring();
@@ -62,6 +77,8 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
   let waited = 0;
   let isArrivalDue = dropsIn;
   let skipsTransition = false;
+  let isBlinkDue = false;
+  let cancelBlink: (() => void) | null = null;
   let isInstant = true;
   let isHovered = false;
   let isWatching = false;
@@ -73,7 +90,7 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
 
   const isLifted = () => isHovered && !isWatching;
   const goal = (): ClipName | null => (wanted === null ? null : clipFor(wanted, helpers, isLifted()));
-  const stillFor = (clip: ClipName): boolean => prefersStillness() || (loops(clip) ? isStill : isInstant && !isTransition(clip));
+  const stillFor = (clip: ClipName): boolean => prefersStillness() || (loops(clip) ? isStill : isInstant && !isTransition(clip) && !isThrow(clip));
   const isOver = ({ step, still, elapsed }: Playing): boolean => still || frameAt(step, elapsed * 1000).isOver;
 
   const nextStep = (): Step | null => {
@@ -84,6 +101,7 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
     if (!playing) return isArrivalDue && !skips ? { clip: 'arrives', backwards: false } : direct;
     const { step: { clip }, still } = playing;
     if (isTransition(clip)) return isOver(playing) ? planChange(endOf(playing.step), to)[0] : null;
+    if (clip === to && isBlinkDue) return { clip: 'blink', backwards: false };
     if (clip === to) return loops(clip) && still !== stillFor(clip) ? direct : null;
     return skips || isInstant ? direct : planChange(clip, to)[0];
   };
@@ -113,9 +131,17 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
     view.classList.toggle('lifted', isLifted());
   };
 
-  const prepareEndings = () => {
+  const prepareNext = () => {
     if (!surface || !wanted || !ENDS_SOON.has(wanted) || isStill || prefersStillness()) return;
-    for (const clip of ENDINGS) prepare({ look, clip, width: surface.widthOf(clip), still: false });
+    const throws: ClipName[] = onThrow && wanted === 'term' ? ['toss', ...(canKick(look.kind) ? ['kick'] as const : [])] : [];
+    for (const clip of [...ENDINGS, ...throws]) prepare({ look, clip, width: surface.widthOf(clip), still: false });
+  };
+  const tellThrow = (seconds: number) => {
+    if (!playing || !isThrow(playing.step.clip)) return;
+    const { elapsed } = playing;
+    const passes = (moment: number) => elapsed >= moment && elapsed - seconds < moment;
+    if (passes(LET_GO_S)) onThrow?.('letsGo');
+    if (passes(CLIPS[playing.step.clip].seconds)) onThrow?.('over');
   };
 
   const startNext = (next: Playing) => {
@@ -128,8 +154,9 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
     waited = 0;
     isArrivalDue = false;
     skipsTransition = false;
+    isBlinkDue = false;
     paint();
-    prepareEndings();
+    prepareNext();
   };
 
   const decide = () => {
@@ -154,7 +181,8 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
     if (!pending || !isTransition(pending.step.clip)) return;
     waited += seconds;
     if (waited < (pending.step.clip === 'arrives' ? WAIT_FOR_ARRIVAL_S : WAIT_FOR_TRANSITION_S)) return;
-    skipsTransition = true;
+    if (isBlinkDue) isBlinkDue = false;
+    else skipsTransition = true;
     decide();
   };
 
@@ -165,8 +193,15 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
   };
 
   const advance = (seconds: number): boolean => {
-    if (!prefersStillness()) lift.style.transform = `translateY(calc(var(--size) * ${(-spring.advance(seconds) / HEIGHT_PER_SIZE).toFixed(4)}))`;
-    if (!host.hasAttribute('data-paused') && playing?.clip.pictures.sheet) playing.elapsed += seconds;
+    if (!prefersStillness()) {
+      const height = spring.advance(seconds);
+      lift.style.transform = `translateY(calc(var(--size) * ${(-height / HEIGHT_PER_SIZE).toFixed(4)}))`;
+      shade.style.opacity = Math.max(0, 1 - height / SHADELESS_HEIGHT).toFixed(3);
+    }
+    if (!host.hasAttribute('data-paused') && playing?.clip.pictures.sheet) {
+      playing.elapsed += seconds;
+      tellThrow(seconds);
+    }
     skipLateTransition(seconds);
     const wasFading = faded < 1;
     faded = Math.min(1, faded + seconds / FADE_S);
@@ -183,6 +218,28 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
     labelState();
     if (!prefersStillness() && moves()) joinTicker(advance);
   }
+
+  const canBlink = (): boolean => (
+    playing !== null && playing.still && playing.step.clip === 'stand' && goal() === 'stand' && !prefersStillness()
+    && !host.hasAttribute('data-paused') && document.visibilityState === 'visible'
+  );
+  const blinkAfter = (milliseconds: number) => {
+    cancelBlink?.();
+    cancelBlink = afterDelay(milliseconds, () => {
+      const blinksNow = canBlink();
+      if (blinksNow) {
+        isBlinkDue = true;
+        wake();
+      }
+      const { least, most } = BLINK_AFTER_MS;
+      blinkAfter(blinksNow && Math.random() < BLINKS_TWICE ? SECOND_BLINK_MS : least + Math.random() * (most - least));
+    });
+  };
+  const stopBlinking = () => {
+    cancelBlink?.();
+    cancelBlink = null;
+    isBlinkDue = false;
+  };
 
   const resize = () => {
     if (host.offsetWidth === size && window.devicePixelRatio === density) return;
@@ -201,7 +258,7 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
     playing = null;
     pending = null;
     faded = 1;
-    surface = size > 0 ? createSurface(canvas, size) : null;
+    surface = size > 0 ? createSurface(canvas, shade, size) : null;
     wake();
   };
   const resized = new ResizeObserver(resize);
@@ -240,6 +297,8 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
     },
     still: (on) => {
       isStill = on;
+      if (!on) stopBlinking();
+      else if (blinks && !cancelBlink) blinkAfter(BLINK_AFTER_MS.least);
       host.toggleAttribute('data-still', on);
       if (on || prefersStillness()) {
         leaveClock?.();
@@ -250,6 +309,7 @@ export const createPetStage = (host: HTMLElement, look: ModelLook, { dropsIn = f
       wake();
     },
     destroy: () => {
+      stopBlinking();
       resized.disconnect();
       sameDensity?.removeEventListener('change', resize);
       leaveTicker(advance);

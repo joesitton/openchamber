@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
-import { canKick, CLIPS, LAPTOP_FRAME, MODEL_KINDS, type ClipName, type Frame } from './clips';
-import { laptopScene, sceneAt } from './scenes';
-import { areaOf, drawnParts, hatPokes, hatsIn, potPokes, reachOf } from './sceneReach.test-support';
+import { canKick, CLIPS, MODEL_KINDS, type ClipName, type Frame } from './clips';
+import { petAt } from './figure';
+import { sceneAt } from './scenes';
+import { areaOf, colorsOf, drawnParts, hatPokes, hatsIn, potPokes, reachOf } from './sceneReach.test-support';
 
 const CLIP_NAMES = Object.keys(CLIPS).filter((name): name is ClipName => name in CLIPS);
 const framesOutside = (reach: Frame, frame: Frame): boolean => !(reach.left > frame.left && reach.right < frame.right && reach.top < frame.top && reach.bottom > frame.bottom);
@@ -22,6 +23,12 @@ MODEL_KINDS.forEach((kind, k) => {
     const hats = [false, true].map((hasHat) => hatsIn(sceneAt({ kind, coat: 0, hasHat }, 'failed', CLIPS.failed.frames - 1)).length);
     expect(hats).toEqual([0, 1]);
   });
+
+  test(`the hat of a ${kind} keeps its color while the pet itself goes gray`, () => {
+    const [worn, asleep, failed] = ([['stand', 0], ['asleep', 0], ['failed', CLIPS.failed.frames - 1]] as const).map(([name, index]) => hatsIn(sceneAt({ kind, coat: 0, hasHat: true }, name, index)).flatMap(colorsOf));
+    expect(asleep).toEqual(worn);
+    expect(failed).toEqual(worn);
+  });
 });
 
 const FAILING = [0, 5, 9, 14, 20, 34, CLIPS.failed.frames - 1];
@@ -29,6 +36,13 @@ for (const kind of ['sprout', 'mushroom', 'monstera', 'snakePlant', 'succulent',
   test(`${kind} never comes through its hat while working or failing`, () => {
     const moments = [...FAILING.map((index) => ['failed', index] as const), ['stand', 0], ['stand', 16], ['edit', 30]] as const;
     expect(moments.filter(([name, index]) => hatPokes(sceneAt({ kind, coat: 0, hasHat: true }, name, index)) > 0)).toEqual([]);
+  });
+}
+
+for (const kind of ['cat', 'bunny', 'dog', 'chick', 'frog', 'penguin', 'axolotl', 'hammerhead', 'alligator'] as const) {
+  test(`nothing of a ${kind} comes through its hat, whatever its coat or the moment`, () => {
+    const pokesBeforeTheHeadBends = [0, 1, 2].flatMap((coat) => [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((t) => hatPokes(petAt({ kind, coat, hasHat: true }, t).group)));
+    expect(pokesBeforeTheHeadBends.filter((pokes) => pokes > 0)).toEqual([]);
   });
 }
 
@@ -50,12 +64,6 @@ test('a failed flame burns down to its rock and never grows back', () => {
   expect(grown).toEqual([]);
 });
 
-for (const face of ['code', 'terminal', 'shut'] as const) {
-  test(`the ${face} laptop stays inside its picture`, () => {
-    expect(framesOutside(reachOf(laptopScene(face)), LAPTOP_FRAME)).toBe(false);
-  });
-}
-
 test('a pet without feet refuses to kick', () => {
-  expect(() => sceneAt({ kind: 'ghost', coat: 0, hasHat: false }, 'kickRead', 0)).toThrow('no feet');
+  expect(() => sceneAt({ kind: 'ghost', coat: 0, hasHat: false }, 'kick', 0)).toThrow('no feet');
 });

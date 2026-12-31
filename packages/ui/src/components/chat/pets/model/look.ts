@@ -57,8 +57,8 @@ export const hinged = (side: number, hip: THREE.Vector3, parts: THREE.Object3D[]
   return leg;
 };
 
-type Paws = { long?: number; claw?: Color; sole?: Solid };
-export const pawFeet = (material: Solid, crease: Color, { long = 0, claw, sole }: Paws = {}): THREE.Group => group(...[-5.4, 5.4].map((at) => {
+type Paws = { long?: number; claw?: Color; sole?: Solid; boot?: Solid };
+export const pawFeet = (material: Solid, crease: Color, { long = 0, claw, boot, sole = boot }: Paws = {}): THREE.Group => group(...[-5.4, 5.4].map((at) => {
   const leg = mesh(new THREE.CapsuleGeometry(2.7, 4, 8, 20), material);
   leg.position.set(at, -12, 0.8);
   const paw: Blob = { at: [at, -15.3, 2.6 + long * 0.7], r: [3.4, 2.15, 4 + long] };
@@ -70,7 +70,7 @@ export const pawFeet = (material: Solid, crease: Color, { long = 0, claw, sole }
     nail.position.set(at + side, -16, tip + (side ? -0.1 : 0.5));
     return nail;
   }) : [];
-  return hinged(Math.sign(at), vec(at, -9.5, 0.8), [leg, blobMeshes(sole ?? material, paw), ...toes, ...claws]);
+  return hinged(Math.sign(at), vec(at, -9.5, 0.8), [leg, blobMeshes(sole ?? material, paw), ...(boot ? [ball([2.95, 3.1, 2.95], boot, vec(at, -14.2, 0.8))] : []), ...toes, ...claws]);
 }));
 
 export const feet = (material: Solid, x = 5.4): THREE.Group => group(...[-x, x].map((at) => {

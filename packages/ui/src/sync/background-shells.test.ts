@@ -4,7 +4,7 @@ import type { SyncEvent } from '@/lib/opencode/events';
 import type { ToolPart } from '@/lib/opencode/model';
 import {
   ENDED_SHELLS_MAX,
-  adoptBackgroundShellTitlesFromParts,
+  adoptBackgroundShellsFromParts,
   applyBackgroundShellEvents,
   backgroundShellRevision,
   directoriesWithRunningShells,
@@ -162,13 +162,13 @@ describe('command titles', () => {
     expect(titleOf('sh_1')).toBe('Known title');
 
     const part: ToolPart = shellPart('ses_1', 'call_2', { command: 'run sh_2', description: 'Loaded title' });
-    adoptBackgroundShellTitlesFromParts([[part]]);
+    adoptBackgroundShellsFromParts([[part]]);
     replaceDirectoryShells('/repo', [{ ...shell('sh_1'), callID: 'call_1' }, { ...shell('sh_2'), callID: 'call_2' }], backgroundShellRevision());
     expect(titleOf('sh_2')).toBe('Loaded title');
 
     applyBackgroundShellEvents('/repo', [started({ ...shell('sh_3'), callID: 'call_3' })]);
     expect(titleOf('sh_3')).toBeUndefined();
-    adoptBackgroundShellTitlesFromParts([[shellPart('ses_1', 'call_3', { command: 'run sh_3', description: 'Hydrated title' })]]);
+    adoptBackgroundShellsFromParts([[shellPart('ses_1', 'call_3', { command: 'run sh_3', description: 'Hydrated title' })]]);
     expect(titleOf('sh_3')).toBe('Hydrated title');
   });
 
@@ -336,6 +336,42 @@ describe('background or waited for', () => {
     replaceDirectoryShells('/repo', [shell('sh_waited'), shell('sh_listed')], backgroundShellRevision());
     expect(isBackground('sh_listed')).toBe(true);
     expect(isBackground('sh_waited')).toBe(false);
+  });
+
+  const callPart = (state: 'running' | 'moved'): ToolPart => ({
+    ...shellPart('ses_1', 'call_1', { command: 'run sh_1' }),
+    state: state === 'running'
+      ? { status: 'running', input: { command: 'run sh_1' }, time: { start: 1000 } }
+      : { status: 'completed', input: { command: 'run sh_1' }, output: '', metadata: { status: 'running', shellID: 'sh_1' }, time: { start: 1000, end: 2000 } },
+  });
+  const list = () => replaceDirectoryShells('/repo', [{ ...shell('sh_1'), callID: 'call_1' }], backgroundShellRevision());
+  const seenMovingOf = (id: string) => useBackgroundShellsStore.getState().byId.get(id)?.seenMoving;
+
+  test('a listed command whose call still runs in the loaded transcript is waited for, whichever arrives first', () => {
+    list();
+    adoptBackgroundShellsFromParts([[callPart('running')]]);
+    expect(isBackground('sh_1')).toBe(false);
+
+    resetBackgroundShells();
+    adoptBackgroundShellsFromParts([[callPart('running')]]);
+    list();
+    expect(isBackground('sh_1')).toBe(false);
+    applyBackgroundShellEvents('/repo', [settledInBackground('sh_1')]);
+    expect([isBackground('sh_1'), seenMovingOf('sh_1')]).toEqual([true, true]);
+  });
+
+  test('a transcript read before the call settled does not undo the move', () => {
+    list();
+    applyBackgroundShellEvents('/repo', [settledInBackground('sh_1')]);
+    adoptBackgroundShellsFromParts([[callPart('running')]]);
+    expect(isBackground('sh_1')).toBe(true);
+  });
+
+  test('a move missed while disconnected is taken from the transcript, without counting as seen', () => {
+    adoptBackgroundShellsFromParts([[callPart('running')]]);
+    list();
+    adoptBackgroundShellsFromParts([[callPart('moved')]]);
+    expect([isBackground('sh_1'), seenMovingOf('sh_1')]).toEqual([true, undefined]);
   });
 
   test('a command seen moving stays marked when a list changes its record, a listed one never is', () => {

@@ -20,7 +20,17 @@ type Chat = {
 
 // One page for the whole file, as in the app: the pets keep their style sheets for the page that made them.
 const dom = installDom(() => new Promise<Response>(() => {}));
-afterAll(() => dom.restore());
+// The real worker finds no WebGL here and answers, after a moment, that pets cannot be drawn. That turns them off.
+class IdleWorker {
+    addEventListener() { return undefined; }
+    postMessage() { return undefined; }
+}
+const realWorker = Object.getOwnPropertyDescriptor(globalThis, 'Worker');
+Object.defineProperty(globalThis, 'Worker', { value: IdleWorker, configurable: true, writable: true });
+afterAll(() => {
+    if (realWorker) Object.defineProperty(globalThis, 'Worker', realWorker);
+    dom.restore();
+});
 
 async function withRunningChat(tools: () => Part[], check: (chat: Chat) => Promise<void>) {
     const { ParityProviders } = await import('@/components/chat/engine/native/testing/ParityProviders');
@@ -100,6 +110,20 @@ test('a running chat stops its animations while covered and resumes them when sh
         await draw(true);
         expect(inTranscript()).toBeGreaterThan(0);
         expect(pets()).toEqual(['moving']);
+    });
+});
+
+test('the composer carries the platform only while pets stand on it', async () => {
+    const { useUIStore } = await import('@/stores/useUIStore');
+    await withRunningChat(() => [running('run', 'bash', { command: 'sleep 100' })], async ({ host }) => {
+        const platforms = () => host.querySelectorAll('[data-composer-riders] .oc-pets-ledge').length;
+        expect(platforms()).toBe(1);
+        try {
+            await act(async () => useUIStore.setState({ petsEnabled: false }));
+            expect(platforms()).toBe(0);
+        } finally {
+            await act(async () => useUIStore.setState({ petsEnabled: true }));
+        }
     });
 });
 

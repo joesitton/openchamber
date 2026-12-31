@@ -21,6 +21,8 @@ const areSessionsEquivalent = (left: Session, right: Session): boolean => {
     && (left.time?.created ?? 0) === (right.time?.created ?? 0)
     && (left.time?.updated ?? 0) === (right.time?.updated ?? 0)
     && (left.time?.archived ?? 0) === (right.time?.archived ?? 0)
+    && left.time?.idle === right.time?.idle
+    && left.outcome === right.outcome
     && (left.directory ?? '') === (right.directory ?? '')
     && (left.parentID ?? '') === (right.parentID ?? '')
     && left.model?.id === right.model?.id

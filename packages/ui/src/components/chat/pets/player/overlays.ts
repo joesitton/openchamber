@@ -3,21 +3,25 @@ const DOTS = [-5, 0, 5] as const;
 
 export const STAGE_MARKUP = `<div class="v">
 <span class="beam">${MOTES.map(([x, wait]) => `<i style="--x:${x}%;--w:${wait}s"></i>`).join('')}</span>
+<canvas class="shade"></canvas>
 <div class="lift"><canvas></canvas>
 <svg class="think" viewBox="0 0 24 20" aria-hidden="true"><rect class="cloud" x="1" y="1" width="22" height="12" rx="6"/><circle class="cloud" cx="8" cy="15.8" r="1.6"/><circle class="cloud" cx="6.6" cy="18.9" r="1"/>${DOTS.map((x, index) => `<circle class="dot" cx="${12 + x}" cy="7" r="1.5" style="animation-delay:${index * 0.18}s"/>`).join('')}</svg>
 <svg class="zz" viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 7.5H6l-4.500 5H6M7 1h3l-3 3.500h3"/></svg></div></div>`;
 
 export const STAGE_STYLES = `
 :host{display:block;width:var(--size);flex:none;transition:opacity .3s}
-:host([data-leaving]){clip-path:inset(-200% -200% 0)}
+:host([data-leaving]){clip-path:inset(-200% -200% var(--oc-ledge-back,0px));animation:behind .5s step-end}
 :host([data-fading]){opacity:0}
 :host([data-paused]) *,:host([data-paused]) *::before{animation-play-state:paused!important}
 .v{--u:calc(var(--size)/40);position:relative;width:var(--size);height:calc(var(--size)*1.1);margin-bottom:-1px}
 .lift{position:absolute;inset:0}
 canvas{position:absolute;pointer-events:none}
+.shade{bottom:calc(var(--u)*-1.6);height:calc(var(--u)*4.4);transform:translateY(calc(-1*var(--off-y,0px)));filter:blur(calc(var(--u)*.7)) opacity(calc(var(--oc-pet-shade,0)*var(--near-ground,1)))}
+:host([data-leaving]) .shade{visibility:hidden}
 :host([data-leaving]) .lift{animation:duck .5s linear both}
-[data-state=needs] canvas,[data-state=throw] canvas{animation:leap .66s linear}
-:host([data-toward=before]:dir(ltr)) [data-state=queued] canvas,:host([data-toward=after]:dir(rtl)) [data-state=queued] canvas{scale:-1 1}
+[data-state=needs] .lift canvas,[data-state=throw] .lift canvas{animation:leap .66s linear}
+[data-state=needs] .shade,[data-state=throw] .shade{animation:unshade .66s}
+:host([data-toward=before]:dir(ltr)) [data-state=queued] canvas,:host([data-toward=after]:dir(rtl)) [data-state=queued] canvas,:host(:dir(rtl)) :is([data-state=toss],[data-state=kick]) canvas{scale:-1 1}
 .think,.zz{position:absolute;opacity:0;pointer-events:none;overflow:visible;transition:opacity .2s}
 .think{left:calc(50% - 2*var(--u));bottom:calc((var(--head) + 18.400)*var(--u));width:calc(24*var(--u))}
 .zz{left:calc(50% + 15*var(--u));bottom:calc((min(var(--head),17) + 11)*var(--u));width:calc(12*var(--u));fill:none;stroke:var(--muted-foreground);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -37,6 +41,8 @@ canvas{position:absolute;pointer-events:none}
 @keyframes glow{50%{opacity:.72}}
 @keyframes mote{0%{opacity:0;transform:none}25%{opacity:.7}100%{opacity:0;transform:translate(4px,calc(var(--size)*-1.7))}}
 @keyframes leap{0%{transform:none;animation-timing-function:ease-out}18%{transform:scale(1.12,.84);animation-timing-function:cubic-bezier(.2,.7,.4,1)}46%{transform:translateY(calc(var(--u)*-12)) scale(.94,1.07);animation-timing-function:cubic-bezier(.6,0,.8,.4)}70%{transform:scale(1.1,.88);animation-timing-function:ease-out}86%{transform:scale(.98,1.03)}100%{transform:none}}
+@keyframes unshade{18%,70%{opacity:1}46%{opacity:.3}}
+@keyframes behind{from{clip-path:inset(-200% -200% 0)}50%{clip-path:inset(-200% -200% var(--oc-ledge-back,0px))}}
 @keyframes duck{0%{transform:none;animation-timing-function:ease-out}50%{transform:translateY(calc(var(--u)*-7));animation-timing-function:cubic-bezier(.5,0,.9,.5)}100%{transform:translateY(calc(var(--u)*66))}}
 :host([data-still]) *,:host([data-still]) *::before{animation:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}:host([data-leaving]){opacity:0}}`;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { LaptopFace } from './laptopMoves';
 import { ball, block, ClosedOutline, flat, group, mesh, NO_CAST, NO_SHADOW, toon, tube, vec, type Color, type Part } from './parts';
 
 const PAPER = '#fdf8ec';
@@ -69,16 +70,27 @@ const OUTPUT = '#dfe6ee';
 const TERMINAL = [{ isCommand: true, width: 5.2 }, { isCommand: false, width: 8.6 }, { isCommand: false, width: 6.4 }, { isCommand: true, width: 3.4 }];
 const LINE_START = -6;
 const COMMAND_START = -3.9;
-const terminalLines = (): THREE.Object3D[] => TERMINAL.flatMap(({ isCommand, width }, row) => {
+const terminalLines = (scrolled: number): THREE.Object3D[] => TERMINAL.flatMap((_, row) => {
+  const { isCommand, width } = TERMINAL[(row + scrolled) % TERMINAL.length];
   const y = 7.7 - row * 1.75;
   if (!isCommand) return [strip(width, 0.8, OUTPUT, LINE_START + width / 2, y, 0.64)];
   const mark = tube([vec(LINE_START, y + 0.62, 0.66), vec(LINE_START + 0.95, y, 0.66), vec(LINE_START, y - 0.62, 0.66)], 0.26, flat(PROMPT), NO_CAST);
   return [mark, strip(width, 0.8, PROMPT, COMMAND_START + width / 2, y, 0.64)];
 });
 
-type Screen = 'code' | 'terminal';
+const stroke = (...points: [number, number][]): THREE.Object3D[] => points.slice(1).map(([x, y], i) => (
+  tube([vec(points[i][0], points[i][1], 0.75), vec(x, y, 0.75)], 0.75, flat('#ffffff'), NO_CAST)
+));
+const screenOf = (screen: 'code' | LaptopFace, scrolled: number): THREE.Object3D[] => {
+  const panel = (color: Color) => block([13.8, 9.6, 0.3], 0.14, flat(color), vec(0, 5.6, 0.45), NO_CAST);
+  if (screen === 'good') return [panel('#3f9142'), ...stroke([-3.2, 5.6], [-0.9, 3.2], [3.4, 8])];
+  if (screen === 'bad') return [panel('#c8463c'), ...stroke([-2.5, 3.1], [2.5, 8.1]), ...stroke([-2.5, 8.1], [2.5, 3.1])];
+  const buttons = ['#ff6b6b', '#ffd05c', '#6bd66f'].map((color, i) => ball([0.42, 0.42, 0.1], flat(color), vec(-6 + i * 1.2, 9.5, 0.62), NO_CAST));
+  return [panel('#1c2233'), ...buttons, ...(screen === 'code' ? codeLines() : terminalLines(scrolled))];
+};
+
 const LID_ANGLE = -0.32;
-export const laptopProp = (press = 0, screen: Screen = 'code'): Held => {
+export const laptopProp = (press = 0, screen: 'code' | LaptopFace = 'code', scrolled = 0): Held & { shutBy: (share: number) => void } => {
   const made = laptopBase();
   made.add(block([13.4, 0.2, 5.4], 0.09, toon('#5f7096'), vec(0, 0.66, 3.6), NO_CAST), block([4.6, 0.2, 2.2], 0.09, toon('#7e92ba'), vec(0, 0.66, 8.2), NO_CAST));
   for (let row = 0; row < 3; row += 1) for (let column = 0; column < 7; column += 1) {
@@ -87,20 +99,15 @@ export const laptopProp = (press = 0, screen: Screen = 'code'): Held => {
     made.add(block([1.45, 0.55, 1.35], 0.2, toon('#eef2fb'), vec(x, isDown ? 0.62 : 0.95, 1.9 + row * 1.7), NO_CAST));
   }
   const lid = laptopLid();
-  lid.add(block([13.8, 9.6, 0.3], 0.14, flat('#1c2233'), vec(0, 5.6, 0.45), NO_CAST));
-  ['#ff6b6b', '#ffd05c', '#6bd66f'].forEach((color, i) => lid.add(ball([0.42, 0.42, 0.1], flat(color), vec(-6 + i * 1.2, 9.5, 0.62), NO_CAST)));
-  lid.add(...(screen === 'code' ? codeLines() : terminalLines()));
-  lid.rotation.x = LID_ANGLE;
+  lid.add(...screenOf(screen, scrolled));
+  const shutBy = (share: number) => {
+    lid.rotation.x = LID_ANGLE + (Math.PI / 2 - LID_ANGLE) * share;
+    lid.position.set(0, 1.2 * share, -0.6 * share);
+  };
+  shutBy(0);
   made.add(lid);
-  return { group: made, left: vec(-3.8, 2.7, 4.4), right: vec(3.9, 2.7, 5) };
+  return { group: made, left: vec(-3.8, 2.7, 4.4), right: vec(3.9, 2.7, 5), shutBy };
 };
 
 const laptopBase = () => group(block([15.4, 1.4, 10], 0.65, toon('#94a8cf'), vec(0, 0, 5)));
 const laptopLid = () => group(block([15.4, 11.2, 1], 0.48, toon('#aebfe0'), vec(0, 5.6, 0)), ball([1.6, 1.6, 0.2], toon('#eef2fb'), vec(0, 5.8, -0.5)));
-
-export const shutLaptop = (): THREE.Group => {
-  const lid = laptopLid();
-  lid.rotation.x = Math.PI / 2;
-  lid.position.set(0, 1.2, -0.6);
-  return group(laptopBase(), lid);
-};

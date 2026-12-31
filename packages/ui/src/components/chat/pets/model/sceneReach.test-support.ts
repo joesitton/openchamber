@@ -13,6 +13,8 @@ export const drawnParts = (root: THREE.Object3D): Part[] => {
   return parts;
 };
 
+export const colorsOf = (root: THREE.Object3D): string[] => drawnParts(root).flatMap(({ material }) => ('color' in material ? [material.color.getHexString()] : []));
+
 export const eachVertex = (root: THREE.Object3D, visit: (point: THREE.Vector3) => void): void => {
   root.updateMatrixWorld(true);
   const point = new THREE.Vector3();

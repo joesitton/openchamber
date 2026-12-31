@@ -1,13 +1,14 @@
 import type * as THREE from 'three';
 import { armTo, BACK_OUT, BACK_UP } from './arms';
-import type { ModelLook } from './clips';
+import { TOSS_S, type ModelLook } from './clips';
 import { alive, bendOver, beside, hideEyesFacingAway, petAt } from './figure';
-import { flyLaptop, kickAt, kickLaptop, throwAt, type Kick } from './flight';
+import { kickAt, setDownLaptop, swingLaptop, throwAt, type Kick } from './flight';
+import { HOLDING_TURN as TURN, LET_GO_S } from './laptopMoves';
 import { eachLeg, NEAR_LEG, type Look } from './look';
 import { ease, lerp } from './motion';
 import { group, vec } from './parts';
-import { bookProp, laptopProp } from './props';
-import { aheadOf, bookPlace, GAZE, GLANCE, hover, PROP_SCALE, shoulderAt, TURN } from './work';
+import { laptopProp } from './props';
+import { aheadOf, GAZE, GLANCE, hover, shoulderAt } from './work';
 
 const KICKED = 0.3;
 const RELEASED = 0.36;
@@ -44,14 +45,14 @@ const balancedHand = (look: Look, side: number, arms: number): THREE.Vector3 => 
   : vec(look.shoulder.x + 1, look.shoulder.y - 1 + Math.max(0, -arms) * 2.5, 11 - arms * 5)
 ).applyMatrix4(look.group.matrixWorld);
 
-export type Toss = { next: 'read' | 'stand'; kicks: boolean; u: number };
+type Toss = { kicks: boolean; u: number };
 
-export const drawToss = (pet: ModelLook, t: number, { next, kicks, u }: Toss): THREE.Group => {
+export const drawToss = (pet: ModelLook, t: number, { kicks, u }: Toss): THREE.Group => {
   const look = petAt(pet, t);
   const { group: character } = look;
   const kick = kicks ? kickAt(u) : null;
-  const { crouch, fling, grip, letGo, next: on, propOut } = kick ?? throwAt(u);
-  const work = next === 'read' ? 1 : 1 - on;
+  const { crouch, fling, grip, letGo, next: on } = kick ?? throwAt(u);
+  const work = 1 - on;
   const turn = TURN * work;
   const glance = (look.glance ?? GLANCE) * work;
   const ahead = aheadOf(look, TURN);
@@ -60,31 +61,19 @@ export const drawToss = (pet: ModelLook, t: number, { next, kicks, u }: Toss): T
   character.position.y = hover(look, t) - crouch * 1.4 + fling;
   if (kick) stepIntoKick(look, kick, turn, glance);
   const watching = kick ? GAZE.edit * (1 - 0.6 * ease(0.34, 0.5, u)) : lerp(GAZE.edit, -0.16, ease(0.2, 0.38, u));
-  const gaze = lerp(watching, next === 'read' ? GAZE.read : 0, ease(0.56, 0.84, u));
+  const gaze = lerp(watching, 0, ease(0.56, 0.84, u));
   const down = look.head ? gaze * (look.bend ?? 1) : 0;
   bendOver(look, { down: look.head ? down : gaze, aside: 0, life: alive(t, work) });
   character.updateMatrixWorld(true);
   hideEyesFacingAway(look, down, 0);
 
-  const laptop = laptopProp();
-  (kick ? kickLaptop : flyLaptop)(laptop.group, { u, ahead, facing: TURN - Math.PI });
-  const root = group(character, laptop.group);
+  const laptop = laptopProp(0, 'terminal');
+  (kick ? setDownLaptop : swingLaptop)(laptop.group, { u, ahead, facing: TURN - Math.PI });
+  const root = u < LET_GO_S / TOSS_S - 1e-9 ? group(character, laptop.group) : group(character);
   const gripped = (side: number) => (side < 0 ? laptop.right : laptop.left).clone()
     .lerp(vec(side < 0 ? 7.6 : -7.6, 0.6, 5.5), grip).applyMatrix4(laptop.group.matrixWorld);
 
-  let then = (side: number) => beside(look)(side).applyMatrix4(character.matrixWorld);
-  if (next === 'read') {
-    const book = bookProp();
-    const { distance, y } = bookPlace(look);
-    book.group.position.copy(ahead(15, -13).lerp(ahead(distance, y), propOut));
-    book.group.rotation.set(-0.7 - (1 - propOut) * 0.7, TURN - Math.PI, 0, 'YXZ');
-    book.group.scale.setScalar(PROP_SCALE * Math.max(0.001, propOut));
-    book.group.updateMatrixWorld(true);
-    book.group.visible = propOut > 0.02;
-    root.add(book.group);
-    then = (side) => (side < 0 ? book.right : book.left).clone().applyMatrix4(book.group.matrixWorld);
-  }
-
+  const then = (side: number) => beside(look)(side).applyMatrix4(character.matrixWorld);
   const handAt = (side: number) => {
     if (kick) {
       const balanced = balancedHand(look, side, kick.arms);

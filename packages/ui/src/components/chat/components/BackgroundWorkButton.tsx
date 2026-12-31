@@ -9,7 +9,7 @@ import { useUIStore } from '@/stores/useUIStore';
 
 const TOOLTIP_DELAY_MS = 750;
 
-export const BackgroundWorkButton: React.FC<{ onClick: () => void; className?: string }> = ({ onClick, className }) => {
+export const BackgroundWorkButton: React.FC<{ onClick: () => void; className?: string; children?: React.ReactNode }> = ({ onClick, className, children }) => {
     const { t } = useI18n();
     const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
     const shortcut = formatShortcutForDisplay(getEffectiveShortcutCombo('background_session_work', shortcutOverrides));
@@ -31,7 +31,7 @@ export const BackgroundWorkButton: React.FC<{ onClick: () => void; className?: s
                         className,
                     )}
                 >
-                    <Icon name="arrow-up-double" className="h-4 w-4" />
+                    {children ?? <Icon name="arrow-up-double" className="h-4 w-4" />}
                 </button>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={6}>

@@ -49,12 +49,14 @@ const ComposerRiders: React.FC<{
     onStatusOverlayNode: (node: HTMLDivElement | null) => void;
     petStages: React.RefObject<PetStages>;
     petSpot: KeptSpot;
-}> = ({ showScrollToBottom, sessionIsWorking, onResumeToLatest, userOwnsScroll, onStatusOverlayNode, petStages, petSpot }) => (
-    <div className="oc-composer-riders absolute bottom-full inset-x-0" data-composer-riders="true">
+}> = ({ showScrollToBottom, sessionIsWorking, onResumeToLatest, userOwnsScroll, onStatusOverlayNode, petStages, petSpot }) => {
+    const [isLaptopHeld, setLaptopHeld] = React.useState(false);
+    return <div className="oc-composer-riders absolute bottom-full inset-x-0" data-composer-riders="true">
         <ShownSessionProvider>
             <ScrollToBottomButton
                 visible={showScrollToBottom}
                 working={sessionIsWorking}
+                isOnHeldLaptop={isLaptopHeld}
                 onClick={onResumeToLatest}
             />
         </ShownSessionProvider>
@@ -80,9 +82,9 @@ const ComposerRiders: React.FC<{
                 </div>
             </div>
         </div>
-        <AgentPets keptStages={petStages} keptSpot={petSpot} />
-    </div>
-);
+        <AgentPets keptStages={petStages} keptSpot={petSpot} onHoldLaptop={setLaptopHeld} />
+    </div>;
+};
 
 const ReadOnlyComposer: React.FC<{
     sessionId: string | null;

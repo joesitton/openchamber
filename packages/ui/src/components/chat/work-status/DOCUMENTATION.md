@@ -498,6 +498,8 @@ another worktree (`session_move`); comparing the directories themselves left
 such a child on the clock forever once the page reloaded after it finished.
 The global status store fills the gap for children the snapshot does not cover:
 a child it holds as busy runs, and one it saw settle is idle (or failed).
+A page that did not see the end reads it from the session record's `outcome`,
+so a failed child stays red after a reload.
 Permission requests and questions take precedence with a warning icon and text.
 Running rows reuse `SessionActivityDuration` and its shared one-second ticker
 for the current turn's elapsed time, including retries and waiting within that
