@@ -12,7 +12,8 @@ import { cn } from '@/lib/utils';
 import { sessionReadDirectory } from '@/sync/session-read-directory';
 import { PetBubble } from './PetBubble';
 import { PetPopup } from './PetPopup';
-import { peekSink } from './drawing/bodies';
+import { eyeLevel } from './model/clips';
+import { sinkBelowEdge } from './player/stage';
 import type { FinishedPet } from './usePetTeam';
 
 type Styles = React.CSSProperties & Record<`--${string}`, string>;
@@ -33,7 +34,7 @@ const PeekingPet: React.FC<{ pet: FinishedPet; hovered: boolean; open: boolean }
   const paused = React.useContext(ClockPausedContext);
   const hasFailed = ending === 'failed';
   const { hostRef } = usePetStage({ look, state: hasFailed ? 'failed' : 'rest', hovered: hasFailed && hovered, watching: false, still: !hovered && !open });
-  const style: Styles = { '--sink': `calc(var(--size) * ${peekSink(look.kind).toFixed(3)})` };
+  const style: Styles = { '--sink': `calc(var(--size) * ${sinkBelowEdge(eyeLevel(look.kind)).toFixed(3)})` };
   return (
     <span aria-hidden className={cn('oc-pet-nook', hasFailed ? 'oc-pet-lying' : 'oc-pet-peeking')} style={style}>
       <span ref={hostRef} data-paused={paused ? '' : undefined} />
@@ -99,7 +100,7 @@ export const FinishedAgents: React.FC<Props> = ({ finished, directory, chat, dim
           <PeekingPet key={`${peeker.id}:${peeker.ending}`} pet={peeker} hovered={hovered} open={open} />
         </span>
       </Popover.Trigger>
-      <PetPopup label={t('chat.pets.finished')} chat={chat} anchor={peekerRef} sideOffset={peeker.ending === 'failed' ? 18 : ({ anchor }) => 14 - peekSink(peeker.look.kind) * anchor.width}>
+      <PetPopup label={t('chat.pets.finished')} chat={chat} anchor={peekerRef} sideOffset={peeker.ending === 'failed' ? 18 : ({ anchor }) => 14 - sinkBelowEdge(eyeLevel(peeker.look.kind)) * anchor.width}>
         {read ? (
           <PetBubble
             pet={read}

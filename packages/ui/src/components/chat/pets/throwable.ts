@@ -1,5 +1,5 @@
 import { afterDelay } from '@/lib/timing/afterDelay';
-import { clamp, createMotionLoop, prefersStillness } from './drawing/motion';
+import { clamp, createMotionLoop, prefersStillness } from './motion';
 import { nearestUpright, perchNear, releaseSpeed, stepFlight, takeOff, type Flight, type Room, type Span, type TrailPoint } from './throwing';
 
 export type Throwable = { summon: (on: boolean) => void; destroy: () => void };

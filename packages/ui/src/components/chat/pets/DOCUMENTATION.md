@@ -48,7 +48,7 @@ text and the strip of background commands are back too. Change
 - The main agent's look is one setting for all chats (`mainPetKind`,
   `mainPetCoat`), and the picker offers every kind of every set.
 - Subagents draw their kinds from one set (`petSet`): animals, plants,
-  elementals, or mixed for all 23. `assignLooks` picks at random, but from the
+  elementals, or mixed for all 20. `assignLooks` picks at random, but from the
   session id, so a look survives reloads and chat switches. In creation order
   each agent takes a kind nobody has yet; once all are taken they repeat in
   another coat. Never the main agent's kind, so a new pick or another set can
@@ -101,8 +101,8 @@ text and the strip of background commands are back too. Change
   after its call ends, also while a call without a prop runs, because an edit
   and a command often follow each other.
 - A coat never takes a state colour: a green frog could not turn green. State
-  shows through pose, face and light (amber needs the user, green is done), and
-  as text in the label.
+  shows through pose, face, an amber light when it needs the user and confetti
+  when it is done, and as text in the label.
 - A failed swarm read shows a warning mark and keeps the last known members.
   It never looks like "no swarm". Until a run's first answer, an agent that
   looks done stays hidden: it may be a resting member. A server without the
@@ -124,55 +124,39 @@ text and the strip of background commands are back too. Change
 
 ## Drawings
 
-`drawing/` is plain DOM in a shadow root, so its many keyframes and class
-names stay out of the page. `stage.ts` moves one pet between three poses:
-front, working (`workPose.ts`) and failed (`failedPose.ts`, simulated rather
-than keyframed). A prop is put away before the next pose starts, except the
-laptop and the paper: between editing and a command only the laptop's screen
-changes, and between reading and searching the paper stays in hand while the
-page turns and the magnifying glass comes or goes. A prop also stays out for
-2.5 seconds after its call ends, so a short think between calls does not put it
-away. A thinking pet rests a hand beside its eye under a small bubble over
-its head. The front arm poses come from `rig.ts`: each body gives its shoulder
-(`shoulder`, `raise`), the rig reads its eyes and cheeks, and it places the
-raised, hanging and thinking arms and the stop sign from those. Arms are drawn
-behind the body, so only a hand can rest on a face, and the thinking hand never
-covers an eye: where the eye sits too far out, the hand rests on the cheek
-under it. A thumb stays on the body side, hand up or hand down, and points up
-when the hand rests on the face. The stop sign sits in a closed fist with the
-pole behind it. A body can swap its hands for `fins` (hammerhead, penguin),
-which stay at its sides while it thinks, or for loose `balls` without arms (the
-cloud). A tail that could cover a hand goes in the body's `tail`, drawn behind
-the arms. Arms take the coat one step darker (`--arm`), or lighter on a dark
-coat, so they stand out from the body. The working poses draw both arms behind
-the body too, from their own shoulder sets in `workPose.ts`: usual and low
-(pots). The
-main agent's pet is one drawing across chat switches: it moves to the new
-chat's state, and a chat whose agent already failed shows it lying down
-without the fall. Each
-pose is its own drawing, so the stage hands the hover lift to the next one and
-eases the moving parts over from where they were; without that a lifted pet
-drops to the ground at every change. With reduced motion every state is a
-readable still.
+A pet is a 3D model (`model/`), but the chat only ever plays pictures of it.
+`player/pets.worker.ts` draws each clip once into a sheet of frames, off the
+page, and keeps it in IndexedDB. Drawing one can take seconds, so nothing on
+the page may import the model's scenes or `three`; `model/clips.ts` holds what
+both sides need. Raise `RAISE_WHEN_THE_MODEL_CHANGES` in `player/savedSheets.ts`
+with every change to how a pet looks or moves, or people keep the old pictures.
 
-The original eight are drawn in `bodies.ts`, the later ones in `animals.ts`,
-`plants.ts` and `elementals.ts`, each with its failed drawing in the matching
-`failed*.ts`. A new kind needs an entry in `PET_SETS`, three coats, a body, a
-failed drawing, a hat fit, a name in every locale and a place in the server's
-list (`settings-chat-enums.ts`). Only the server's list fails no check when it
-misses a kind: it then drops the pick without a word. A drawing may use the ids its body defines, because every pet has its
-own shadow root. Pots hold their props from a lower shoulder (`lowShoulders`),
-because their face sits where other bodies have arms.
+`player/stage.ts` plays one pet. `clipPlan.ts` says which clip shows a state
+and which leads there: between front and work the pet really turns, and going
+back plays the same turn backwards. Two kinds of work fade into each other.
+The old pose stays until the next one has a picture, and a turn that is not
+drawn within 0.7 s is skipped with a short fade, so a slow machine is late but
+never empty. While a pet works, both its endings are drawn ahead at low priority
+and saved without staying in memory (`prepareClip`); otherwise a first cheer
+would stand still until it is drawn. Pictures are drawn for the screen's pixel density and again when
+that changes. The bubble, the z's and the light are DOM around the canvas
+(`overlays.ts`), and confetti is painted live (`confetti.ts`), because all four
+take theme colours or reach past the frame. They sit in a shadow root, so their
+class names stay out of the page.
 
-A failed animal with feet topples as a jointed doll (`DOLLS`); the hammerhead
-floats belly-up. Plants and elementals end in their own way (`ENDINGS`). An
-elemental that is not alive falls asleep: only what was alive gets crossed eyes
-and a tongue. The ghost keeps its crossed eyes.
+A prop stays out for 2.5 seconds after its call ends, so a short think between
+calls does not put it away. The main agent's pet is one stage across chat
+switches: it moves to the new chat's state, and a chat whose agent already
+failed shows it lying down without the fall. A subagent that starts while its
+team is on screen drops in; one that was already there just stands. With
+reduced motion every state is one readable picture.
 
-A swarm's verifier wears a hat (`hat.ts`), fitted to each kind. The head above
-the brim is clipped away, and ears, leaves and flames are drawn again beside or
-above the crown. The frog's and the alligator's hats sit behind their heads,
-because their eyes are where a brim would go. When the verifier fails, the hat falls off beside it.
+A new kind needs an entry in `PET_SETS`, three coats, a body, a failed ending,
+a hat fit, a name in every locale and a place in the server's list
+(`settings-chat-enums.ts`). Only the server's list fails no check when it
+misses a kind: it then drops the pick without a word.
+
+A swarm's verifier wears a hat (`model/hat.ts`), fitted to each kind.
 
 A post between swarm agents flies as a paper plane, also to and from the lead,
 which is the main agent's pet (`swarmMail.ts`, `hooks/usePetMail.ts`). Only
@@ -199,9 +183,10 @@ to its own work after `CHEER_MS`.
 Both flags come from the swarm plugin's file; an older plugin sends neither,
 so its members rest as idle until they are retired.
 
-Endless loops do not run on their own: `loopClock.ts` pauses them and advances
-them together 60 times a second. Left alone they repaint at the display's full
-rate, which doubled their cost on a 120 Hz screen. A `still` drawing has no
-loops and stays off the clock. The finished list's lines always are, and its
+A pet repaints only when its clip reaches the next picture, about 20 times a
+second. Endless CSS loops do not run on their own: `player/loopClock.ts`
+pauses them and advances them together 60 times a second. Left alone they
+repaint at the display's full rate, which doubled their cost on a 120 Hz
+screen. A `still` pet is one picture and stays off both clocks. The finished list's lines always are, and its
 peeking pet and a resting or failed own agent are unless hovered or open, so
 an idle chat repaints nothing.

@@ -1,22 +1,23 @@
 import React from 'react';
 
-import { PET_KINDS, type DressedLook } from '@/components/chat/pets/petState';
-import { createPetStage, type PetStage, type StagedState } from '@/components/chat/pets/drawing/stage';
+import type { DressedLook } from '@/components/chat/pets/petState';
+import type { StagedState } from '@/components/chat/pets/player/clipPlan';
+import { createPetStage, type PetStage } from '@/components/chat/pets/player/stage';
 
-type Options = { look: DressedLook; state: StagedState; hovered: boolean; watching: boolean; still?: boolean; helpers?: number; scene?: string };
+type Options = { look: DressedLook; state: StagedState; hovered: boolean; watching: boolean; still?: boolean; helpers?: number; scene?: string; dropsIn?: boolean };
 
-export const usePetStage = ({ look: { kind, coat, hasHat }, state, hovered, watching, still = false, helpers = 0, scene }: Options) => {
+export const usePetStage = ({ look: { kind, coat, hasHat }, state, hovered, watching, still = false, helpers = 0, scene, dropsIn = false }: Options) => {
   const hostRef = React.useRef<HTMLSpanElement>(null);
   const [stage, setStage] = React.useState<PetStage | null>(null);
+  const [dropsInFirst] = React.useState(dropsIn);
   const shownScene = React.useRef(scene);
 
   React.useLayoutEffect(() => {
     if (!hostRef.current) return;
-    const rhythm = PET_KINDS.indexOf(kind) + coat * PET_KINDS.length;
-    const created = createPetStage(hostRef.current, { kind, coat, hasHat }, rhythm);
+    const created = createPetStage(hostRef.current, { kind, coat, hasHat }, { dropsIn: dropsInFirst });
     setStage(created);
     return () => created.destroy();
-  }, [coat, hasHat, kind]);
+  }, [coat, dropsInFirst, hasHat, kind]);
   React.useLayoutEffect(() => stage?.still(still), [stage, still]);
   React.useLayoutEffect(() => stage?.helpers(helpers), [helpers, stage]);
   React.useLayoutEffect(() => {
@@ -26,6 +27,5 @@ export const usePetStage = ({ look: { kind, coat, hasHat }, state, hovered, watc
   React.useLayoutEffect(() => stage?.hover(hovered), [hovered, stage]);
   React.useLayoutEffect(() => stage?.watch(watching), [stage, watching]);
 
-  const push = React.useCallback((movedBy: number) => stage?.push(movedBy), [stage]);
-  return { hostRef, push };
+  return { hostRef };
 };

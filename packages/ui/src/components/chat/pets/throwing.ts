@@ -1,4 +1,4 @@
-import { clamp } from './drawing/motion';
+import { clamp } from './motion';
 
 export type Span = readonly [from: number, to: number];
 export type Room = { left: number; right: number; ceiling: number };

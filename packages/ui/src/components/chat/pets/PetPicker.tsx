@@ -31,9 +31,6 @@ const KIND_KEYS = {
   bonsai: 'chat.pets.kind.bonsai',
   droplet: 'chat.pets.kind.droplet',
   cloud: 'chat.pets.kind.cloud',
-  pebble: 'chat.pets.kind.pebble',
-  iceCube: 'chat.pets.kind.iceCube',
-  spark: 'chat.pets.kind.spark',
 } as const satisfies Record<PetKind, I18nKey>;
 const PICKER_GROUPS = [
   { kinds: PET_SETS.animals, labelKey: 'chat.pets.set.animals' },

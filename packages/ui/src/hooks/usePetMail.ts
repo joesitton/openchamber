@@ -1,7 +1,7 @@
 import React from 'react';
 
-import { holdPlane, type Flight, type Spot } from '@/components/chat/pets/drawing/flight';
-import { prefersStillness } from '@/components/chat/pets/drawing/motion';
+import { holdPlane, type Flight, type Spot } from '@/components/chat/pets/flight';
+import { prefersStillness } from '@/components/chat/pets/motion';
 import { deliverable, enqueueMail, type Addressee, type Mail, type MailPhase } from '@/components/chat/pets/swarmMail';
 import { afterDelay } from '@/lib/timing/afterDelay';
 import { useLatestRef } from './useLatestRef';

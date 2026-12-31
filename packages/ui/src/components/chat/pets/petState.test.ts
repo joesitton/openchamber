@@ -174,15 +174,15 @@ describe('looks and order', () => {
 
   test('every kind belongs to one set', () => {
     const { animals, plants, elementals } = PET_SETS;
-    expect([animals.length, plants.length, elementals.length]).toEqual([9, 7, 7]);
+    expect([animals.length, plants.length, elementals.length]).toEqual([9, 7, 4]);
     expect([...PET_KINDS].sort()).toEqual([...animals, ...plants, ...elementals].sort());
-    expect(new Set(PET_KINDS).size).toBe(23);
+    expect(new Set(PET_KINDS).size).toBe(20);
   });
 
   for (const { set, mainKind, kinds } of [
     { set: 'animals', mainKind: 'wisp', kinds: 9 }, { set: 'animals', mainKind: 'cat', kinds: 8 },
-    { set: 'plants', mainKind: 'wisp', kinds: 7 }, { set: 'elementals', mainKind: 'wisp', kinds: 6 },
-    { set: 'mixed', mainKind: 'wisp', kinds: 22 },
+    { set: 'plants', mainKind: 'wisp', kinds: 7 }, { set: 'elementals', mainKind: 'wisp', kinds: 3 },
+    { set: 'mixed', mainKind: 'wisp', kinds: 19 },
   ] as const) {
     test(`a ${set} team beside a ${mainKind} uses its ${kinds} kinds, then their next coats`, () => {
       const names = namesOf(kinds * 3 + 1, mainKind, set);

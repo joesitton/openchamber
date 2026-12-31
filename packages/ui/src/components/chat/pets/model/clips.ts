@@ -73,4 +73,16 @@ const HEAD_TOPS = {
   sprout: 25.8, mushroom: 24.7, cactus: 17.6, monstera: 26.8, snakePlant: 24.5, succulent: 15.7, bonsai: 24.8,
   ghost: 20.2, wisp: 26.1, droplet: 22.8, cloud: 15.7,
 } satisfies Record<ModelKind, number>;
-export const headTop = (kind: ModelKind): number => HEAD_TOPS[kind];
+const HATTED_TOPS = {
+  cat: 20, bunny: 28.6, chick: 19.3, frog: 16.5, penguin: 25.9, axolotl: 16.2, hammerhead: 19.3, alligator: 15.5, dog: 19.9,
+  sprout: 27.6, mushroom: 29.3, cactus: 22, monstera: 24.6, snakePlant: 22.7, succulent: 22.3, bonsai: 29.4,
+  ghost: 26.5, wisp: 26.1, droplet: 24.3, cloud: 20.9,
+} satisfies Record<ModelKind, number>;
+export const headTop = (kind: ModelKind, hasHat = false): number => (hasHat ? HATTED_TOPS : HEAD_TOPS)[kind];
+
+const EYE_LEVELS = {
+  cat: 0.3, bunny: 1.3, chick: 2.1, frog: 6.5, penguin: 4, axolotl: -1.1, hammerhead: 3.8, alligator: 5.5, dog: 1.5,
+  sprout: -1.6, mushroom: -3.6, cactus: -0.6, monstera: -5.6, snakePlant: -5.2, succulent: -6.6, bonsai: -7.4,
+  ghost: 3.3, wisp: -2.2, droplet: -3.3, cloud: -0.9,
+} satisfies Record<ModelKind, number>;
+export const eyeLevel = (kind: ModelKind): number => EYE_LEVELS[kind];

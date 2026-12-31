@@ -6,6 +6,7 @@ import type { Root } from 'react-dom/client';
 
 import type { FormRequest, Message, Part, Session } from '@/lib/opencode/model';
 import type { State } from '@/sync/types';
+import type { ClipRequest } from './player/clipProtocol';
 import type { PetStages } from './usePetTeam';
 
 const directory = '/pet-test';
@@ -25,6 +26,10 @@ let root: Root;
 let fetchSpy: ReturnType<typeof spyOn>;
 let answer: (runId: string) => Promise<Response>;
 let pending: ((response: Response) => void)[] = [];
+let clipRequests: ClipRequest[] = [];
+class WorkerThatNeverAnswers extends EventTarget {
+  postMessage(request: ClipRequest) { clipRequests.push(request); }
+}
 let modules: Awaited<ReturnType<typeof load>>;
 let team: ReturnType<typeof modules.usePetTeam>;
 
@@ -57,7 +62,7 @@ beforeAll(async () => {
     .filter((name) => /^(?:HTML\w*|SVG\w*)Element$|^\w*Event$|^(?:Element|Node|Document|DocumentFragment|ShadowRoot|Range|Selection|Text|Comment|NodeFilter|DOMParser|DOMMatrix|DOMRect|CSSStyleSheet)$/.test(name))
     .map((name) => [name, Object.getOwnPropertyDescriptor(win, name)?.value]));
   const globals = {
-    ...domClasses, window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage,
+    ...domClasses, Worker: WorkerThatNeverAnswers, window: win, document: win.document, navigator: win.navigator, localStorage: win.localStorage,
     MutationObserver: win.MutationObserver, ResizeObserver: win.ResizeObserver, getComputedStyle: win.getComputedStyle.bind(win),
     requestAnimationFrame: win.requestAnimationFrame.bind(win), cancelAnimationFrame: win.cancelAnimationFrame.bind(win), IS_REACT_ACT_ENVIRONMENT: true,
   };
@@ -222,20 +227,29 @@ test("switching chats never shows the previous agent's tool", async () => {
   expect(shownState()).toBe('think');
 });
 
-test("switching chats moves the main agent's pet to the new state instead of drawing a new one", async () => {
+const withDrawnPets = async (run: (orders: () => string[]) => Promise<void>) => {
+  clipRequests = [];
+  const width = Object.getOwnPropertyDescriptor(win.HTMLElement.prototype, 'offsetWidth');
+  Object.defineProperty(win.HTMLElement.prototype, 'offsetWidth', { get: () => 36, configurable: true });
+  try {
+    await run(() => clipRequests.flatMap((request) => (request.type === 'draw' ? [`${request.order.clip}${request.order.still ? ' still' : ''}`] : [])));
+  } finally {
+    await render(null);
+    if (width) Object.defineProperty(win.HTMLElement.prototype, 'offsetWidth', width);
+  }
+};
+
+test("switching chats moves the main agent's pet to the new state instead of drawing a new one", () => withDrawnPets(async (orders) => {
   const drawing = () => document.querySelector<HTMLElement>('[data-own-pet-state] [data-pet-id]');
   const show = (id: string) => render(<Own session={{ id, directory }} main={{ id, directory }} look={null} chat={null} size="medium" tight={undefined} />);
   await publish({ session: [lead, { ...otherLead, outcome: 'failed' }, agent], session_status: { lead: { type: 'busy' }, other: { type: 'idle' } } });
   await show('lead');
   const first = drawing();
-  const wasDrawn = first?.shadowRoot?.querySelector('.v');
   await show('other');
   expect(drawing()).toBe(first);
   expect(first?.dataset.petId).toBe('other');
-  const now = first?.shadowRoot?.querySelector('.v');
-  expect(now).not.toBe(wasDrawn);
-  expect(now?.classList.contains('falls')).toBe(false);
-});
+  expect(orders().at(-1)).toBe('failed still');
+}));
 
 test("a command moved to the background takes the main agent's laptop with it at once", async () => {
   const shownState = () => document.querySelector<HTMLElement>('[data-own-pet-state]')?.dataset.ownPetState;
@@ -255,7 +269,7 @@ test("a command moved to the background takes the main agent's laptop with it at
   expect(shownState()).toBe('think');
 });
 
-test('starting a subagent gives babies to a subagent, never to the main agent', async () => {
+test('starting a subagent gives babies to a subagent, never to the main agent', () => withDrawnPets(async (orders) => {
   const shownStates = () => [...document.querySelectorAll<HTMLElement>('[data-own-pet-state]')].map((pet) => pet.dataset.ownPetState);
   const step = (sessionID: string): Message => ({ id: `${sessionID}-step`, sessionID, role: 'assistant', agent: 'build', providerID: 'test', modelID: 'test', time: { created: 2 } });
   const call = (sessionID: string): Part => ({ id: `${sessionID}-call`, callID: `${sessionID}-call`, sessionID, messageID: `${sessionID}-step`, type: 'tool', tool: 'subagent', state: { status: 'running', input: {}, time: { start: 2 } } });
@@ -266,10 +280,10 @@ test('starting a subagent gives babies to a subagent, never to the main agent', 
     part: { 'lead-step': [call('lead')], 'agent-step': [call('agent')] },
   });
   await render(<Own session={{ id: agent.id, directory }} main={{ id: lead.id, directory }} look={{ kind: 'cat', coat: 0, hasHat: false }} chat={null} size="medium" tight={undefined} />);
-  const own = document.querySelector<HTMLElement>('[role="img"] [data-pet-id]')?.shadowRoot;
-  expect(shownStates()[0]).toBe('think');
-  expect(own?.querySelectorAll('.here')).toHaveLength(1);
-});
+  expect(shownStates()).toEqual(['think', 'kids']);
+  expect(orders()).toContain('helpers1');
+  expect(orders()).not.toContain('helpers2');
+}));
 
 test('babies count the direct subagents that still work, also through their own', () => {
   const parents = new Map([['a', 'top'], ['b', 'top'], ['a1', 'a'], ['a2', 'a'], ['x', 'elsewhere']]);
@@ -312,7 +326,7 @@ test("picking a pet in the main chat changes the main agent's look and keeps it 
     expect(elementals).toContain(team.pets[0].look.kind);
     await click('Change pet, Idle');
     const groups = [...document.querySelectorAll('[data-pet-picker] [role="group"] [role="group"]')];
-    expect(groups.map((group) => [group.getAttribute('aria-label'), group.querySelectorAll('button').length])).toEqual([['Animals', 9], ['Plants', 7], ['Elementals', 7]]);
+    expect(groups.map((group) => [group.getAttribute('aria-label'), group.querySelectorAll('button').length])).toEqual([['Animals', 9], ['Plants', 7], ['Elementals', 4]]);
     await click('Ghost');
     await click('Color 2');
     expect([useUIStore.getState().mainPetKind, useUIStore.getState().mainPetCoat]).toEqual(['ghost', 'second']);

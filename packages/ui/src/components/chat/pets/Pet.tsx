@@ -36,6 +36,7 @@ type Props = {
   gesture: Gesture | null;
   waitsToward: Toward | null;
   isCheerTime: boolean;
+  dropsIn: boolean;
   directory: string | null;
   beside: boolean;
   named: boolean;
@@ -53,7 +54,7 @@ const useFailureSeen = (failed: boolean, open: boolean, promptedSinceFailure: bo
   return failed && !open && (opened || promptedSinceFailure);
 };
 
-export const Pet: React.FC<Props> = ({ pet, gesture, waitsToward, isCheerTime, directory, beside, named, chat, composerHeight, open, onOpenChange, onGone }) => {
+export const Pet: React.FC<Props> = ({ pet, gesture, waitsToward, isCheerTime, dropsIn, directory, beside, named, chat, composerHeight, open, onOpenChange, onGone }) => {
   const { t } = useI18n();
   const { id, row, look } = pet;
   const childDirectory = sessionReadDirectory(id, row.child.directory) || directory;
@@ -68,7 +69,7 @@ export const Pet: React.FC<Props> = ({ pet, gesture, waitsToward, isCheerTime, d
   const leaving = usePetDeparture(failureSeen ? 0 : doneStay, React.useCallback(() => onGone(id), [id, onGone]));
   const acted = canGesture(state) ? gesture : null;
   const toward = state === 'queued' ? waitsToward : acted?.toward;
-  const { hostRef, push } = usePetStage({ look, state: leaving ? 'leave' : awaitsTeam ? 'ready' : acted?.act ?? state, hovered, watching: open, helpers: pet.helpers });
+  const { hostRef } = usePetStage({ look, state: leaving ? 'leave' : awaitsTeam ? 'ready' : acted?.act ?? state, hovered, watching: open, helpers: pet.helpers, dropsIn });
 
   const title = row.child.title?.trim() || t('chat.workStatus.subagent.untitled');
   const stateLabel = t(isSettled(state) ? STATE_KEYS[state] : 'chat.pets.state.working');
@@ -87,7 +88,6 @@ export const Pet: React.FC<Props> = ({ pet, gesture, waitsToward, isCheerTime, d
             }}
             onPointerEnter={(event) => event.pointerType === 'mouse' && setHovered(true)}
             onPointerLeave={(event) => setHovered(event.currentTarget.matches(':focus-visible'))}
-            onPointerMove={(event) => push(event.movementX)}
             onFocus={(event) => event.currentTarget.matches(':focus-visible') && setHovered(true)}
             onBlur={(event) => setHovered(event.currentTarget.matches(':hover'))}
             className={cn(

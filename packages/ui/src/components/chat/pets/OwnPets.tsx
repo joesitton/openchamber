@@ -48,7 +48,7 @@ const useStanding = ({ id, state, look, watching = false, aloft = false, gesture
   const hovered = pointed || aloft;
   const acted = canGesture(state) ? gesture : null;
   const isMotionless = (state === 'rest' || state === 'failed') && !acted;
-  const { hostRef, push } = usePetStage({ look, state: acted?.act ?? state, hovered, watching, helpers, still: isMotionless && !hovered && !watching, scene: id });
+  const { hostRef } = usePetStage({ look, state: acted?.act ?? state, hovered, watching, helpers, still: isMotionless && !hovered && !watching, scene: id });
   return {
     stateLabel: t(labelKeyOf(state)),
     drawing: <span ref={hostRef} aria-hidden data-pet-id={id} data-toward={acted?.toward ?? undefined} data-paused={paused ? '' : undefined} />,
@@ -56,7 +56,6 @@ const useStanding = ({ id, state, look, watching = false, aloft = false, gesture
       'data-own-pet-state': state,
       onPointerEnter: (event: React.PointerEvent) => event.pointerType === 'mouse' && setHovered(true),
       onPointerLeave: (event: React.PointerEvent) => setHovered(event.currentTarget.matches(':focus-visible')),
-      onPointerMove: (event: React.PointerEvent) => push(event.movementX),
       onFocus: (event: React.FocusEvent) => event.currentTarget.matches(':focus-visible') && setHovered(true),
       onBlur: (event: React.FocusEvent) => setHovered(event.currentTarget.matches(':hover')),
     },

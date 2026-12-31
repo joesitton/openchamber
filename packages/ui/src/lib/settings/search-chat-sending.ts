@@ -14,7 +14,7 @@ export const CHAT_SENDING_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     id: 'chat.main-pet',
     page: 'chat',
     titleKey: 'chat.pets.pick',
-    keywords: ['pet', 'pets', 'main', 'agent', 'animals', 'ghost', 'cat', 'sprout', 'bunny', 'mushroom', 'chick', 'frog', 'flame', 'penguin', 'axolotl', 'hammerhead', 'alligator', 'dog', 'plants', 'cactus', 'monstera', 'snake plant', 'succulent', 'bonsai', 'elementals', 'droplet', 'cloud', 'pebble', 'ice', 'spark'],
+    keywords: ['pet', 'pets', 'main', 'agent', 'animals', 'ghost', 'cat', 'sprout', 'bunny', 'mushroom', 'chick', 'frog', 'flame', 'penguin', 'axolotl', 'hammerhead', 'alligator', 'dog', 'plants', 'cactus', 'monstera', 'snake plant', 'succulent', 'bonsai', 'elementals', 'droplet', 'cloud'],
     isAvailable: (ctx) => !ctx.isMobile && !ctx.isVSCode && useUIStore.getState().petsEnabled,
   },
   {

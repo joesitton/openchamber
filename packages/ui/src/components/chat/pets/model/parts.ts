@@ -73,7 +73,18 @@ export const block = ([w, h, d]: Triple, round: number, material: Solid, at = ve
   return made;
 };
 
+const THREAD_RADIUS = 0.6;
+const thread = (ends: THREE.Vector3[], radius: number, material: Solid, shadows?: Shadows): THREE.Group => group(
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ends), 8, radius, 10), material, shadows),
+  ...ends.map((end) => {
+    const tip = mesh(copyOf('thread tip', () => new THREE.SphereGeometry(1, 12, 8)), material, shadows);
+    tip.scale.setScalar(radius);
+    tip.position.copy(end);
+    return tip;
+  }),
+);
 export const tube = (points: THREE.Vector3[], radius: number, material: Solid, shadows?: Shadows): THREE.Group => {
+  if (points.length === 2 && radius <= THREAD_RADIUS) return thread(points, radius, material, shadows);
   const made = group(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 40, radius, 16), material, shadows));
   for (const end of [points[0], points[points.length - 1]]) made.add(ball([radius, radius, radius], material, end, shadows));
   return made;

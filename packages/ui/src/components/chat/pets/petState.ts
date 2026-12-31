@@ -89,7 +89,7 @@ export const advancePresence = (previous: Presence, states: ReadonlyMap<string, 
 export const PET_SETS = {
   animals: ['cat', 'bunny', 'chick', 'frog', 'penguin', 'axolotl', 'hammerhead', 'alligator', 'dog'],
   plants: ['sprout', 'mushroom', 'cactus', 'monstera', 'snakePlant', 'succulent', 'bonsai'],
-  elementals: ['wisp', 'ghost', 'droplet', 'cloud', 'pebble', 'iceCube', 'spark'],
+  elementals: ['wisp', 'ghost', 'droplet', 'cloud'],
 } as const;
 export const PET_SET_CHOICES = ['animals', 'plants', 'elementals', 'mixed'] as const;
 export type PetSet = (typeof PET_SET_CHOICES)[number];

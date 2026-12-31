@@ -18,7 +18,7 @@ const chatEnumSettingsSchema = z.object({
   mainPetKind: z.enum([
     'cat', 'bunny', 'chick', 'frog', 'penguin', 'axolotl', 'hammerhead', 'alligator', 'dog',
     'sprout', 'mushroom', 'cactus', 'monstera', 'snakePlant', 'succulent', 'bonsai',
-    'wisp', 'ghost', 'droplet', 'cloud', 'pebble', 'iceCube', 'spark',
+    'wisp', 'ghost', 'droplet', 'cloud',
   ]).optional().catch(undefined),
   mainPetCoat: z.enum(['first', 'second', 'third']).optional().catch(undefined),
 });

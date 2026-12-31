@@ -51,6 +51,8 @@ const PetRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
   const size = useUIStore((state) => state.petSize);
   const position = useUIStore((state) => state.petPosition);
   const [openId, setOpenId] = React.useState<string | null>(null);
+  const [watched, setWatched] = React.useState(() => ({ rootId: root.id, since: Date.now() }));
+  if (watched.rootId !== root.id) setWatched({ rootId: root.id, since: Date.now() });
   const reducedMotion = useReducedMotion();
 
   const beside = position !== 'composer' && room?.beside === true;
@@ -146,6 +148,7 @@ const PetRow: React.FC<Props> = ({ keptStages, keptSpot }) => {
                     gesture={gestureOf(mail, phase, pet.id, orderedIds)}
                     waitsToward={towardOf(orderedIds, pet.id, pet.waitsForIds)}
                     isCheerTime={isCheerTime}
+                    dropsIn={pet.created > watched.since}
                     directory={root.directory}
                     beside={beside}
                     named={beside && room.names}
