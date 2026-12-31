@@ -48,7 +48,7 @@ test('the plan names the to-do item under way and leaves cancelled ones out', ()
     { content: 'Read it', status: 'completed' }, { content: 'Skip it', status: 'cancelled' },
     { content: 'Fix it', status: 'in_progress' }, { content: 'Test it', status: 'pending' },
   ];
-  expect(sessionPlanOf(todos)).toEqual({ position: 2, text: 'Fix it', steps: ['done', 'current', 'todo'] });
+  expect(sessionPlanOf(todos)).toEqual({ position: 2, text: 'Fix it', steps: ['done', 'current', 'todo'], texts: ['Read it', 'Fix it', 'Test it'] });
   expect(sessionPlanOf(todos.slice(0, 2))).toBeNull();
 });
 

@@ -1,11 +1,14 @@
 import React from 'react';
-import { SessionCardBody, SessionCardFoot, SessionCardHead, SessionCardPlanLine, SessionCardQuestion } from '@/components/session-card/SessionCard';
+import { SessionCardFoot, SessionCardHead, SessionCardPlanLine, SessionCardQuestion } from '@/components/session-card/SessionCard';
+import { SessionCardBody } from '@/components/session-card/SessionCardBody';
 import { SessionCardSkeleton } from '@/components/session-card/SessionCardSkeleton';
 import { useSessionCard } from '@/components/session-card/useSessionCard';
 import type { HomeEntry } from '@/lib/home/homeSections';
 import { useI18n } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
 import type { SessionWords } from '@/lib/sessionCard/words';
+import { isClickBesideControls } from './homeCardClick';
+import { HomeCardTitle } from './HomeCardTitle';
 import { homeFlowKey } from './homeFlowKey';
 import { homeMorphStyle } from './homeMorph';
 
@@ -18,25 +21,25 @@ export const HomeCard: React.FC<HomeCardFacts & HomeItemProps> = ({ card: { sess
   const pending = hasFailedRead
     ? <span role="status" className="text-muted-foreground">{t('header.sessionTabs.peek.loadFailed')}</span>
     : <SessionCardSkeleton />;
+  const title = session.title || t('sessions.sidebar.session.untitled');
   return (
-    <button
-      type="button"
-      data-home-item="card"
+    <article
+      aria-label={title}
       data-home-id={session.id}
       {...homeFlowKey(session.id)}
       data-card-look={state.look}
       data-lit={lit || undefined}
-      onClick={() => onOpen(session)}
+      onClick={(event) => { if (isClickBesideControls(event)) onOpen(session); }}
       style={homeMorphStyle(session.id)}
-      className="session-card home-card oc-control-focus app-region-no-drag text-start outline-none"
+      className="session-card home-card app-region-no-drag cursor-pointer text-start"
     >
-      <SessionCardHead session={session} subtitle={place} />
+      <SessionCardHead session={session} subtitle={place} title={<HomeCardTitle session={session} title={title} onOpen={() => onOpen(session)} />} />
       <SessionCardPlanLine plan={plan} />
       {words
         ? <SessionCardBody asked={words.asked} plan={plan} steps={question ? undefined : steps} reply={question ? undefined : reply} />
         : <SessionCardBody plan={null}>{pending}</SessionCardBody>}
       {question ? <SessionCardQuestion text={question} /> : null}
       <SessionCardFoot session={session} state={state} pull={pull} totals={words?.totals} />
-    </button>
+    </article>
   );
 };

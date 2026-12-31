@@ -12,6 +12,7 @@ const browser = new Window({ url: 'http://localhost', settings: { device: { pref
 for (const [key, value] of Object.entries({
   window: browser, document: browser.document, navigator: browser.navigator, localStorage: browser.localStorage,
   Element: browser.Element, HTMLElement: browser.HTMLElement, Node: browser.Node, Event: browser.Event, CustomEvent: browser.CustomEvent,
+  KeyboardEvent: browser.KeyboardEvent,
   MutationObserver: browser.MutationObserver, ResizeObserver: browser.ResizeObserver, getComputedStyle: browser.getComputedStyle.bind(browser),
   requestAnimationFrame: browser.requestAnimationFrame.bind(browser), cancelAnimationFrame: browser.cancelAnimationFrame.bind(browser),
   IS_REACT_ACT_ENVIRONMENT: true,
@@ -55,9 +56,13 @@ let host: HTMLElement;
 const show = (content: React.ReactNode) => act(async () => root.render(
   <I18nProvider><ThemeSystemContext.Provider value={themeSystem}>{content}</ThemeSystemContext.Provider></I18nProvider>,
 ));
+let opened = 0;
 const showCard = (state: SessionCardState, extra: { asked?: string; words?: SessionWords } = { words }) => show(
-  <HomeCard card={{ session, state, pull: null }} place="repo" asked={extra.asked ?? null} words={extra.words} lit={false} onOpen={() => undefined} />,
+  <HomeCard card={{ session, state, pull: null }} place="repo" asked={extra.asked ?? null} words={extra.words} lit={false} onOpen={() => { opened += 1; }} />,
 );
+const toggle = () => host.querySelector<HTMLElement>('.session-card-plan-toggle');
+const timeline = () => host.querySelector<HTMLElement>('.session-card-timeline');
+const press = (target: HTMLElement | null, key: string) => act(async () => { target?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
 const showFoot = (state: SessionCardState, pull: SessionCardPull | null = null, trailing: React.ReactNode = null) => show(
   <SessionCardFoot session={session} state={state} pull={pull} totals={words.totals} showsSteps>{trailing}</SessionCardFoot>,
 );
@@ -76,6 +81,7 @@ const inOrder = (...parts: string[]) => {
 beforeEach(async () => {
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
+  opened = 0;
   useSessionLiveWorkStore.setState({ tools: new Map(), context: new Map([['ses', { state: 'measured', tokens: 50_000 }]]) });
   useSessionActivityTimingStore.setState({ startedAt: new Map([['ses', Date.now() - 65_000]]), settledMs: new Map() });
   await setTodos([]);
@@ -133,15 +139,119 @@ test('a header without a project icon takes the subtitle it is given and keeps t
 test('with a plan the task and its counter come first, then the message of the user, then the last two steps', async () => {
   await setTodos(todos);
   await showCard(states.running);
-  inOrder('Fix the redirect', '2/3', 'Please fix the login', 'older.ts', 'newer.ts', 'Working');
+  inOrder('Fix the redirect', 'Please fix the login', 'older.ts', 'newer.ts', 'Working');
+  expect(text('.session-card-plan-toggle')).toBe('2/3');
   expect([...host.querySelectorAll('[data-step]')].map((step) => step.getAttribute('data-step'))).toEqual(['done', 'current', 'todo']);
   expect(host.textContent).not.toContain('It works again.');
+});
+
+test('the task line opens the plan inside the card, and the counter or the plan closes it, without opening the chat', async () => {
+  await setTodos(todos);
+  await showCard(states.running);
+  expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+  expect(toggle()?.getAttribute('aria-label')).toBe('Plan, task 2 of 3');
+  expect(timeline()?.hasAttribute('inert')).toBe(true);
+  await act(async () => toggle()?.click());
+  expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+  expect(timeline()?.hasAttribute('inert')).toBe(false);
+  expect([...timeline()?.querySelectorAll('[data-plan-item]') ?? []].map((item) => [item.getAttribute('data-plan-item'), item.firstElementChild?.textContent]))
+    .toEqual([['done', 'Read it'], ['current', 'Fix the redirect'], ['todo', 'Test it']]);
+  expect(timeline()?.querySelector('[data-plan-item="current"]')?.textContent).toContain('newer.ts');
+  expect(timeline()?.textContent).not.toContain('older.ts');
+  expect(text('.session-card-plan-toggle')).toBe('2/3');
+  await act(async () => timeline()?.click());
+  expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+  await act(async () => toggle()?.click());
+  await act(async () => toggle()?.click());
+  expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+  expect(opened).toBe(0);
+});
+
+test('the title of the card is the button that opens its chat, beside the one for the plan, and a click anywhere else opens it too', async () => {
+  await setTodos(todos);
+  await showCard(states.running);
+  const title = host.querySelector<HTMLElement>('[data-home-item="card"]');
+  expect(title?.tagName).toBe('BUTTON');
+  expect(title?.contains(toggle())).toBe(false);
+  expect(host.querySelector('[role="button"]')).toBeNull();
+  await act(async () => title?.click());
+  expect(opened).toBe(1);
+  await act(async () => host.querySelector<HTMLElement>('.session-card-prompt')?.click());
+  expect(opened).toBe(2);
+});
+
+test('Down and Up on the counter scroll the open plan, and do nothing of their own while it is closed', async () => {
+  await setTodos(todos);
+  await showCard(states.running);
+  const scrolled: number[] = [];
+  Object.defineProperty(timeline(), 'scrollBy', { value: ({ top }: { top: number }) => scrolled.push(Math.sign(top)), configurable: true });
+  Object.defineProperty(timeline()?.querySelector('.session-card-timeline-row'), 'getBoundingClientRect', { value: () => ({ height: 26 }), configurable: true });
+  await press(toggle(), 'ArrowDown');
+  expect(scrolled).toEqual([]);
+  await act(async () => toggle()?.click());
+  await press(toggle(), 'ArrowDown');
+  await press(toggle(), 'ArrowUp');
+  await press(timeline(), 'ArrowDown');
+  expect(scrolled).toEqual([1, -1, 1]);
+});
+
+test('a closing plan is closed on screen before its motion lets go, and a click mid-motion turns the same motion round', async () => {
+  type Move = { playState: string; reversed: number; finished: Promise<void>; end: () => void; reverse: () => void; cancel: () => void };
+  const moves: Move[] = [];
+  const shownAtCancel: (string | undefined)[] = [];
+  Object.defineProperty(browser, 'matchMedia', { value: () => ({ matches: false }), configurable: true });
+  Object.defineProperty(browser.HTMLElement.prototype, 'animate', { configurable: true, value: () => {
+    let finish: () => void = () => undefined;
+    const move: Move = {
+      playState: 'running',
+      reversed: 0,
+      finished: new Promise<void>((resolve) => { finish = resolve; }),
+      end: () => { move.playState = 'finished'; finish(); },
+      reverse: () => { move.reversed += 1; },
+      cancel: () => { shownAtCancel.push(host.querySelector<HTMLElement>('.session-card-body')?.dataset.plan); },
+    };
+    moves.push(move);
+    return move;
+  } });
+  try {
+    await setTodos(todos);
+    await showCard(states.running);
+    await act(async () => toggle()?.click());
+    const opening = [...moves];
+    expect(opening.length).toBeGreaterThan(0);
+    await act(async () => toggle()?.click());
+    expect(moves.length).toBe(opening.length);
+    expect(opening.map((move) => move.reversed)).toEqual(opening.map(() => 1));
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => { for (const move of opening) move.end(); });
+    expect(shownAtCancel).toEqual(opening.map(() => 'closed'));
+  } finally {
+    Reflect.deleteProperty(browser, 'matchMedia');
+    Reflect.deleteProperty(browser.HTMLElement.prototype, 'animate');
+  }
+});
+
+test('the open plan gives way when the session stops, and a session that asks keeps its question under it', async () => {
+  await setTodos(todos);
+  await showCard(states.asks, { words, asked: 'Run rm -rf build?' });
+  await act(async () => toggle()?.click());
+  expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+  expect(text('.session-card-question')).toBe('Run rm -rf build?');
+  expect(timeline()?.textContent).not.toContain('newer.ts');
+  await showCard(states.unread);
+  expect(toggle()).toBeNull();
+  expect(host.querySelector('.session-card-body')?.hasAttribute('data-plan')).toBe(false);
+  inOrder('Please fix the login', 'It works again.');
+  await showCard(states.running);
+  expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+  expect(timeline()?.hasAttribute('inert')).toBe(true);
 });
 
 test('without a plan the message of the user comes first under a plain line', async () => {
   await showCard(states.running);
   expect(host.querySelector('.session-card-plan')?.childElementCount).toBe(0);
-  expect(host.querySelector('.session-card-body')?.firstElementChild?.textContent).toBe('Please fix the login');
+  expect(host.querySelector('.session-card-now')?.firstElementChild?.textContent).toBe('Please fix the login');
+  expect(toggle()).toBeNull();
   inOrder('Please fix the login', 'older.ts', 'newer.ts');
 });
 

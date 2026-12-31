@@ -6,10 +6,11 @@ opened chat on Home (`components/home`) and the preview of a tab
 only its size and its own controls, and a new place does the same.
 
 - `SessionCard.tsx` holds the parts: `SessionCardHead`, `SessionCardPlanLine`,
-  `SessionCardBody` (with `SessionCardTask` and `SessionCardSteps`, which a place
-  with a conversation uses alone), `SessionCardQuestion` and `SessionCardFoot`.
-  `styles/session-card.css` styles them inside an element with the class
-  `session-card` and `data-card-look`.
+  `SessionCardTask` and `SessionCardSteps` (which a place with a conversation uses
+  alone), `SessionCardQuestion` and `SessionCardFoot`. `SessionCardBody.tsx` is the
+  body of a card without a conversation, with the plan that opens inside it, and
+  `sessionPlanMotion.ts` moves that plan. `styles/session-card.css` styles them
+  inside an element with the class `session-card` and `data-card-look`.
 - `useSessionCard.ts` finds what the parts show. `useSessionCardPull` reads the
   pull request of one session.
 - `lib/sessionCard/` holds the pure rules: `state.ts`, `plan.ts`, `steps.ts`,
@@ -27,6 +28,28 @@ only its size and its own controls, and a new place does the same.
   list at the end, the user's last message, then the last two steps, newest last. A
   finished or failed session shows its reply or error there instead of the steps.
   Where the conversation is on the card there is no message and no reply.
+- In `SessionCardBody` the last two steps stand on the footer and a reply follows
+  the message. Wherever the steps show, a new one rises from below while the one
+  before moves up and dims and the oldest leaves.
+- The task line of `SessionCardBody` is a button that opens the plan inside the
+  card, and the open plan or its counter closes it. Neither opens the chat of a card
+  on Home or closes the preview of a tab. The card keeps its height: the plan fills
+  the body, its rows share the spare height, and a longer plan scrolls, opened on the
+  item under way, with an edge fading only where more lies that way
+  (`useScrollShadow`, so it follows a plan that changes while open). Down and Up scroll
+  the open plan from its counter or from the plan itself. A plan that closes is
+  shown closed before its motion is removed, so it never shows open for a frame. The bar gives
+  its colours to the rail and leaves the plain divider. The last step shows under the
+  item under way. The tasks grow open around that item, which starts on the task
+  line; a click during the motion turns it round, and reduced motion switches at
+  once. The plan closes by itself when the session stops working, and stays closed
+  when it works again.
+- The plan button is a control of its own, so a place that opens something from the
+  whole card gives the card a title button beside it and never makes the card itself
+  a button (`home/HomeCard.tsx`).
+- A touch screen keeps `:hover` on what was tapped last. The task line, the counter
+  and the card on Home take a hover look only under `(hover: hover)`, and a tap
+  lights no card.
 - A question stands in an amber strip right above the footer and never replaces the
   body. The steps make room for it on small cards, in the preview and in the opened
   chat. The opened chat has no strip, because the chat's own request stands there.

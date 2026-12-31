@@ -1,6 +1,6 @@
 import type { SessionTodo } from '@/stores/useSessionTodosStore';
 
-export type SessionPlan = { position: number; text: string; steps: Array<'done' | 'current' | 'todo'> };
+export type SessionPlan = { position: number; text: string; steps: Array<'done' | 'current' | 'todo'>; texts: string[] };
 
 export const sessionPlanOf = (todos: readonly SessionTodo[]): SessionPlan | null => {
   const items = todos.filter((todo) => todo.status !== 'cancelled');
@@ -11,5 +11,6 @@ export const sessionPlanOf = (todos: readonly SessionTodo[]): SessionPlan | null
     position: at + 1,
     text: items[at].content,
     steps: items.map((todo, index) => (index === at ? 'current' : todo.status === 'completed' ? 'done' : 'todo')),
+    texts: items.map((todo) => todo.content),
   };
 };

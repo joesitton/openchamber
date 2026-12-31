@@ -151,7 +151,13 @@ test('an unread reply is also just finished, and a failed turn says Failed', asy
 test('the preview of a working session shows its task, message and last two steps, and reads only its to-do list', async () => {
   useGlobalSessionStatusStore.setState({ activeSessionIds: new Set(['ses']) });
   await rest();
-  inOrder('Fix the redirect', '2/2', 'Please fix the login', 'first.ts', 'second.ts', 'Working');
+  inOrder('Fix the redirect', 'Please fix the login', 'first.ts', 'second.ts', 'Working');
+  const plan = preview()?.querySelector<HTMLElement>('.session-card-plan-toggle');
+  expect(plan?.textContent).toBe('2/2');
+  await act(async () => plan?.click());
+  expect(plan?.getAttribute('aria-expanded')).toBe('true');
+  await act(async () => { preview()?.querySelector('.session-card-timeline')?.dispatchEvent(new Event('scroll')); });
+  expect(preview()?.querySelector('.session-card-plan-toggle')?.getAttribute('aria-expanded')).toBe('true');
   expect(requested.filter((path) => path.includes('/session-todos/'))).toEqual(['/api/session-todos/ses']);
   expect(requested.filter((path) => path.includes('/magic-context/'))).toEqual([]);
 });

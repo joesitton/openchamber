@@ -44,16 +44,19 @@ const KEEPS_TAB_SELECTOR = 'input, textarea, [contenteditable="true"], :focus-vi
 const moveFocus = (popup: HTMLElement, key: string): boolean => {
   const items = [...popup.querySelectorAll<HTMLElement>(ITEM_SELECTOR)].filter((item) => !item.closest('[inert]'));
   const column = (name: string) => items.filter((item) => item.dataset.homeItem === name);
-  const current = items.find((item) => item === document.activeElement);
+  const boxOf = (item: HTMLElement) => item.closest<HTMLElement>('.home-card') ?? item;
+  const active = document.activeElement;
+  const current = items.find((item) => item === active) ?? items.find((item) => active !== null && boxOf(item).contains(active));
   let target: HTMLElement | undefined;
   if (key === 'ArrowDown' || key === 'ArrowUp') {
     const step = key === 'ArrowDown' ? 1 : -1;
     if (current?.dataset.homeItem === 'card') {
-      const middleOf = (card: HTMLElement) => card.offsetLeft + card.offsetWidth / 2;
-      const ahead = column('card').filter((card) => (card.offsetTop - current.offsetTop) * step > 0);
-      const nextTop = Math.min(...ahead.map((card) => card.offsetTop * step)) * step;
+      const topOf = (card: HTMLElement) => boxOf(card).offsetTop;
+      const middleOf = (card: HTMLElement) => boxOf(card).offsetLeft + boxOf(card).offsetWidth / 2;
+      const ahead = column('card').filter((card) => (topOf(card) - topOf(current)) * step > 0);
+      const nextTop = Math.min(...ahead.map((card) => topOf(card) * step)) * step;
       const distance = (card: HTMLElement) => Math.abs(middleOf(card) - middleOf(current));
-      target = ahead.filter((card) => card.offsetTop === nextTop).sort((left, right) => distance(left) - distance(right))[0];
+      target = ahead.filter((card) => topOf(card) === nextTop).sort((left, right) => distance(left) - distance(right))[0];
     } else {
       const rows = column('list');
       const index = current ? rows.indexOf(current) + step : step === 1 ? 0 : rows.length - 1;
@@ -71,6 +74,7 @@ const moveFocus = (popup: HTMLElement, key: string): boolean => {
     return false;
   }
   target?.focus();
+  if (target) boxOf(target).scrollIntoView({ block: 'nearest', inline: 'nearest' });
   return true;
 };
 
@@ -135,6 +139,7 @@ const HomeContent: React.FC<{
     if (event.key === 'Tab') {
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || openedId !== null || isEmpty) return;
       if (event.target !== event.currentTarget && !event.target.matches('[data-home-item="card"]') && event.target.matches(KEEPS_TAB_SELECTOR)) return;
+      if (event.target.closest('.home-card')?.querySelector('.session-card-plan-toggle')) return;
       event.preventDefault();
       popupRef.current?.focus({ preventScroll: true });
       changeLevel(level === 'cards' ? 'overview' : 'cards');
@@ -150,7 +155,7 @@ const HomeContent: React.FC<{
   );
   const keyboardHoldsItem = () => document.activeElement?.matches(ITEM_SELECTOR) === true;
   const onPointerOver = (event: React.PointerEvent) => {
-    if (!keyboardHoldsItem()) setLitId(idAt(event.target));
+    if (event.pointerType !== 'touch' && !keyboardHoldsItem()) setLitId(idAt(event.target));
   };
   const onPointerMove = (event: React.PointerEvent) => {
     if ((event.movementX === 0 && event.movementY === 0) || !keyboardHoldsItem()) return;
@@ -172,7 +177,7 @@ const HomeContent: React.FC<{
       onPointerOver={onPointerOver}
       onPointerMove={onPointerMove}
       onPointerLeave={() => { if (!keyboardHoldsItem()) setLitId(null); }}
-      onFocus={(event) => setLitId(idAt(event.target))}
+      onFocus={(event) => { if (event.target.matches(':focus-visible')) setLitId(idAt(event.target)); }}
       onBlur={() => setLitId(null)}
       className={cn(
         'fixed inset-0 z-50 flex flex-col select-none overflow-hidden bg-background outline-none',

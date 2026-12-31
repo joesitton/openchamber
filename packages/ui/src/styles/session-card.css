@@ -24,6 +24,7 @@
 }
 
 .session-card-head {
+  position: relative;
   display: flex;
   min-height: 3.25rem;
   flex: none;
@@ -33,10 +34,13 @@
 }
 
 .session-card-plan {
+  position: relative;
+  z-index: 1;
   display: flex;
   height: 3px;
   flex: none;
   gap: 3px;
+  transition: opacity 120ms;
 }
 
 .session-card-plan:empty {
@@ -62,13 +66,272 @@
 }
 
 .session-card-body {
+  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  gap: 0.375rem;
   overflow: hidden;
-  padding: 0.5rem 1rem;
+}
+
+/* With a plan the body starts on the divider, under the bar, so the open plan's rail touches that line. */
+.session-card-body[data-plan] {
+  margin-top: -2px;
+}
+
+.session-card-now {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 1rem 0.625rem;
+  transition: opacity 90ms 120ms;
+}
+
+.session-card-body[data-plan] > .session-card-now {
+  padding-top: calc(0.25rem + 2px);
+}
+
+.session-card-body[data-plan='open'] > .session-card-now {
+  opacity: 0;
+  transition: opacity 60ms;
+}
+
+/* The steps stand on the footer; a reply follows the message. */
+.session-card-now > .session-card-steps {
+  margin-top: auto;
+}
+
+.session-card-task {
+  height: 1.5rem;
+  flex: none;
+  overflow: hidden;
+  margin-inline-end: 3.75rem;
+  color: var(--foreground);
+  line-height: 1.5rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The current task of the open plan starts on this line, so the line itself is out of sight until the plan has closed. */
+.session-card-body:is([data-plan='open'], [data-plan='closing']) .session-card-task {
+  visibility: hidden;
+}
+
+/* Closed, the whole task line opens the plan. Open, only the counter is left of it and the plan itself closes. */
+.session-card-plan-toggle {
+  position: absolute;
+  z-index: 3;
+  top: 2px;
+  inset-inline-end: 0;
+  display: flex;
+  width: 100%;
+  height: 2rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  padding-inline: 1rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.session-card-plan-toggle:active {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.session-card-plan-toggle:focus-visible {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--foreground) 60%, transparent);
+}
+
+.session-card-plan-toggle[aria-expanded='true'] {
+  width: auto;
+  background: none;
+}
+
+.session-card-plan-toggle[aria-expanded='true']:active {
+  color: var(--foreground);
+}
+
+.session-card-plan-toggle[aria-expanded='true'] > svg {
+  rotate: 180deg;
+}
+
+/* A touch screen keeps :hover on what was tapped last, so only a real pointer gets a hover look. */
+@media (hover: hover) {
+  .session-card-plan-toggle[aria-expanded='false']:hover {
+    background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  }
+
+  .session-card-plan-toggle[aria-expanded='true']:hover {
+    color: var(--foreground);
+  }
+}
+
+/* The open plan takes the colours of the bar, which leaves the plain divider behind. */
+.session-card-head::after {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--session-card-line);
+  content: '';
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.session-card:has(.session-card-body[data-plan='open']) > .session-card-plan {
+  opacity: 0;
+}
+
+.session-card:has(.session-card-body[data-plan='open']) > .session-card-head::after {
+  opacity: 1;
+}
+
+@property --session-plan-fade-up {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --session-plan-fade-down {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.session-card-timeline {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 var(--session-plan-fade-up), #000 calc(100% - var(--session-plan-fade-down)), transparent);
+  opacity: 0;
+  pointer-events: none;
+  scrollbar-width: none;
+  transition: --session-plan-fade-up 220ms, --session-plan-fade-down 220ms;
+}
+
+.session-card-timeline::-webkit-scrollbar {
+  display: none;
+}
+
+.session-card-body:is([data-plan='open'], [data-plan='closing']) > .session-card-timeline {
+  opacity: 1;
+}
+
+.session-card-body[data-plan='open'] > .session-card-timeline {
+  overflow-y: auto;
+  cursor: pointer;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+}
+
+.session-card-body[data-plan='open'] > .session-card-timeline:is([data-top-scroll='true'], [data-top-bottom-scroll]) {
+  --session-plan-fade-up: 2.5rem;
+}
+
+.session-card-body[data-plan='open'] > .session-card-timeline:is([data-bottom-scroll='true'], [data-top-bottom-scroll]) {
+  --session-plan-fade-down: 2.5rem;
+}
+
+.session-card-timeline-list {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  padding-inline: 1rem;
+}
+
+.session-card-timeline-list > * {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.session-card-timeline-row {
+  display: flex;
+  flex: 1 0 1.625rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline-end: 3.75rem;
+  color: var(--muted-foreground);
+}
+
+[data-plan-item='current'] > .session-card-timeline-row {
+  color: var(--foreground);
+}
+
+.session-card-timeline-live {
+  display: flex;
+  height: 1.375rem;
+  flex: none;
+  gap: 0.75rem;
+}
+
+/* The rail and its dot share one box 8px wide, so the rail always runs through the centre of the dot. */
+.session-card-rail {
+  --session-plan-off: color-mix(in srgb, var(--foreground) 16%, transparent);
+  position: relative;
+  width: 8px;
+  flex: none;
+  align-self: stretch;
+}
+
+.session-card-rail::before,
+.session-card-rail::after {
+  position: absolute;
+  inset-inline-start: 3px;
+  width: 2px;
+  background: var(--session-plan-off);
+  content: '';
+}
+
+/* Both halves end inside the dot's ring, so a hollow dot needs no colour of its own to hide them. */
+.session-card-rail::before {
+  top: 0;
+  bottom: calc(50% + 3px);
+}
+
+.session-card-rail::after {
+  top: calc(50% + 3px);
+  bottom: 0;
+}
+
+[data-plan-item='done'] .session-card-rail::before,
+[data-plan-item='done'] .session-card-rail::after,
+[data-plan-item='current'] > .session-card-timeline-row > .session-card-rail::before {
+  background: var(--status-success);
+}
+
+.session-card-timeline-live > .session-card-rail::before {
+  bottom: 0;
+}
+
+.session-card-timeline-live > .session-card-rail::after {
+  display: none;
+}
+
+.session-card-rail > i {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% - 4px);
+  inset-inline-start: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--muted-foreground);
+}
+
+[data-plan-item='done'] .session-card-rail > i {
+  background: var(--status-success);
+  box-shadow: none;
+}
+
+[data-plan-item='current'] .session-card-rail > i {
+  background: var(--status-info);
+  box-shadow: none;
 }
 
 .session-card-prompt {
@@ -100,22 +363,60 @@
   color: var(--muted-foreground);
 }
 
-.session-card-steps > * > [data-moves] {
-  animation: session-card-steps 240ms var(--oc-ease-out);
-}
-
 .session-card-steps > * > * {
+  position: relative;
   display: block;
 }
 
-.session-card-steps > * > * > :nth-last-child(2) {
-  color: color-mix(in srgb, var(--muted-foreground) 65%, transparent);
+.session-card-steps > * > * > :not([data-leaves]) ~ :not([data-leaves]) {
+  margin-top: 2px;
 }
 
-/* The newer step was one line lower until the next one began. */
-@keyframes session-card-steps {
+.session-card-steps > * > * > :nth-last-child(2):not([data-leaves]),
+.session-card-steps > * > * > [data-leaves]:nth-last-child(3) {
+  opacity: 0.6;
+}
+
+/* A new step rises from below, the one before it moves up and dims, and the oldest leaves at the top. */
+.session-card-steps [data-moves] > * {
+  animation: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.session-card-steps [data-moves] > :last-child {
+  animation-name: session-card-step-in;
+}
+
+.session-card-steps [data-moves] > :nth-last-child(2):not([data-leaves]) {
+  animation-name: session-card-step-up;
+}
+
+.session-card-steps [data-leaves] {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  display: block;
+  animation-name: session-card-step-out;
+  animation-fill-mode: forwards;
+}
+
+@keyframes session-card-step-in {
   from {
-    transform: translateY(50%);
+    opacity: 0;
+    translate: 0 calc(100% + 2px);
+  }
+}
+
+@keyframes session-card-step-up {
+  from {
+    opacity: 1;
+    translate: 0 calc(100% + 2px);
+  }
+}
+
+@keyframes session-card-step-out {
+  to {
+    opacity: 0;
+    translate: 0 calc(-100% - 2px);
   }
 }
 
@@ -209,7 +510,6 @@
 
 .session-peek .session-card-body {
   flex: none;
-  padding-block: 0.625rem;
 }
 
 /* The permission and the form bring part of this spacing themselves. */
@@ -230,7 +530,18 @@
     transition: none;
   }
 
-  .session-card-steps > * > [data-moves] {
+  .session-card-steps [data-moves] > * {
     animation: none;
+  }
+
+  .session-card-steps [data-leaves] {
+    display: none;
+  }
+
+  .session-card-now,
+  .session-card-plan,
+  .session-card-head::after,
+  .session-card-timeline {
+    transition: none;
   }
 }

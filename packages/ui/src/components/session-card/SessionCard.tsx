@@ -107,39 +107,26 @@ const stepText = ({ name, path, title }: LiveTool, t: ReturnType<typeof useI18n>
 
 export const SessionCardSteps: React.FC<{ steps: readonly LiveTool[]; className?: string }> = ({ steps, className }) => {
   const { t } = useI18n();
-  const ids = steps.map(({ partID }) => partID);
-  const [shown, setShown] = React.useState({ ids, turn: 0 });
-  if (shown.ids.join() !== ids.join()) {
-    const movesUp = ids.length === 2 && shown.ids[1] === ids[0];
-    setShown({ ids, turn: movesUp ? shown.turn + 1 : shown.turn });
+  const idsOf = (list: readonly LiveTool[]) => list.map(({ partID }) => partID).join();
+  const [shown, setShown] = React.useState<{ steps: readonly LiveTool[]; left: LiveTool | null; turn: number }>({ steps, left: null, turn: 0 });
+  if (idsOf(shown.steps) !== idsOf(steps)) {
+    const before = shown.steps;
+    const movesUp = steps.length > 0 && before.length === steps.length && idsOf(before.slice(1)) === idsOf(steps.slice(0, -1));
+    const isStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setShown({ steps, left: movesUp && !isStill ? before[0] : null, turn: movesUp ? shown.turn + 1 : shown.turn });
   }
   if (steps.length === 0) return null;
   return (
     <span className={cn('session-card-steps typography-ui-label', className)}>
       <span className="block overflow-hidden">
         <span key={shown.turn} data-moves={shown.turn > 0 || undefined}>
+          {shown.left ? <span data-leaves aria-hidden="true" dir="auto" className="truncate oc-ui-start-align">{stepText(shown.left, t)}</span> : null}
           {steps.map((step) => <span key={step.partID} dir="auto" className="block truncate oc-ui-start-align">{stepText(step, t)}</span>)}
         </span>
       </span>
     </span>
   );
 };
-
-export const SessionCardBody: React.FC<{
-  asked?: string;
-  plan: SessionPlan | null;
-  steps?: readonly LiveTool[];
-  reply?: string;
-  children?: React.ReactNode;
-}> = ({ asked, plan, steps = [], reply, children }) => (
-  <span className="session-card-body typography-ui-label">
-    {plan ? <SessionCardTask plan={plan} /> : null}
-    {asked ? <span dir="auto" title={asked} className="session-card-prompt">{asked}</span> : null}
-    <SessionCardSteps steps={steps} />
-    {reply ? <span dir="auto" className="session-card-reply oc-ui-start-align">{reply}</span> : null}
-    {children}
-  </span>
-);
 
 export const SessionCardQuestion: React.FC<{ text: string }> = ({ text }) => (
   <span className="session-card-question typography-ui-label">

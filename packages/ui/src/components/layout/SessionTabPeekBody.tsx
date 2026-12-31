@@ -1,7 +1,8 @@
 import React from 'react';
 import { BuddyRequest } from '@/components/chat/buddies/BuddyRequest';
 import { FormCard } from '@/components/chat/FormCard';
-import { SessionCardBody, SessionCardFoot, SessionCardHead, SessionCardPlanLine, SessionCardQuestion } from '@/components/session-card/SessionCard';
+import { SessionCardFoot, SessionCardHead, SessionCardPlanLine, SessionCardQuestion } from '@/components/session-card/SessionCard';
+import { SessionCardBody } from '@/components/session-card/SessionCardBody';
 import { SessionCardSkeleton } from '@/components/session-card/SessionCardSkeleton';
 import { useSessionCard, useSessionCardPull } from '@/components/session-card/useSessionCard';
 import { useSessionPlaceLabel } from '@/components/session-card/useSessionPlaceLabel';

@@ -72,7 +72,12 @@ cleaned up.
   `useKeyboardShortcuts.ts` stops Escape from stopping its run. Text typed or pasted
   without a focused field goes to the message box in view on Home
   (`composer/editor/inputRedirect.ts`), never to the one beneath.
-- Tab switches the views only from the page itself or a card. In the message box and
+- A card, small or wide, is a plain container that opens its chat on a click beside
+  its controls (`homeCardClick.ts`). Its title is the button the keyboard holds
+  (`HomeCardTitle.tsx`), and the arrows measure the card around it and bring that whole card into view. From a control
+  inside a small card, such as its plan, the arrows move as from the card.
+- Tab switches the views only from the page itself or a card. From a small card with
+  a plan it goes on to the plan first. In the message box and
   an opened chat it keeps its meaning there, and on a control focused with the
   keyboard it moves the focus on. Approval keys answer only a request in the chat opened
   in Home (`usePermissionResponse.ts`), wherever in Home the focus is and also with
